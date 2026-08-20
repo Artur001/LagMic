@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>LagMic.Infrastructure</AssemblyName>
+    <RootNamespace>LagMic.Infrastructure</RootNamespace>
+  </PropertyGroup>
+</Project>

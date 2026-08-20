@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>LagMic</AssemblyName>
+    <RootNamespace>LagMic.App</RootNamespace>
+    <ApplicationIcon>Assets\LagMic.ico</ApplicationIcon>
+    <Version>0.1.4</Version>
+    <FileVersion>0.1.4.0</FileVersion>
+    <AssemblyVersion>0.1.4.0</AssemblyVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\LagMic.ico" />
+    <ProjectReference Include="..\LagMic.Core\LagMic.Core.csproj" />
+    <ProjectReference Include="..\LagMic.Audio.Windows\LagMic.Audio.Windows.csproj" />
+    <ProjectReference Include="..\LagMic.Infrastructure\LagMic.Infrastructure.csproj" />
+    <ProjectReference Include="..\LagMic.Platform.Windows\LagMic.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\presets\*.json" Link="Presets\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

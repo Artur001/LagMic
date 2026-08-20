@@ -1,0 +1,34 @@
+# Build outputs
+**/bin/
+**/obj/
+artifacts/
+publish/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+
+# Test and coverage outputs
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# Local runtime data and logs
+*.log
+*.tmp
+
+# Installer compiler output
+installer/Output/
+
+# Local sandbox/build workarounds
+.build-appdata/
+.build-localappdata/
+.runtime-localappdata/
+.verification/
+
+# Local machine configuration backups (not part of LagMic)
+performance-backups-*/
