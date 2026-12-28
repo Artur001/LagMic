@@ -134,10 +134,15 @@ return function(engine, Instances, scheduler)
 			engine.warn(peer, join(...))
 		end
 
-		-- Clocks. os.clock moves on a little with every call, so a loop that waits for it to pass ends.
+		-- Clocks. os.clock moves on a little with every call, so a loop that waits for it to pass ends. On a busy device
+		-- work takes time: there it moves on by more, and the next frame does not begin before this one is over.
 		local lastClock = 0
 		local function clock()
-			lastClock = math.max(lastClock + 1e-6, session.now)
+			local busy = peer.options.busy or 0
+			lastClock = math.max(lastClock + math.max(busy, 1e-6), session.now)
+			if busy > 0 then
+				peer.busyUntil = lastClock
+			end
 			return lastClock
 		end
 		local function now()

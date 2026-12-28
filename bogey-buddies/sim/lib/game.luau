@@ -46,10 +46,12 @@ function Game.launch(options: any?): any
 	return setmetatable({ session = session, server = session.server, people = {}, nextUserId = 100 }, Game)
 end
 
--- options: those of session:addClient (friends, viewport, input, fps, latency, clockSkew ...).
+-- options: those of session:addClient (friends, viewport, input, fps, latency, clockSkew, busy ...). The environment
+-- variable BUSY makes every device a slow one, for example BUSY=0.0005 rosim tests/match.spec.luau.
 function Game:join(name: string, options: any?): any
 	self.nextUserId += 1
-	local settings: any = { name = name, userId = self.nextUserId }
+	local settings: any =
+		{ name = name, userId = self.nextUserId, busy = tonumber(host.getenv("BUSY") or "") }
 	for key, value in options or {} do
 		settings[key] = value
 	end

@@ -15,18 +15,18 @@ type Rig = {
 	emitters: { ParticleEmitter },
 	tint: Color3,
 	scale: number,
-	fresh: boolean, -- made in this frame: the engine may lose particles of an emitter it has not seen yet
+	born: number, -- the frame it was made in: the engine may lose particles of an emitter it has not seen yet
 	frame: number, -- when it was used the last time; one rig cannot be in two places in the same frame
-	heldUntil: number, -- stays where it is, because later layers are still to come
+	due: number, -- how many of its bursts are still to come: until then it stays where it is
 	busyUntil: number,
 }
-type Set = { recipe: Emitters.Recipe, tinted: boolean, held: number, life: number, rigs: { Rig } }
+type Set = { recipe: Emitters.Recipe, tinted: boolean, life: number, rigs: { Rig } }
 
 local RIGS = 10 -- per effect; when all are in the air, the one that was used first is taken
 local SCALES = { 0.6, 1, 1.6, 2.4 } -- built sizes: an emitter that is resized would resize its old particles, too
 local SHARE = { 0.34, 0.7, 1 } -- of the particles, by quality level
 local MOST = { 260, 600, 1200 } -- bursts get thin when there are more particles than this
-local FRESH = 1 / 30
+local FRESH = 1 / 30 -- a new rig waits this long, and at least until the next frame, however slow the device is
 local WHITE = Color3.new(1, 1, 1)
 local UP = Vector3.yAxis
 
@@ -38,6 +38,7 @@ local recipes: { [string]: Emitters.Recipe } = {}
 local sets: { [string]: Set } = {}
 
 -- Bursts that are due later, in no order.
+local waitingRig: { Rig } = {}
 local waitingEmitter: { ParticleEmitter } = {}
 local waitingCount: { number } = {}
 local waitingTime: { number } = {}
@@ -66,14 +67,13 @@ local function setOf(name: string, step: number): Set?
 	local key = `{name} {step}`
 	local set = sets[key]
 	if not set then
-		local tinted, held, life = false, 0, 0
+		local tinted, life = false, 0
 		for _, layer in recipe do
 			tinted = tinted or Emitters.tinted(layer)
 			local last = (layer.delay or 0) + (layer.gap or 0) * (layer.count or 0)
-			held = math.max(held, last)
 			life = math.max(life, layer.life[2] + last)
 		end
-		set = { recipe = recipe, tinted = tinted, held = held, life = life, rigs = {} }
+		set = { recipe = recipe, tinted = tinted, life = life, rigs = {} }
 		sets[key] = set
 	end
 	return set
@@ -95,9 +95,9 @@ local function newRig(set: Set, scale: number, tint: Color3): Rig
 		emitters = emitters,
 		tint = tint,
 		scale = scale,
-		fresh = true,
+		born = frame,
 		frame = 0,
-		heldUntil = 0,
+		due = 0,
 		busyUntil = 0,
 	}
 	table.insert(set.rigs, rig)
@@ -107,7 +107,7 @@ end
 local function rigFor(set: Set, scale: number, tint: Color3, now: number): Rig
 	local free: Rig?, oldest: Rig? = nil, nil
 	for _, rig in set.rigs do
-		if rig.frame ~= frame and rig.heldUntil <= now then
+		if rig.frame ~= frame and rig.due == 0 then
 			if rig.busyUntil <= now or rig.tint == tint then
 				if rig.tint == tint then
 					return rig
@@ -132,7 +132,14 @@ local function rigFor(set: Set, scale: number, tint: Color3, now: number): Rig
 	return chosen
 end
 
-local function later(emitter: ParticleEmitter, count: number, time: number)
+-- Bursts.update moves on to the next number while the frame goes on, so a new rig is seen from the second number on.
+local function isSeen(rig: Rig): boolean
+	return frame >= rig.born + 2
+end
+
+local function later(rig: Rig, emitter: ParticleEmitter, count: number, time: number)
+	rig.due += 1
+	table.insert(waitingRig, rig)
 	table.insert(waitingEmitter, emitter)
 	table.insert(waitingCount, count)
 	table.insert(waitingTime, time)
@@ -175,11 +182,9 @@ function Bursts.play(
 	local size = SCALES[step]
 	local rig = rigFor(set, size, if set.tinted then tint or WHITE else WHITE, now)
 	rig.frame, rig.busyUntil = frame, now + set.life
-	rig.heldUntil = if set.held > 0 then now + set.held + FRESH else 0
 	local direction = if up and up.Magnitude > 0.001 then up.Unit else UP
 	rig.at.WorldCFrame = Bursts.frame(position, direction)
-	local start = if rig.fresh then FRESH else 0
-	rig.fresh = false
+	local start = if isSeen(rig) then 0 else FRESH
 
 	local level = Quality.level
 	local share = SHARE[level] * (amount or 1) * (if Bursts.calm then 0.5 else 1)
@@ -196,10 +201,10 @@ function Bursts.play(
 		local delay, gap = start + (layer.delay or 0), layer.gap
 		if gap then
 			for number = 0, count - 1 do
-				later(rig.emitters[index], 1, now + delay + number * gap)
+				later(rig, rig.emitters[index], 1, now + delay + number * gap)
 			end
 		elseif delay > 0 then
-			later(rig.emitters[index], count, now + delay)
+			later(rig, rig.emitters[index], count, now + delay)
 		else
 			rig.emitters[index]:Emit(count)
 		end
@@ -241,8 +246,11 @@ function Bursts.update()
 	frame += 1
 	local now = os.clock()
 	for index = #waitingTime, 1, -1 do
-		if waitingTime[index] <= now then
+		local rig = waitingRig[index]
+		if waitingTime[index] <= now and isSeen(rig) then
 			waitingEmitter[index]:Emit(waitingCount[index])
+			rig.due -= 1
+			removeAt(waitingRig, index)
 			removeAt(waitingEmitter, index)
 			removeAt(waitingCount, index)
 			removeAt(waitingTime, index)
@@ -264,6 +272,10 @@ end
 
 -- Forgets what was still to come, for example when the hole closes.
 function Bursts.clear()
+	for _, rig in waitingRig do
+		rig.due = 0
+	end
+	table.clear(waitingRig)
 	table.clear(waitingEmitter)
 	table.clear(waitingCount)
 	table.clear(waitingTime)

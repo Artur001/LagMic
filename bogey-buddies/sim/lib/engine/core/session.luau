@@ -255,6 +255,11 @@ return function(engine, options)
 			session.now = math.max(session.now, peer.nextFrame)
 			frame(peer)
 			peer.nextFrame = peer.firstFrame + peer.frames / peer.frameRate
+			local late = (peer.busyUntil or 0) - peer.nextFrame
+			if late > 0 then
+				peer.firstFrame += late
+				peer.nextFrame += late
+			end
 		end
 		host.setDeadline()
 		running = false

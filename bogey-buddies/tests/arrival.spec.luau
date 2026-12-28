@@ -391,6 +391,54 @@ test("whoever joins at the podium does not see winners who float in the air", fu
 	equal(gap, 0, "seconds with invisible steps")
 end)
 
+test("a slow phone that joins just before the next match gets every hole once", function()
+	-- Building takes many frames there, and some rails are refused, so holes are built again. The first hole is being prepared
+	-- when the new match opens it behind the loading screen.
+	local list = {}
+	for _, course in { "clover", "cove", "frost", "manor", "nebula" } do
+		table.insert(list, `{course}_1_rail`)
+	end
+	local set, refused = files(list)
+	local place = realPlace()
+	local function holesOf(person)
+		return person.client:exec(function(env)
+			local names = {}
+			for _, item in env.workspace:GetChildren() do
+				if item:IsA("Model") and string.find(item.Name, "^%a+_%d$") then
+					table.insert(names, item.Name)
+				end
+			end
+			table.sort(names)
+			return names
+		end)
+	end
+	for _, before in { 1, 1.5 } do
+		for _, busy in { 0.0002, 0.0006 } do
+			local game = Game.launch({ seed = 4, place = place, badAssets = refused, assetLatency = 1 })
+			game:service("Match").house.holes = 2
+			local ana = game:join("Ana")
+			arrive(game, ana, 30)
+			endMatch(game, ana)
+			game:runUntil(function()
+				return game:state("PhaseEnds") - game.server.game.Workspace:GetServerTimeNow() < before
+			end, 40)
+			equal(game:state("Phase"), "Podium")
+			local cem = game:join("Cem", { viewport = { 844, 390 }, input = "Touch", fps = 30, busy = busy })
+			arrive(game, cem, 40)
+			game:run(12)
+			local when = `{before} s before the match, {busy * 1000} ms per piece`
+			local names, once = holesOf(cem), {}
+			for _, name in names do
+				check(not once[name], `{when}: {name} stands there twice ({table.concat(names, " ")})`)
+				once[name] = true
+			end
+			check(once[game:state("HoleId")], `{when}: the hole that is played is not there`)
+			nothingMissing(cem, set, when)
+			game:finish({ "Roblox does not show", "Failed to load" })
+		end
+	end
+end)
+
 test("a late answer about the last hole does not end the evening at the clubhouse", function()
 	-- The answer about the barn comes with the fourth load of files, five seconds after the end of this short match.
 	local _, list = files({ "barn_" })

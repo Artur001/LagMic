@@ -97,6 +97,60 @@ test("every event has its answer, and nothing is left behind", function()
 	game:finish()
 end)
 
+-- Where this person saw something burst since `from`.
+local function places(game, person, from)
+	local list = {}
+	for _, entry in game.session.vfxLog do
+		if entry.peer == person.client and entry.kind == "Emit" and entry.time >= from then
+			table.insert(list, entry.position)
+		end
+	end
+	return list
+end
+
+local function isAmong(list, place)
+	for _, other in list do
+		if (other - place).Magnitude < 0.1 then
+			return true
+		end
+	end
+	return false
+end
+
+test("a new burst is not lost when one frame takes longer than it waits", function()
+	-- An emitter that came into the world in the same frame shows nothing; the simulator warns about it. Every look at the
+	-- clock takes a while on this device.
+	local game, ana = start()
+	ana.client.options.busy = 0.05
+	local place = Vector3.new(0, 5, -20)
+	local from = game.session.now
+	ana:act(function(env)
+		local Client = env.game:GetService("Players").LocalPlayer.PlayerScripts.Client
+		local stop
+		stop = env.require(Client.Frame).on("Input", function()
+			stop()
+			env.require(Client.Fx.Bursts).play("cannon", place)
+		end)
+	end)
+	game:run(10)
+	check(isAmong(places(game, ana, from), place), "nothing is seen")
+	game:finish()
+end)
+
+test("two new bursts right after each other appear where they belong", function()
+	local game, ana = start()
+	local from = game.session.now
+	local first, second = Vector3.new(0, 5, -20), Vector3.new(30, 5, -20)
+	fx(ana, "Bursts").play("cannon", first)
+	game:run(1 / 60)
+	fx(ana, "Bursts").play("cannon", second)
+	game:run(1)
+	local list = places(game, ana, from)
+	check(isAmong(list, second), "nothing is seen at the second place")
+	check(isAmong(list, first), "the second burst has taken the first one along")
+	game:finish()
+end)
+
 test("a shot gives off dust, also that of somebody else", function()
 	local game, ana = start()
 	local ben = game:join("Ben", { userId = 102 })

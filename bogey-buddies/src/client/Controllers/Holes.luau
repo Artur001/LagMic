@@ -50,6 +50,8 @@ type Prepared = {
 	data: HoleData.HoleData,
 	world: World.World,
 	built: HoleBuilder.BuiltHole,
+	arrived: number?, -- how much of what it needs is there, from 0 to 1, since somebody fetches it
+	isComplete: boolean, -- nothing more will come
 }
 
 local Holes = {
@@ -96,6 +98,8 @@ local function prepare(id: string, slot: number, budget: number): Prepared
 		data = data,
 		world = World.new(data),
 		built = build(doc, slot, budget),
+		arrived = nil,
+		isComplete = false,
 	}
 end
 
@@ -134,15 +138,31 @@ local function buildAgain(loaded: Prepared)
 	first:destroy(true)
 end
 
--- Fetches what a hole needs. Roblox does not hand out everything (see Preload), and nobody can play on ground that is not
--- there: then the hole is built again, without the missing things.
+-- Fetches what a hole needs, and returns when it is there. Roblox does not hand out everything (see Preload), and nobody can
+-- play on ground that is not there: then the hole is built again, without the missing things. Two at once would build it
+-- twice, so whoever asks for a hole that is being fetched already waits with the first one.
 local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
+	local isFirst = loaded.arrived == nil
+	loaded.arrived = loaded.arrived or 0
 	if not loaded.built:wait() then
 		return
 	end
-	if progress then
-		progress(0)
+	if not isFirst then
+		while not loaded.isComplete and not loaded.built:isGone() do
+			if progress then
+				progress(loaded.arrived or 0)
+			end
+			task.wait()
+		end
+		return
 	end
+	local function report(share: number)
+		loaded.arrived = share
+		if progress then
+			progress(share)
+		end
+	end
+	report(0)
 	local function isPlayed(): boolean
 		local hole = Holes.current
 		return hole ~= nil and hole.built == loaded.built
@@ -164,7 +184,8 @@ local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
 				buildAgain(loaded)
 			end
 		end,
-	}, progress)
+	}, report)
+	loaded.isComplete = true
 end
 
 -- The first holes that the next match may have, as far as anybody can know at the podium.

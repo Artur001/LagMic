@@ -433,9 +433,13 @@ end
 --[[
 	Builds the same hole once more in the same place, because something in the library has changed, and returns it when it is
 	finished. Until this one is destroyed, both stand there. `step` is called every frame meanwhile. Returns nil when this
-	hole was destroyed before that: then the other one is gone, too.
+	hole was destroyed before that: then the other one is gone, too. Also when it is being built again already: nobody would
+	take a third one away.
 ]]
 function BuiltHole.again(self: BuiltHole, step: (second: BuiltHole) -> ()): BuiltHole?
+	if self._destroyed or self._heir then
+		return nil
+	end
 	local second = HoleBuilder.build(self.hole, self.origin, self.library, self.options)
 	self._heir = second
 	while not second.done and not self._destroyed do

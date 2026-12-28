@@ -24,7 +24,9 @@ session:removeClient(ana)
 `place` may also be a table like the one in `tests/engine.spec.luau`. Everything repeats exactly for the same seed. Remember that events
 are deferred: a handler runs at the next `task.wait()` or `session:run()`, not inside the line that caused it.
 `session:addClient` takes `name`, `userId`, `friends`, `viewport` (default 1280 x 720), `safeArea` (`{ left = 47, right = 47, bottom = 21 }` for a phone
-with a cutout), `input` (`"MouseAndKeyboard"`, `"Touch"`, `"Gamepad"`), `fps`, `latency`, `clockSkew`, and what `lib/engine/services/README.md` lists.
+with a cutout), `input` (`"MouseAndKeyboard"`, `"Touch"`, `"Gamepad"`), `fps`, `latency`, `clockSkew`, `busy` (seconds that
+pass with every call of `os.clock`, normally none: with 0.001 a budget of 12 ms is used up after 12 pieces of work and frames get
+longer, as on a slow phone; `ana.client.options.busy` may change at any time), and what `lib/engine/services/README.md` lists.
 
 ### Hands and eyes
 With `game:join("Ana")` of `game.luau` these are methods of `ana.client`. Positions are pixels of the whole screen, the top bar included.
@@ -193,7 +195,7 @@ the default, never runs a getter; unknown names give nil), `raw.children` (array
 
 ### Peers
 `peer.isServer`, `peer.name` (`"server"` or the player name), `peer.game`, `peer.workspace`, `peer.player` (the client's own `Player`), `peer.options` (the table given to
-`session:addClient`, with defaults filled in: `name`, `userId`, `friends`, `viewport`, `input`, `fps`, `latency`, `clockSkew`, plus any extra fields your service wants to read).
+`session:addClient`, with defaults filled in: `name`, `userId`, `friends`, `viewport`, `input`, `fps`, `latency`, `clockSkew`, `busy`, plus any extra fields your service wants to read).
 
 ## Pictures of the game
 
