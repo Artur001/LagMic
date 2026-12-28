@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 from . import outline
 from .deckplan import OPEN
 from .lines import directions, heading_of
+from .worlds import WORLDS
 
 CELL = 1.0  # studs between the points that are tried as stepping stones
 GALLERY = 16.0, 8.0  # width and depth
@@ -314,6 +315,11 @@ def place_gallery(hole):
         raise ValueError("no room for the gallery next to the lanes: set hole.gallery = (x, y, z, 0, turn, 0) yourself")
     _, (x, z), y, facing = best
     return x, y, z, 0.0, facing, 0.0
+
+
+def stand_name(course):
+    """The prop of the gallery: every world has its own, the clubhouse and the test holes use the plain one."""
+    return f"gallery_{course}" if course in WORLDS else "gallery"
 
 
 def gallery_pad(hole, margin=0.0):

@@ -18,6 +18,7 @@ type Data = {
 	overlay: Overlay.Overlay,
 	sign: Frame, -- its middle is the middle of the round plate
 	nose: Frame,
+	dots: { Frame }, -- lead from the nose to the cup when the sign has to stand further away
 	carrier: Part?, -- in a headset
 	billboard: BillboardGui?,
 	shown: boolean,
@@ -43,6 +44,7 @@ local UP = -math.pi / 2
 local PLACES = { UP, UP + 0.75, UP - 0.75, 0, math.pi, 0.8, math.pi - 0.8, math.pi / 2 }
 -- When the cup itself lies behind the interface, the sign has to go further away.
 local EXTRAS = { 0, 20, 40, 60, 80 }
+local DOT, DOT_EVERY = 9, 15
 local GLIDE = 9
 -- In a headset, in studs.
 local ABOVE, HOP_STUDS = 3.2, 0.9
@@ -94,6 +96,15 @@ function PreviewGoal.new(overlay: Overlay.Overlay, parent: Instance): PreviewGoa
 		carrier, billboard, place = part, gui, gui
 	end
 	local sign, nose = draw(place)
+	local dots: { Frame } = {}
+	for index = 1, if billboard then 0 else EXTRAS[#EXTRAS] // DOT_EVERY do
+		local dot =
+			Draw.frame(overlay.root, { size = UDim2.fromOffset(DOT, DOT), round = math.huge, layer = 2 })
+		dot.Name = "GoalDot"
+		dot.Visible = false
+		Draw.stroke(dot, Tint.EDGE, 2.5)
+		dots[index] = dot
+	end
 	if billboard then
 		sign.Position = UDim2.new(0.5, 0, 0, PLATE / 2 + 3)
 		nose.Position = UDim2.new(0.5, 0, 0.5, NOSE)
@@ -105,6 +116,7 @@ function PreviewGoal.new(overlay: Overlay.Overlay, parent: Instance): PreviewGoa
 			overlay = overlay,
 			sign = sign,
 			nose = nose,
+			dots = dots,
 			carrier = carrier,
 			billboard = billboard,
 			shown = false,
@@ -157,6 +169,9 @@ function PreviewGoal.hide(self: PreviewGoal)
 	if self.shown then
 		self.shown, self.choice = false, 0
 		self.sign.Visible = self.billboard ~= nil
+		for _, dot in self.dots do
+			dot.Visible = false
+		end
 		if self.billboard then
 			self.billboard.Enabled = false
 		end
@@ -213,6 +228,18 @@ function PreviewGoal.update(
 	self.sign.Position = UDim2.fromOffset(math.round(x + cos * away), math.round(y + sin * away))
 	self.nose.Position = UDim2.new(0.5, -cos * NOSE, 0.5, -sin * NOSE)
 	self.nose.Rotation = math.deg(self.angle) + 45
+	-- They lie still between the cup and the lowest point of the hop.
+	local first = distance(self.angle, cupWidth, 0) - TIP
+	for index, dot in self.dots do
+		local way = first + (index - 1) * DOT_EVERY
+		local needed = way + DOT <= self.reach - TIP
+		if dot.Visible ~= needed then
+			dot.Visible = needed
+		end
+		if needed then
+			dot.Position = UDim2.fromOffset(math.round(x + cos * way), math.round(y + sin * way))
+		end
+	end
 end
 
 return PreviewGoal

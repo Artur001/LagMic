@@ -22,8 +22,8 @@ def sponge_ferry(h):
     green = lane.xz(-1)
     far.circle(*green, 9)
     lane.cup(-2.5, side=-1)
-    # For steady hands: a ruler over the water leads to a golden cannon that knows how to get to the cup: off the back rail.
-    golden_cannon(h, dock, (-1, -3), -25, 15.5, "bay_ruler", 13, target=(12.7, 0, -68.6))
+    # For steady hands: a ruler over the water leads to a golden cannon that knows how to get to the cup.
+    golden_cannon(h, dock, (-1, -3), -23, 15.2, "bay_ruler", 13, target=(12, 0, -64.1))
     far.lane(reef.end(), width=7).straight(2)
     ferry(h, (0, 0, -20.2, 0, 0, 0), (0, 0, -35.8, 0, 0, 0))
     # The way for bots and the camera is the reef; the sponge is for those who can wait for it.

@@ -614,6 +614,10 @@ test("a private room: the host decides, guests look, the host leaves", function(
 	check(reads(ana, "Comes next!"), "the host does not see that it worked")
 	tap(ana, "Choice_3")
 	equal(match:GetAttribute("HouseHoles"), 3, "three holes")
+	check(
+		reads(ana, "The number of holes counts from the next match on."),
+		"the host waits for the new number of holes"
+	)
 	tap(ana, "Choice_true")
 	equal(match:GetAttribute("HouseBumps"), true, "bumps")
 	tap(ana, "Switch_bots")
@@ -724,6 +728,13 @@ test("the largest letters still fit", function()
 		open(ana, page)
 		layoutIsFine(ana, `large letters, {page}`)
 	end
+	open(ana, "Room")
+	local about, button = need(ana, "About"), need(ana, "OpenButton")
+	check(
+		about.AbsolutePosition.Y + about.AbsoluteSize.Y <= button.AbsolutePosition.Y,
+		"a button lies on the words"
+	)
+	check(about.TextFits, "the words about private rooms are cut off")
 	finish(game)
 end)
 

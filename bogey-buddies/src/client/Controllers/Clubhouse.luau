@@ -15,6 +15,7 @@ local Avatars = require(Client.Avatars)
 local Board = require(Client.Avatars.Club.Board)
 local Camera = require(script.Parent.Camera)
 local Content = require(ReplicatedStorage.Shared.Content)
+local Device = require(Client.Device)
 local Evening = require(Client.Avatars.Club.Evening)
 local Figurines = require(Client.Avatars.Club.Figurines)
 local Frame = require(Client.Frame)
@@ -46,7 +47,10 @@ local SHOW, SHORTEST = 7.5, 5 -- seconds; with less time than that left there is
 local ARRIVE = 2.6
 local FAR, HIGH, ASIDE = 36, 14, math.rad(38) -- where the camera comes from
 local NEAR, EYE, FOV = 24, 7, 45
-local LOOK, LOOK_PHONE = 1.2, -1.2 -- height of what it looks at: the lower half of the screen is for the cards
+local LOOK = 1.2 -- height of what it looks at: the lower half of the screen is for the cards
+-- The three winners with their hats: how much has to be in the picture, and how high the middle of it is.
+local WIDTH, HEIGHT, MIDDLE = 16.5, 9.4, 3
+local ASIDE_TIME = 0.8 -- seconds until they stand where a phone has room for them
 local DRIFT = math.rad(4)
 local HANDS_OFF = 1.5 -- nobody ends the show by accident before that
 local CHEER_AT, APPLAUSE_AT = 0.9, 1.3
@@ -58,6 +62,10 @@ local toys: Toys.Toys? = nil
 local extras: Folder? = nil -- everything here that is not scenery
 local stopFrame: (() -> ())? = nil
 local clock, showTime = 0, math.huge
+-- The part of the screen that the cards leave free, from 0 to 1, and since when.
+type Room = { left: number, top: number, right: number, bottom: number }
+local room: Room? = nil
+local roomSince = 0
 
 local function prepare(budget: number)
 	local built = Clubhouse.built
@@ -73,6 +81,30 @@ local function prepare(budget: number)
 end
 
 -- The show ----------------------------------------------------------------------------------------------------------------
+
+-- On a phone the cards cover most of the screen, and nobody can walk behind them: there the show goes on until the player
+-- presses "Walk around".
+local function isSmall(): boolean
+	return Kit.display.isCompact() and not Device.vr
+end
+
+--[[
+	The winners in the free part of the screen: the picture gets as wide as they need, and turns until they stand there. The
+	camera stays where it is; further back there would be things in front of it.
+]]
+local function asideShot(eye: Vector3, centre: Vector3, free: Room): (CFrame, number)
+	local size = Camera.size()
+	local shape = size.X / size.Y
+	local middle = centre + Vector3.new(0, MIDDLE, 0)
+	local away = (middle - eye).Magnitude
+	local tall = math.max(HEIGHT / (free.bottom - free.top), WIDTH / (free.right - free.left) / shape)
+		/ (2 * away)
+	local plain = CFrame.lookAt(eye, middle)
+	local right = (free.left + free.right - 1) * tall * shape * away
+	local up = (1 - free.top - free.bottom) * tall * away
+	local at = middle - plain.RightVector * right - plain.UpVector * up
+	return CFrame.lookAt(eye, at), math.deg(2 * math.atan(tall))
+end
 
 -- A gentle arc down to the podium; with less motion the picture stands still.
 local function winnersShot(time: number): (CFrame?, number?)
@@ -90,8 +122,15 @@ local function winnersShot(time: number): (CFrame?, number?)
 	local eye = centre
 		+ CFrame.fromOrientation(0, angle, 0):VectorToWorldSpace(front) * away
 		+ Vector3.new(0, EYE + (HIGH - EYE) * rest, 0)
-	local low = if Kit.display.isCompact() then LOOK_PHONE else LOOK
-	return CFrame.lookAt(eye, centre + Vector3.new(0, 2.5 + (low - 2.5) * (1 - rest), 0)), FOV
+	local shot = CFrame.lookAt(eye, centre + Vector3.new(0, 2.5 + (LOOK - 2.5) * (1 - rest), 0))
+	local fov = FOV
+	if room then
+		local part = if calm then 1 else math.clamp((time - roomSince) / ASIDE_TIME, 0, 1)
+		part *= part * (3 - 2 * part)
+		local aside, wide = asideShot(eye, centre, room)
+		shot, fov = shot:Lerp(aside, part), FOV + (wide - FOV) * part
+	end
+	return shot, fov
 end
 
 local function celebrate(folder: Folder)
@@ -133,6 +172,14 @@ local function celebrate(folder: Folder)
 	Avatars.applaud()
 end
 
+-- The cards of the podium screen are coming in and leave only this part of the screen free: the winners move there.
+function Clubhouse.makeRoom(free: Room)
+	if not room then
+		roomSince = showTime
+	end
+	room = free
+end
+
 --[[
 	Ends the picture of the winners, so that the player can walk. Happens by itself after a while, or as soon as the player
 	uses the controls for walking.
@@ -165,7 +212,8 @@ local function wantsToWalk(input: InputObject, processed: boolean)
 		return
 	end
 	local stick = input.KeyCode == Enum.KeyCode.Thumbstick1 and input.Position.Magnitude > 0.4
-	if stick or WALKING_KEYS[input.KeyCode] or input.UserInputType == Enum.UserInputType.Touch then
+	local finger = input.UserInputType == Enum.UserInputType.Touch and not isSmall()
+	if stick or finger or WALKING_KEYS[input.KeyCode] then
 		Clubhouse.walk()
 	end
 end
@@ -194,7 +242,7 @@ local function open()
 	prepare(BUDGET_NOW)
 	local built = Clubhouse.built :: HoleBuilder.BuiltHole
 	Clubhouse.open = true
-	clock, showTime = 0, 0
+	clock, showTime, room = 0, 0, nil
 	Theme.apply(Evening, true)
 	local folder = Instance.new("Folder")
 	folder.Name = "ClubhouseExtras"
@@ -204,7 +252,7 @@ local function open()
 	toys = Toys.new(built)
 	stopFrame = Frame.on("World", update)
 	if (State.timeLeft() or SHOW) >= SHORTEST then
-		Camera.show(winnersShot, SHOW)
+		Camera.show(winnersShot, if isSmall() then math.huge else SHOW)
 	end
 	Clubhouse.opened:fire(built)
 	task.spawn(celebrate, folder)

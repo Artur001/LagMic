@@ -18,7 +18,7 @@ from cycles_toys import racer, shot, title
 def thumbnail_1():
     """Clover Hills with the name of the game: everybody comes out of the mill at once, and one takes the cannon."""
     s = Stage(glow=4)
-    away = {"number_sign_3", "apple_tree", "gallery", "cloud_a", "cloud_c", "field_cabbage", "flour_sacks", "milk_churn"}
+    away = {"number_sign_3", "apple_tree", "gallery_clover", "cloud_a", "cloud_c", "field_cabbage", "flour_sacks", "milk_churn"}
     s.hole("clover_3", time=0.42, without=away, furniture=False)
     s.sun((0.45, 0.85, 0.95), 5.0, "FFF0D0")
     s.sky(DAY, 1.15)
@@ -75,7 +75,7 @@ def thumbnail_3():
 def icon():
     """One friendly ball, the mill and the flag: more does not fit into 128 pixels."""
     s = Stage()
-    s.hole("clover_3", time=0.5, without={"gallery", "number_sign_3", "paper_sun", "cloud_a", "cloud_c", "flour_sacks", "milk_churn"}, furniture=False)
+    s.hole("clover_3", time=0.5, without={"gallery_clover", "number_sign_3", "paper_sun", "cloud_a", "cloud_c", "flour_sacks", "milk_churn"}, furniture=False)
     s.sun((0.45, 0.85, 0.95), 5.0, "FFF0D0")
     s.sky(DAY, 1.15)
     s.camera((-1.1, 3.4, 9.2), (-1.9, 5.4, -27), 37, focus=(-0.6, 1.6, -4), blur=0.08)

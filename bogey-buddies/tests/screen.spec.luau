@@ -354,6 +354,130 @@ test("podium: result, votes of everybody, the winner, people who come and go", f
 	game:finish()
 end)
 
+-- Feet and heads of the three winners in the pixels of AbsolutePosition, and what stands around them.
+local function winnersOn(person)
+	return person.client:exec(function(env)
+		local shared, scripts = env.game:GetService("ReplicatedStorage").Shared, person:controller("Camera")
+		local Content = env.require(shared.Content)
+		local corner = env.game:GetService("GuiService"):GetGuiInset()
+		local bodies = {}
+		for _, row in Content.hole("clubhouse").spots.podium do
+			local step = Content.CLUBHOUSE_ORIGIN + env.Vector3.new(row[1], row[2], row[3])
+			for _, height in { 0.4, 5.2 } do
+				local x, y, depth = scripts.project(step + env.Vector3.new(0, height, 0))
+				table.insert(bodies, { x = x - corner.X, y = y - corner.Y, depth = depth, head = height > 1 })
+			end
+		end
+		local function edges(object)
+			local at, size = object.AbsolutePosition, object.AbsoluteSize
+			return { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y }
+		end
+		local gui = env.game:GetService("Players").LocalPlayer.PlayerGui
+		local size = scripts.size()
+		return {
+			bodies = bodies,
+			screen = {
+				left = -corner.X,
+				top = -corner.Y,
+				right = size.X - corner.X,
+				bottom = size.Y - corner.Y,
+			},
+			title = edges(gui:FindFirstChild("PodiumTitle"):FindFirstChild("Title", true)),
+			result = edges(gui.Podium:FindFirstChild("MyResult", true)),
+			vote = edges(gui.Podium:FindFirstChild("Vote", true)),
+		}
+	end)
+end
+
+test("podium on a phone: the winners alone, then the cards beside them", function()
+	local game = Game.launch({ seed = 8 })
+	local people = {
+		game:join("Ana", { viewport = { 667, 375 }, input = "Touch" }),
+		game:join("Ben", {
+			viewport = { 851, 392 },
+			input = "Touch",
+			safeArea = { left = 47, right = 47, bottom = 21 },
+		}),
+	}
+	local desk = game:join("Cem", SCREENS.desk)
+	game:run(4)
+	tell(game, "Toast", { text = "Before the podium.", tone = "info" })
+	game:run(1)
+	check(reads(people[1], "Before the podium."), "no message on the hole")
+	openPodium(game, true)
+	game:run(0.6)
+	tell(game, "Toast", { text = "At the podium.", tone = "info" })
+	for _, moment in { 2.4, 3.2 } do
+		game:run(if moment < 3 then 1.8 else 0.8)
+		for _, person in people do
+			local seen = winnersOn(person)
+			check(
+				not find(person, "Toasts", "Toast"),
+				`{moment} s, {person.name}: a message covers the winners`
+			)
+			check(seen.result.right < 0, `{moment} s, {person.name}: the result covers the winners`)
+			check(
+				seen.vote.top > seen.screen.bottom,
+				`{moment} s, {person.name}: the vote covers the winners`
+			)
+			for index, body in seen.bodies do
+				local where = `{moment} s, {person.name}: point {index} at {body.x // 1}, {body.y // 1}`
+				check(body.depth > 0 and body.y < seen.screen.bottom, `{where} is not in the picture`)
+				check(body.y > seen.title.bottom, `{where} is behind the title`)
+			end
+		end
+	end
+	check(find(desk, "Podium", "Vote"), "a large screen has room for the cards at once")
+	for _, moment in { 6, 14 } do
+		game:run(if moment == 6 then 2.8 else 8)
+		for _, person in people do
+			local seen = winnersOn(person)
+			check(seen.result.left >= 0, `{moment} s, {person.name}: no result`)
+			for index, body in seen.bodies do
+				local where = `{moment} s, {person.name}: point {index} at {body.x // 1}, {body.y // 1}`
+				check(
+					body.x > seen.result.right and body.x < seen.screen.right,
+					`{where} is beside the free part`
+				)
+				check(body.y > seen.title.bottom, `{where} is behind the title`)
+				check(body.y < seen.vote.top + (if body.head then -30 else 12), `{where} is behind the vote`)
+			end
+			layoutIsFine(person, `{moment} s`)
+		end
+	end
+	local ana = people[1]
+	ana.client:tap(ana.client:findText("Walk around"))
+	game:run(1.5)
+	ana.client:exec(function()
+		equal(ana:controller("Camera").mode, "Avatar", "walking around")
+	end)
+	game:finish()
+end)
+
+test("podium on a phone: a touch brings the cards at once, and messages come after them", function()
+	local game = Game.launch({ seed = 9 })
+	local ana = game:join("Ana", SCREENS.phone)
+	game:run(4)
+	openPodium(game, true)
+	tell(game, "Toast", { text = "At the podium.", tone = "info" })
+	game:run(1)
+	ana.client:tapAt(400, 250)
+	game:run(1.6)
+	check(winnersOn(ana).result.left >= 0, "the cards do not come")
+	-- The message has the place of the title, so that it does not cover the winners.
+	local message = find(ana, "ToastsTop", "Toast")
+	check(message, "no message")
+	for index, body in winnersOn(ana).bodies do
+		local bottom = message.AbsolutePosition.Y + message.AbsoluteSize.Y
+		check(body.y > bottom, `the message covers point {index}`)
+	end
+	check(winnersOn(ana).title.bottom < message.AbsolutePosition.Y, "the title shows behind the message")
+	layoutIsFine(ana, "a message at the podium")
+	game:run(4)
+	check(winnersOn(ana).title.top >= winnersOn(ana).screen.top, "the title does not come back")
+	game:finish()
+end)
+
 test("podium alone, and in a room where the host picks", function()
 	local game = Game.launch({ seed = 6 })
 	local ana = game:join("Ana", SCREENS.tablet)
@@ -396,6 +520,384 @@ test("messages wait for each other", function()
 	check(reads(ana, "Second message."), "the second message")
 	game:run(4)
 	check(not reads(ana, "Second message."), "messages leave, and nothing is said twice")
+	game:finish()
+end)
+
+-- What this person tells the server from now on.
+local function listen(person)
+	local State = person:controller("State")
+	local said, act = {}, State.act
+	State.act = function(name, ...)
+		said[name] = (said[name] or 0) + 1
+		return act(name, ...)
+	end
+	return said
+end
+
+local function awake(game, person)
+	check(
+		game:runUntil(function()
+			return person:canShoot() and person:controller("Camera").mode == "Play"
+		end, 12),
+		`{person.name} cannot play`
+	)
+	game:run(0.3)
+end
+
+local function centre(person, name)
+	local gui = find(person, "Hud", name)
+	local inset = person.client:exec(function(env)
+		return (env.game:GetService("GuiService"):GetGuiInset())
+	end)
+	return gui.AbsolutePosition.X + gui.AbsoluteSize.X / 2,
+		gui.AbsolutePosition.Y + gui.AbsoluteSize.Y / 2 + inset.Y,
+		gui
+end
+
+test("restart and skip want to be held, with every kind of input", function()
+	for _, device in { SCREENS.phone, SCREENS.desk, SCREENS.tv } do
+		local game = Game.launch({ seed = 11 })
+		local ana = game:join("Ana", device)
+		awake(game, ana)
+		local client, said, keys = ana.client, listen(ana), code(ana)
+		local x, y, button = centre(ana, "Skip")
+		local function press(seconds)
+			if device.input == "Touch" then
+				client:touchStart(1, x, y)
+				game:run(seconds)
+				client:touchEnd(1)
+			elseif device.input == "Gamepad" then
+				client:exec(function(env)
+					env.game:GetService("GuiService").SelectedObject = button
+				end)
+				client:gamepad(keys.ButtonA, true)
+				game:run(seconds)
+				client:gamepad(keys.ButtonA, false)
+			else
+				client:mouseMove(x, y)
+				client:mouseDown()
+				game:run(seconds)
+				client:mouseUp()
+			end
+		end
+		press(0.1)
+		game:run(1.2)
+		equal(said.Skip, nil, `{device.input}: a tap throws the hole away`)
+		check(reads(ana, "Hold it a little longer"), `{device.input}: nobody says how it is done`)
+		press(0.3)
+		game:run(1)
+		equal(said.Skip, nil, `{device.input}: held too shortly`)
+		press(0.7)
+		game:run(0.3)
+		equal(said.Skip, 1, `{device.input}: held long enough`)
+		game:finish()
+	end
+end)
+
+test("the free view: E flies up and leaves the party item alone", function()
+	local game = Game.launch({ seed = 12 })
+	local ana = game:join("Ana", SCREENS.desk)
+	awake(game, ana)
+	match(game):SetAttribute("Mode", "Party")
+	record(game, ana):SetAttribute("Item", "spring")
+	game:run(0.2)
+	local said, keys = listen(ana), code(ana)
+	ana.client:key(keys.F)
+	game:run(0.3)
+	equal(ana:controller("Camera").mode, "Free", "camera")
+	ana.client:key(keys.E)
+	game:run(0.2)
+	equal(said.UseItem, nil, "the item is gone")
+	ana.client:key(keys.F)
+	game:run(0.5)
+	ana.client:key(keys.E)
+	equal(said.UseItem, 1, "E uses the item")
+	game:finish()
+end)
+
+test("the question of the helper: nothing is answered by accident, every device can answer", function()
+	local function ask(device)
+		local game = Game.launch({ seed = 13 })
+		local ana = game:join("Ana", device)
+		game:run(3)
+		check(
+			game:runUntil(function()
+				return ana:controller("Helper").isAsking()
+			end, 45),
+			"no question"
+		)
+		return game, ana, code(ana), listen(ana), ana:controller("Settings")
+	end
+	local function selected(person)
+		return person.client:exec(function(env)
+			return env.game:GetService("GuiService").SelectedObject
+		end)
+	end
+
+	local game, ana, keys, said, settings = ask(SCREENS.desk)
+	ana.client:key(keys.One)
+	game:run(0.3)
+	check(ana:controller("Helper").isAsking(), "answered before anybody could read it")
+	game:run(1)
+	ana.client:key(keys.One)
+	game:run(0.3)
+	equal(settings.get("help"), "big", "1 means yes")
+	equal(said.React, nil, "the key cheers, too")
+	ana.client:key(keys.One)
+	equal(said.React, 1, "afterwards 1 cheers again")
+	game:finish()
+
+	game, ana, keys, said, settings = ask(SCREENS.tv)
+	equal(selected(ana), nil, "the card takes the stick away")
+	game:run(1.2)
+	ana.client:gamepad(keys.ButtonA, true)
+	ana.client:stick(keys.Thumbstick1, 0, -0.8)
+	game:run(0.4)
+	check(not ana:controller("Helper").isAsking(), "whoever aims is still asked")
+	ana.client:gamepad(keys.ButtonA, false)
+	ana.client:stick(keys.Thumbstick1, 0, 0)
+	game:run(0.5)
+	check((ana:mine("Strokes") or 0) == 1, "A does not hit the ball")
+	equal(settings.get("help"), "some", "A turned on lots of help")
+	game:finish()
+
+	game, ana, keys, said, settings = ask(SCREENS.tv)
+	game:run(1.2)
+	ana.client:gamepad(keys.DPadRight)
+	game:run(0.7)
+	local no = selected(ana)
+	equal(no and no.Name, "No", "the D-pad selects an answer")
+	equal(said.Skip, nil, "the D-pad skips the hole")
+	ana.client:gamepad(keys.ButtonA)
+	game:run(0.3)
+	equal(settings.get("refusals"), 1, "the answer")
+	game:finish()
+end)
+
+test("Rush alone: the clock counts what the player needs", function()
+	local game = Game.launch({ seed = 14 })
+	local ana = game:join("Ana", SCREENS.phone)
+	awake(game, ana)
+	local me = record(game, ana)
+	match(game):SetAttribute("Mode", "Rush")
+	match(game):SetAttribute("PhaseEnds", 0)
+	local now = game.server.game.Workspace:GetServerTimeNow()
+	me:SetAttribute("Since", now + 3)
+	game:run(0.5)
+	check(reads(ana, "0:00"), "the clock runs before the own time does")
+	game:run(7.8)
+	check(reads(ana, "0:05"), "the clock does not count up")
+	me:SetAttribute("Since", 0)
+	game:run(0.3)
+	check(reads(ana, "0:00"), "no time is known yet")
+	game:finish()
+end)
+
+test("the clock was shortened: a friendly line, and only for those who still play", function()
+	local game = Game.launch({ seed = 15 })
+	local ana, ben = game:join("Ana", SCREENS.phone), game:join("Ben", SCREENS.desk)
+	awake(game, ana)
+	game:run(1)
+	record(game, ben):SetAttribute("Status", "Holed")
+	match(game):SetAttribute("PhaseEnds", game.server.game.Workspace:GetServerTimeNow() + 35)
+	match(game):SetAttribute("Hurried", true)
+	game:run(1)
+	check(reads(ana, "The others are in: 35 seconds!"), "Ana wonders where the time has gone")
+	check(not reads(ben, "The others are in: 35 seconds!"), "Ben has finished long ago")
+	game:finish()
+end)
+
+test("the host goes on, and an ending nobody has heard of", function()
+	local game = Game.launch({ seed = 16 })
+	local ana, ben = game:join("Ana", SCREENS.phone), game:join("Ben", SCREENS.desk)
+	awake(game, ana)
+	record(game, ana):SetAttribute("Status", "Cut")
+	record(game, ben):SetAttribute("Status", "Whatever")
+	game:run(1)
+	check(
+		reads(ana, "On we go!") and reads(ana, "The host starts the next hole."),
+		"Ana wonders what happened"
+	)
+	check(find(ben, "HudNews", "Result"), "a new ending breaks the screen")
+	game:run(3)
+	check(not ana:controller("Helper").isAsking(), "a hole that was cut short tells nothing about Ana")
+	game:finish()
+end)
+
+test("golden hole: the card, the strip and the score card say so", function()
+	local game = Game.launch({ seed = 17 })
+	local ana = game:join("Ana", SCREENS.phone)
+	awake(game, ana)
+	match(game):SetAttribute("Mode", "Party")
+	match(game):SetAttribute("HoleCount", 2)
+	game:service("Match").cut = "Hole"
+	check(game:reach("HoleResult", 10) and game:reach("Play", 10), "no second hole")
+	game:run(1.2)
+	check(reads(ana, "Golden hole: counts double!"), "the card of the hole")
+	awake(game, ana)
+	check(find(ana, "HudTop", "Double"), "the strip")
+	record(game, ana):SetAttribute("Card", "H3:3,H3:6")
+	ana:controller("Scores").show()
+	game:run(0.6)
+	check(find(ana, "Scores", "Golden") and find(ana, "Scores", "Double"), "the column")
+	check(
+		not find(ana, "Scores", "Cell2") or find(ana, "Scores", "Cell2").Label.Text == "3",
+		"what was really hit"
+	)
+	check(reads(ana, "3") and not reads(ana, "6"), "a cell says what was really hit")
+	game:finish()
+end)
+
+test("names stay away while all balls lie at the tee", function()
+	local game = Game.launch({ seed = 18 })
+	local ana, ben = game:join("Ana", SCREENS.desk), game:join("Ben", SCREENS.phone)
+	awake(game, ana)
+	awake(game, ben)
+	local function tag()
+		return ana.client:exec(function(env)
+			for _, gui in env.game:GetDescendants() do
+				if gui:IsA("BillboardGui") and gui:FindFirstChild("Pill") then
+					return gui.Enabled and gui.Pill.Label.TextTransparency < 0.5
+				end
+			end
+			return nil
+		end)
+	end
+	game:run(1)
+	check(tag() == false, "Ben's name hangs above Ana's ball")
+	ben:putt(0.6)
+	check(
+		game:runUntil(function()
+			return tag() == true
+		end, 4),
+		"Ben has no name"
+	)
+	game:finish()
+end)
+
+test("whoever becomes a friend in the evening is marked, and forgotten when it ends", function()
+	local game = Game.launch({ seed = 19 })
+	local ana, ben = game:join("Ana", SCREENS.desk), game:join("Ben", SCREENS.phone)
+	awake(game, ana)
+	ana:controller("Scores").show()
+	game:run(3)
+	local function marked()
+		return find(ana, "Scores", "FriendMark") ~= nil
+	end
+	check(not marked(), "strangers")
+	game.session:setFriends(ana.userId, ben.userId, true)
+	game:run(1)
+	check(marked(), "the score card has not heard of it")
+	game.session:setFriends(ana.userId, ben.userId, false)
+	game:run(1)
+	check(not marked(), "the score card has not heard of the end")
+	game:finish()
+end)
+
+test("the ranking: whole names where there is room, and who is asleep", function()
+	local game = Game.launch({ seed = 20 })
+	local name = "Bartholomew the Bold" -- 20 letters, the longest that Roblox allows
+	local ana, ben = game:join("Ana", SCREENS.phone), game:join(name, SCREENS.desk)
+	awake(game, ana)
+	awake(game, ben)
+	local function row(person)
+		for _, child in find(person, "Hud", "Ranking"):GetDescendants() do
+			if child:IsA("TextLabel") and child.Text == name then
+				return child
+			end
+		end
+		return error(`{name} is not in the ranking of {person.name}`)
+	end
+	local wide, small = row(ben), row(ana)
+	check(wide.TextBounds.X <= wide.AbsoluteSize.X, "the name does not fit on a PC")
+	check(small.AbsolutePosition.X + small.AbsoluteSize.X <= 851 - 40, "the name runs over the score")
+	check(not find(ana, "Hud", "Nap"), "nobody sleeps")
+	record(game, ben):SetAttribute("Idle", true)
+	game:run(0.5)
+	check(find(ana, "Hud", "Nap"), "Ben sleeps, and nobody sees it")
+	game:finish()
+end)
+
+test("reactions: four in a row, then the button grows back", function()
+	local game = Game.launch({ seed = 21 })
+	local ana = game:join("Ana", SCREENS.desk)
+	awake(game, ana)
+	local said, keys = listen(ana), code(ana)
+	local function cheer(times)
+		for _ = 1, times do
+			ana.client:key(keys.One)
+			game:run(0.15)
+		end
+	end
+	local full = find(ana, "Hud", "React").AbsoluteSize.X
+	cheer(3)
+	check(find(ana, "Hud", "React").AbsoluteSize.X > 0.95 * full, "small too early")
+	cheer(4)
+	equal(said.React, 4, "reactions that reach the server")
+	check(find(ana, "Hud", "React").AbsoluteSize.X < 0.7 * full, "nobody sees that one has to wait")
+	game:run(4.5)
+	check(find(ana, "Hud", "React").AbsoluteSize.X > 0.95 * full, "the button stays small")
+	cheer(1)
+	equal(said.React, 5, "the next one")
+	game:finish()
+end)
+
+test("the largest letters: every course can be read on the vote cards", function()
+	for _, device in { SCREENS.phone, SCREENS.tablet } do
+		local options = table.clone(device)
+		options.preferredTextSize = "Largest"
+		local game = Game.launch({ seed = 22 })
+		local ana = game:join("Ana", options)
+		game:run(3)
+		openPodium(game, true)
+		game:run(4)
+		for index = 1, 3 do
+			local shown = 0
+			for _, label in find(ana, "Podium", `Card{index}`):GetDescendants() do
+				if label:IsA("TextLabel") and string.find(label.Text, " ") then
+					shown += 1
+					check(label.TextFits, `"{label.Text}" is cut off`)
+				end
+			end
+			check(shown > 0, "a card without a name")
+		end
+		game:finish()
+	end
+end)
+
+test("fading again and again leaves nothing behind", function()
+	local game = Game.launch({ seed = 23 })
+	local ana = game:join("Ana", SCREENS.phone)
+	game:run(2)
+	ana.client:exec(function(env)
+		local Client = env.game:GetService("Players").LocalPlayer.PlayerScripts.Client
+		local Motion = env.require(Client.UI.Kit.Motion)
+		local listeners = 0
+		-- Only what fade() touches, with an event that counts.
+		local fake = {
+			ClassName = "Frame",
+			BackgroundTransparency = 0,
+			GetDescendants = function()
+				return {}
+			end,
+			Destroying = {
+				Once = function()
+					listeners += 1
+					return {
+						Disconnect = function()
+							listeners -= 1
+						end,
+					}
+				end,
+			},
+		}
+		for _ = 1, 10 do
+			Motion.fade(fake, 0.4, 0)
+			Motion.fade(fake, 1, 0)
+		end
+		equal(listeners, 0, "listeners")
+		equal(fake.BackgroundTransparency, 0, "transparency")
+	end)
 	game:finish()
 end)
 

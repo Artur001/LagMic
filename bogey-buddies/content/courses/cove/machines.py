@@ -7,7 +7,7 @@ from dataclasses import replace
 from golfkit import forms, frames, gadgets, outline, rails
 
 RIM = 200  # studs from the middle of a hole to the rim of the tub
-GAP, PIER = 2.4, 3.3  # the gap in the rail before the bridge to a golden cannon, and the radius of its pier
+GAP, PIER = 2.6, 3.3  # the gap in the rail before the bridge to a golden cannon, and the radius of its pier
 HORN = 2.5  # studs from the opening of the horn of a cannon to the middle of the cannon
 
 # Two more rails besides the roped planks: white china for the tub, and soap.
@@ -61,13 +61,13 @@ def ferry(h, dock, landing, period=10.0, dwell=0.55, phase=0.0):
                 put("bay_gatepost", spot(matrix, z) @ frames.to_matrix((side, 0, 0, 0, 0, 0)))
 
 
-def golden_cannon(h, deck, tee, heading, leaves, prop, length, target, angle=55, height=0.0, gap=2.4):
+def golden_cannon(h, deck, tee, heading, leaves, prop, length, target, angle=55, height=0.0):
     """The bold way of a hole: a golden cannon on a little round pier, behind a bridge that is a little narrower than the ball.
 
     A hand that knows the line hits it about every second time, and whoever does not gets wet. Without the water the cannon
     would be right for everybody, always.
 
-    deck      gets a gap in its rail where the bridge begins; `gap` is how deep it cuts, more where the rail runs slantwise
+    deck      gets a gap in its rail where the bridge begins
     tee       (x, z) that the bridge points at; heading in degrees to the left of -Z
     leaves    studs from the tee to the beginning of the bridge, `length` as long as the prop
     """
@@ -76,7 +76,7 @@ def golden_cannon(h, deck, tee, heading, leaves, prop, length, target, angle=55,
     def along(reach):
         return tee[0] - reach * math.sin(a), tee[1] - reach * math.cos(a)
 
-    deck.open(outline.rect(*along(leaves), GAP, gap, heading))
+    deck.open(outline.rect(*along(leaves), GAP, 2.4, heading))
     h.place(prop, _on(along(leaves + length / 2), height, heading))
     middle = along(leaves + length + PIER - 0.25)
     pier = h.deck(y=height)

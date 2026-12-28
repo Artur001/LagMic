@@ -318,7 +318,7 @@ class Hole:
         self.lay_out()
         if self.land is not None:
             self.land.build()
-        self.place("gallery", self.gallery[:6], solid=False)
+        self.place(finish.stand_name(self.course), self.gallery[:6], solid=False)
         self.gallery = (*self.gallery[:6], *finish.GALLERY)
         if not self.flyover:
             self.flyover = finish.plan_flyover(self)

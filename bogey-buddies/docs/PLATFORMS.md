@@ -13,7 +13,7 @@ gamepad to a tablet can use it at once, in the middle of a match.
 | PC, Mac with a mouse | press, pull back, let go | right button, wheel zooms | right click or Esc takes a shot back |
 | Laptop with a trackpad | press, pull back, let go | hold **Shift** and move, two fingers zoom | no right button needed |
 | Only a keyboard | arrows aim, hold **Space** for more power, let go to hit | arrows | **S** takes power away. **M** menu, arrows and Enter in it, **G** cheer (1 to 6), **F** look, **1 to 3** vote, **Tab** score card |
-| Xbox, PlayStation, any gamepad | hold **A** (Cross), pull the left stick back, let go of **A** | right stick | D-pad down menu, D-pad up cheer, **B** (Circle) always goes back, **X** (Square) held puts the ball back |
+| Xbox, PlayStation, any gamepad | hold **A** (Cross) or **L2**, pull the left stick back, let go | right stick | D-pad down menu, D-pad up cheer, **B** (Circle) always goes back, **X** (Square) held puts the ball back |
 | VR headset | hold **A**, pull the left stick or your right hand back, let go | your head; right stick turns in steps of 30 degrees | the hole stands in front of you like a big toy |
 
 Small signs on the buttons show the key, or the button of the gamepad that is really connected.
@@ -50,24 +50,45 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
   `FULL` in `src/client/Aim/HandPull.luau`.
 - **A console.** Rumble, the pictures of the buttons and the edge of a real TV.
 - **A cheap phone.** The graphics chip and the heat after half an hour.
-- Studio can show most of it: **Test > Device** switches between phones, tablets, consoles and a headset.
+- Studio can show most of it: the row of buttons above the picture switches between phones, tablets, consoles and a headset, also in the
+  middle of a test. If the row is missing: **File > Beta Features > New Device Simulator**.
 
 ## What you have to set once
 
-1. **Playable devices.** In Studio: **File > Experience Settings > Basic Info > Playable Devices**. Tick all: computer, phone,
-   tablet, console, VR. Before you open the game for strangers, let somebody with a headset play one match. If it does not feel right, untick VR.
+1. **Playable devices.** In Studio: **File > Experience Settings > Basic Info > Playable Devices** (if Roblox has moved it: in the Creator
+   Dashboard, in the settings of your game). Tick all: computer, phone, tablet, console, VR. Before you open the game for strangers, let
+   somebody with a headset play one match. If it does not feel right, untick VR.
 2. **Screen direction** is already set: landscape, both ways round.
-3. **Questions about the content** (Creator Dashboard > your game > questionnaire). The first question is about age-restricted content:
-   **No**. If Roblox asks for more, this is what is in the game:
+3. **Questions about the content.** When you open the game for others (**File > Publish > Continue**) Roblox asks one question, about
+   age-restricted content: **No**. Only if you want all children to play you need the rest: Creator Dashboard > your game > **Publish
+   settings > Content ratings > Get a rating**. Fill in name, description and genre first.
 
-   | Question about | True answer |
+   Look at the game yourself before you send your answers; you are the one who signs them. These are the answers that fit:
+
+   | Question | Answer |
    |---|---|
-   | Violence, blood | none. Balls bump into each other, party items push balls or make them slow |
-   | Frightening things | a cheerful ghost house (Midnight Manor), nothing jumps at you |
-   | Gambling, random items for money | none. Coins are earned by playing; every item in the shop has a fixed price and is shown before |
-   | Purchases with Robux | none |
-   | Rude jokes, romance, alcohol, tobacco | none |
-   | Players talking to each other | only Roblox's own chat, which follows Roblox's rules for each age |
+   | What type of app? | **Game** |
+   | Violence, blood, gore | **No** (balls bump into each other, nobody gets hurt) |
+   | Scary elements | **Yes**: scary, not often, not horrifying (Midnight Manor has friendly ghosts, bats and pumpkins; nothing jumps at you) |
+   | Sexuality, dating | **No** |
+   | Gambling, or things that look like it | **No** |
+   | Bad language | **No** |
+   | Alcohol, tobacco, drugs | **No** |
+   | Crude humor | **No** |
+   | Digital purchases, random items for money, NFTs | **No** (coins are only earned by playing, every thing in the shop has a fixed price) |
+   | Can players communicate (text, voice, emotes)? | **Yes** (Roblox's own chat and voice chat, and our cheers, which are pictures) |
+   | Can players be blocked? Reported? Is the chat moderated? | **Yes** to all three (Roblox does it) |
+   | Can play be limited to invited friends? | **Yes** (private rooms) |
+   | Does it share the player's real location? | **No** |
+   | Nazi symbols, terrorism, crimes, Korean history | **No** |
+   | Is it a social hangout? | **No** |
+   | Can players draw or build freely? | **No** |
+   | Is a sensitive issue the main theme? | **No** |
+   | Content from other games, sharing pictures or videos, endless feeds | **No** |
+   | Can players talk to an AI? | **No** (the robots only play) |
 
-   Answer what you see on the screen; the questions change from time to time.
-4. **Children under 16** can only find the game after Roblox's extra steps, see `SETUP.md`, step 5.
+   The questions change from time to time. Answer what you see on the screen, not what stands here.
+4. **Voice chat** is on in every new game, for players of 13 or older whose age is checked. To turn it off: **File > Experience Settings >
+   Communication**. The game itself has no chat of its own.
+5. **Children under 16** can play when they are your friends (`SETUP.md`, step 4). All other children only find the game after Roblox's extra
+   steps (`SETUP.md`, step 6).

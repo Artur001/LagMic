@@ -54,9 +54,10 @@ of strokes or out of time is "Good try!". Strokes over par are bronze, not red. 
 ## Something to master
 
 - **Medals** for whole courses.
-- **The bold line** of every hole: the fewest strokes it is known to be possible in (`solver` in the hole file; one below par as
-  long as a hole has none). The card at the start of a hole names it, whoever equals it sees the stamp come down.
-  `src/shared/Mastery.luau` has the rules.
+- **The bold line** of every hole: one stroke where a fair ace exists, otherwise the fewest strokes known, but at least two
+  (`solver.bold` in the hole file). The card at the start of a hole names it, whoever equals it sees the stamp come down. Whoever
+  has finished a hole before and has no stamp yet sees golden stitches on the tee and a golden notch on the power ring: that is
+  the line. `src/shared/Mastery.luau` has the rules.
 - **The ghost** of the own best round of a hole rolls along when one plays alone (settings, "Play against a ghost of my best
   round"). Only the hits are kept; the simulation is exact and rolls them again. It is remembered until one leaves the server.
 
@@ -66,7 +67,8 @@ of strokes or out of time is "Good try!". Strokes over par are bronze, not red. 
 - **Sounds as pictures** (settings): cheers, horns, items, the last ten seconds, and at the edge of the screen a ball that drops,
   splashes or flies out of a cannon somewhere else, on the side where it happens. The face of the player is in the corner.
 - **Hands**: one finger or one button is enough (aim, then hit with a button), there are buttons for left-handers and a
-  sensitivity from half to double.
+  sensitivity from half to double. On a gamepad the left hand alone plays with L2 and the left stick; the right hand alone with the
+  right stick and A, with the setting "Aim first, then hit with a button".
 - **Movement**: "Less movement on the screen", or the same setting of the device, stops hopping signs, shaking and swinging.
 - **Flashes**: lights swell and fade; nothing large blinks.
 

@@ -184,7 +184,7 @@ are in [PROPS_gadgets.md](PROPS_gadgets.md).
 |---|---|
 | `h.path = [(x, y, z), ...]` | the way from tee to cup, for the camera and the bots. Found by itself over lanes, tracks, portals, cannons and drops |
 | `h.connect(from_, to)` | tells the path about a flight it cannot see, for example off a spring |
-| `h.gallery = (x, y, z, 0, turn, 0)` | the wooden stand for the spectators, 16 x 8 studs. Finds a place near the cup, out of the view |
+| `h.gallery = (x, y, z, 0, turn, 0)` | the stand for the spectators, 16 x 8 studs, each world has its own. Finds a place near the cup, out of the view |
 | `h.flyover = [((x, y, z), (x, y, z), seconds), ...]` | camera and what it looks at. Shows the green, the way and the tee |
 | `h.gravity = 0.6` | for the moon |
 | `h.kill_depth = 25` | how far a ball falls before it is given up |

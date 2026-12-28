@@ -5,12 +5,14 @@
 	starts by itself.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local UI = script.Parent.Parent.UI
 local Content = require(ReplicatedStorage.Shared.Content)
 local CoursePicture = require(UI.CoursePicture)
+local Device = require(script.Parent.Parent.Device)
 local Frame = require(script.Parent.Parent.Frame)
 local Kit = require(UI.Kit)
 local Modes = require(ReplicatedStorage.Shared.Modes)
@@ -28,6 +30,7 @@ local Podium = {}
 local ORDER = 18 -- below the score card, which can be opened on top of it
 local LEVEL_LATER = 1.2 -- the bar grows when the coins are counted
 local WINNERS_FIRST = 1.6 -- seconds in which only the podium is to be seen
+local WINNERS_ALONE = 3.4 -- the same on a phone, where the cards take most of the screen
 local RESULT_WIDTH, RESULT_HEIGHT = 252, 306
 local CARD_WIDTH, CARD_GAP = 146, 10
 local PICTURE, CARD_HEIGHT = 74, 142
@@ -78,6 +81,9 @@ type Show = {
 	walking: boolean,
 	oldHole: string, -- what NextHoleId was at first: after a match that was cut short, a hole of that match
 	shownXp: number?, -- what the level bar shows
+	titleHidden: boolean, -- a message needs its place
+	tapped: boolean, -- somebody is impatient
+	out: boolean, -- the panels are coming in, or there
 	arrived: boolean, -- the panels are on the screen
 	decided: boolean,
 	leave: (() -> ())?, -- ends the selection of a gamepad
@@ -592,7 +598,7 @@ local function fit(current: Show)
 		else width / 2
 	Kit.spring(current.title, {
 		Position = if compact
-			then UDim2.new(0.5, -MENU / 2, 0, 4)
+			then UDim2.new(0.5, -MENU / 2, 0, if current.titleHidden then -90 else 4)
 			else UDim2.fromOffset(middle, top / size - 2),
 	}, 0.5)
 	-- What a finger has to hit does not get smaller.
@@ -605,11 +611,28 @@ local function fit(current: Show)
 			else UDim2.fromOffset(middle, top / size + 56)
 		current.walk.gui.Size = UDim2.fromOffset(0, finger)
 	end
+	if compact and current.out and not Device.vr then
+		-- The winners move into what is left of the screen: beside the own result, between the title and the vote.
+		local clubhouse, camera = others("Clubhouse"), others("Camera")
+		if clubhouse and camera then
+			local root, whole = current.screen.root, camera.size()
+			local corner = root.AbsolutePosition + GuiService:GetGuiInset()
+			local pixels = Kit.display.factor
+			clubhouse.makeRoom({
+				left = (corner.X + (EDGE + RESULT_WIDTH) * size * pixels) / whole.X,
+				top = (corner.Y + top * pixels) / whole.Y,
+				right = (corner.X + root.AbsoluteSize.X) / whole.X,
+				bottom = (corner.Y + root.AbsoluteSize.Y - (BOTTOM + CARD_HEIGHT + 46) * size * pixels)
+					/ whole.Y,
+			})
+		end
+	end
 end
 
 -- Where the two panels are: on the screen, or out of the way so that thumbs can walk around.
 local function arrange(current: Show)
 	local walking = current.walking
+	current.out = true
 	Kit.spring(
 		current.result,
 		{ Position = UDim2.new(0, if walking then -2 * RESULT_WIDTH else EDGE, 1, -BOTTOM) },
@@ -707,6 +730,9 @@ local function open()
 		-- Somebody who joins after the vote sees the winner at once.
 		oldHole = if (State.get("Winner") or 0) > 0 then "" else State.get("NextHoleId") or "",
 		shownXp = xp,
+		titleHidden = false,
+		tapped = false,
+		out = false,
 		arrived = false,
 		decided = false,
 		leave = nil,
@@ -724,6 +750,17 @@ local function open()
 		fit(current)
 	end)
 	task.wait(WINNERS_FIRST)
+	local camera, alone = others("Camera"), WINNERS_FIRST
+	while
+		show == current
+		and alone < WINNERS_ALONE
+		and not current.tapped
+		and camera
+		and camera.mode == "Show"
+		and Kit.display.isCompact()
+	do
+		alone += task.wait()
+	end
 	if show ~= current then
 		return
 	end
@@ -777,6 +814,23 @@ local function close()
 	end
 end
 
+-- Only the winners are to be seen; the cards come later.
+function Podium.isAlone(): boolean
+	return show ~= nil and not show.out
+end
+
+-- On a phone the winners stand where messages usually are. A message may have the place of the title in the top bar.
+function Podium.isCrowded(): boolean
+	return show ~= nil and show.out and Kit.display.isCompact()
+end
+
+function Podium.hideTitle(hidden: boolean)
+	if show and show.titleHidden ~= hidden then
+		show.titleHidden = hidden
+		fit(show)
+	end
+end
+
 function Podium.init()
 	State.told:connect(function(name: string, payload: any)
 		if type(payload) ~= "table" then
@@ -807,6 +861,9 @@ local KEYS: { [Enum.KeyCode]: number } =
 
 function Podium.start()
 	UserInputService.InputBegan:Connect(function(input, processed)
+		if show and input.UserInputType == Enum.UserInputType.Touch then
+			show.tapped = true
+		end
 		local card = show and KEYS[input.KeyCode] and show.cards[KEYS[input.KeyCode]]
 		if card and not processed and card.gui.Visible then
 			choose(card)

@@ -343,12 +343,11 @@ local function addRules(column: ScrollingFrame, updates: { () -> () })
 		})
 		Parts.setting(group, 2 * index, rule.icon, rule.words, choices.gui, 0.7)
 		if rule.name == "holes" then
-			Parts.words("This counts from the next match on.", {
+			Parts.words("The number of holes counts from the next match on.", {
 				Name = "Later",
-				LayoutOrder = 2 * index + 1,
+				LayoutOrder = 2 * index - 1, -- above, so that a phone shows it together with the choice
 				TextSize = 13,
 				TextColor3 = theme.muted,
-				TextXAlignment = Enum.TextXAlignment.Right,
 				Parent = group,
 			})
 		end

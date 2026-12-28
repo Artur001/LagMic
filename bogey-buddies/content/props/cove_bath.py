@@ -221,26 +221,17 @@ def kraken_sock(p):
         p.solid("Cylinder", "Wood", (1.92, 1.6, 1.6), at=(x, 1.16, 0), rot=(0, 0, 90))
 
 
-@prop("bay_kraken_tip", file="cove")
-def kraken_tip(p):
-    """The tip of an arm that plays with the water."""
-    wag = p.decor("Swing", (0, 0, 0), (0.3, 0, 1), period=4.6, amount=0.2)
-    curve = _smooth([(0, -1.6, 0), (0.2, 1.8, 0), (1.0, 4.2, 0), (2.4, 5.0, 0), (3.1, 3.9, 0), (2.5, 3.2, 0)], 20)
-    _striped(p, curve, np.linspace(1.15, 0.45, 20), 8, decor=wag)
-    p.button(0.36, at=(1.5, 3.3, -0.1), rot=(0, 0, 45), color=GOLD, decor=wag, parts=False)
-
-
 @prop("bay_kraken_bridge", file="cove")
 def kraken_bridge(p):
-    """An arm that lies flat on the water like a gangway: 0.8 wide, 12 long, its top at y = 0. One stuffed stripe after the other."""
+    """An arm that lies flat on the water like a gangway: 0.56 wide, 12 long, its top at y = 0. One stuffed stripe after the other."""
     p.handmade = 0
     long, stripes = 12.0, 6
     for i in range(stripes):
         z = long * ((i + 0.5) / stripes - 0.5)
-        p.box((0.84, 0.7, long / stripes), at=(0, -0.35, z), bevel=0.1, look="fabric", material="Fabric", color=SOCK[i % 4])
+        p.box((0.62, 0.7, long / stripes), at=(0, -0.35, z), bevel=0.1, look="fabric", material="Fabric", color=SOCK[i % 4])
         if i % 2:
-            p.button(0.34, at=(-0.42, -0.38, z), rot=(0, 0, 90), color=GOLD, parts=False)
-    p.solid("Box", "Wood", (0.8, 0.7, long), at=(0, -0.35, 0))
+            p.button(0.34, at=(-0.31, -0.38, z), rot=(0, 0, 90), color=GOLD, parts=False)
+    p.solid("Box", "Wood", (0.56, 0.7, long), at=(0, -0.35, 0))
 
 
 @prop("bay_whirl", file="cove")

@@ -140,7 +140,8 @@ Sizes are width x height x depth in studs.
 
 `place(..., solid=False)` leaves out the solids of a prop that stands where no ball can go.
 
-The game places these itself: `cup`, `flag` (pieces `pole`, `cloth`, `cloth_star`), `tee_marker`. The kit adds the `gallery`.
+The game places these itself: `cup`, `flag` (pieces `pole`, `cloth`, `cloth_star`), `tee_marker`. The kit adds the stand for the spectators: `gallery_<course>` in the five worlds,
+`gallery` elsewhere (`props/core_stands.py`).
 
 Machines such as boosters, windmills and cannons, and the functions that put them on a hole, are in `PROPS_gadgets.md`.
 

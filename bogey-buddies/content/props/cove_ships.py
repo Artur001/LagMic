@@ -191,20 +191,20 @@ def peg(p):
 
 @prop("bay_ruler", file="cove")
 def ruler(p):
-    """A wooden ruler that lies between two decks as a bridge, a little narrower than the ball: 0.8 wide, 13 long, its top at y = 0."""
+    """A wooden ruler that lies between two decks as a bridge, a little narrower than the ball: 0.7 wide, 13 long, its top at y = 0."""
     p.handmade = 0
     long = 13.0
-    p.box((0.8, 0.36, long), at=(0, -0.18, 0), bevel=0.05, color="F0C987", look="timber", grain="z", material="Wood")
-    for x in (0.43, -0.43):
+    p.box((0.7, 0.36, long), at=(0, -0.18, 0), bevel=0.05, color="F0C987", look="timber", grain="z", material="Wood")
+    for x in (0.38, -0.38):
         p.box((0.08, 0.3, long - 0.3), at=(x, -0.19, 0), bevel=0.02, look="metallic", color=BRASS, parts=[block((0.08, 0.3, long))])
     # Marks that nobody has to read: a long one for every stud, a short one between them.
     for i in range(1, 26):
         wide = 0.42 if i % 2 == 0 else 0.24
-        p.box((wide, 0.03, 0.09), at=(0.36 - wide / 2, 0.005, long * (i / 26 - 0.5)), bevel=0.01, color=INK, parts=i % 4 == 2)
+        p.box((wide, 0.03, 0.09), at=(0.33 - wide / 2, 0.005, long * (i / 26 - 0.5)), bevel=0.01, color=INK, parts=i % 4 == 2)
     for z in (-4.6, 4.6):  # string that ties it to two corks, so that it floats
         p.torus(0.54, 0.12, at=(0, -0.3, z), axis="z", segments=14, color=STRING, parts=False)
         p.cylinder(0.75, 2.4, at=(0, -1.12, z), axis="x", segments=18, bevel=0.14, color=CORK)
-    p.solid("Box", "Wood", (0.8, 0.36, long), at=(0, -0.18, 0))
+    p.solid("Box", "Wood", (0.7, 0.36, long), at=(0, -0.18, 0))
 
 
 @prop("bay_chest", file="cove")

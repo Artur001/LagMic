@@ -44,16 +44,17 @@ Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
 | Attribute | Meaning |
 |---|---|
 | `Phase` | `Loading`, `Play`, `HoleResult`, `Podium` |
-| `PhaseEnds` | server time when it ends at the latest, 0 = no clock (somebody plays alone) |
+| `PhaseEnds` | server time when it ends at the latest, 0 = no clock (somebody plays alone, or the room wants none) |
+| `Hurried` | the clock of this hole was just shortened, because most people have finished |
 | `Course`, `Mode` | ids of the running match (`Shared/Modes`) |
-| `HoleCount`, `HoleNumber` | 9, 1..9 |
+| `HoleCount`, `HoleNumber` | 9, 1..9. `Rules.golden(mode, HoleNumber, HoleCount)`: in Party the last hole counts double |
 | `HoleId`, `NextHoleId` | for example `clover_3`; `NextHoleId` is `""` after the last hole until the vote is decided, then it is the first hole of the next course |
 | `HoleSerial` | goes up with every hole this server plays; set last, so it is the signal that all the others are new |
 | `HoleEpoch`, `Slot`, `Collisions`, `StrokeLimit` | tick 0; which of the two building sites (`Content.origin(slot)`); balls bump; strokes allowed |
 | `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards |
 | `Voting`, `Winner` | podium: vote or host's choice; winning card, 0 while open |
 | `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers. The code may follow a moment after the host |
-| `HouseHoles`, `HouseClock`, `HouseStrokes`, `HouseBumps`, `HouseBots`, `HouseVoting`, `HouseFriends` | private rooms only, what the host has set: 3, 9 or 18 holes; clock 0 (off), 1 or 2 times the usual; `"mode"` or 6 to 20 strokes; `"mode"`, true or false for collisions; bots; vote instead of host's choice; friends of players may come in without the code |
+| `HouseHoles`, `HouseClock`, `HouseStrokes`, `HouseBumps`, `HouseBots`, `HouseVoting`, `HouseFriends` | private rooms only, what the host has set: 3, 9 or 18 holes; clock 0 (off), 1 or 2 times the usual; `"mode"` or 6 to 20 strokes; `"mode"`, true or false for collisions; bots (they come however many people there are); vote instead of host's choice; friends of players may come in without the code |
 | `NextCourse`, `NextMode` | private rooms only: what the host picked for the next match, `""` = nothing yet |
 
 ### `ReplicatedStorage.Match.Field`
@@ -68,16 +69,17 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | Attribute | Meaning |
 |---|---|
 | `UserId`, `DisplayName`, `Bot`, `Colour` | 0 for bots; name to show; colour number 1..12 (`Shared/Colours`) |
-| `Status` | `Waiting` (joined too late, plays the next hole), `Playing`, `Holed`, `Limit`, `TimeUp`, `Skipped` |
+| `Status` | `Waiting` (joined too late, plays the next hole), `Playing`, `Holed`, `Limit`, `TimeUp`, `Skipped`, `Cut` (the host of the room went on) |
+| `Since` | server time from which on this racer's own time counts on this hole; in Rush after the flight over the hole, or with the first hit |
 | `Strokes` | on this hole |
-| `Card`, `Total`, `ToPar`, `Place` | `Rules.unpackCard(Card)` gives outcome, strokes and score per hole; place 1 is leading, 0 = no score yet |
+| `Card`, `Total`, `ToPar`, `Place` | `Rules.unpackCard(Card)` gives outcome, strokes and score per hole (a letter each, `J` = was not there); a golden hole has a score of twice the strokes. Place 1 is leading, 0 = no score yet, or was not there for any hole |
 | `Vote` | 1..3, 0 = not voted |
 | `Idle` | no input for a while |
 | `Level`, `Skin`, `Trail`, `Hat`, `Celebration` | ids from `Shared/Catalog` |
 | `Item` | party item in the pocket, `""` = none |
 | `FriendsHere` | how many of their Roblox friends are in this server |
 | `Podium` | 1 to 3 on the steps in the clubhouse, otherwise 0 |
-| `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; a small mitten next to the name stands for `big`, a feather for `none` |
+| `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; a small mitten next to the name stands for `big`, a feather for `none`. What the cup really does is decided on the tee (`racer.pull`), so nobody can switch it on just before the last putt |
 
 ## Remotes (`ReplicatedStorage.Remotes`)
 
@@ -100,7 +102,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Reset` | put my ball back to where I hit it from | Match |
 | `Restart`, `Skip` | only when alone | Match |
 | `Vote` | card 1..3 | Match |
-| `React` | kind: see Reactions | Gallery |
+| `React` | kind: `confetti`, `horn`, `clap`, `wave`, `dance`, `aww`. Four in a row, then one every four seconds | Gallery |
 | `UseItem` | yaw (0..65535) | Items |
 | `Settings` | table of changed settings | Data |
 | `CancelTrip` | stop waiting for a place in a friend's game | Friends |
@@ -136,17 +138,17 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 |---|---|---|
 | `Racers` | everybody who takes part | `list`, `of(player)`, `byId(id)`, `add(nil, name)` for bots, `remove`, `set(racer, attribute, value)`, `touch`, `people()`; signals `added`, `removed` |
 | `Channel` | incoming calls | see above |
-| `Balls` | the simulation of the current hole | `hole`, `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
+| `Balls` | the simulation of the current hole | `hole`, `mayShoot(racer, time?)` (set by Match: may they hit now, or at that server time), `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
 | `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)`, `voteCast(racer)` |
 | `Data` | saved progress, shop | `get(player)`, `isLoaded(player)`, `saves()` (false: nothing is kept today), `change(player, function(profile) end)` (may run twice, so it must only change the profile), `earn(player, coins)`; signal `loaded(player, profile)` |
 | `Rewards` | coins, medals, missions | – |
 | `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |
 | `Friends` | who knows whom, joining friends | `friendsHere(player)`, `friendsOf(player)`, `together(a, b)`, `order(racers)` puts friends next to each other; signal `changed` |
-| `Rooms` | private rooms and their host | `isPrivate()` |
-| `Bots` | practice opponents | `wanted()`; rooms switch them with `Match.house.bots` |
-| `Items` | party items and item boxes | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)` |
+| `Rooms` | private rooms and their host. Whoever the host sends away is moved to an open game; who does not go is disconnected after 20 s and cannot come back to this room | `isPrivate()` |
+| `Bots` | practice opponents for somebody who is alone, and in rooms that switch them on (`Match.house.bots`). They let a person begin (up to 12 s), and beginners, people with lots of help and whoever just lost to them get gentle ones | `wanted()` |
+| `Items` | party items and item boxes; whoever is last gets a second one a while after the first | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)`; signal `used(racer, id)` |
 | `Echo` | answers so that clients can tell how good their connection is | – |
-| `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | – |
+| `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | `load(player)`; signal `reacted(racer, kind)` |
 | `AudioReady` | finds our own sound files after the owner uploaded them and moves them to `ReplicatedStorage.OwnAudio` | – |
 
 ## Client
@@ -170,12 +172,16 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.open(page?)`, `close()`, `toggle()`, `isOpen()`, `covers()`, signal `changed(open)`; the player's saved data for all pages is in `UI/Pages/Store` (`profile`, `claimable()`, signal `changed`); the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
 | `Connection` | says so when the connection is bad | `slow` |
 | `Helper` | offers more or less help at the right moment, sounds as pictures, stamps for bold lines, the ghost of the own best round | `setHelp("big" \| "some" \| "none")`, `nextHelp()`. How much the aim line shows on this hole: `Aim/PreviewLevel` (`current`, signal `changed`); the pictures of mitten and feather: `Helper/Marks` |
-| `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
+| `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners, `makeRoom(free)` moves them into the part of the screen that the cards leave free; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
 
 `Device` knows what we play on: `screen` (`Phone`, `Tablet`, `Computer`, `TV`, `Headset`), `input` (`Touch`, `Mouse`, `Gamepad`), `vr`,
 `nameOf(button)`, `pictureOf(button)`, signal `changed`. In a headset `Aim/Seat` decides where we sit. See `PLATFORMS.md`.
+`Aim/Room` knows where buttons and cards leave room on the screen (`look(overlay)`, `free(left, top, right, bottom)`); the sign over the cup and the guide's
+sentence use it. It looks at the visible children of `Root` in the screens `Hud` and `HudTop`: a new ScreenGui has to be added to its `SCREENS`.
+`Aim/BoldLine` draws the golden stitches on the tee.
 
-`Shared/Mastery` knows the bold line of every hole (from the solver's numbers in the hole file, otherwise one below par) and counts the stamps in a profile.
+`Shared/Mastery` knows the bold line of every hole (`solver.bold` in the hole file, otherwise one below par), counts the stamps in a profile (`stamps`) and knows which holes
+somebody has finished before (`known`).
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).
@@ -190,9 +196,27 @@ Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, l
 5. `Holes.happened` reports bounces, splashes, the cup … on every client when they are *seen*. Sounds and effects hang on it.
 6. The server notices that the ball sank, writes the score to the racer's attributes, and the banner appears.
 
+## Fair play, in numbers
+
+All of it is in `Shared/Rules` (pure functions), `Shared/Config` (`Time`) and `Services/Match`.
+
+- **Clock:** 45 s + 15 s for every stroke of par (Party 60 + 15, Rush 30 + 10), after 4 s to look at the hole. None for somebody who is alone, or in rooms
+  that want none; then a hole ends only after five minutes without any input.
+- **Hurry:** when two thirds have finished, or only sleepers are left, the others get 35 s. Rooms with another clock are not hurried. Who still slept at the
+  end of a hole is not waited for on the next one until they touch something.
+- **Time is up:** strokes so far (at least par) + 2. Only who never hit the ball gets the most. A ball that still rolls may finish (5 s), and a shot that was made
+  in time may arrive 0.6 s late.
+- **Late, left, or cut by the host:** par + 1, or strokes so far + 1 if that is more, so leaving a hole never pays. Coming back gives the old card, strokes and
+  clock back.
+- **Places:** whoever was there for fewer than half of the holes stands behind the others; whoever was there for none has no place.
+- **World boards:** nothing from a match with lots of help. A best round is a whole course in one match (Classic or Party) with every hit that was made, also
+  those before a restart.
+
 ## Rules of the house
 
 - The server decides everything that counts: strokes, scores, coins, purchases, items. Clients only predict pictures.
 - Never trust or repeat text from players. There is no custom chat; reactions are wordless.
 - No paid random items, nothing that looks like gambling.
 - Saved data can be missing, Studio can have no API access, a request can fail: the game goes on and says so quietly.
+- Saved data may come from a newer version of the game (somebody publishes an old file again): fields, settings and numbers we do not know are kept, not
+  dropped.

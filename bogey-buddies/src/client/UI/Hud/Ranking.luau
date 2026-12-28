@@ -9,7 +9,7 @@ local State = require(script.Parent.Parent.Parent.Controllers.State)
 
 local make = Kit.make
 
-local WIDTH, WIDE = 176, 230 -- on a phone, and where there is room for whole names
+local WIDTH, WIDE = 176, 252 -- on a phone, and where there is room for whole names
 local ROW, HEADER = 25, 26
 local NAME = 44 -- where names begin
 local POINTS, SECONDS = 32, 46 -- how wide a score is: "+12" or "123.4"

@@ -8,7 +8,7 @@ local Config = {
 	-- The name shown in the game. Change it here before publishing if you want another one.
 	GAME_NAME = "Bogey Buddies",
 
-	-- People per server. Also set "Max players" to this number in the Creator Dashboard.
+	-- People per server. Also set "Maximum Visitor Count" to this number in the Creator Dashboard.
 	MAX_PLAYERS = 12,
 	HOLES_PER_MATCH = 9,
 
@@ -32,7 +32,7 @@ local Config = {
 	DATA_STORE = "Players_v1",
 	LEADERBOARD_STORE = "Board_v1",
 
-	-- Our own sounds and music. Insert the uploaded files into the place (docs/SETUP.md, step 4) and the game finds
+	-- Our own sounds and music. Insert the uploaded files into the place (docs/SETUP.md, step 5) and the game finds
 	-- them by their names. Or write their ids here. Without them it plays sounds from Roblox's free library.
 	OWN_SOUNDS = {
 		main = "",

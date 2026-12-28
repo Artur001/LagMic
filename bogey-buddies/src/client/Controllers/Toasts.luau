@@ -19,23 +19,34 @@ local ORDER = 70
 local SECONDS, HURRIED_SECONDS = 3, 1.6 -- the second one while others are waiting
 local SEEN_SECONDS = 1 -- a message that had to go earlier comes once more
 local LONGEST_QUEUE = 5
+local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local ICONS: { [Tone]: string } = { good = "check", bad = "warning", info = "info" }
 
 local queue: { Message } = {}
 local showing: Message? = nil
 local screen: Kit.Screen? = nil
+local bar: Kit.Screen? = nil -- the free part of the top bar
 
 local function colourOf(tone: Tone): Color3
 	return if tone == "good" then Kit.theme.good elseif tone == "bad" then Kit.theme.bad else Kit.theme.info
 end
 
-type Places = { corner: Vector2, shown: UDim2, hidden: UDim2 }
+type Places = { corner: Vector2, shown: UDim2, hidden: UDim2, inBar: boolean? }
 
--- At the top; next to the open menu, or at the bottom when the menu leaves no room beside it.
+-- At the top; next to the open menu, or at the bottom when the menu leaves no room beside it; in the top bar while winners
+-- stand below it on a phone.
 local function places(): Places
-	local menu = others("Menu")
+	local menu, podium = others("Menu"), others("Podium")
 	local covered = if menu then menu.covers() else 0
 	local free = (1 - covered) / 2
+	if covered == 0 and podium and podium.isCrowded() then
+		return {
+			inBar = true,
+			corner = Vector2.new(0.5, 0),
+			shown = UDim2.new(0.5, -MENU / 2, 0, 5),
+			hidden = UDim2.new(0.5, -MENU / 2, 0, -70),
+		}
+	end
 	if covered > 0 and (1 - covered) * Kit.display.size.X < 400 then
 		return {
 			corner = Vector2.new(0.5, 1),
@@ -55,9 +66,24 @@ local function isAiming(): boolean
 	return controls ~= nil and controls.aiming == true
 end
 
+-- Not a good moment: somebody aims, or the winners have the stage for themselves. A phone has no room for a message above the
+-- card of the hole or the ribbon either.
+local function isBusy(): boolean
+	local hud, podium = others("Hud"), others("Podium")
+	return isAiming()
+		or (podium ~= nil and podium.isAlone())
+		or (hud ~= nil and Kit.display.isCompact() and hud.announcing())
+end
+
 local function build(message: Message, words: string, place: Places): Frame
-	local target = screen or Kit.screen("Toasts", ORDER)
-	screen = target
+	local target
+	if place.inBar then
+		target = bar or Kit.screen("ToastsTop", ORDER, Enum.ScreenInsets.TopbarSafeInsets)
+		bar = target
+	else
+		target = screen or Kit.screen("Toasts", ORDER)
+		screen = target
+	end
 	local make = Kit.make
 	local width = math.min(Kit.display.size.X - 40, 420)
 	local label = Kit.text("strong", words, {
@@ -119,6 +145,13 @@ local function build(message: Message, words: string, place: Places): Frame
 	return toast
 end
 
+local function makeWay(needed: boolean)
+	local podium = others("Podium")
+	if podium then
+		podium.hideTitle(needed)
+	end
+end
+
 local function play()
 	while true do
 		local message = table.remove(queue, 1)
@@ -126,9 +159,7 @@ local function play()
 			break
 		end
 		showing = message
-		-- A phone has no room for a message above the card of the hole or the ribbon.
-		local hud = others("Hud")
-		while isAiming() or (hud and Kit.display.isCompact() and hud.announcing()) do
+		while isBusy() do
 			task.wait(0.1)
 		end
 		local text = message.text
@@ -138,18 +169,22 @@ local function play()
 		end
 		local place = places()
 		local toast = build(message, words, place)
+		makeWay(place.inBar == true)
 		Kit.sound("notify")
 		Kit.spring(toast, { Position = place.shown })
 		local waited = 0
 		repeat
 			waited += task.wait(0.1)
-		until waited >= SECONDS or (waited >= HURRIED_SECONDS and #queue > 0) or isAiming()
+		until waited >= SECONDS or (waited >= HURRIED_SECONDS and #queue > 0) or isBusy()
 		Kit.fade(toast, 0, 0.18)
 		Kit.tween(toast, 0.18, { Position = place.shown:Lerp(place.hidden, 0.4) })
 		task.wait(0.2)
 		toast:Destroy()
 		if waited < SEEN_SECONDS then
 			table.insert(queue, 1, message)
+		end
+		if #queue == 0 then
+			makeWay(false)
 		end
 	end
 	showing = nil

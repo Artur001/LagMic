@@ -2,7 +2,7 @@
 --[[
 	Finds our own sound files and puts them where every client looks for them: ReplicatedStorage.OwnAudio.
 
-	The owner uploads the files of audio/out once and inserts them into the place (docs/SETUP.md, step 4). Studio then leaves them
+	The owner uploads the files of audio/out once and inserts them into the place (docs/SETUP.md, step 5). Studio then leaves them
 	somewhere in the world, named like the files, perhaps with ".ogg" or a number at the end. Ids written into
 	Shared/Config count more than what is found. Without either the clients play sounds from Roblox's library.
 ]]

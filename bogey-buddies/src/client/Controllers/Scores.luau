@@ -155,6 +155,7 @@ local function newRow(record: State.Record): Row
 	})
 	avatar.gui.Name = "Face"
 	local friend = Kit.icon("friends", { size = 15, colour = Kit.theme.good }, {
+		Name = "FriendMark",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Visible = false,
 		Parent = left,

@@ -103,9 +103,14 @@ that zone's front), `PortalExit`, `Cannon` (fires along its own front with speed
   "best": 2,                                     // fewest strokes that a careful player needs
   "ace": false,                                  // whether a fair hole in one exists (one that forgives small mistakes)
   "average": 2.3,                                // strokes of a casual player
-  "lines": [[352.1, 0.47], ...]                  // good first shots: heading in degrees (0 = -Z, clockwise from above), power 0 to 1
+  "lines": [[352.1, 0.47], ...],                 // good first shots: heading in degrees (0 = -Z, clockwise from above), power 0 to 1
+  "bold": { "strokes": 1, "heading": 31.8, "power": 0.486, "chance": 0.94 }  // what the game asks for as the bold line
 }
 ```
+
+`bold` is the score that earns the stamp of a hole. It is one stroke when somebody who has been shown the line makes it in at least one of four tries at the
+best moment, with small human mistakes (1 degree, 4 % power, 0.15 s). `heading` and `power` are that line, `chance` is how often it works. Otherwise `strokes`
+is the fewest known, at least 2, and the other three fields are missing. `rosim tools/solve.luau <holes> --bold --write` works out only this block.
 
 Written by `tools/solve.luau --write`. Bots use the lines. Building a hole again keeps the block as long as nothing the
 ball can touch has changed; otherwise run the solver again.

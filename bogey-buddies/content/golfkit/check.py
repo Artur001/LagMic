@@ -22,6 +22,7 @@ from .deckplan import OPEN, RAIL
 from .finish import gallery_pad, in_view
 from .hole import ASSETS
 from .props import get_prop
+from .worlds import WORLDS
 
 ROOT = ASSETS.parent
 # The limit, and what a good hole stays under.
@@ -37,7 +38,8 @@ EFFECTS = (
     "torch candle chimney_smoke steam sparks embers fireflies pollen leaves bubbles mist splash_idle snow_gust "
     "ice_glitter magic_dust portal wind cannon_fuse stardust ghost_wisp confetti_idle"
 ).split()
-FURNITURE = ("cup", "flag", "gallery", "tee_marker")
+STANDS = ("gallery", *(f"gallery_{world}" for world in WORLDS))
+FURNITURE = ("cup", "flag", "tee_marker", *STANDS)
 MOST = 4  # messages of one kind
 
 
@@ -376,7 +378,7 @@ def in_the_way(gallery, placements):
     found = []
     for record in placements:
         prop, scale, at = get_prop(record["prop"]), record.get("scale", 1.0), record["at"]
-        if record["prop"] == "gallery" or not prop.meshes or math.dist(at[:3], base) > math.hypot(*prop.size) * scale + 11:
+        if record["prop"] in STANDS or not prop.meshes or math.dist(at[:3], base) > math.hypot(*prop.size) * scale + 11:
             continue
         points = np.vstack([np.vstack([m.vertices, m.vertices[m.faces].mean(axis=1)]) for m in prop.meshes])
         points = ((points * scale) @ frames.rotation(*at[3:6]).T + at[:3] - base) @ turn

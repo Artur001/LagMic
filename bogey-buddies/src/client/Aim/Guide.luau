@@ -295,7 +295,7 @@ local function busyBox(device: Device, x: number, y: number, pull: number, inver
 	elseif device == "Keys" then
 		return { left = x - 48, top = y - 48, right = x + 262, bottom = y + 72 }
 	end
-	return { left = x - 48, top = y - 48, right = x + 198, bottom = y + 108 }
+	return { left = x - 48, top = y - 48, right = x + 198, bottom = y + 118 }
 end
 
 -- Whether the sentence may lie here; x, y is its middle.
@@ -362,7 +362,7 @@ local function movePad(self: Guide, x: number, y: number, amount: number, invert
 	local time, pad = self.time, self.pad
 	local pressed = time > TAKE - 0.1 and time < WAIT + 0.05
 	local back = if time < WAIT then amount else 1 - smooth(WAIT, LEAVE, time)
-	pad.holder.Position = UDim2.fromOffset(x + 130, y + 70)
+	pad.holder.Position = UDim2.fromOffset(x + 130, y + 80)
 	pad.stick.Position = if self.device == "Gamepad"
 		then UDim2.new(0, 30, 0.5, back * (if invert then -14 else 14))
 		else UDim2.new(0, 30 + 13 * math.sin(math.clamp(time / TAKE, 0, 1) * 2 * math.pi), 0.5, 0)
