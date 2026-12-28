@@ -4,6 +4,9 @@
 
 	A course file only names what it wants to be different. Everything a course can change is listed here with its usual
 	value and is written every time, so nothing is left over from the course before.
+
+		Theme.configure(library, isSlowDevice) -- at the start, and again whenever one of them changes
+		Theme.apply(course, false) -- glides over within a second; true switches at once
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -12,7 +15,6 @@ local TweenService = game:GetService("TweenService")
 
 local ArtLibrary = require(script.Parent.ArtLibrary)
 local Content = require(ReplicatedStorage.Shared.Content)
-local Quality = require(script.Parent.Parent.Quality)
 local Values = require(script.Parent.Values)
 
 local GLIDE = TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
@@ -90,6 +92,8 @@ local WEAK: { [string]: { [string]: any } } = {
 
 local Theme = {}
 
+local library: ArtLibrary.ArtLibrary? = nil
+local weak = false
 local current: Content.Course? = nil
 local running: { Tween } = {}
 local usualLand: { [Enum.Material]: Color3 } = {} -- of every material a course has painted so far
@@ -131,10 +135,11 @@ end
 
 -- A course names its sky pictures as they are called in the art files. Without all six the usual sky is better.
 local function resolveSky(sky: { [string]: any })
+	local pictures = library
 	for _, side in SKY_SIDES do
 		local name = sky[side]
 		if not string.find(name, "^rbxasset") then
-			sky[side] = ArtLibrary.get():image(name)
+			sky[side] = if pictures then pictures:image(name) else nil
 		end
 	end
 	for _, side in SKY_SIDES do
@@ -159,7 +164,7 @@ local function valuesOf(course: Content.Course, section: string): { [string]: an
 	if section == "Sky" then
 		resolveSky(values)
 	end
-	if Quality.level == 1 then
+	if weak then
 		for property, value in WEAK[section] or {} do
 			values[property] = value
 		end
@@ -198,35 +203,31 @@ local function show(target: Instance, values: { [string]: any }, instant: boolea
 	end
 end
 
--- Changes the whole mood within a second, or at once.
 function Theme.apply(course: Content.Course, instant: boolean?)
 	current = course
-	local wanted = {}
-	for section in USUAL do
-		wanted[section] = valuesOf(course, section) -- waits when the sky needs pictures that have not arrived yet
-	end
-	if current ~= course then
-		return -- somebody chose another course in the meantime
-	end
 	for _, tween in running do
 		tween:Cancel()
 	end
 	table.clear(running)
 	for section, target in targets() do
-		show(target, wanted[section], instant)
+		show(target, valuesOf(course, section), instant)
 	end
 	paintLand(course.terrainColors)
 end
 
-function Theme.waterColor(course: Content.Course?): Color3
-	local own = if course then course.lighting.Terrain else nil
-	return if own and own.WaterColor then Values.color(own.WaterColor) else USUAL.Terrain.WaterColor
-end
-
-Quality.changed:connect(function()
+-- The library supplies the sky pictures. isWeak: leave out what costs a slow device too much.
+function Theme.configure(artLibrary: ArtLibrary.ArtLibrary, isWeak: boolean)
+	library = artLibrary
+	weak = isWeak
 	if current then
 		Theme.apply(current, true)
 	end
-end)
+end
+
+function Theme.waterColor(course: Content.Course?): Color3
+	local terrain: any = if course then course.lighting.Terrain else nil
+	local color: string? = if terrain then terrain.WaterColor else nil
+	return if color then Values.color(color) else USUAL.Terrain.WaterColor
+end
 
 return Theme

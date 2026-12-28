@@ -5,7 +5,7 @@
 	which scripts see as gameProcessed.
 ]]
 
-return function(engine, Screens, Elements, Devices)
+return function(engine, Elements, Devices)
 	local Enum = engine.Enum
 	local Vector2 = engine.datatypes.Vector2
 	local GuiState, InputSink, UserInputType = Enum.GuiState, Enum.InputSink, Enum.UserInputType
@@ -58,13 +58,15 @@ return function(engine, Screens, Elements, Devices)
 
 	-- Shown state of an element: what is pressed stays pressed, whatever the mouse does.
 	local function refreshState(peer, node)
-		local state = Devices.of(peer)
+		if node.destroyed then
+			return
+		end
 		local guiState = GuiState.Idle
 		if not node.props.Interactable then
 			guiState = GuiState.NonInteractable
 		elseif node.pressedBy and next(node.pressedBy) then
 			guiState = GuiState.Press
-		elseif state.hovered and state.hovered[node] then
+		elseif table.find(Devices.of(peer).hovered, node) then
 			guiState = GuiState.Hover
 		end
 		setInternal(node.instance, "GuiState", guiState)
@@ -80,59 +82,53 @@ return function(engine, Screens, Elements, Devices)
 
 	-- ------------------------------------------------------------ hovering
 
-	-- `now` replaces the set of elements under the mouse; calls back for each one that came or went.
-	local function compare(before: { [any]: boolean }?, now: { any }, entered, left): { [any]: boolean }
-		local set = {}
+	local function compare(before: { any }, now: { any }, entered, left)
 		for _, node in now do
-			set[node] = true
-			if not (before and before[node]) then
+			if not table.find(before, node) then
 				entered(node)
 			end
 		end
-		if before then
-			for node in before do
-				if not set[node] then
-					left(node)
-				end
+		for _, node in before do
+			if not table.find(now, node) then
+				left(node)
 			end
 		end
-		return set
 	end
 
 	-- The mouse is at its place in Devices now. Returns whether the interface kept the movement.
 	function Pointer.hover(peer, input): boolean
 		local state = Devices.of(peer)
 		local x, y = state.x, state.y
-		local nodes, sunk = {}, false
+		local before, now, sunk = state.hovered, {}, false
 		if not Devices.isLocked(peer) then
-			nodes, sunk = reached(peer, x, y, false)
+			now, sunk = reached(peer, x, y, false)
 		end
-		local hoveredBefore = state.hovered
+		state.hovered = now
+
 		-- MouseEnter and MouseLeave also happen below other elements.
-		state.under = compare(state.under, Elements.at(peer, x, y), function(node)
+		local below = Elements.at(peer, x, y)
+		compare(state.under, below, function(node)
 			fire(node, "MouseEnter", x, y)
 		end, function(node)
 			fire(node, "MouseLeave", x, y)
 		end)
-		for node in state.under do
+		state.under = below
+		for _, node in below do
 			fire(node, "MouseMoved", x, y)
 		end
-		for _, node in nodes do
-			if hoveredBefore and hoveredBefore[node] then
+
+		for _, node in now do
+			if table.find(before, node) then
 				fire(node, "InputChanged", input)
 			end
 		end
-		local changed = {}
-		state.hovered = compare(hoveredBefore, nodes, function(node)
+		compare(before, now, function(node)
 			fire(node, "InputBegan", input)
-			table.insert(changed, node)
+			refreshState(peer, node)
 		end, function(node)
 			fire(node, "InputEnded", input)
-			table.insert(changed, node)
-		end)
-		for _, node in changed do
 			refreshState(peer, node)
-		end
+		end)
 		return sunk
 	end
 

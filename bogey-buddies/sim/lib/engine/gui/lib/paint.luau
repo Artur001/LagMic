@@ -112,6 +112,18 @@ local function findModifier(node: Node, className: string): Node?
 	return nil
 end
 
+-- TextXAlignment and TextYAlignment by number: how much of the free space lies left of and above the text.
+local ALIGN_X = { [0] = 0, 1, 0.5 }
+local ALIGN_Y = { [0] = 0, 0.5, 1 }
+
+-- The rectangle that the letters of a placed text object fill: x, y, width, height.
+function Paint.textArea(node: Node): (number, number, number, number)
+	local props, box, layout = node.props, node.box, Layout.textOf(node)
+	local x = box.contentX + (box.contentWidth - layout.width) * ALIGN_X[props.TextXAlignment.Value]
+	local y = box.contentY + (box.contentHeight - layout.height) * ALIGN_Y[props.TextYAlignment.Value]
+	return x, y, layout.width, layout.height
+end
+
 -- Radii in pixels: top left, top right, bottom right, bottom left.
 local function cornersOf(node: Node, box: Box): { number }?
 	local corner = findModifier(node, "UICorner")
@@ -152,9 +164,7 @@ function Paint.contains(node: Node, x: number, y: number): boolean
 		return true
 	end
 	local isLeft, isTop = localX < box.width / 2, localY < box.height / 2
-	local radius = if isTop
-		then (if isLeft then radii[1] else radii[2])
-		else (if isLeft then radii[4] else radii[3])
+	local radius = if isTop then (if isLeft then radii[1] else radii[2]) else (if isLeft then radii[4] else radii[3])
 	local insideX = radius - (if isLeft then localX else box.width - localX)
 	local insideY = radius - (if isTop then localY else box.height - localY)
 	return insideX <= 0 or insideY <= 0 or insideX * insideX + insideY * insideY <= radius * radius
@@ -176,6 +186,7 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- Description for the renderer. Positions are screen pixels: absolute coordinates plus the given shift.
 
+local GUI_STATE_HOVER, GUI_STATE_PRESS = 1, 2
 local ENUM_NAMES = {
 	scaleType = { [0] = "Stretch", "Slice", "Tile", "Fit", "Crop" },
 	join = { [0] = "Round", "Bevel", "Miter" },
@@ -301,16 +312,11 @@ local function describeStrokeMarkup(stroke: any): any
 		color = hexOfMarkup(stroke.color or { 0, 0, 0 }),
 		transparency = stroke.transparency or 0,
 		thickness = stroke.thickness or 1,
-		join = if stroke.joins == "miter"
-			then "Miter"
-			elseif stroke.joins == "bevel" then "Bevel"
-			else "Round",
+		join = if stroke.joins == "miter" then "Miter" elseif stroke.joins == "bevel" then "Bevel" else "Round",
 	}
 end
 
 -- X alignment is Left 0, Right 1, Center 2; Y alignment is Top 0, Center 1, Bottom 2.
-local ALIGN_X = { [0] = 0, 1, 0.5 }
-local ALIGN_Y = { [0] = 0, 0.5, 1 }
 
 local function textOf(node: Node, box: Box, shiftX: number, shiftY: number): any
 	local props = node.props
@@ -386,25 +392,23 @@ local function textOf(node: Node, box: Box, shiftX: number, shiftY: number): any
 	}
 end
 
-local function imageOf(node: Node, box: Box, state: string?): any
+local function imageOf(node: Node, box: Box, state: number): any
 	local props = node.props
 	local content = props.ImageContent
 	if node.className == "ImageButton" then
-		if state == "Press" and props.PressedImageContent.Uri then
+		if state == GUI_STATE_PRESS and props.PressedImageContent.Uri then
 			content = props.PressedImageContent
-		elseif state ~= "Idle" and state ~= nil and props.HoverImageContent.Uri then
+		elseif (state == GUI_STATE_HOVER or state == GUI_STATE_PRESS) and props.HoverImageContent.Uri then
 			content = props.HoverImageContent
 		end
 	end
-	local source = content.Uri or ""
-	local pixels = content.Object
-	if (source == "" and not pixels) or props.ImageTransparency >= 1 then
+	local source = content.Uri or (if content.Object then content.Object.ClassName else "")
+	if source == "" or props.ImageTransparency >= 1 then
 		return nil
 	end
 	local slice = props.SliceCenter
 	return {
 		source = source,
-		pixels = pixels,
 		color = hex(props.ImageColor3),
 		transparency = props.ImageTransparency,
 		scaleType = ENUM_NAMES.scaleType[props.ScaleType.Value],
@@ -468,16 +472,17 @@ end
 
 local describeAll
 
-local function describe(entry: Entry, shiftX: number, shiftY: number, states: { [Node]: string }): any
+local function describe(entry: Entry, shiftX: number, shiftY: number): any
 	local node = entry.node
 	local props, box = node.props, node.box
 	local className = node.className
-	local state = states[node]
+	local state = if props.GuiState then props.GuiState.Value else 0
 	local isText = Layout.TEXT_OBJECTS[className]
 	local textSize = if isText then Layout.textOf(node).size else nil
 	local borders, glyphStrokes = strokesOf(node, box, textSize)
 	local background = props.BackgroundColor3
-	if props.AutoButtonColor and (state == "Hover" or state == "Press") then
+	local hasPicture = className == "ImageButton" and props.ImageContent.Uri
+	if props.AutoButtonColor and not hasPicture and (state == GUI_STATE_HOVER or state == GUI_STATE_PRESS) then
 		background = darker(background)
 	end
 	local corners = cornersOf(node, box)
@@ -528,21 +533,20 @@ local function describe(entry: Entry, shiftX: number, shiftY: number, states: { 
 		described.group = {
 			color = hex(props.GroupColor3),
 			transparency = props.GroupTransparency,
-			children = describeAll(entry.children or {}, shiftX, shiftY, states),
+			children = describeAll(entry.children or {}, shiftX, shiftY),
 		}
 	end
 	return described
 end
 
-function describeAll(entries: { Entry }, shiftX: number, shiftY: number, states: { [Node]: string }): { any }
+function describeAll(entries: { Entry }, shiftX: number, shiftY: number): { any }
 	local result = {}
 	for index, entry in entries do
-		result[index] = describe(entry, shiftX, shiftY, states)
+		result[index] = describe(entry, shiftX, shiftY)
 	end
 	return result
 end
 
--- states: GuiState names ("Hover", "Press") of the elements that are not idle.
 Paint.describe = describeAll
 
 return Paint

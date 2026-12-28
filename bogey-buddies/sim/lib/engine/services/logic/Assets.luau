@@ -56,7 +56,7 @@ return function(engine)
 		return false
 	end
 
-	function Assets.loads(contentId: string, className: string?): boolean
+	function Assets.loads(contentId: any, className: string?): boolean
 		local id = normalised(contentId)
 		if isListedAsBad(id) then
 			return false
@@ -69,7 +69,7 @@ return function(engine)
 	end
 
 	-- className: "Sound" or "Animation"
-	function Assets.length(contentId: string, className: string): number
+	function Assets.length(contentId: any, className: string): number
 		local id = normalised(contentId)
 		for known, seconds in options.assetLengths or {} do
 			if normalised(known) == id then

@@ -216,7 +216,7 @@ def beams(run, usual):
     marks = sorted(marks)
     edge = 0.0 if run.closed else min(WIDTH / 2, run.length / 2)
     if run.closed:
-        marks = marks or [0.0]
+        marks = sorted({round(m % run.length, 4) for m in marks}) or [0.0]
         spans = list(zip(marks, [*marks[1:], marks[0] + run.length]))
     else:
         first = edge if run.ends[0] == "round" else 0.0

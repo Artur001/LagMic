@@ -319,9 +319,7 @@ function drawPicture(item, image, picture) {
 
 function drawImage(item) {
 	const { image } = item;
-	const picture = image.pixels
-		? { url: `data:image/png;base64,${image.pixels.png}`, width: image.pixels.width, height: image.pixels.height }
-		: imageFiles.get(image.source);
+	const picture = imageFiles.get(image.source);
 	let content;
 	let tinted = true;
 	if (picture) {
@@ -515,15 +513,28 @@ function drawLayer(layer) {
 	);
 }
 
+const TOPBAR_ICONS = {
+	menu: '<path d="M14 16H30M14 22H30M14 28H30"/>',
+	chat: '<path d="M13 15H31V27H22L17 31V27H13Z"/>',
+	more: '<path d="M14.5 22H14.6M22 22H22.1M29.5 22H29.6" stroke-width="4.6"/>',
+};
+
 // The buttons every experience has at the top left, as neutral shapes.
-function drawTopbar(topbar) {
-	const circle = (x, icon) =>
-		`<div style="position:absolute;left:${px(x)};top:${px((topbar.height - 44) / 2 + topbar.y)};width:44px;height:44px;border-radius:22px;` +
-		`background:rgba(18,18,21,.88)"><svg width="44" height="44" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>`;
-	return (
-		circle(topbar.x + 16, '<path d="M14 16H30M14 22H30M14 28H30"/>') +
-		circle(topbar.x + 72, '<path d="M13 15H31V27H22L17 31V27H13Z"/>')
-	);
+function drawTopbar({ y, height, menu, pill }) {
+	const capsule = (x, width, icons) => {
+		const drawn = icons
+			.map(
+				(icon, index) =>
+					`<svg style="position:absolute;left:${px((width / icons.length) * (index + 0.5) - 22)};top:0" width="44" height="44" ` +
+					`fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${TOPBAR_ICONS[icon]}</svg>`,
+			)
+			.join("");
+		return (
+			`<div style="position:absolute;left:${px(x)};top:${px(y + (height - 44) / 2)};width:${px(width)};height:44px;` +
+			`border-radius:22px;background:rgba(18,18,21,.88)">${drawn}</div>`
+		);
+	};
+	return capsule(menu.x, menu.width, ["menu"]) + (pill ? capsule(pill.x, pill.width, pill.icons) : "");
 }
 
 function collectFonts(items, fonts) {

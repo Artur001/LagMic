@@ -213,27 +213,25 @@ function BuiltHole._prop(
 	end
 	local template = PropCache.get(self.library, name, tint)
 	local model = template.model:Clone()
-	if scale ~= 1 then
-		model:ScaleTo(scale)
-	end
-	model:PivotTo(frame)
-
-	local joints: { Rig.Joint } = {}
-	for number, mover in template.movers do
-		joints[number] = self._rig:joint(mover, carrier, frame, scale, true)
-	end
-	for _, child in model:GetChildren() do
-		if child:IsA("BasePart") then
-			if carrier then
-				Rig.attach(carrier, child)
-			end
-		else
-			local joint = joints[tonumber(string.match(child.Name, "%d+")) :: number]
-			for _, part in child:GetChildren() do
-				Rig.attach(joint, part :: BasePart)
+	local function settle(parts: { Instance }, joint: Rig.Joint?)
+		for _, part in parts do
+			if part:IsA("BasePart") then
+				local inside = part.CFrame
+				part.Size *= scale
+				part.CFrame = frame * (inside.Rotation + inside.Position * scale)
+				if joint then
+					Rig.attach(joint, part)
+				end
 			end
 		end
 	end
+	settle(model:GetChildren(), carrier)
+	local joints: { Rig.Joint } = {}
+	for number, mover in template.movers do
+		joints[number] = self._rig:joint(mover, carrier, frame, scale, true)
+		settle((model :: any)[PropCache.groupName(number)]:GetChildren(), joints[number])
+	end
+	model.WorldPivot = frame -- whoever makes a prop bounce scales it around its own origin
 	self:_extras(template.art, frame, scale, function(entry)
 		return if entry.decor then joints[entry.decor] else carrier
 	end)
@@ -246,7 +244,8 @@ function BuiltHole._placement(self: BuiltHole, placement: ArtTypes.Placement)
 	local frame = self.origin * Values.frame(placement.at)
 	local model = self:_prop(placement.prop, frame, placement.scale or 1, placement.tint, joint)
 	if model then
-		local marker: PropMarker = { prop = placement.prop, model = model, cframe = frame, moving = joint ~= nil }
+		local marker: PropMarker =
+			{ prop = placement.prop, model = model, cframe = frame, moving = joint ~= nil }
 		table.insert(self.props, marker)
 		if joint then
 			Rig.attachMarker(joint, marker)
@@ -306,6 +305,18 @@ end
 
 -- Life of a hole ------------------------------------------------------------------------------------------------------
 
+-- A mistake in one entry of a file must not cost the players the rest of the hole: report it and go on.
+function BuiltHole._try(self: BuiltHole, what: string, work: () -> ())
+	local problem: string? = nil
+	xpcall(work, function(message)
+		problem = debug.traceback(tostring(message))
+	end)
+	if problem then
+		task.spawn(error, `{self.hole.id}: {what} could not be built: {problem}`, 0)
+	end
+	self:_step()
+end
+
 function BuiltHole._build(self: BuiltHole)
 	self:_startSlice()
 	local art: ArtTypes.Art = self.hole.art
@@ -313,20 +324,29 @@ function BuiltHole._build(self: BuiltHole)
 	local sculpted = self:_hasSculptedLand()
 	for _, piece in art.pieces or {} do
 		if sculpted or not self.hole.terrain or not PieceBuilder.isLand(piece) then
-			self:_piece(piece, paints)
+			self:_try(piece.name, function()
+				self:_piece(piece, paints)
+			end)
 		end
 	end
-	self:_furniture()
-	self:_extras(art, self.origin, 1, function(entry)
-		return self:_joint(entry.mover, entry.decor)
+	self:_try("the cup", function()
+		self:_furniture()
+	end)
+	self:_try("a light, sound or effect", function()
+		self:_extras(art, self.origin, 1, function(entry)
+			return self:_joint(entry.mover, entry.decor)
+		end)
 	end)
 	for _, placement in art.props or {} do
 		if not (placement.detail and self.options.weak) then
-			self:_placement(placement)
-			self:_step()
+			self:_try(placement.prop, function()
+				self:_placement(placement)
+			end)
 		end
 	end
-	self:_terrain(sculpted)
+	self:_try("the land", function()
+		self:_terrain(sculpted)
+	end)
 	self:_showBatch()
 end
 
@@ -364,14 +384,7 @@ function HoleBuilder.build(
 		BuiltHole
 	)
 	self._thread = task.spawn(function()
-		-- A mistake in one file must not leave the players waiting: report it and go on with what is there.
-		local problem: string? = nil
-		xpcall(self._build, function(message)
-			problem = debug.traceback(tostring(message))
-		end, self)
-		if problem then
-			task.spawn(error, `{hole.id} could not be built completely: {problem}`, 0)
-		end
+		self:_build()
 		self.done = true
 		self:_wake()
 	end)

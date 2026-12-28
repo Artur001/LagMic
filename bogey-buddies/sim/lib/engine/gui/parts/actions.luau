@@ -9,7 +9,6 @@ return function(engine, Devices, Pointer)
 	local datatypes, Enum = engine.datatypes, engine.Enum
 	local UDim2, Vector2 = datatypes.UDim2, datatypes.Vector2
 	local KeyCode, UserInputType, UserInputState = Enum.KeyCode, Enum.UserInputType, Enum.UserInputState
-	local rawOf, setInternal = engine.raw, engine.setInternal
 	local Actions = {}
 
 	local DEFAULT_PRIORITY = Enum.ContextActionPriority.Medium.Value
@@ -23,8 +22,8 @@ return function(engine, Devices, Pointer)
 		CharacterJump = { KeyCode.Space },
 	}
 
-	-- stack: bound actions, first asked first. running: InputObject -> action that got its Begin.
-	local states: { [any]: { stack: { any }, running: { [any]: any }, bound: number } } = {}
+	-- stack: bound actions, first asked first. running: inputs that go on, with the action that got their Begin.
+	local states: { [any]: { stack: { any }, running: { { input: any, action: any } }, bound: number } } = {}
 	local function stateOf(peer)
 		states[peer] = states[peer] or { stack = {}, running = {}, bound = 0 }
 		return states[peer]
@@ -45,11 +44,26 @@ return function(engine, Devices, Pointer)
 		return not (isDone and result == Enum.ContextActionResult.Pass)
 	end
 
-	local function cancel(peer, action, input)
-		stateOf(peer).running[input] = nil
-		local nothing =
-			Devices.newInput(peer, UserInputType.None, KeyCode.None, UserInputState.Cancel, vector.zero, vector.zero)
-		call(peer, action, UserInputState.Cancel, nothing)
+	local function runningIndex(state, input): number?
+		for index, entry in state.running do
+			if entry.input == input then
+				return index
+			end
+		end
+		return nil
+	end
+
+	-- Ends the inputs of actions for which `isOver(action, input)` is true.
+	local function cancel(peer, isOver)
+		local state = stateOf(peer)
+		for _, entry in table.clone(state.running) do
+			if isOver(entry.action, entry.input) then
+				table.remove(state.running, table.find(state.running, entry))
+				local none, zero = UserInputType.None, vector.zero
+				local nothing = Devices.newInput(peer, none, KeyCode.None, UserInputState.Cancel, zero, zero)
+				call(peer, entry.action, UserInputState.Cancel, nothing)
+			end
+		end
 	end
 
 	local function isBoundTo(action, input): boolean
@@ -59,13 +73,19 @@ return function(engine, Devices, Pointer)
 	-- Offers an input to the bound actions. Returns whether one of them kept it.
 	function Actions.handle(peer, input, inputState, processed: boolean): boolean
 		local state = states[peer]
-		if not state or not state.stack[1] or (processed and not state.running[input]) then
+		if not state or (processed and not runningIndex(state, input)) then
 			return false
 		end
+		local isOver = inputState == UserInputState.End
 		for _, action in table.clone(state.stack) do
 			if isBoundTo(action, input) and call(peer, action, inputState, input) then
-				local isOver = inputState == UserInputState.End or inputState == UserInputState.Cancel
-				state.running[input] = if isOver or not action.isBound then nil else action
+				local index = runningIndex(state, input)
+				if index then
+					table.remove(state.running, index)
+				end
+				if not isOver and action.isBound then
+					table.insert(state.running, { input = input, action = action })
+				end
 				return true
 			end
 		end
@@ -171,11 +191,9 @@ return function(engine, Devices, Pointer)
 		if action.button then
 			action.button:Destroy()
 		end
-		for input, running in table.clone(state.running) do
-			if running == action then
-				cancel(peer, action, input)
-			end
-		end
+		cancel(peer, function(running)
+			return running == action
+		end)
 	end
 
 	local function inputSet(inputTypes)
@@ -222,11 +240,9 @@ return function(engine, Devices, Pointer)
 			return a.priority > b.priority or (a.priority == b.priority and a.order > b.order)
 		end)
 		-- What is held down right now belongs to the new action if it comes first.
-		for input, running in table.clone(state.running) do
-			if isBoundTo(action, input) and table.find(state.stack, action) < table.find(state.stack, running) then
-				cancel(peer, running, input)
-			end
-		end
+		cancel(peer, function(running, input)
+			return isBoundTo(action, input) and table.find(state.stack, action) < table.find(state.stack, running)
+		end)
 	end
 
 	local function describe(action)

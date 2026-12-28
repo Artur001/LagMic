@@ -29,7 +29,7 @@ function Spots.add(spots, ball, tick)
 		tick = tick,
 		visits = 1,
 		riding = ball.state == BallSim.MOVING, -- it lies on a moving obstacle
-		exits = {}, -- { to = spot, or nil for the cup, flight = ... }
+		exits = {}, -- { heading, power, to = spot, or nil for the cup }
 		strokes = math.huge,
 	}
 	spots.byCell[cell] = spot
@@ -47,7 +47,7 @@ function Spots.link(spots, from, flight)
 		to, isNew = Spots.add(spots, flight.ball, flight.tick + flight.ticks)
 	end
 	if to ~= from then
-		table.insert(from.exits, { to = to, flight = flight })
+		table.insert(from.exits, { heading = flight.heading, power = flight.power, to = to })
 	end
 	return to, isNew
 end

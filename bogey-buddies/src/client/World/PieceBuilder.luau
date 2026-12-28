@@ -97,7 +97,10 @@ end
 -- Sculpted ground. It has no parts, because Roblox terrain stands in for it.
 function PieceBuilder.isLand(piece: ArtTypes.Piece): boolean
 	local parts = piece.parts
-	return piece.mesh ~= nil and (parts == nil or #parts == 0) and piece.look ~= "shade" and piece.look ~= "blob"
+	return piece.mesh ~= nil
+		and (parts == nil or #parts == 0)
+		and piece.look ~= "shade"
+		and piece.look ~= "blob"
 end
 
 -- Pieces that exist only as a mesh, such as land and soft shadows, are worth showing only with the right picture.

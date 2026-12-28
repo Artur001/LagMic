@@ -35,7 +35,6 @@ local HAS_OWN = {
 	Decal = { "Rotation" },
 	UIGradient = { "Rotation" },
 	ParticleEmitter = { "Rotation" },
-	Pose = {},
 }
 -- Values that files keep under a name scripts do not know: name in the file, name for scripts.
 local STORED_AS = {
@@ -188,9 +187,26 @@ local function encode(value: any, what: string): any
 	return encoder(value)
 end
 
+-- Files store 32-bit floats, and there is more than one way to write such a number.
+local function same(a: any, b: any): boolean
+	if type(a) == "number" and type(b) == "number" then
+		return a == b or vector.create(a, 0, 0) == vector.create(b, 0, 0)
+	elseif type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	elseif #a ~= #b then
+		return false
+	end
+	for index, item in a do
+		if not same(item, b[index]) then
+			return false
+		end
+	end
+	return true
+end
+
 -- ------------------------------------------------------------ classes
 
-type Property = { name: string, storedAs: string, default: string }
+type Property = { name: string, storedAs: string, default: any }
 
 local function read(instance: any, name: string): (boolean, any)
 	return pcall(function()
@@ -225,13 +241,16 @@ local function findProperties(className: string): { Property }
 	local sample = roblox.Instance.new(className)
 	local found = {}
 	for _, ancestor in ancestors do
-		for name in api.classes[ancestor].p or {} do
+		for name, info in api.classes[ancestor].p or {} do
+			local flags, alias = info[2] or "", info[5]
+			local isOldSpelling = alias ~= nil and string.find(flags, "d", 1, true) ~= nil
+			if views[name] or isOldSpelling then
+				continue
+			end
 			local stored = storedAs[name] or name
 			local ok, problem = read(sample, stored)
-			local isKnown = ok or string.find(tostring(problem), "missing default value", 1, true) ~= nil
-			if isKnown and not views[name] then
-				local default = if defaults[name] == nil then "" else serde.encode("json", defaults[name])
-				table.insert(found, { name = name, storedAs = stored, default = default })
+			if ok or string.find(tostring(problem), "missing default value", 1, true) then
+				table.insert(found, { name = name, storedAs = stored, default = defaults[name] })
 			end
 		end
 	end
@@ -266,7 +285,7 @@ local function convert(instance: any): any
 			and typeof(value) ~= "SecurityCapabilities"
 		then
 			local encoded = encode(value, `{className}.{property.name}`)
-			if serde.encode("json", encoded) ~= property.default then
+			if not same(encoded, property.default) then
 				values[property.name] = encoded
 			end
 		end

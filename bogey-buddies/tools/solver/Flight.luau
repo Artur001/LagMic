@@ -20,8 +20,9 @@ local ENDLESS = SHOT_LIMIT * 3
 local PORTAL_JUMP = 2.5
 -- A ball that is still behind a wall this many ticks after it crossed it will not be pushed back any more.
 local CONFIRM_TICKS = 10
--- Whatever a ball touched this many ticks before it left the ground for good has thrown it off.
+-- Whatever happened to a ball this many ticks before it stopped rolling has thrown it off the ground.
 local CAUSE_TICKS = 14
+local CAUSES = { Kick = "bumper", LipOut = "rim", CannonFire = "cannon" }
 -- Rolling this long counts as having been somewhere; a ball that only bounces off a rail's top has not.
 local ROLL_TICKS = 6
 
@@ -32,8 +33,8 @@ local Flight = {
 }
 
 --[[
-	A watch keeps what is reused from shot to shot, and `seen`: the cells (1 stud, two studs high) in which a ball has
-	rolled so far. `world` can be the hole without its obstacles.
+	A watch keeps what is reused from shot to shot, and `seen`: the cells (1 stud) in which a ball has rolled so far.
+	`world` can be the hole without its obstacles.
 ]]
 function Flight.newWatch(hole, world)
 	return {
@@ -47,7 +48,13 @@ function Flight.newWatch(hole, world)
 end
 
 function Flight.cell(pos)
-	return ((pos.X // 1 + 512) * 1024 + pos.Z // 1 + 512) * 256 + pos.Y // 2 + 128
+	return ((pos.X // 1 + 512) * 1024 + pos.Z // 1 + 512) * 256 + pos.Y // 1 + 128
+end
+
+-- Has a ball rolled here? Heights that are a hair off must not matter.
+function Flight.visited(watch, pos)
+	local little = Vector3.new(0, 0.3, 0)
+	return watch.seen[Flight.cell(pos - little)] or watch.seen[Flight.cell(pos + little)] or false
 end
 
 -- The face whose front the ball's centre went through on its way from one point to the other.
@@ -77,116 +84,133 @@ local function follow(watch, tick, ticks, lies, trace)
 	local cupPos, cupUp, cupRadius = world.cupPos, world.cupUp, world.cupRadius + 0.05
 	local cup, movers = watch.hole.caddie.cup, world.movers
 	local flight = {
-		near = math.huge, -- closest it came to dropping, in studs, a little more for being too fast
-		last = ball.pos, -- where it touched the ground for the last time ...
-		leaving = ball.vel, -- ... and which way it went from there
-		mover = nil, -- the obstacle that touched it last before that
+		near = 0, -- closest it came to dropping, in studs, a little more for being too fast
+		last = ball.pos, -- where it touched the ground for the last time
+		cause = nil, -- what threw it off the ground: "rim" (of the cup), "bumper", "cannon" or "obstacle"
 		through = nil, -- { pos, vel, normal } where it slipped through a surface
-		tooLong = false, -- the shot limit stopped it
+		tooLong = false, -- the shot limit stopped it ...
+		hanging = false, -- ... although it hardly moved
 		losses = 0,
+		quiet = 0, -- longest time in which it could be hit, in ticks
 	}
-	local lastTick, moverTick, rolled = tick, -math.huge, 0
+	local near, quiet, last = math.huge, 0, ball.pos
+	-- When it touched the ground last, when it rolled properly last, and when an obstacle touched it last.
+	local lastTick, rollTick, moverTick = tick, tick, -math.huge
+	local rolled, ready = 0, 0
 	local crossed, crossedAt, crossedPos, crossedVel = nil, 0, nil, nil
+	local from, state = ball.pos, ball.state
 	local now, stop = tick, tick + ticks
 	repeat
-		local from, wasTicks, wasState = ball.pos, ball.shotTicks, ball.state
+		local wasTicks, wasState = ball.shotTicks, state
 		BallSim.step(world, ball, now, events)
 		now += 1
-		local pos, state = ball.pos, ball.state
+		local pos, vel = ball.pos, ball.vel
+		state = ball.state
 		if trace then
 			table.insert(trace, pos)
 		end
 
-		local gap = magnitude(pos - cup)
-		if gap < flight.near then
-			flight.near = math.min(flight.near, gap + math.max(magnitude(ball.vel) - 25, 0) * 0.04)
-		end
-		if state == MOVING and ball.airTicks == 0 then
-			flight.last, flight.leaving, lastTick = pos, ball.vel, now
-			rolled += 1
-			if rolled > ROLL_TICKS then
-				seen[((pos.X // 1 + 512) * 1024 + pos.Z // 1 + 512) * 256 + pos.Y // 2 + 128] = true
+		if state == MOVING then
+			local gap = magnitude(pos - cup)
+			if gap < near then
+				near = math.min(near, gap + math.max(magnitude(vel) - 25, 0) * 0.04)
 			end
-		else
-			rolled = 0
-		end
-		for _, mover in movers do
-			if mover.near and state == MOVING then
-				for _, collider in mover.colliders do
-					if BallSim.probe(collider, pos, ball.radius) < ball.radius + 0.02 then
-						flight.mover, moverTick = mover.index, now
+			if ball.airTicks == 0 then
+				last, lastTick = pos, now
+				rolled += 1
+				if rolled > ROLL_TICKS then
+					rollTick = now
+					seen[((pos.X // 1 + 512) * 1024 + pos.Z // 1 + 512) * 256 + pos.Y // 1 + 128] = true
+				end
+			else
+				rolled = 0
+			end
+			for _, mover in movers do
+				if mover.near then
+					for _, collider in mover.colliders do
+						if BallSim.probe(collider, pos, ball.radius) < ball.radius + 0.02 then
+							moverTick = now
+						end
 					end
 				end
 			end
-		end
-
-		if crossed then
-			if now - crossedAt >= CONFIRM_TICKS or state == HAZARD then
-				if dot(pos - crossed.a, crossed.normal) < -0.3 then
-					flight.through = flight.through
-						or { pos = crossedPos, vel = crossedVel, normal = crossed.normal }
-				end
-				crossed = nil
-			end
-		elseif state == MOVING and pos ~= from and magnitude(pos - from) < PORTAL_JUMP then
-			local face = crossedFace(world, from, pos)
-			if face then
-				-- A ball that drops into the cup passes the floor there.
-				local rel = pos - cupPos
-				if magnitude(rel - cupUp * dot(rel, cupUp)) > cupRadius then
-					crossed, crossedAt, crossedPos, crossedVel = face, now, pos, ball.vel
+			if not crossed and magnitude(pos - from) < PORTAL_JUMP then
+				local face = crossedFace(world, from, pos)
+				if face then
+					-- A ball that drops into the cup passes the floor there.
+					local rel = pos - cupPos
+					if magnitude(rel - cupUp * dot(rel, cupUp)) > cupRadius then
+						crossed, crossedAt, crossedPos, crossedVel = face, now, pos, vel
+					end
 				end
 			end
+		else
+			if state == HAZARD and wasState ~= HAZARD then
+				flight.losses += 1
+			end
+			if wasState == MOVING and wasTicks >= SHOT_LIMIT - 1 then
+				flight.tooLong = true
+				flight.hanging = magnitude(pos - from) < 0.02
+			end
 		end
-		if wasState == MOVING and wasTicks >= SHOT_LIMIT - 1 and state ~= MOVING then
-			flight.tooLong = true
+		if crossed and (now - crossedAt >= CONFIRM_TICKS or state == HAZARD) then
+			if dot(pos - crossed.a, crossed.normal) < -0.3 then
+				flight.through = flight.through
+					or { pos = crossedPos, vel = crossedVel, normal = crossed.normal }
+			end
+			crossed = nil
 		end
-		if state == HAZARD and wasState ~= HAZARD then
-			flight.losses += 1
+		if ball.ready then
+			ready += 1
+			quiet = math.max(quiet, ready)
+		else
+			ready = 0
 		end
+		from = pos
 		local over = if lies then false else ball.ready or state == HAZARD
 	until over or state == SUNK or now >= stop
 
+	flight.near = if state == SUNK then 0 else near
+	flight.last, flight.quiet = last, quiet
 	flight.ticks = now - tick
-	if moverTick < lastTick - CAUSE_TICKS then
-		flight.mover = nil
-	end
+	flight.air = now - lastTick -- ticks since it last touched the ground
 	local kicks, banks = 0, 0
+	local causeTick = rollTick - CAUSE_TICKS
 	for _, event in events do
 		local kind = event.kind
 		if kind == "Kick" then
 			kicks += 1
+		end
+		if kind == "Kick" or kind == "Bounce" then
 			banks += 1
-			flight.kicked = event.tick >= lastTick - CAUSE_TICKS
-		elseif kind == "Bounce" then
-			banks += 1
-		elseif kind == "LipOut" then
-			flight.lipped = event.tick >= lastTick - CAUSE_TICKS
-		elseif kind == "Splash" or kind == "Out" then
-			flight.lostTo = kind
+		end
+		if CAUSES[kind] and event.tick >= causeTick then
+			flight.cause, causeTick = CAUSES[kind], event.tick
 		end
 	end
+	if moverTick >= causeTick then
+		flight.cause = "obstacle"
+	end
 	flight.kicks, flight.banks = kicks, banks
-	flight.air = now - lastTick -- ticks since it last touched the ground
 	flight.ball = table.clone(ball)
-	flight.outcome = if ball.state == SUNK
+	flight.outcome = if state == SUNK
 		then Flight.SUNK
-		elseif ball.state == REST or ball.ready then Flight.RESTED
+		elseif state == REST or ball.ready then Flight.RESTED
 		else Flight.LOST
-	flight.endless = flight.outcome == Flight.LOST and ball.state ~= HAZARD
+	flight.endless = flight.outcome == Flight.LOST and state ~= HAZARD
 	return flight
 end
 
 --[[
-	Hits a ball that lies like `start` (which is left untouched) and follows it to the end of the shot. A `trace` table
-	receives its position after every tick.
+	Hits a ball that lies like `start` (which is left untouched) and follows it to the end of the shot, or for this many
+	ticks. A `trace` table receives its position after every tick.
 ]]
-function Flight.play(watch, start, heading, power, tick, trace)
+function Flight.play(watch, start, heading, power, tick, ticks, trace)
 	table.clear(watch.events)
 	BallSim.assign(watch.ball, start)
 	BallSim.strike(watch.ball, Caddie.direction(heading), power)
 	watch.shots += 1
-	local flight = follow(watch, tick, ENDLESS, false, trace)
+	local flight = follow(watch, tick, ticks or ENDLESS, false, trace)
 	flight.heading, flight.power, flight.tick = heading, power, tick
 	return flight
 end

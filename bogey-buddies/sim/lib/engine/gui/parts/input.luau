@@ -6,12 +6,13 @@
 	like on the platform.
 ]]
 
-return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions, Bindings)
+return function(engine, parts)
+	local Devices, Pointer, Gestures = parts.Devices, parts.Pointer, parts.Gestures
+	local Typing, Navigation = parts.Typing, parts.Navigation
+	local Actions, Bindings, Mouse = parts.Actions, parts.Bindings, parts.Mouse
 	local Enum = engine.Enum
 	local UserInputType, UserInputState, KeyCode = Enum.UserInputType, Enum.UserInputState, Enum.KeyCode
-	local Begin, Change, End, Cancel =
-		UserInputState.Begin, UserInputState.Change, UserInputState.End, UserInputState.Cancel
-	local setInternal = engine.setInternal
+	local Begin, Change, End = UserInputState.Begin, UserInputState.Change, UserInputState.End
 	local NONE = KeyCode.None
 
 	local function fire(peer, event: string, ...)
@@ -27,10 +28,10 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		end
 	end
 
-	local EVENTS = { [Begin] = "InputBegan", [Change] = "InputChanged", [End] = "InputEnded", [Cancel] = "InputEnded" }
+	local EVENTS = { [Begin] = "InputBegan", [Change] = "InputChanged", [End] = "InputEnded" }
 
 	-- The second half of every input: actions, then events. `processed`: the interface took it.
-	local function pass(peer, input, state, processed: boolean)
+	local function pass(peer, input, state, processed: boolean): boolean
 		Devices.used(peer, input.UserInputType)
 		processed = Actions.handle(peer, input, state, processed) or processed
 		fire(peer, EVENTS[state], input, processed)
@@ -61,9 +62,9 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		end
 		Devices.updateInput(state.movement, Change, position, delta)
 		local processed = Pointer.hover(peer, state.movement)
-		Bindings.pointer(peer, KeyCode.MousePosition, state.x, state.y)
-		Bindings.moved(peer, KeyCode.MouseDelta, movedX, movedY)
-		pass(peer, state.movement, Change, processed)
+		Bindings.position(peer, KeyCode.MousePosition, state.x, state.y)
+		processed = pass(peer, state.movement, Change, processed)
+		Mouse.fire(peer, "Move", false)
 		settle(peer)
 	end
 
@@ -72,6 +73,9 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		[UserInputType.MouseButton2] = KeyCode.MouseRightButton,
 		[UserInputType.MouseButton3] = KeyCode.MouseMiddleButton,
 	}
+
+	-- Names used by the old mouse object; it knows no third button.
+	local OLD_NAMES = { [UserInputType.MouseButton1] = "Button1", [UserInputType.MouseButton2] = "Button2" }
 
 	local function mouseButton(button)
 		button = button or UserInputType.MouseButton1
@@ -93,7 +97,10 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		state.buttons[button] = press
 		local processed = Pointer.down(peer, press)
 		Bindings.key(peer, MOUSE_KEYS[button], 1, processed)
-		pass(peer, press.input, Begin, processed)
+		processed = pass(peer, press.input, Begin, processed)
+		if OLD_NAMES[button] then
+			Mouse.fire(peer, OLD_NAMES[button] .. "Down", processed)
+		end
 		settle(peer)
 	end
 
@@ -110,7 +117,10 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		Devices.updateInput(press.input, End, mousePosition(peer))
 		local processed = Pointer.up(peer, press)
 		Bindings.key(peer, MOUSE_KEYS[button], 0, processed)
-		pass(peer, press.input, End, processed)
+		processed = pass(peer, press.input, End, processed)
+		if OLD_NAMES[button] then
+			Mouse.fire(peer, OLD_NAMES[button] .. "Up", processed)
+		end
 		settle(peer)
 	end
 
@@ -126,9 +136,10 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 			end
 			Devices.updateInput(state.wheel, Change, position)
 			local processed = Pointer.wheel(peer, direction, state.wheel)
-			Bindings.moved(peer, KeyCode.MouseWheel, direction, 0)
+			Devices.moved(peer, KeyCode.MouseWheel, direction)
 			fire(peer, "PointerAction", direction, engine.datatypes.Vector2.zero, 0, processed)
-			pass(peer, state.wheel, Change, processed)
+			processed = pass(peer, state.wheel, Change, processed)
+			Mouse.fire(peer, if direction > 0 then "WheelForward" else "WheelBackward", processed)
 			settle(peer)
 		end
 	end
@@ -176,6 +187,13 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 
 	-- ------------------------------------------------------------ fingers
 
+	-- GetMouseLocation() and the old mouse object answer with the last finger.
+	local function placeFinger(peer, press, x: number, y: number)
+		local state = Devices.of(peer)
+		press.x, press.y = x, y
+		state.x, state.y = x, y
+	end
+
 	local function touch(peer, id)
 		local press = Devices.of(peer).touches[id]
 		if not press then
@@ -191,14 +209,16 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 			error(`rosim: finger {id} is on the screen already`, 2)
 		end
 		local position = Devices.toPosition(peer, x, y)
-		local press = { id = id, x = x, y = y, startX = x, startY = y }
+		local press = { id = id, startX = x, startY = y }
+		placeFinger(peer, press, x, y)
 		press.input = Devices.newInput(peer, UserInputType.Touch, NONE, Begin, position, vector.zero)
 		touches[id] = press
 		local processed = Pointer.down(peer, press)
 		Gestures.down(peer, press, processed)
-		Bindings.finger(peer, press, processed)
+		Bindings.position(peer, KeyCode.TouchPosition, x, y)
+		processed = pass(peer, press.input, Begin, processed)
 		fire(peer, "TouchStarted", press.input, processed)
-		pass(peer, press.input, Begin, processed)
+		Mouse.fire(peer, "Button1Down", processed)
 		settle(peer)
 	end
 
@@ -208,14 +228,19 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		if movedX == 0 and movedY == 0 then
 			return
 		end
-		press.x, press.y = x, y
+		placeFinger(peer, press, x, y)
 		local position, delta = Devices.toPosition(peer, x, y), vector.create(movedX, movedY, 0)
 		Devices.updateInput(press.input, Change, position, delta)
 		local processed = Pointer.drag(peer, press, movedX, movedY)
-		Gestures.move(peer)
-		Bindings.finger(peer, press, processed, movedX, movedY)
+		local spread = Gestures.move(peer)
+		if press == Gestures.firstFinger(peer) then
+			Bindings.position(peer, KeyCode.TouchPosition, x, y)
+			Devices.moved(peer, KeyCode.TouchDelta, delta)
+		end
+		Devices.moved(peer, KeyCode.TouchPinch, spread)
+		processed = pass(peer, press.input, Change, processed)
 		fire(peer, "TouchMoved", press.input, processed)
-		pass(peer, press.input, Change, processed)
+		Mouse.fire(peer, "Move", false)
 		settle(peer)
 	end
 
@@ -227,10 +252,9 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 		Gestures.up(peer, press)
 		Devices.of(peer).touches[id] = nil
 		Devices.updateInput(press.input, End, Devices.toPosition(peer, press.x, press.y))
-		local processed = Pointer.up(peer, press)
-		Bindings.finger(peer, press, processed)
+		local processed = pass(peer, press.input, End, Pointer.up(peer, press))
 		fire(peer, "TouchEnded", press.input, processed)
-		pass(peer, press.input, End, processed)
+		Mouse.fire(peer, "Button1Up", processed)
 		settle(peer)
 	end
 
@@ -304,14 +328,16 @@ return function(engine, Devices, Pointer, Gestures, Typing, Navigation, Actions,
 			fire(peer, "WindowFocused")
 		else
 			local state = Devices.of(peer)
-			for keyCode in table.clone(state.keys) do
+			for _, keyCode in Devices.sortedItems(state.keys) do
 				keyUp(peer, keyCode)
 			end
-			for button in table.clone(state.buttons) do
+			for _, button in Devices.sortedItems(state.buttons) do
 				mouseUp(peer, button)
 			end
-			for id in table.clone(state.touches) do
-				touchEnd(peer, id)
+			local press = Gestures.firstFinger(peer)
+			while press do
+				touchEnd(peer, press.id)
+				press = Gestures.firstFinger(peer)
 			end
 			fire(peer, "WindowFocusReleased")
 		end

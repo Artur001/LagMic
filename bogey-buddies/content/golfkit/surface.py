@@ -59,54 +59,61 @@ def _weld(points):
     return parent
 
 
-def triangulate(loops, lines, seeds, height, level=0.02, bend=6.0, smallest=0.05):
+def triangulate(loops, lines, seeds, height, level=0.02, bend=6.0, finest=0.5):
     """Fills the area inside `loops` (outer edge first, then holes) with triangles.
 
-    `lines` are drawn as edges of triangles, `seeds` are extra corners. Where the height curves, triangles get smaller
-    until the floor differs by less than `level` studs from `height(points)` and neighbours meet at less than `bend`
-    degrees.
+    `lines` are drawn as edges of triangles, `seeds` are extra corners. Where the height curves, long edges are cut in
+    half until the floor differs by less than `level` studs from `height(points)` and neighbours meet at less than
+    `bend` degrees. No edge longer than `finest` stays rough, and new corners keep away from old ones and from lines, so
+    that there are no needle-like triangles.
     """
     loops = [rounded(loop) for loop in loops]
-    lines = [rounded(line) for line in lines]
+    points, segments, edge = _graph(loops, [rounded(line) for line in lines])
+    area = Polygon(loops[0], loops[1:])
+    seeds = _spread(rounded(np.asarray(seeds, float).reshape(-1, 2)), area, points, segments)
+    points = np.vstack([points, seeds])
+    holes = [Polygon(loop).representative_point().coords[0] for loop in loops[1:]]
+    rounds = 14
+    for last in [False] * rounds + [True]:
+        mesh = {"vertices": points, "segments": segments, "segment_markers": np.where(edge, 2, 3)[:, None]}
+        if holes:
+            mesh["holes"] = holes
+        mesh = triangle.triangulate(mesh, "p")
+        points, segments, faces = mesh["vertices"], mesh["segments"], mesh["triangles"]
+        edge = mesh["segment_markers"][:, 0] == 2
+        y = np.round(height(points), 3) + 0.0
+        if last:
+            break
+        extra, split = _refinement(points, y, faces, segments, edge, height, level, bend, finest)
+        if not len(extra) and not len(split):
+            break
+        middles = rounded((points[segments[split, 0]] + points[segments[split, 1]]) / 2)
+        numbers = len(points) + np.arange(len(split))
+        halves = np.concatenate(
+            [np.column_stack([segments[split, 0], numbers]), np.column_stack([numbers, segments[split, 1]])]
+        )
+        segments = np.concatenate([np.delete(segments, split, axis=0), halves])
+        edge = np.concatenate([np.delete(edge, split), np.zeros(len(halves), bool)])
+        points = np.concatenate([points, middles, extra])
+    faces = faces[_areas(points, faces) > 1e-6]
+    return Sheet(points, y, faces[:, ::-1])
+
+
+def _graph(loops, lines):
+    """Points and segments of all lines, near points joined. The last result tells which segments are the edge."""
     chunks = [*loops, *lines]
     points = np.concatenate(chunks)
     parent = _weld(points)
     used, numbers = np.unique(parent, return_inverse=True)
-    points = points[used]
-    segments, offset = set(), 0
+    segments, offset = {}, 0
     for i, chunk in enumerate(chunks):
         own = numbers[offset : offset + len(chunk)]
         offset += len(chunk)
         for a, b in zip(own, np.roll(own, -1) if i < len(loops) else own[1:]):
             if a != b:
-                segments.add((min(a, b), max(a, b)))
-    segments = np.array(sorted(segments))
-
-    area = Polygon(loops[0], loops[1:])
-    seeds = _spread(rounded(np.asarray(seeds, float).reshape(-1, 2)), area, points, segments)
-    mesh = {"vertices": np.vstack([points, seeds]), "segments": segments}
-    holes = [Polygon(loop).representative_point().coords[0] for loop in loops[1:]]
-    if holes:
-        mesh["holes"] = holes
-    mesh = triangle.triangulate(mesh, "p")
-    fixed = len(points) + len(seeds)
-
-    for _ in range(10):
-        corners = mesh["vertices"].copy()
-        corners[fixed:] = rounded(corners[fixed:])
-        faces = mesh["triangles"]
-        y = np.round(height(corners), 3)
-        size = _areas(corners, faces)
-        limit = _wanted_size(corners, y, faces, size, height, level, bend, smallest)
-        if (limit < 0).all() or len(faces) > 30000:
-            break
-        mesh["triangle_max_area"] = limit
-        mesh = triangle.triangulate(mesh, "rpYYa")
-    corners = mesh["vertices"].copy()
-    corners[fixed:] = rounded(corners[fixed:])
-    faces = mesh["triangles"]
-    faces = faces[_areas(corners, faces) > 1e-6]
-    return Sheet(corners, np.round(height(corners), 3) + 0.0, faces[:, ::-1])
+                segments.setdefault((min(a, b), max(a, b)), i < len(loops))
+    keys = sorted(segments)
+    return points[used], np.array(keys), np.array([segments[k] for k in keys])
 
 
 def _areas(points, faces):
@@ -115,13 +122,13 @@ def _areas(points, faces):
 
 
 def _spread(seeds, area, points, segments, gap=0.3):
-    """Drops seeds that are outside, too close to an edge or too close to each other."""
+    """Drops seeds that are outside, too close to a line or too close to each other."""
     if not len(seeds):
         return seeds
-    edges = shapely.multilinestrings(shapely.linestrings(points[segments]))
-    shapely.prepare(edges)
+    lines = shapely.multilinestrings(shapely.linestrings(points[segments]))
+    shapely.prepare(lines)
     spots = shapely.points(seeds)
-    seeds = seeds[shapely.contains_xy(area, seeds) & (shapely.distance(spots, edges) > gap)]
+    seeds = seeds[shapely.contains_xy(area, seeds) & (shapely.distance(spots, lines) > gap)]
     if len(seeds) < 2:
         return seeds
     keep = np.ones(len(seeds), bool)
@@ -131,21 +138,47 @@ def _spread(seeds, area, points, segments, gap=0.3):
     return seeds[keep]
 
 
-def _wanted_size(points, y, faces, size, height, level, bend, smallest):
-    """Largest allowed area per triangle, -1 where it is fine as it is."""
-    limit = np.full(len(faces), -1.0)
+def _refinement(points, y, faces, segments, edge, height, level, bend, finest):
+    """New corners inside the area, and the numbers of lines that should be cut in half."""
     corners, heights = points[faces], y[faces]
-    probes = np.einsum("pk,mkd->mpd", _PROBES, corners)
-    ideal = height(probes.reshape(-1, 2)).reshape(probes.shape[:2])
-    error = np.abs(ideal - heights @ _PROBES.T).max(axis=1)
-    rough = (error > level) & (size > smallest)
-    limit[rough] = size[rough] * np.clip(level / error[rough], 0.12, 0.7)
+    ideal = height(np.einsum("pk,mkd->mpd", _PROBES, corners).reshape(-1, 2)).reshape(len(faces), -1)
+    severity = np.abs(ideal - heights @ _PROBES.T).max(axis=1) / level
+    severity[severity <= 1] = 0
+    pairs, angles = _creases(points, y, faces)
+    for face in pairs.T:
+        np.maximum.at(severity, face, np.where(angles > bend * 1.25, angles / bend, 0))
 
-    for a, b in _creases(points, y, faces, bend):
-        for face in (a, b):
-            if size[face] > smallest * 2 and limit[face] < 0:
-                limit[face] = size[face] * 0.6
-    return limit
+    sides = np.linalg.norm(corners[:, [1, 2, 0]] - corners, axis=2)
+    longest = sides.argmax(axis=1)
+    length = sides.max(axis=1)
+    rough = np.flatnonzero((severity > 0) & (length > finest))
+    if not len(rough):
+        return np.empty((0, 2)), np.empty(0, int)
+    number = {(min(a, b), max(a, b)): i for i, (a, b) in enumerate(segments)}
+    lines = shapely.STRtree(shapely.linestrings(points[segments]))
+    tree = cKDTree(points)
+
+    extra, split, taken = [], [], []
+    for face in rough[np.lexsort((faces[rough, 0], -severity[rough]))]:
+        a, b = faces[face][longest[face]], faces[face][(longest[face] + 1) % 3]
+        on_line = number.get((min(a, b), max(a, b)))
+        size = length[face]
+        if on_line is not None and edge[on_line]:
+            spot = corners[face].mean(axis=0)
+        else:
+            spot = (points[a] + points[b]) / 2
+        if any((spot[0] - p[0]) ** 2 + (spot[1] - p[1]) ** 2 < (0.45 * max(size, r)) ** 2 for p, r in taken):
+            continue
+        if on_line is not None and not edge[on_line]:
+            split.append(on_line)
+        elif tree.query(spot)[0] > 0.2 and not len(
+            lines.query(shapely.Point(spot), predicate="dwithin", distance=min(0.15, size / 5))
+        ):
+            extra.append(spot)
+        else:
+            continue
+        taken.append((spot, size))
+    return rounded(np.array(extra).reshape(-1, 2)), np.array(split, int)
 
 
 def face_normals(points, y, faces):
@@ -167,13 +200,12 @@ def neighbours(faces):
     return np.stack([owner[:-1][same], owner[1:][same]], axis=1), edges[:-1][same]
 
 
-def _creases(points, y, faces, bend):
+def _creases(points, y, faces):
+    """Neighbouring triangles and the angle in degrees between them."""
     pairs, _ = neighbours(faces)
-    if not len(pairs):
-        return pairs
     n = face_normals(points, y, faces)
     cos = np.einsum("ij,ij->i", n[pairs[:, 0]], n[pairs[:, 1]])
-    return pairs[cos < math.cos(math.radians(bend * 1.25))]
+    return pairs, np.degrees(np.arccos(np.clip(cos, -1, 1)))
 
 
 # Plain parts ----------------------------------------------------------------------------------------------------------

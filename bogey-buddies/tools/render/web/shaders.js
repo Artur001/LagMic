@@ -120,12 +120,8 @@ uniform samplerCube skyReflection;
 uniform highp sampler2DShadow shadowMap;
 uniform mat4 shadowMatrix;
 uniform vec4 shadowSize; // 1 / pixels, studs per pixel, on or off, 0
-uniform highp sampler2DShadow openMap; // 3 x 3 depth pictures, taken from nine directions of the sky
-uniform mat4 openMatrix[${SKY_DIRECTIONS}];
-uniform vec3 openDirection[${SKY_DIRECTIONS}];
-uniform float openWidth; // studs across one of them, 0 = off
 uniform sampler2D occlusionMap;
-uniform vec2 screenSize;
+uniform sampler2D geometryMap;
 uniform vec4 lampPosition[${LIGHTS}];
 uniform vec4 lampColor[${LIGHTS}];
 uniform int lampCount;
@@ -151,23 +147,25 @@ float sunlit(vec3 position, vec3 normal) {
 	return lit / 12.0;
 }
 
-// Share of the sky that can be seen from here. The engine works this out on a coarse grid of 4 stud cells, so covered places
-// get dark softly; here it comes from blurred depth pictures taken from nine directions.
-float openness(vec3 position, vec3 normal) {
-	if (openWidth == 0.0) return 1.0;
-	float open = 0.0;
-	float turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
-	for (int i = 0; i < ${SKY_DIRECTIONS}; i++) {
-		vec3 p = (openMatrix[i] * vec4(position + normal * 0.9 + openDirection[i] * 0.6, 1.0)).xyz;
-		for (int k = 0; k < 3; k++) {
-			float a = turn + float(k) * 2.0944;
-			vec2 at = p.xy + vec2(cos(a), sin(a)) * (1.6 / openWidth);
-			bool outside = any(greaterThan(abs(at - 0.5), vec2(0.498)));
-			vec2 tile = vec2(float(i % 3), float(i / 3));
-			open += outside ? 1.0 : texture(openMap, vec3((tile + at) / 3.0, p.z));
-		}
+// Occlusion (x) and visible share of the sky (y), from the picture of half size: the four texels around, without those that
+// belong to something nearer or further away.
+vec2 surroundings() {
+	vec2 at = gl_FragCoord.xy * 0.5 - 0.5;
+	ivec2 corner = ivec2(floor(at));
+	vec2 f = at - vec2(corner);
+	ivec2 last = textureSize(occlusionMap, 0) - 1;
+	float depth = 1.0 / gl_FragCoord.w;
+	vec2 sum = vec2(0.0);
+	float total = 0.0;
+	for (int i = 0; i < 4; i++) {
+		ivec2 step = ivec2(i & 1, i >> 1);
+		ivec2 texel = clamp(corner + step, ivec2(0), last);
+		float near = max(1.0 - abs(texelFetch(geometryMap, texel, 0).w - depth) / (0.02 * depth + 0.15), 0.002);
+		float w = (step.x == 1 ? f.x : 1.0 - f.x) * (step.y == 1 ? f.y : 1.0 - f.y) * near + 1e-5;
+		sum += texelFetch(occlusionMap, texel, 0).xy * w;
+		total += w;
 	}
-	return open / float(3 * ${SKY_DIRECTIONS});
+	return sum / total;
 }
 
 vec3 fresnel(vec3 f0, float rough, float nv) {
@@ -200,14 +198,15 @@ struct Surface {
 vec3 lit(Surface s, vec3 position) {
 	vec3 v = normalize(cameraPosition - position);
 	float nv = max(dot(s.normal, v), 0.001);
-	float occlusion = texture(occlusionMap, gl_FragCoord.xy / screenSize).r * s.shade;
+	vec2 around = surroundings();
+	float occlusion = around.x * s.shade;
+	float sky = around.y;
 	float facing = dot(s.normal, lightDirection);
 	float open = dot(s.flatNormal, lightDirection) > 0.0 ? sunlit(position, s.flatNormal) : 0.0;
 	vec3 sun = sunLight * open;
-	float sky = openness(position, s.flatNormal);
 	// Covered places only get Ambient, open ones OutdoorAmbient and the light of the sky picture.
-	vec3 around = mix(ambientLight, outdoorLight, sky) * (1.0 + 0.2 * s.normal.y) + irradiance(s.normal) * (environment.x * 0.7 * sky);
-	vec3 diffuse = sun * max(facing, 0.0) + backLight * max(-facing, 0.0) * sky + around * occlusion;
+	vec3 ambient = mix(ambientLight, outdoorLight, sky) * (1.0 + 0.2 * s.normal.y) + irradiance(s.normal) * (environment.x * 0.7 * sky);
+	vec3 diffuse = sun * max(facing, 0.0) + backLight * max(-facing, 0.0) * sky + ambient * occlusion;
 	vec3 f0 = mix(vec3(0.04), s.color, s.metal);
 	vec3 shine = sun * max(facing, 0.0) * highlight(s.normal, v, lightDirection, s.rough) * f0;
 	for (int i = 0; i < lampCount; i++) {
@@ -531,20 +530,26 @@ in vec2 vScreen;
 out vec4 outColor;
 `;
 
-// Ambient occlusion from the normals and depths of the picture itself; reaches about 1.5 studs.
+// Works on the picture of half size with the normals and depths of everything solid. x: occlusion by what is within about
+// 1.5 studs. y: share of the sky that can be seen. The engine works that out on a coarse grid of 4 stud cells, so covered
+// places get dark softly; here it comes from depth pictures taken from nine directions. Directions behind the surface do
+// not count (a free standing wall is not darker than a floor), except for undersides.
 export const OCCLUSION_FRAGMENT = /* glsl */ `${SCREEN}
+precision highp sampler2DShadow;
 uniform sampler2D geometryMap;
 uniform vec4 lens; // tangent of half the field of view (x, y), radius in studs, strength
-void main() {
-	vec2 uv = vScreen * 0.5 + 0.5;
-	vec4 g = texture(geometryMap, uv);
-	if (g.w <= 0.0) {
-		outColor = vec4(1.0);
-		return;
-	}
+uniform mat3 viewRays;
+uniform vec3 cameraPosition;
+uniform mat3 turnToWorld;
+uniform sampler2DShadow openMap; // 3 x 3 depth pictures
+uniform mat4 openMatrix[${SKY_DIRECTIONS}];
+uniform vec3 openDirection[${SKY_DIRECTIONS}];
+uniform float openWidth; // studs across one of them, 0 = off
+const float REACH = 2.2; // studs over which the edge of a covered place is spread
+
+float occlusion(vec2 uv, vec4 g, float turn) {
 	vec3 p = vec3(vScreen * lens.xy, -1.0) * g.w;
 	float reach = clamp(lens.z / (g.w * lens.y) * 0.5, 0.002, 0.12);
-	float turn = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
 	float sum = 0.0;
 	for (int i = 0; i < 12; i++) {
 		float r = sqrt((float(i) + 0.5) / 12.0) * reach;
@@ -556,28 +561,79 @@ void main() {
 		float l = length(d);
 		sum += max(dot(g.xyz, d) / max(l, 0.001) - 0.12, 0.0) * smoothstep(lens.z * 1.6, lens.z * 0.3, l);
 	}
-	outColor = vec4(clamp(1.0 - sum / 12.0 * lens.w, 0.0, 1.0));
+	return clamp(1.0 - sum / 12.0 * lens.w, 0.0, 1.0);
+}
+
+float openness(vec3 position, vec3 normal, float turn) {
+	if (openWidth == 0.0) return 1.0;
+	float open = 0.0;
+	float total = 0.0;
+	float under = clamp(-normal.y * 2.0, 0.0, 1.0);
+	float c = cos(turn);
+	float s = sin(turn);
+	for (int i = 0; i < ${SKY_DIRECTIONS}; i++) {
+		vec3 d = openDirection[i];
+		float facing = dot(normal, d);
+		float weight = max(clamp(facing * 2.0 + 0.3, 0.0, 1.0), under);
+		if (weight <= 0.0) continue;
+		mat4 m = openMatrix[i];
+		// How the surface runs through this depth picture, so that the wide filter does not make it cover itself.
+		vec3 across = vec3(m[0].x, m[1].x, m[2].x) * openWidth;
+		vec3 upward = vec3(m[0].y, m[1].y, m[2].y) * openWidth;
+		vec2 slope = clamp(-vec2(dot(normal, across), dot(normal, upward)) / max(facing, 0.3), vec2(-2.0), vec2(2.0));
+		vec3 p = (m * vec4(position + normal * 0.4 + d * 1.1, 1.0)).xyz;
+		vec2 tile = vec2(float(i % 3), float(i / 3));
+		float seen = 0.0;
+		for (int k = 0; k < 4; k++) {
+			float r = REACH * (0.35 + 0.2 * float(k));
+			vec2 o = (k == 0 ? vec2(1, 0) : k == 1 ? vec2(-1, 0) : k == 2 ? vec2(0, 1) : vec2(0, -1)) * r;
+			vec2 studs = vec2(o.x * c - o.y * s, o.x * s + o.y * c);
+			vec2 at = p.xy + studs / openWidth;
+			bool outside = any(greaterThan(abs(at - 0.5), vec2(0.498)));
+			seen += outside ? 1.0 : texture(openMap, vec3((tile + at) / 3.0, p.z - dot(studs, slope) / (2.0 * openWidth)));
+		}
+		open += weight * seen * 0.25;
+		total += weight;
+	}
+	return total > 0.0 ? open / total : 1.0;
+}
+
+void main() {
+	vec2 uv = vScreen * 0.5 + 0.5;
+	vec4 g = texture(geometryMap, uv);
+	if (g.w <= 0.0) {
+		outColor = vec4(1.0);
+		return;
+	}
+	// A pattern of 4 x 4 pixels that the blur afterwards averages out completely.
+	ivec2 cell = ivec2(gl_FragCoord.xy);
+	int mixed = cell.x ^ cell.y;
+	float turn = float((mixed & 1) * 8 + (cell.y & 1) * 4 + (mixed & 2) + ((cell.y >> 1) & 1)) / 16.0;
+	outColor = vec4(occlusion(uv, g, turn * 6.2832), openness(cameraPosition + viewRays * vec3(vScreen, 1.0) * g.w, turnToWorld * g.xyz, turn * 1.5708), 0.0, 1.0);
 }
 `;
 
 export const OCCLUSION_BLUR_FRAGMENT = /* glsl */ `${SCREEN}
 uniform sampler2D source;
 uniform sampler2D geometryMap;
-uniform vec2 pixel;
 void main() {
-	vec2 uv = vScreen * 0.5 + 0.5;
-	float depth = texture(geometryMap, uv).w;
-	float sum = 0.0;
+	ivec2 here = ivec2(gl_FragCoord.xy);
+	ivec2 last = textureSize(source, 0) - 1;
+	vec4 g = texelFetch(geometryMap, here, 0);
+	vec2 sum = vec2(0.0);
 	float total = 0.0;
-	for (int y = -2; y <= 1; y++) {
-		for (int x = -2; x <= 1; x++) {
-			vec2 at = uv + (vec2(x, y) + 0.5) * pixel;
-			float w = max(0.02, 1.0 - abs(textureLod(geometryMap, at, 0.0).w - depth) / (0.02 * depth + 0.2));
-			sum += textureLod(source, at, 0.0).r * w;
+	for (int y = -2; y <= 2; y++) {
+		for (int x = -2; x <= 2; x++) {
+			// The outer rows count half: together exactly one 4 x 4 pattern.
+			float share = (abs(x) == 2 ? 0.5 : 1.0) * (abs(y) == 2 ? 0.5 : 1.0);
+			ivec2 at = clamp(here + ivec2(x, y), ivec2(0), last);
+			vec4 o = texelFetch(geometryMap, at, 0);
+			float w = share * max(0.001, 1.0 - abs(o.w - g.w) / (0.03 * g.w + 0.2)) * max(0.02, dot(o.xyz, g.xyz));
+			sum += texelFetch(source, at, 0).xy * w;
 			total += w;
 		}
 	}
-	outColor = vec4(sum / total);
+	outColor = vec4(sum / total, 0.0, 1.0);
 }
 `;
 

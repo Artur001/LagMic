@@ -5,6 +5,11 @@
 	If one fails, the others go on: a broken shop window must never stop a round of golf.
 ]]
 
+-- Everything that is part of the place has arrived after this, so no module needs to wait for another one.
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
 local controllers: { [string]: any } = {}
 
 local function attempt(name: string, step: string)

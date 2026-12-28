@@ -50,7 +50,9 @@ function ImportFit.fromProbes(expected: Probes, found: Probes): Fit?
 	right, up, back = right / scale, up / scale, back / scale
 
 	-- Right x up gives back only if nothing was mirrored, stretched or bent.
-	if not nearVector(right:Cross(up), back, Vector3.one * TOLERANCE) or not near(up.Magnitude, 1, TOLERANCE) then
+	if
+		not nearVector(right:Cross(up), back, Vector3.one * TOLERANCE) or not near(up.Magnitude, 1, TOLERANCE)
+	then
 		return nil
 	end
 	-- The cube furthest away gives the most precise direction.

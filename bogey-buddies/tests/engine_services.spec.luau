@@ -687,6 +687,31 @@ test("friends, names and thumbnails", function()
 	noErrors(session)
 end)
 
+test("UserService names many users at once", function()
+	local session = launch({ people = { [500] = { name = "Ola", displayName = "Ola N" } } })
+	addAna(session)
+	session:run(0.1)
+	session.server:exec(function(env)
+		local UserService = env.game:GetService("UserService")
+		local infos = UserService:GetUserInfosByUserIdsAsync({ 500, 12345, 101 })
+		equal(#infos, 2, "nobody has the id 12345")
+		check(infos[1].Id == 101 and infos[1].Username == "Ana" and infos[1].DisplayName == "Ana")
+		check(infos[2].Id == 500 and infos[2].DisplayName == "Ola N")
+		equal(UserService:GetUserFromGlobalUserIdAsync(500).Id, 500)
+		fails("not a number", UserService.GetUserInfosByUserIdsAsync, UserService, { "Ana" })
+
+		local many = table.create(248, 101)
+		fails("HTTP 429", UserService.GetUserInfosByUserIdsAsync, UserService, many)
+		session.options.friends = { fail = true }
+	end)
+	session:run(60)
+	session.server:exec(function(env)
+		local UserService = env.game:GetService("UserService")
+		fails("HTTP 500", UserService.GetUserInfosByUserIdsAsync, UserService, { 101 })
+	end)
+	noErrors(session)
+end)
+
 test("a new friendship is announced to both", function()
 	local session = launch()
 	local ana, ben = addAna(session, { friends = {} }), addBen(session)
@@ -1156,6 +1181,28 @@ test("TextChatService carries messages between players", function()
 	noErrors(session)
 end)
 
+test("TextChatService: a place that makes its own channels", function()
+	local place = {
+		c = "DataModel",
+		k = {
+			{
+				c = "TextChatService",
+				p = { CreateDefaultTextChannels = false },
+				k = { { c = "TextChannel", n = "Clubhouse" } },
+			},
+		},
+	}
+	local session = launch({ place = place })
+	local ana = addAna(session)
+	session:run(1)
+	ana:exec(function(env)
+		local TextChatService = env.game:GetService("TextChatService")
+		check(not TextChatService:FindFirstChild("TextChannels"), "no default channels")
+		check(TextChatService:FindFirstChild("Clubhouse"))
+	end)
+	noErrors(session)
+end)
+
 test("TextChatService commands and players without chat", function()
 	local session = launch()
 	local ana = addAna(session)
@@ -1235,6 +1282,53 @@ test("ContentProvider preloads and reports what is missing", function()
 		check(session.now - again < 0.1, "loaded already")
 	end)
 	check(warned(session, "Failed to load rbxassetid://13"))
+	noErrors(session)
+end)
+
+test("AssetService: facts about sounds, surfaces from pictures", function()
+	local session = launch({ badAssets = { 13 }, assetLengths = { ["rbxassetid://7"] = 120 } })
+	local ana = addAna(session)
+	ana:exec(function(env)
+		local AssetService = env.game:GetService("AssetService")
+		local rows = AssetService:GetAudioMetadataAsync({ 7, "rbxassetid://13" })
+		check(rows[1].AssetId == "7" and rows[1].Duration == 120 and rows[1].Title ~= nil)
+		check(rows[2].AssetId == "13" and rows[2].Title == nil, "missing sounds have no more than an id")
+		fails("at most 30", AssetService.GetAudioMetadataAsync, AssetService, table.create(31, 7))
+
+		local create = AssetService.CreateSurfaceAppearanceAsync
+		local surface = create(AssetService, { ColorMap = env.Content.fromUri("rbxassetid://7") })
+		equal(surface.ClassName, "SurfaceAppearance")
+		equal(surface.ColorMapContent.Uri, "rbxassetid://7")
+		equal(surface.Parent, nil)
+		fails("not a Content", create, AssetService, { ColorMap = "rbxassetid://7" })
+		session.options.assets = { fail = true }
+		fails("HTTP 500", create, AssetService, {})
+	end)
+	noErrors(session)
+end)
+
+test("UserSettings: what a player chose in the menu of Roblox", function()
+	local session = launch()
+	local ana = addAna(session, {
+		gameSettings = { MouseSensitivity = 2.5, SavedQualityLevel = "QualityLevel3", CameraYInverted = true },
+	})
+	local ben = addBen(session)
+	local function settingsOf(env)
+		return env.UserSettings():GetService("UserGameSettings")
+	end
+	ana:exec(function(env)
+		local settings = settingsOf(env)
+		equal(settings.MouseSensitivity, 2.5)
+		equal(settings.SavedQualityLevel, env.Enum.SavedQualitySetting.QualityLevel3)
+		equal(settings:GetCameraYInvertValue(), -1)
+		check(settings:InStudioMode() and not settings:InFullScreen())
+		fails("not a valid Service name", env.UserSettings().GetService, env.UserSettings(), "Players")
+	end)
+	ben:exec(function(env)
+		equal(settingsOf(env).MouseSensitivity, 1)
+		equal(settingsOf(env).SavedQualityLevel, env.Enum.SavedQualitySetting.Automatic)
+		equal(settingsOf(env):GetCameraYInvertValue(), 1)
+	end)
 	noErrors(session)
 end)
 

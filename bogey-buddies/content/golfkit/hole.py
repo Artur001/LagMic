@@ -1,22 +1,26 @@
 """A hole being built: collects collision, scenery and settings, and writes the hole file.
 
-This class only knows the file format (docs/CONTENT_FORMAT.md). Lanes, rails, land and gadgets are built on top of it in
-the other modules.
+The first half of this class knows the file format (docs/CONTENT_FORMAT.md), the second half is what course authors
+start from: hole.deck(), hole.tube(), hole.island(), hole.finish(). README.md in this folder explains those.
 """
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from . import frames
+from .mesh import merge
 from .parts import PaintTable, part_row
 from .props import get_prop
+from .worlds import WORLDS, world_named
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 
 MOVER_KINDS = ("Spin", "Swing", "Slide", "Flow")
 SOLID_SHAPES = ("Box", "Wedge", "Cylinder", "Ball")
+MESH_LIMIT = 9500  # triangles in one mesh
 ZONE_KINDS = ("Water", "Wind", "Portal", "PortalExit", "Cannon", "Magnet", "Gravity", "Out")
 
 
@@ -34,10 +38,11 @@ def mover_record(kind, pivot, axis, period, amount=0.0, phase=0.0, dwell=0.0):
 
 
 class Hole:
-    def __init__(self, id, name, par, hint=None):
+    def __init__(self, id, name, par, hint=None, world=None):
         course, _, index = id.rpartition("_")
         self.id, self.course, self.index = id, course, int(index)
         self.name, self.par, self.hint = name, par, hint
+        self.world = world or (course if course in WORLDS else "clover")
         self.gravity = 1.0
         self.tee, self.look = (0.0, 0.0, 0.0), (0.0, 0.0, -1.0)
         self.cup, self.cup_up = None, (0.0, 1.0, 0.0)
@@ -53,6 +58,10 @@ class Hole:
         self._paints = PaintTable()
         self._decor, self._pieces, self._props = [], [], []
         self._lights, self._effects, self._sounds = [], [], []
+
+        self.decks = []
+        self.tee_spot = self.cup_spot = None  # (deck, x, z, ...)
+        self._groups = {}
 
     # What the ball can touch ------------------------------------------------------------------------------------------
 
@@ -131,6 +140,25 @@ class Hole:
         record["parts"] = [part_row(part, self._paints) for part in parts]
         self._pieces.append(record)
 
+    def scenery(self, name, mesh=None, color=None, parts=(), mover=0, decor=0):
+        """Adds to the scenery called `name`. Meshes of the same look and colour become one piece in the end; the parts
+        stand in for all meshes of that name together."""
+        meshes, plain = self._groups.setdefault((name, mover, decor), ({}, []))
+        if mesh is not None:
+            meshes.setdefault((mesh.look, color), []).append(mesh)
+        plain.extend(parts)
+
+    def _settle(self):
+        """Turns the collected scenery into pieces."""
+        for (name, mover, decor), (meshes, parts) in self._groups.items():
+            pieces = [(color, chunk) for (_, color), found in meshes.items() for chunk in _chunks(found)]
+            if not pieces:
+                self.piece(name, parts=parts, look="painted", mover=mover, decor=decor)
+            for i, (color, mesh) in enumerate(pieces):
+                title = f"{name}_{i + 1}" if i else name
+                self.piece(title, mesh, parts if i == 0 else (), color=color, mover=mover, decor=decor)
+        self._groups = {}
+
     def place(self, prop, at, scale=1.0, mover=0, decor=0, tint=None, solid=True, detail=False):
         """Puts a prop into the scene. With solid=True the ball collides with whatever the prop declares solid."""
         frame = tuple(at) + (0.0,) * (6 - len(at))
@@ -174,6 +202,26 @@ class Hole:
             record["decor"] = decor
         return record
 
+    # Building blocks --------------------------------------------------------------------------------------------------
+
+    def deck(self, y=0.0, rails=True, rail_height=None, surface="Turf", stripes=True, corner=2.0, blend=5.0,
+             thickness=1.6, world=None, **colors):
+        """Starts a deck: a floor with rails for lanes and greens, `y` studs high unless its lanes say otherwise.
+
+        rails      True for the rails of this world, the name of a style, or None for no rails at all
+        surface    what the ball rolls on: "Turf", "Wood", "Ice" ...
+        corner     radius of the corners; `blend` is the length over which slopes begin and end
+        world      looks of another world; felt=("RRGGBB", "RRGGBB"), thread=, rough= and body= change single colours
+        """
+        from .deck import Deck  # deck.py needs this module
+
+        look = replace(world_named(world or self.world), **colors)
+        name = f"deck{len(self.decks) + 1}"
+        style = look.rails if rails is True else rails
+        deck = Deck(self, name, y, look, style, rail_height, surface, stripes, corner, blend, thickness)
+        self.decks.append(deck)
+        return deck
+
     # Output -----------------------------------------------------------------------------------------------------------
 
     def _physics(self):
@@ -215,6 +263,7 @@ class Hole:
         }
 
     def to_dict(self):
+        self._settle()
         doc = {"format": 1, "id": self.id, "course": self.course, "index": self.index, "name": self.name, "par": self.par}
         if self.hint:
             doc["hint"] = self.hint
@@ -240,3 +289,16 @@ class Hole:
         path = folder / f"{self.id}.json"
         path.write_text(json.dumps(self.to_dict(), separators=(",", ":")) + "\n")
         return path
+
+
+def _chunks(meshes):
+    """Joins meshes of one look, in several pieces if there are too many triangles for one."""
+    pile, size = [], 0
+    for mesh in meshes:
+        if pile and size + len(mesh.faces) > MESH_LIMIT:
+            yield merge(pile)
+            pile, size = [], 0
+        pile.append(mesh)
+        size += len(mesh.faces)
+    if pile:
+        yield merge(pile)

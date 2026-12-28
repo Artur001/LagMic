@@ -10,8 +10,8 @@ local Surfaces = shared("Physics/Surfaces")
 local RADIUS = PhysicsConfig.BALL_RADIUS
 -- Balls are started this far inside the edge.
 local INSET = 0.7
--- Tops of rails are floor too. Whatever is not at least this deep is not a lane.
-local LANE_DEPTH = 1.7
+-- Tops of rails are floor too. Whatever is not at least this deep, or this wide to one side, is not a lane.
+local LANE_DEPTH, LANE_WIDTH = 1.7, 1.3
 
 local Outline = {}
 
@@ -78,6 +78,10 @@ function Outline.walk(hole, spacing)
 		local height = Sight.floor(world, point.X, point.Y + 0.9, point.Z)
 		return if height and height > point.Y - 0.9 then height else nil
 	end
+	local function isLane(pos, out)
+		local side = out:Cross(Vector3.yAxis) * LANE_WIDTH
+		return floorAt(pos - out * LANE_DEPTH) and (floorAt(pos - out + side) or floorAt(pos - out - side))
+	end
 	local function addPoints(chain, edge, from, to)
 		local a, b = vertices[from], vertices[to]
 		local count = math.max(1, math.round((b - a).Magnitude / spacing))
@@ -89,7 +93,7 @@ function Outline.walk(hole, spacing)
 				pos = pos,
 				out = edge.out,
 				length = (b - a).Magnitude / count,
-				start = if height and floorAt(pos - edge.out * LANE_DEPTH)
+				start = if height and isLane(pos, edge.out)
 					then Vector3.new(inside.X, height + RADIUS + 0.01, inside.Z)
 					else nil,
 			})

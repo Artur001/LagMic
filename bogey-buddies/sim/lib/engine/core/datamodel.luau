@@ -163,6 +163,7 @@ return function(engine, Instances, options)
 	end
 
 	local function fill(raw, node, references)
+		local written = {}
 		for name, value in node.p or {} do
 			local member = raw.class.members[name]
 			if not member or member.kind ~= "property" then
@@ -176,7 +177,14 @@ return function(engine, Instances, options)
 			if not ok then
 				error(`rosim: bad value for {raw.className}.{name} in the place file`, 0)
 			end
-			raw.props[name] = converted
+			if member.write then
+				written[member] = converted
+			else
+				raw.props[name] = converted
+			end
+		end
+		for member, value in written do
+			member.write(raw, value) -- may depend on the properties above
 		end
 		if node.a and next(node.a) then
 			raw.attributes = {}
@@ -223,6 +231,7 @@ return function(engine, Instances, options)
 		end
 	end
 
+	-- Fills the server. An empty place gets what a new one in Studio would have as well: a camera.
 	function DataModel.load(peer, place)
 		local references, byPlaceId = {}, {}
 		local game = peer.game[RAW]
@@ -234,6 +243,9 @@ return function(engine, Instances, options)
 			if target then
 				engine.setInternal(reference.raw.instance, reference.name, target.instance)
 			end
+		end
+		if not peer.workspace.CurrentCamera then
+			engine.camera.create(peer)
 		end
 	end
 

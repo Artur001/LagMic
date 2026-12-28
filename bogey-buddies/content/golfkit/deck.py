@@ -71,6 +71,7 @@ class Joint:
     y: float
     heading: float  # points away from the deck
     width: float
+    first: bool = True  # False for the one of two decks that was added later
 
     @property
     def ends(self):
@@ -231,7 +232,7 @@ class Deck:
         self.areas.append(lane)
         if isinstance(start, Tip) and start.owner is not self:
             start.owner.join(start, width)
-            self.joints.append(Joint(start[0], start[2], start[1], start.outward + 180, min(width, start.width)))
+            self.joints.append(Joint(start[0], start[2], start[1], start.outward + 180, min(width, start.width), first=False))
         return lane
 
     def path(self, points, width=8.0, radius=8.0, ends="straight"):

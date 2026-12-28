@@ -24,6 +24,7 @@ class Plan:
 
     def __init__(self, deck):
         self.deck = deck
+        self.roof = False  # whether something passes below
         dense = _outline(deck)
         self.dense = dense
         rings = [_pick(deck, ring) for ring in (dense.exterior, *dense.interiors)]
@@ -138,6 +139,14 @@ def _pick(deck, loop):
         crossing = shape.boundary.intersection(line.string)
         points = [g for g in getattr(crossing, "geoms", [crossing]) if g.geom_type == "Point"]
         must.extend(line.nearest([p.coords[0] for p in points]) if points else [])
+    for lane in deck.lanes:  # where the floor bends, both edges bend at the same place
+        s = lane.route.stations()
+        if len(s):
+            _, right = directions(lane.route.heading(s))
+            for side in (-0.5, 0.5):
+                spots = lane.route.point(s) + right * (side * lane.route.width(s))[:, None]
+                at = line.nearest(spots)
+                must.extend(at[np.linalg.norm(line.point(at) - spots, axis=1) < 0.02])
     at = outline.pick_points(line, must, deck.height)
     return surface.rounded(line.point(at))
 

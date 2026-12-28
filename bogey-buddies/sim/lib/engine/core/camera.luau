@@ -30,6 +30,13 @@ return function(engine, Instances)
 		engine.setInternal(peer.workspace, "CurrentCamera", raw.instance)
 	end
 
+	-- The server gets its camera with the place (datamodel.luau).
+	engine.onPeer(function(peer)
+		if not peer.isServer then
+			Camera.create(peer)
+		end
+	end)
+
 	-- ------------------------------------------------------------ field of view
 
 	-- FieldOfView is vertical; the other two describe the same view and depend on the shape of the window.

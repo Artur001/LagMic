@@ -202,14 +202,10 @@ function RichText.parse(source: string): ({ Run }?, string?)
 				return nil, `unknown tag <{tagName}>`
 			end
 			local attributes: Attributes = {}
-			local leftover = string.gsub(
-				rest :: string,
-				"%s*([%w_]+)%s*=%s*([\"'])(.-)%2",
-				function(name, _, value)
-					attributes[string.lower(name)] = unescape(value)
-					return ""
-				end
-			)
+			local leftover = string.gsub(rest :: string, "%s*([%w_]+)%s*=%s*([\"'])(.-)%2", function(name, _, value)
+				attributes[string.lower(name)] = unescape(value)
+				return ""
+			end)
 			if string.find(leftover, "[^%s]") then
 				return nil, `cannot read the attributes of <{tagName}{rest}>`
 			end

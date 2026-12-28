@@ -131,7 +131,7 @@ def mask(shape, pixels, height=None):
 
 @dataclass
 class Layer:
-    kind: str  # "sheet": own piece of paper, "mark": printed on what is below, "cut": a hole
+    kind: str  # "sheet": own piece of paper, "mark": printed on what is below, "cut": a hole, "glass": clear film
     shape: object
     color: str
     tone: float
@@ -152,6 +152,21 @@ class Picture:
     def cut(self, shape, color=INK):
         """A hole in the white version, a colour in the other."""
         self.layers.append(Layer("cut", shape, color, 0.0))
+
+    def glass(self, shape, color, solid=0.28):
+        """Clear film; `solid` says how much of it is visible."""
+        self.layers.append(Layer("glass", shape, color, solid))
+
+    def fit(self, reach):
+        """Shrinks and moves the picture as little as needed to stay within `reach` of the middle on all sides."""
+        whole = shapely.union_all([layer.shape for layer in self.layers])
+        left, low, right, high = whole.bounds
+        middle, factor = ((left + right) / 2, (low + high) / 2), min(1, 2 * reach / max(right - left, high - low))
+        half = np.array([right - left, high - low]) * factor / 2
+        shift = np.clip(middle, half - reach, reach - half) - middle
+        for layer in self.layers:
+            layer.shape = move(scale(layer.shape, factor, about=middle), *shift)
+        return self
 
 
 def _shifted(field, rows):
@@ -183,6 +198,8 @@ def paint_white(picture, pixels, gap=5.0):
             alpha = alpha * (1 - cover)
         elif layer.kind == "mark":
             value = mix(value, layer.tone, cover)
+        elif layer.kind == "glass":
+            alpha = np.maximum(alpha, layer.tone * cover)
         else:
             alpha = alpha * (1 - mask(layer.shape.buffer(gap, 16), pixels))
             shade = layer.tone * (0.95 + 0.05 * height) * (1 - 0.24 * _lower_edge(cover, unit))
@@ -210,6 +227,8 @@ def paint_color(picture, pixels, rim=4.6):
             paper = np.clip(own * (0.97 + 0.07 * height) + 0.13 * sheen[..., None], 0, 1)
             paper = mix(paper, deeper(own, 0.36), _lower_edge(cover, unit)[..., None])
             alpha, color = _cover(alpha, color, cover, paper)
+        elif layer.kind == "glass":
+            alpha, color = _cover(alpha, color, layer.tone * cover, own)
         else:
             color = mix(color, own, (cover * (alpha > 0))[..., None])
     return alpha, color

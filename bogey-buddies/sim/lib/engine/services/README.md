@@ -15,8 +15,8 @@ session.options.friends = { latency = 5, fail = function(api) return api == "Pla
 ```
 
 `fail` is `true` (the usual error of that service), a text (this error) or a function that decides per call. `latency` is in
-seconds. The groups are `dataStore`, `memoryStore`, `messaging`, `teleport`, `social`, `friends`, `marketplace`, `badges`, `text`,
-`chat`, `policy` and `localization`. Special cases:
+seconds. The groups are `dataStore`, `memoryStore`, `messaging`, `teleport`, `social`, `friends` (also `UserService`), `marketplace`,
+`badges`, `text`, `chat`, `policy`, `localization` and `assets` (`AssetService`). Special cases:
 
 | Option | Meaning |
 |---|---|
@@ -32,7 +32,8 @@ seconds. The groups are `dataStore`, `memoryStore`, `messaging`, `teleport`, `so
 | `coreScriptsDelay` | Seconds until `StarterGui:SetCore` works on a new client (0.5). |
 
 `session:addClient` understands `friends`, `displayName`, `partyId`, `followUserId`, `accountAge`, `locale`, `country`, `policy`, `joinData`,
-`canChat = false`, `chatGroups = { "9-12" }`, `haptics`, `tenFoot`, `reducedMotion`, `preferredTextSize = "Large"` and `preferredTransparency`.
+`canChat = false`, `chatGroups = { "9-12" }`, `haptics`, `tenFoot`, `reducedMotion`, `preferredTextSize = "Large"`, `preferredTransparency` and
+`gameSettings = { MouseSensitivity = 2, CameraYInverted = true }` (what `UserSettings()` answers).
 
 ## Doing things as a player
 `client:chat("hello", channelName?)`, `client:pressReset()`, `client:openMenu(true)`, `client:setAccessibility({ reducedMotion = true })`,
@@ -65,6 +66,7 @@ end
 ## What is only a stub
 - Shop: nobody owns anything, every purchase prompt is cancelled. VR: never enabled. Experience events, ratings and feedback: prompts close.
 - Particles, beams, trails and animations are not drawn and move nothing. An animation is only known to the peer that plays it.
+- `AssetService` only knows `GetAudioMetadataAsync` and `CreateSurfaceAppearanceAsync`.
 - The new audio objects (`AudioPlayer` and so on), avatars, groups and bans are not simulated.
 - A method that is missing says so: `"Class:Method is not implemented in rosim"`.
 

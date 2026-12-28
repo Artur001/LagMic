@@ -41,6 +41,15 @@ return function(engine, Screens)
 
 	local states: { [any]: any } = {}
 
+	local function standstill()
+		return {
+			[KeyCode.MouseDelta] = vector.zero, -- pixels
+			[KeyCode.TouchDelta] = vector.zero,
+			[KeyCode.MouseWheel] = 0, -- notches
+			[KeyCode.TouchPinch] = 0, -- pixels two fingers moved apart
+		}
+	end
+
 	-- Input of a client. A "press" is a mouse button or a finger that is down: { input, x, y, startX, startY, ... }.
 	function Devices.of(peer)
 		local state = states[peer]
@@ -51,9 +60,10 @@ return function(engine, Screens)
 				y = height / 2,
 				handX = width / 2, -- where the hand moved the mouse; the cursor does not follow while it is locked
 				handY = height / 2,
-				movedX = 0, -- since the last frame
-				movedY = 0,
-				delta = Vector2.zero, -- during the last frame, for GetMouseDelta
+				moved = standstill(), -- by now, since the last frame
+				frame = standstill(), -- during the last frame
+				hovered = {}, -- elements that get the mouse movement, topmost first (raws)
+				under = {}, -- all elements under the mouse
 				buttons = {}, -- UserInputType -> press
 				touches = {}, -- id given by the test -> press
 				keys = {}, -- KeyCode -> InputObject
@@ -206,25 +216,41 @@ return function(engine, Screens)
 			movedX, movedY = x - state.x, y - state.y
 			state.x, state.y = x, y
 		end
-		state.movedX += movedX
-		state.movedY += movedY
+		Devices.moved(peer, KeyCode.MouseDelta, vector.create(movedX, movedY, 0))
 		return movedX, movedY
+	end
+
+	-- Adds up movement until the next frame.
+	function Devices.moved(peer, code, amount: any)
+		local moved = Devices.of(peer).moved
+		moved[code] += amount
 	end
 
 	engine.onPhase("Input", function(peer)
 		local state = states[peer]
 		if state then
-			state.delta = Vector2.new(state.movedX, state.movedY)
-			state.movedX, state.movedY = 0, 0
+			state.frame, state.moved = state.moved, standstill()
 		end
 	end)
 
 	-- ------------------------------------------------------------ questions of scripts
 
-	local function valuesOf(map)
+	-- The enum items that are keys of a table, in a fixed order: looping over the table itself would differ each run.
+	function Devices.sortedItems(map): { any }
+		local items = {}
+		for item in map do
+			table.insert(items, item)
+		end
+		table.sort(items, function(a, b)
+			return a.Value < b.Value
+		end)
+		return items
+	end
+
+	local function valuesOf(map): { any }
 		local list = {}
-		for _, value in map do
-			table.insert(list, value)
+		for index, item in Devices.sortedItems(map) do
+			list[index] = map[item]
 		end
 		return list
 	end
@@ -234,14 +260,7 @@ return function(engine, Screens)
 	end
 
 	local function connectedGamepads(peer)
-		local list = {}
-		for gamepadType in Devices.of(peer).gamepads do
-			table.insert(list, gamepadType)
-		end
-		table.sort(list, function(a, b)
-			return a.Value < b.Value
-		end)
-		return list
+		return Devices.sortedItems(Devices.of(peer).gamepads)
 	end
 
 	function Devices.isModifierDown(peer, name: string): boolean
@@ -301,7 +320,8 @@ return function(engine, Screens)
 			if not Devices.isLocked(peer) then
 				return Vector2.zero
 			end
-			return Devices.of(peer).delta * Devices.setting(peer, "MouseDeltaSensitivity")
+			local moved = Devices.of(peer).frame[KeyCode.MouseDelta]
+			return Vector2.new(moved.x, moved.y) * Devices.setting(peer, "MouseDeltaSensitivity")
 		end,
 		IsKeyDown = function(peer, _, keyCode)
 			return Devices.of(peer).keys[keyCode] ~= nil
@@ -313,9 +333,9 @@ return function(engine, Screens)
 			return Devices.of(peer).buttons[button] ~= nil
 		end,
 		GetMouseButtonsPressed = function(peer)
-			local list = {}
-			for _, press in Devices.of(peer).buttons do
-				table.insert(list, press.input)
+			local list = valuesOf(Devices.of(peer).buttons)
+			for index, press in list do
+				list[index] = press.input
 			end
 			return list
 		end,

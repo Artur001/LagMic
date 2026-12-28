@@ -61,6 +61,8 @@ LOOKS = {
 UNTEXTURED = ("painted", "gloss", "metallic", "neon", "glass")
 # Looks that neither throw a shadow nor hide what is inside them.
 _CLEAR = ("neon", "glass")
+# Every solid with one of these looks shows another spot of the texture, as if sawn from a different place.
+_CUT_FROM_STOCK = ("timber", "bark", "hay", "stone", "rock", "dirt", "fabric", "metal")
 
 
 def look_info(look):
@@ -404,8 +406,9 @@ class PropBuilder:
     def prism(self, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), axis="z", bevel=None, **style):
         """An outline with thickness and rounded edges: signs, gears, stars, planks with a special shape.
 
-        The outline is a list of corners or a shapely polygon (holes allowed). Its coordinates are (x, y) and it is
-        `depth` thick along Z, centred; with axis="y" they are (x, z), a plate on the floor; with "x" (z, y).
+        The outline is a list of corners or a shapely polygon (holes allowed), in (x, y); it is `depth` thick along Z,
+        centred. With axis="y" it lies on the floor, drawn as seen from above with the front (-Z) at the top. With
+        axis="x" its coordinates are (z, y).
         """
         style = self._styled(style)
         polygon = forms.as_polygon(outline)
@@ -474,7 +477,7 @@ class PropBuilder:
         mesh = None
         if style.mesh:
             tile, grain = self._texture(style)
-            cell = cell or max(min(width, top - bottom) / 7, 0.12)
+            cell = cell or max(min(width, top - bottom) / 5, 0.2)
             mesh = forms.prism(polygon, thickness, thickness * 0.4, steps=1, cell=cell, tile=tile, grain=grain)
             mesh = forms.deform(mesh, shaped)
         stands = _sheet_blocks(polygon, max(thickness, 0.1), shaped)
@@ -520,7 +523,7 @@ class PropBuilder:
         They run along the axis `run` and lie next to each other along `across`. `uneven` lets their ends differ by up to so
         many studs. The part version has only `blocks` of them.
         """
-        style = self._styled({"wobble": 0.008, "vary": 0.035, **style})
+        style = self._styled({"wobble": 0.008, "vary": 0.035, "grain": run, **style})
         with self.group(at, rot, **_words(style)):
             if style.solid:
                 self.solid("Box", style.solid, size, power=style.power)
@@ -588,37 +591,22 @@ class PropBuilder:
             self.box(size, frame[:3], turn, bevel=width * 0.32, **_words(style))
 
     def button(self, radius, at=(0, 0, 0), rot=(0, 0, 0), holes=4, thread="F4EBD9", thickness=None, **style):
-        """A sewn-on button lying flat, face up."""
+        """A sewn-on button lying flat, face up; `at` is the middle of its underside."""
         style = self._styled(style)
-        thickness = thickness or radius * 0.32
+        high = thickness or radius * 0.34
+        dark = shading.hex_of(shading.shade(style.paint, -0.24))
+        small = {"solid": None, "parts": False, "look": "painted", "tint": False}
         with self.group(at, rot, **_words(style)):
-            disc = shapely.Point(0, 0).buffer(radius, quad_segs=forms.segments_for(radius) // 4)
-            spots = [
-                (0.27 * radius * math.cos(a), 0.27 * radius * math.sin(a))
-                for a in np.arange(holes) * 2 * math.pi / holes + math.pi / 4
-            ]
-            for spot in spots:
-                disc = disc.difference(shapely.Point(spot).buffer(radius * 0.13, quad_segs=2))
-            self.prism(disc, thickness * 0.7, axis="y", bevel=thickness * 0.2, parts=[rod(radius, thickness * 0.7, rot=(90, 0, 0))])
-            profile = [
-                (radius * 0.74, 0),
-                (radius, 0),
-                (radius, thickness * 0.75),
-                (radius * 0.74, thickness * 0.75),
-                (radius * 0.74, 0),
-            ]
-            self.lathe(
-                profile,
-                bevel=thickness * 0.3,
-                parts=[rod(radius * 0.99, thickness * 0.2, (0, thickness * 0.45, 0))] if radius > 0.5 else False,
-            )
-            dark = shading.hex_of(shading.shade(style.paint, -0.22))
-            self.cylinder(radius * 0.5, 0.05, (0, -thickness * 0.3, 0), color=dark, solid=None, parts=False)
+            rim = [(radius * 0.94, 0), (radius, high * 0.5), (radius * 0.93, high), (radius * 0.78, high)]
+            self.lathe([*rim, (radius * 0.68, high * 0.55), (0, high * 0.62)], bevel=high * 0.12, parts=[rod(radius, high, (0, high / 2, 0))])
+            spots = [(0.3 * radius * math.cos(a), 0.3 * radius * math.sin(a)) for a in np.arange(holes) * 2 * math.pi / holes + math.pi / 4]
+            for x, z in spots:
+                self.cylinder(radius * 0.13, high * 0.1, (x, high * 0.62, z), segments=8, bevel=0, color=dark, **small)
             for a, b in ((0, 2), (1, 3)) if holes == 4 else ((0, 1),):
                 (ax, az), (bx, bz) = spots[a], spots[b]
-                high = thickness * 0.42
-                path = [(ax, 0, az), (ax * 0.75, high, az * 0.75), (bx * 0.75, high, bz * 0.75), (bx, 0, bz)]
-                self.tube(path, radius * 0.07, smooth=False, color=thread, solid=None, parts=False)
+                turn = math.degrees(math.atan2(-(bz - az), bx - ax))
+                size = (math.dist(spots[a], spots[b]), high * 0.3, radius * 0.14)
+                self.box(size, (0, high * 0.72, 0), (0, turn, 0), bevel=high * 0.12, color=thread, **small)
 
     def peg(self, radius, at=(0, 0, 0), rot=(0, 0, 0), height=None, axis="y", **style):
         """A round-headed wooden peg that sticks out of a surface."""
@@ -724,10 +712,10 @@ class PropBuilder:
 
     @staticmethod
     def _flat(rot, axis):
-        """Angles for an outline drawn as (x, y), or as (x, z) for axis "y", or as (z, y) for axis "x"."""
+        """Angles for an outline drawn as (x, y), or as (x, -z) for axis "y", or as (z, y) for axis "x"."""
         plane = {
             "z": np.eye(3),
-            "y": np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float),
+            "y": np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float),
             "x": np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float),
         }
         return frames.angles(frames.rotation(*rot) @ plane[axis])
@@ -775,6 +763,8 @@ class PropBuilder:
             painted = mesh.colors
             shown = mesh.transformed(matrix)
             shown.look = style.look
+            if style.look in _CUT_FROM_STOCK:
+                shown.uvs = shown.uvs + self.random.random(2)
             if style.look in UNTEXTURED:
                 shown.colors = self._painted(shown, style, color, painted)
 
@@ -928,6 +918,52 @@ def lump(at, radius, rot=(0, 0, 0), color=None):
 def limb(start, end, radius, end_radius=None, color=None):
     """An arm, leg, neck or tail for blob(), from one point to another."""
     return Lump(start, radius, to=end, to_radius=end_radius, color=color)
+
+
+# Outlines for prism() and sheet(), centred, pointing up -----------------------------------------------------------
+
+
+def star(radius, inner=0.56, points=5, soft=0.1):
+    """A star with rounded tips."""
+    turns = [math.pi / 2 + math.pi * i / points for i in range(points * 2)]
+    reach = [radius * (1.06 if i % 2 == 0 else inner) for i in range(points * 2)]
+    return _softened([(r * math.cos(a), r * math.sin(a)) for r, a in zip(reach, turns)], radius * soft)
+
+
+def chevron(width, depth, thickness, soft=0.06):
+    """An arrow head without a shaft: `depth` from its tip to its ends, `thickness` along the way it points."""
+    w, h = width / 2, depth / 2
+    tip, inner = h, h - thickness
+    return _softened([(0, tip), (w, thickness - h), (w, -h), (0, inner), (-w, -h), (-w, thickness - h)], soft)
+
+
+def rounded(width, height, radius):
+    """A rectangle with round corners."""
+    w, h = width / 2 - radius, height / 2 - radius
+    return shapely.box(-w, -h, w, h).buffer(radius, quad_segs=max(3, forms.segments_for(radius) // 4))
+
+
+def gear(radius, teeth, depth=0.18, hole=0.3):
+    """A cog wheel; `depth` and `hole` are shares of the radius."""
+    corners = []
+    for i in range(teeth):
+        for share, reach in ((0.0, 1 - depth), (0.28, 1 - depth), (0.38, 1), (0.9, 1)):
+            turn = 2 * math.pi * (i + share) / teeth
+            corners.append((radius * reach * math.cos(turn), radius * reach * math.sin(turn)))
+    wheel = _softened(corners, radius * 0.03)
+    return wheel.difference(shapely.Point(0, 0).buffer(radius * hole, quad_segs=6)) if hole else wheel
+
+
+def heart(radius):
+    turns = np.linspace(0, 2 * math.pi, 41)[:-1]
+    x, y = 16 * np.sin(turns) ** 3, 13 * np.cos(turns) - 5 * np.cos(2 * turns) - 2 * np.cos(3 * turns) - np.cos(4 * turns)
+    return _softened(np.column_stack([x, y + 2]) * radius / 16, radius * 0.08)
+
+
+def _softened(corners, radius):
+    """Rounds the corners of an outline, outer and inner ones."""
+    shape = shapely.Polygon(corners)
+    return shape.buffer(-radius, quad_segs=3).buffer(radius * 1.6, quad_segs=3).buffer(-radius * 0.6, quad_segs=3)
 
 
 # Part versions ----------------------------------------------------------------------------------------------------

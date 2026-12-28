@@ -8,16 +8,18 @@ function Clusters.new(radius)
 	return { radius = radius, list = {}, total = 0 }
 end
 
--- Adds a position to the nearest spot or starts a new one. `example` is kept from the first position of a spot.
+-- Adds a position to the spot it lies in or starts a new one. `example` is kept from the first position of a spot.
+-- Returns how many positions the spot has now.
 function Clusters.add(clusters, pos, example)
 	clusters.total += 1
 	for _, cluster in clusters.list do
 		if (cluster.pos - pos).Magnitude < clusters.radius then
 			cluster.count += 1
-			return
+			return cluster.count
 		end
 	end
 	table.insert(clusters.list, { pos = pos, count = 1, example = example })
+	return 1
 end
 
 -- The spots, most frequent first.

@@ -5,7 +5,7 @@
 	arrow keys and Enter.
 ]]
 
-return function(engine, Screens, Elements, Devices, Pointer, Typing)
+return function(engine, Elements, Devices, Pointer, Typing)
 	local Enum, KeyCode = engine.Enum, engine.Enum.KeyCode
 	local Vector2 = engine.datatypes.Vector2
 	local rawOf, setInternal = engine.raw, engine.setInternal
@@ -42,10 +42,10 @@ return function(engine, Screens, Elements, Devices, Pointer, Typing)
 		return if selected then rawOf(selected) else nil
 	end
 
-	local function select(peer, node)
+	local function choose(peer, node)
 		setInternal(engine.service(peer, "GuiService"), "SelectedObject", if node then node.instance else nil)
 	end
-	Navigation.select = select
+	Navigation.select = choose
 
 	-- ------------------------------------------------------------ telling the elements
 
@@ -180,7 +180,7 @@ return function(engine, Screens, Elements, Devices, Pointer, Typing)
 		local target = if current then neighbour(peer, current, name) else nil
 		if target then
 			direction[peer] = Enum.GuiNavigationDirection[name]
-			select(peer, target)
+			choose(peer, target)
 			direction[peer] = nil
 			reveal(target)
 		end
@@ -197,9 +197,9 @@ return function(engine, Screens, Elements, Devices, Pointer, Typing)
 		local selected = Navigation.selected(peer)
 		if action == "Start" then
 			if isDown and selected then
-				select(peer, nil)
+				choose(peer, nil)
 			elseif isDown and setting(peer, "AutoSelectGuiEnabled") then
-				select(peer, first(rawOf(peer.player.PlayerGui)))
+				choose(peer, first(rawOf(peer.player.PlayerGui)))
 			end
 			return selected ~= nil or Navigation.selected(peer) ~= nil
 		elseif not selected then
@@ -265,7 +265,7 @@ return function(engine, Screens, Elements, Devices, Pointer, Typing)
 			end
 			local node = first(rawOf(parent))
 			if node then
-				select(peer, node)
+				choose(peer, node)
 			end
 		end,
 	})
@@ -275,7 +275,7 @@ return function(engine, Screens, Elements, Devices, Pointer, Typing)
 		if not peer.isServer then
 			local selected = Navigation.selected(peer)
 			if selected and (selected.destroyed or Elements.hiddenBecause(selected)) then
-				select(peer, nil)
+				choose(peer, nil)
 			end
 		end
 	end)

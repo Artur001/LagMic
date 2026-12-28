@@ -5,7 +5,7 @@
 	InputObject.Position.
 ]]
 
-return function(engine, Elements, Devices, Pointer)
+return function(engine, Elements, Devices)
 	local Enum = engine.Enum
 	local Vector2 = engine.datatypes.Vector2
 	local SwipeDirection, UserInputState = Enum.SwipeDirection, Enum.UserInputState
@@ -79,6 +79,12 @@ return function(engine, Elements, Devices, Pointer)
 		return { center = center, spread = math.sqrt(x * x + y * y), angle = math.deg(math.atan2(y, x)) }
 	end
 
+	-- From here on movement is measured from where the fingers are now.
+	local function rebase(gesture)
+		gesture.base = measure(gesture.fingers)
+		gesture.spread = gesture.base.spread
+	end
+
 	local function directionOf(move)
 		if math.abs(move.X) > math.abs(move.Y) then
 			return if move.X > 0 then SwipeDirection.Right else SwipeDirection.Left
@@ -131,19 +137,27 @@ return function(engine, Elements, Devices, Pointer)
 		finish(peer, gesture)
 		table.insert(gesture.fingers, press)
 		gesture.count = math.max(gesture.count, #gesture.fingers)
-		gesture.base = measure(gesture.fingers)
+		rebase(gesture)
 	end
 
-	function Gestures.move(peer)
+	function Gestures.firstFinger(peer)
+		local gesture = gestures[peer]
+		return if gesture then gesture.fingers[1] else nil
+	end
+
+	-- One of the fingers moved. Returns by how many pixels two of them came apart.
+	function Gestures.move(peer): number
 		local gesture = gestures[peer]
 		if not gesture then
-			return
+			return 0
 		end
 		local base, now = gesture.base, measure(gesture.fingers)
 		local slid = now.center - base.center
+		local spreadBy = now.spread - gesture.spread
+		gesture.spread = now.spread
 		if gesture.longPressed then
 			report(peer, gesture, "TouchLongPress", positions(peer, gesture), UserInputState.Change)
-			return
+			return spreadBy
 		end
 		if not gesture.moved and #gesture.fingers == 1 and slid.Magnitude > SLIP then
 			engine.fire(
@@ -161,6 +175,7 @@ return function(engine, Elements, Devices, Pointer)
 			local turned = (now.angle - base.angle + 180) % 360 - 180
 			follow(peer, gesture, "TouchRotate", turned, math.abs(turned) > SLIP_ANGLE)
 		end
+		return spreadBy
 	end
 
 	-- Called while the finger still counts as down.
@@ -178,7 +193,7 @@ return function(engine, Elements, Devices, Pointer)
 		end
 		table.remove(gesture.fingers, index)
 		if gesture.fingers[1] then
-			gesture.base = measure(gesture.fingers)
+			rebase(gesture)
 			return
 		end
 		gestures[peer] = nil

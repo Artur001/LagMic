@@ -6,12 +6,12 @@ import * as THREE from "three";
 import * as GLSL from "./shaders.js";
 
 const SHADOW_PIXELS = 4096;
-const OPEN_PIXELS = 512;
+const OPEN_PIXELS = 400;
 const SKY_PIXELS = 64;
 const LAMP_PER_BRIGHTNESS = 0.3;
 
-// Straight up and two rings of four, spread so that each stands for the same share of the sky's light.
-const OPEN_DIRECTIONS = [[0, 90], [0, 58], [90, 58], [180, 58], [270, 58], [45, 28], [135, 28], [225, 28], [315, 28]].map(([yaw, pitch]) => {
+// Straight up and two rings of four.
+const OPEN_DIRECTIONS = [[0, 90], [0, 64], [90, 64], [180, 64], [270, 64], [45, 40], [135, 40], [225, 40], [315, 40]].map(([yaw, pitch]) => {
 	const [y, p] = [yaw * (Math.PI / 180), pitch * (Math.PI / 180)];
 	return new THREE.Vector3(Math.cos(y) * Math.cos(p), Math.sin(p), Math.sin(y) * Math.cos(p));
 });
@@ -60,8 +60,7 @@ export class Renderer {
 			ambientLight: uniform(new THREE.Vector3()), outdoorLight: uniform(new THREE.Vector3()), environment: uniform(new THREE.Vector4()),
 			skyIrradiance: uniform(Array.from({ length: 9 }, () => new THREE.Vector3())), skyReflection: uniform(null),
 			shadowMap: uniform(null), shadowMatrix: uniform(new THREE.Matrix4()), shadowSize: uniform(new THREE.Vector4()),
-			openMap: uniform(null), openMatrix: uniform(OPEN_DIRECTIONS.map(() => new THREE.Matrix4())), openDirection: uniform(OPEN_DIRECTIONS), openWidth: uniform(0),
-			occlusionMap: uniform(null), screenSize: uniform(new THREE.Vector2()),
+			occlusionMap: uniform(null), geometryMap: uniform(null),
 			lampPosition: uniform(Array.from({ length: GLSL.MAX_LAMPS }, () => new THREE.Vector4())),
 			lampColor: uniform(Array.from({ length: GLSL.MAX_LAMPS }, () => new THREE.Vector4())), lampCount: uniform(0),
 			shadeMaps: uniform(null), reliefMaps: uniform(null),
@@ -76,11 +75,18 @@ export class Renderer {
 		this.screenScene.add(this.screenMesh);
 
 		this.rays = uniform(new THREE.Matrix3());
+		this.eye = uniform(new THREE.Vector3());
+		this.open = {
+			openMap: uniform(null), openMatrix: uniform(OPEN_DIRECTIONS.map(() => new THREE.Matrix4())), openDirection: uniform(OPEN_DIRECTIONS), openWidth: uniform(0),
+		};
 		this.materials = {
 			sky: this.screenMaterial(GLSL.SKY_FRAGMENT, { ...this.shared, viewRays: this.rays }, { depthTest: true, depthFunc: THREE.LessEqualDepth }),
 			skyFace: this.screenMaterial(GLSL.SKY_FACE_FRAGMENT, { ...this.shared, viewRays: this.rays }),
-			occlusion: this.screenMaterial(GLSL.OCCLUSION_FRAGMENT, { geometryMap: uniform(null), lens: uniform(new THREE.Vector4()) }),
-			occlusionBlur: this.screenMaterial(GLSL.OCCLUSION_BLUR_FRAGMENT, { source: uniform(null), geometryMap: uniform(null), pixel: uniform(new THREE.Vector2()) }),
+			occlusion: this.screenMaterial(GLSL.OCCLUSION_FRAGMENT, {
+				...this.open, geometryMap: this.shared.geometryMap, viewRays: this.rays, cameraPosition: this.eye,
+				lens: uniform(new THREE.Vector4()), turnToWorld: uniform(new THREE.Matrix3()),
+			}),
+			occlusionBlur: this.screenMaterial(GLSL.OCCLUSION_BLUR_FRAGMENT, { source: uniform(null), geometryMap: this.shared.geometryMap }),
 			bloom: this.screenMaterial(GLSL.BLOOM_FRAGMENT, { source: uniform(null), pixel: uniform(new THREE.Vector2()), mode: uniform(new THREE.Vector2()) }),
 			final: this.screenMaterial(GLSL.FINAL_FRAGMENT, {
 				source: uniform(null), bloomMaps: uniform([]), bloomWeights: uniform(new THREE.Vector4()), bloomWeightLast: uniform(0),
@@ -93,7 +99,7 @@ export class Renderer {
 		this.shadowTarget = depthTarget(SHADOW_PIXELS);
 		this.shared.shadowMap.value = this.shadowTarget.depthTexture;
 		this.openTarget = depthTarget(OPEN_PIXELS * 3);
-		this.shared.openMap.value = this.openTarget.depthTexture;
+		this.open.openMap.value = this.openTarget.depthTexture;
 		this.skyTarget = new THREE.WebGLCubeRenderTarget(SKY_PIXELS, {
 			type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false,
 		});
@@ -197,7 +203,7 @@ export class Renderer {
 		const on = this.light.Lighting.GlobalShadows !== false;
 		const u = this.shared;
 		u.shadowSize.value.set(1 / SHADOW_PIXELS, (sphere.radius * 2) / SHADOW_PIXELS, on ? 1 : 0, 0);
-		u.openWidth.value = on ? sphere.radius * 2 : 0;
+		this.open.openWidth.value = on ? sphere.radius * 2 : 0;
 		if (!on) return;
 		const casts = (mesh) => mesh.userData.shadow;
 		const take = (target, direction, matrix) => {
@@ -213,7 +219,7 @@ export class Renderer {
 		take(this.shadowTarget, u.lightDirection.value, u.shadowMatrix.value);
 		OPEN_DIRECTIONS.forEach((direction, i) => {
 			this.openTarget.viewport.set((i % 3) * OPEN_PIXELS, Math.floor(i / 3) * OPEN_PIXELS, OPEN_PIXELS, OPEN_PIXELS);
-			take(this.openTarget, direction, u.openMatrix.value[i]);
+			take(this.openTarget, direction, this.open.openMatrix.value[i]);
 		});
 		this.openTarget.viewport.set(0, 0, OPEN_PIXELS * 3, OPEN_PIXELS * 3);
 	}
@@ -251,26 +257,25 @@ export class Renderer {
 	draw(scene, camera, width, height, overlay) {
 		this.resize(width, height);
 		camera.updateMatrixWorld();
-		this.shared.screenSize.value.set(width, height);
 
 		this.gl.setRenderTarget(this.geometry);
 		this.gl.setClearColor(0x000000, 0);
 		this.gl.clear(true, true, false);
 		this.renderWith(scene, camera, this.materials.depth, (mesh) => mesh.userData.solid);
-		const tangent = camera.isPerspectiveCamera ? Math.tan((camera.fov / 2) * (Math.PI / 180)) : 0.0001;
+		const tangent = Math.tan((camera.fov / 2) * (Math.PI / 180));
+		const wide = tangent * (width / height);
+		const m = camera.matrixWorld.elements;
+		this.rays.value.set(m[0] * wide, m[4] * tangent, -m[8], m[1] * wide, m[5] * tangent, -m[9], m[2] * wide, m[6] * tangent, -m[10]);
+		this.eye.value.setFromMatrixPosition(camera.matrixWorld);
 		const { occlusion, occlusionBlur } = this.materials;
-		occlusion.uniforms.geometryMap.value = this.geometry.texture;
-		occlusion.uniforms.lens.value.set(tangent * (width / height), tangent, 1.4, 0.9);
+		this.shared.geometryMap.value = this.geometry.texture;
+		occlusion.uniforms.lens.value.set(wide, tangent, 1.4, 0.9);
+		occlusion.uniforms.turnToWorld.value.setFromMatrix4(camera.matrixWorld);
 		this.screenPass(occlusion, this.occlusion[0]);
 		occlusionBlur.uniforms.source.value = this.occlusion[0].texture;
-		occlusionBlur.uniforms.geometryMap.value = this.geometry.texture;
-		occlusionBlur.uniforms.pixel.value.set(1 / this.geometry.width, 1 / this.geometry.height);
 		this.screenPass(occlusionBlur, this.occlusion[1]);
 		this.shared.occlusionMap.value = this.occlusion[1].texture;
 
-		const m = camera.matrixWorld.elements;
-		const wide = tangent * (width / height);
-		this.rays.value.set(m[0] * wide, m[4] * tangent, -m[8], m[1] * wide, m[5] * tangent, -m[9], m[2] * wide, m[6] * tangent, -m[10]);
 		this.sky ??= this.makeSky();
 		if (!scene.getObjectByName("sky") && scene.userData.sky !== false) scene.add(this.sky);
 		if (scene.userData.background) this.gl.setClearColor(scene.userData.background, 1);

@@ -12,7 +12,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HoleData = require(ReplicatedStorage.Shared.Physics.HoleData)
 local Motion = require(ReplicatedStorage.Shared.Physics.Motion)
 
-local FAR = 160 -- studs; scenery beyond this stands still on weak devices
+-- On weak devices scenery stands still beyond this distance, and outside a cone around the view direction. The cone is
+-- wide enough for the corners of a very long screen: 60 degrees to each side.
+local FAR = 160 -- studs
+local CONE_COS, CONE_SIN = 0.5, 0.866
 
 -- Something without a part that rides along: other systems read its cframe.
 export type Marker = { cframe: CFrame }
@@ -23,6 +26,8 @@ export type Joint = {
 	rest: CFrame, -- the pivot in the world while the mover is at rest
 	frame: CFrame, -- the same, seen from the parent
 	now: CFrame,
+	placed: CFrame?, -- where the pivot was when the parts were moved the last time
+	marked: CFrame?, -- the same for the markers
 	scale: number,
 	optional: boolean, -- nobody plays on it, so it may stand still out of sight
 	radius: number, -- everything on the joint is this close to the pivot
@@ -81,6 +86,7 @@ function Rig.attach(joint: Joint, part: BasePart)
 	local frame = joint.rest:ToObjectSpace(part.CFrame)
 	table.insert(joint.parts, part)
 	table.insert(joint.partFrames, frame)
+	joint.placed = nil
 	joint.radius = math.max(joint.radius, frame.Position.Magnitude + part.Size.Magnitude / 2)
 end
 
@@ -88,11 +94,17 @@ function Rig.attachMarker(joint: Joint, marker: Marker)
 	local frame = joint.rest:ToObjectSpace(marker.cframe)
 	table.insert(joint.markers, marker)
 	table.insert(joint.markerFrames, frame)
+	joint.marked = nil
 end
 
 local function outOfSight(joint: Joint, eye: CFrame): boolean
 	local toJoint = joint.now.Position - eye.Position
-	return toJoint.Magnitude > FAR + joint.radius or toJoint:Dot(eye.LookVector) < -joint.radius
+	if toJoint.Magnitude > FAR + joint.radius then
+		return true
+	end
+	local ahead = toJoint:Dot(eye.LookVector)
+	local aside = (toJoint - eye.LookVector * ahead).Magnitude
+	return aside * CONE_COS - ahead * CONE_SIN > joint.radius
 end
 
 -- Moves everything to where it is at `time`, in seconds since the hole started. With an eye (the camera), scenery that
@@ -110,17 +122,21 @@ function Rig.update(self: Rig, time: number, eye: CFrame?)
 			now *= CFrame.new(offset * joint.scale)
 		end
 		joint.now = now
-		for index, marker in joint.markers do
-			marker.cframe = now * joint.markerFrames[index]
+		-- Drawbridges and the like wait at the ends of their way: nothing to do then.
+		if now ~= joint.marked then
+			joint.marked = now
+			for index, marker in joint.markers do
+				marker.cframe = now * joint.markerFrames[index]
+			end
 		end
-		if eye and joint.optional and outOfSight(joint, eye) then
-			continue
-		end
-		local frames = joint.partFrames
-		for index, part in joint.parts do
-			count += 1
-			parts[count] = part
-			cframes[count] = now * frames[index]
+		if now ~= joint.placed and not (eye and joint.optional and outOfSight(joint, eye)) then
+			joint.placed = now
+			local frames = joint.partFrames
+			for index, part in joint.parts do
+				count += 1
+				parts[count] = part
+				cframes[count] = now * frames[index]
+			end
 		end
 	end
 	for index = count + 1, self.count do

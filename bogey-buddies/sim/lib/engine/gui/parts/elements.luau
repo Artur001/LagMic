@@ -127,11 +127,16 @@ return function(engine, Screens)
 		end
 	end)
 
-	-- Everything on this client has to be placed anew, for example because the window has another size.
-	function Elements.invalidateAll(peer)
-		for _, layer in stateOf(peer).layers do
-			layer.clean = false
-		end
+	-- How much larger GuiService.PreferredTextSize makes texts. Roblox gives no numbers, these are estimates.
+	local TEXT_FACTORS = {
+		[Enum.PreferredTextSize.Medium] = 1,
+		[Enum.PreferredTextSize.Large] = 1.15,
+		[Enum.PreferredTextSize.Larger] = 1.3,
+		[Enum.PreferredTextSize.Largest] = 1.5,
+	}
+
+	local function textFactorOf(peer): number
+		return TEXT_FACTORS[rawOf(engine.service(peer, "GuiService")).props.PreferredTextSize] or 1
 	end
 
 	-- ------------------------------------------------------------ placing
@@ -165,6 +170,11 @@ return function(engine, Screens)
 		end
 		local projection, clip = Screens.place(layer.peer, layer)
 		if projection then
+			local factor = textFactorOf(layer.peer)
+			if layer.textFactor ~= factor then
+				layer.textFactor = factor
+				Layout.invalidateAll(layer)
+			end
 			Layout.solve(
 				layer,
 				projection.x,

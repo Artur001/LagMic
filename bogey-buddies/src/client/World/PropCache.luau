@@ -2,8 +2,7 @@
 --[[
 	The same props stand around on many holes, so each one is built once, out of sight, and copied after that.
 
-	A template is a Model whose pivot is the prop's origin. Whatever moves sits in a Model of its own inside it, called
-	"Mover1", "Mover2" and so on, after the number of its motion.
+	A template is a Model that stands at the origin. Whatever moves sits in a Folder of its own inside it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +22,11 @@ export type Template = {
 
 local PropCache = {}
 
+-- Name of the Folder that holds what moves with a certain entry of the prop's movers.
+function PropCache.groupName(number: number): string
+	return `Mover{number}`
+end
+
 local caches: { [ArtLibrary.ArtLibrary]: { [string]: Template } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function build(library: ArtLibrary.ArtLibrary, name: string, tint: string?): Template
@@ -35,8 +39,8 @@ local function build(library: ArtLibrary.ArtLibrary, name: string, tint: string?
 	local groups = {}
 	for number, mover in art.movers or {} do
 		movers[number] = Values.mover(mover)
-		local group = Instance.new("Model")
-		group.Name = `Mover{number}`
+		local group = Instance.new("Folder")
+		group.Name = PropCache.groupName(number)
 		group.Parent = model
 		groups[number] = group
 	end
@@ -46,7 +50,6 @@ local function build(library: ArtLibrary.ArtLibrary, name: string, tint: string?
 			part.Parent = if piece.decor then groups[piece.decor] else model
 		end)
 	end
-	model.WorldPivot = CFrame.identity
 	return { model = model, movers = movers, art = art }
 end
 

@@ -8,8 +8,8 @@ is no longer used or make the sheet larger here and in the game.
 import numpy as np
 
 from .ink import (
-    INK, Picture, arc, around, box, curve, disc, ellipse, line, mask, move, paint_color, paint_white, polygon, ring, scale,
-    shrink_picture, soften, star, turn,
+    INK, Picture, arc, around, box, curve, disc, ellipse, line, move, paint_color, paint_white, polygon, ring, scale,
+    shrink_picture, smooth, soften, star, turn,
 )  # fmt: skip
 
 CELL = 128
@@ -19,7 +19,7 @@ GOLD, AMBER, SILVER, BRONZE = "FFC83D", "D98A1F", "D3DBEA", "D98B54"
 RED, CORAL, BERRY, PINK = "E8465A", "FF6B5A", "C8446C", "FF9DB0"
 GREEN, LEAF, TEAL, SKY = "6DBE4F", "3F8F45", "2E8296", "6EC5FF"
 BLUE, VIOLET, LIME, ORANGE = "3F7FD9", "8B5FD6", "A8E63E", "FF8B3D"
-WHITE, CREAM, WOOD, STEEL = "FFFFFF", "F4EBD9", "B27C48", "A9B6D3"
+WHITE, CREAM, WOOD, STEEL, DIMPLE = "FFFFFF", "F4EBD9", "B27C48", "A9B6D3", "BCC6DF"
 
 ICONS = {}
 
@@ -99,23 +99,18 @@ def flag(p):
     p.add(polygon((-9.5, 45), (38, 27), (-9.5, 7), corner=4), RED)
 
 
-def dimples(reach, size):
-    """Golf ball dimples, smaller towards the edge."""
-    spots = [disc(0, 0, size)] + [
-        disc(reach * r * np.cos(a), reach * r * np.sin(a), size * k)
-        for count, r, k, first in ((6, 0.42, 0.95, 0), (12, 0.76, 0.72, np.pi / 12))
-        for a in first + np.arange(count) * 2 * np.pi / count
-    ]
-    shape = spots[0]
-    for spot in spots[1:]:
-        shape |= spot
-    return shape
+def dimples(radius, x=0, y=0, rings=((6, 0.44, 0.13), (12, 0.79, 0.09))):
+    """The dimples of a golf ball, smaller towards the edge. A ring is (how many, how far out, how large)."""
+    shape = disc(0, 0, 0.14)
+    for count, reach, size in rings:
+        shape |= around(disc(0, reach, size), count, 180 / count)
+    return move(scale(shape, radius), x, y)
 
 
 @icon
 def ball(p):
-    p.add(disc(0, 0, 42), WHITE)
-    p.mark(dimples(42, 5.6), "C3CCE2", 0.7)
+    p.add(disc(0, 0, 42.5), WHITE)
+    p.cut(dimples(42.5), DIMPLE)
 
 
 @icon
@@ -185,19 +180,25 @@ def confetti(p):
 
 @icon
 def horn(p):
-    bell = polygon((-14, 5), (4, 7), (22, 25), (30, 25), (30, -25), (22, -25), (4, -7), (-14, -5), corner=2)
-    p.add(turn(bell | box(31, 0, 9, 58, 4), 28), GOLD)
-    p.add(turn(ellipse(-28, 0, 17, 15), 28), RED)
+    side = smooth([(-15, 4), (0, 6), (12, 9.5), (22, 17), (30, 28)])
+    bell = polygon(*side, *(side[::-1] * (1, -1)))
+    p.add(turn(bell, 24), GOLD)
+    p.add(turn(ellipse(32, 0, 8, 31), 24), GOLD)
+    p.cut(turn(ellipse(32.5, 0, 3.6, 23), 24), "A55F17")
+    p.add(turn(ellipse(-30, 0, 17, 15), 24), RED)
+
+
+def open_hand():
+    fingers = line((-11, 6), (-15, 29), width=10.5) | line((-1, 8), (-1.5, 35), width=10.5)
+    fingers |= line((9, 8), (11.5, 32), width=10.5) | line((17, 2), (23, 21), width=9.5)
+    return soften(fingers | line((-10, -14), (-28, 4), width=11) | box(3, -8, 32, 32, 12), 1.2)
 
 
 @icon
 def clap(p):
-    hand = soften(box(0, -4, 30, 40, 13) | line((-15, -4), (-22, 12), width=12), 2)
-    p.add(move(turn(hand, 32), 17, -13), ORANGE)
-    p.add(move(turn(hand, -16), -12, -14), GOLD)
-    p.add(line((-4, 28), (-4, 43), width=7.5), CORAL)
-    p.add(line((-22, 24), (-31, 36), width=7.5), CORAL)
-    p.add(line((14, 25), (23, 37), width=7.5), CORAL)
+    p.add(move(turn(open_hand(), -24), 19, -9), ORANGE)
+    p.add(move(turn(open_hand(), 8), -11, -18), GOLD)
+    p.add(line((-22, 30), (-28, 42), width=7) | line((-5, 32), (-3, 45), width=7), CORAL)
 
 
 # Friends ----------------------------------------------------------------------------------------------------------
@@ -247,8 +248,7 @@ def party(p):
 @icon
 def room(p):
     p.add(soften((box(0, -14, 58, 60) | disc(0, 14, 29)), 3), WOOD)
-    p.cut(disc(0, 17, 11.5), SKY)
-    p.mark(line((0, 6), (0, 28), width=3.5) | line((-11, 17), (11, 17), width=3.5), "7A4E2A", 0.6)
+    p.cut(disc(0, 16, 13.5) - line((0, 0), (0, 32), width=4.5) - line((-16, 16), (16, 16), width=4.5), SKY)
     p.cut(disc(17, -14, 5), GOLD)
     p.add(line((-38, -43), (38, -43), width=8), STEEL)
 
@@ -256,8 +256,7 @@ def room(p):
 @icon
 def key(p):
     teeth = line((9, -11), (19, -1), width=10) | line((23, -25), (33, -15), width=10)
-    p.add(soften(disc(-18, 18, 25) | line((-6, 6), (33, -33), width=12) | teeth, 1.5), GOLD)
-    p.cut(disc(-22, 22, 9.5), "FFFFFF")
+    p.add(soften(disc(-18, 18, 25) | line((-6, 6), (33, -33), width=12) | teeth, 1.5) - disc(-22, 22, 10), GOLD)
 
 
 # Shop -------------------------------------------------------------------------------------------------------------
@@ -284,11 +283,10 @@ def bag(p):
 
 @icon
 def trail(p):
-    p.add(curve((14, 34), (-14, 24), (-41, 2), width=(15, 3)), GOLD)
-    p.add(curve((8, 6), (-14, -8), (-38, -33), width=(15, 3)), ORANGE)
-    p.add(curve((30, -8), (16, -24), (0, -45), width=(15, 3)), RED)
-    p.add(disc(21, 19, 23), WHITE)
-    p.mark(move(dimples(23, 3.6), 21, 19), "C3CCE2", 0.7)
+    for x, y, reach, color in ((-2, 34, 34, GOLD), (2, 6, 58, ORANGE), (30, -2, 42, RED)):
+        p.add(curve((x, y), (x - reach * 0.38, y - reach * 0.33), (x - reach * 0.76, y - reach * 0.66), width=(15, 4)), color)
+    p.add(disc(20, 19, 24), WHITE)
+    p.cut(dimples(24, 20, 19, rings=((7, 0.6, 0.13),)), DIMPLE)
 
 
 @icon
@@ -301,11 +299,10 @@ def hat(p):
 
 @icon
 def celebrate(p):
-    rays = curve((0, 15), (0, 24), (0, 34), width=(4, 10))
-    p.add(around(rays, 4), RED)
-    p.add(around(rays, 4, 45), GOLD)
-    p.add(around(disc(0, 41, 4.6), 8, 22.5), SKY)
-    p.add(disc(0, 0, 8), WHITE)
+    p.add(around(curve((0, 16), (0, 27), (0, 38), width=(5, 11)), 4), RED)
+    p.add(around(curve((0, 16), (0, 21), (0, 26), width=(5, 9)), 4, 45), GOLD)
+    p.add(around(disc(0, 42, 5.5), 4, 45), SKY)
+    p.add(disc(0, 0, 8.5), GOLD)
 
 
 # Buttons ----------------------------------------------------------------------------------------------------------
@@ -418,7 +415,7 @@ def arrow_down(p):
 
 @icon
 def crosshair(p):
-    p.add(ring(0, 0, 25, 10) | around(line((0, 24), (0, 40), width=10), 4), RED)
+    p.add(ring(0, 0, 25, 10) | around(line((0, 28), (0, 40), width=10), 4), RED)
     p.add(disc(0, 0, 7.5), RED)
 
 
@@ -497,21 +494,21 @@ def warning(p):
 
 @icon
 def goo(p):
-    blob = disc(0, 4, 27)
-    for angle, reach, size in ((20, 33, 12), (75, 32, 10), (128, 34, 13), (175, 35, 9), (222, 33, 11), (322, 33, 10)):
-        a = np.radians(angle)
-        blob |= line((0, 4), (reach * np.cos(a), 4 + reach * np.sin(a)), width=size * 1.4)
-        blob |= disc(reach * np.cos(a), 4 + reach * np.sin(a), size)
-    blob |= line((4, 0), (4, -34), width=14) | disc(4, -35, 9)
-    p.add(soften(blob, 5), LIME)
-    p.cut(ellipse(-10, 14, 8, 5, 35), WHITE)
+    blob = soften(ellipse(0, 20, 42, 20) | disc(-22, 26, 15) | disc(12, 30, 17), 4)
+    for x, end, size in ((-31, -4, 14), (-10, -32, 17), (11, -10, 13), (31, -20, 14)):
+        blob |= line((x, 16), (x, end), width=size) | disc(x, end - 2, size * 0.62)
+    p.add(soften(blob, 4.5), LIME)
+    p.cut(ellipse(-19, 28, 9, 4.6, 24) | disc(-4, 33, 3), WHITE)
 
 
 @icon
 def spring(p):
-    p.add(box(0, 40, 62, 12, 5) | box(0, -40, 62, 12, 5), RED)
-    turns = [(-22, -29), (22, -19), (-22, -7), (22, 5), (-22, 17), (22, 29)]
-    p.add(line(*turns, width=9.5), STEEL)
+    levels = (-27, -11, 5, 21)
+    for y in levels[:-1]:
+        p.add(line((21, y + 7), (-21, y + 14), width=6.5), "6F7DA3", 0.62)
+    for y in levels:
+        p.add(line((-21, y - 2), (21, y + 7), width=9.5), STEEL)
+    p.add(box(0, 39, 64, 11, 5) | box(0, -40, 64, 11, 5), RED)
 
 
 @icon
@@ -529,31 +526,32 @@ def shape(p):
 
 @icon
 def magnet(p):
-    horseshoe = arc(0, 6, 25, 20, 0, 180) | line((-25, 6), (-25, -12), width=20) | line((25, 6), (25, -12), width=20)
-    p.add(horseshoe & box(0, 18, 120, 56), RED)
-    p.add(box(-25, -26, 20, 14, 3) | box(25, -26, 20, 14, 3), SILVER)
-    p.add(line((-25, -42), (-25, -45), width=6) | line((25, -42), (25, -45), width=6), GOLD)
+    whole = arc(0, 12, 25, 21, 0, 180) | line((-25, 12), (-25, -30), width=21) | line((25, 12), (25, -30), width=21)
+    p.add(whole & box(0, 16, 120, 60), RED)
+    p.add(box(-25, -27, 21, 16, 3) | box(25, -27, 21, 16, 3), SILVER)
 
 
 @icon
 def gust(p):
     p.add(line((-43, 10), (18, 10), width=9.5) | arc(18, 24, 14, 9.5, -90, 170), SKY)
     p.add(line((-30, -8), (30, -8), width=9.5) | arc(30, -20, 12, 9.5, 90, -170), SKY)
-    p.add(line((-40, -27), (2, -27), width=9.5) | arc(2, -36, 9, 9, 90, -150), SKY)
+    p.add(line((-36, -27), (4, -27), width=9.5), SKY)
 
 
 @icon
 def bubble(p):
-    p.add(ring(-3, 4, 34, 8.5), "8FDCFF")
-    p.add(arc(-3, 4, 20, 8, 105, 165), WHITE)
-    p.add(disc(34, -34, 9), "8FDCFF")
+    p.glass(disc(-6, -7, 32), "8FDCFF", 0.35)
+    p.add(ring(-6, -7, 32, 7.5), "8FDCFF")
+    p.add(arc(-6, -7, 18.5, 8, 108, 165), WHITE)
+    p.add(ring(33, 32, 8.5, 6), "8FDCFF")
+    p.add(disc(37, 8, 4), "8FDCFF")
 
 
 @icon
 def classic(p):
     p.add(polygon((-20, -14), (20, -14), (6, -26), (3.5, -46), (-3.5, -46), (-6, -26), corner=2), WOOD)
-    p.add(disc(0, 15, 29), WHITE)
-    p.mark(move(dimples(29, 4.2), 0, 15), "C3CCE2", 0.7)
+    p.add(disc(0, 15, 30), WHITE)
+    p.cut(dimples(30, 0, 15, rings=((7, 0.62, 0.13),)), DIMPLE)
 
 
 @icon
@@ -578,7 +576,7 @@ NAMES = [name.rstrip("_") for name in ICONS]
 def draw(name):
     picture = Picture()
     ICONS[name if name in ICONS else name + "_"](picture)
-    return picture
+    return picture.fit(42.5)
 
 
 def sheets(oversampling=4):
