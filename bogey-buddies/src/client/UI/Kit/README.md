@@ -10,7 +10,7 @@ give texts room to grow (players can choose larger text), and keep things to tap
 Constructors with a `props` table pass it on to the instance: position, size, `Parent`, `LayoutOrder` …
 Parts that hold a value return a table: `gui` is the instance, the functions change it.
 
-**Screens.** Keeps clear of the notch and of Roblox's top bar. Orders: HUD 10, score card 20, podium 30, menu 40, toasts 70, dialogs 80.
+**Screens.** Keeps clear of the notch and of Roblox's top bar. Orders: HUD 10, podium 18, score card 20, menu 40, toasts 70, dialogs 80.
 ```luau
 local screen = Kit.screen("Shop", 40) -- put things into screen.root; screen.gui.Enabled switches it
 if Kit.display.isCompact() then ... end -- a phone; Kit.display.size in units, Kit.display.changed fires when it changes

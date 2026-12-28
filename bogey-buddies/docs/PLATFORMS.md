@@ -24,7 +24,7 @@ Alone on a hole: hold **T** (D-pad left) to start it again, **N** (D-pad right) 
 | | |
 |---|---|
 | **TV** | everything is larger, 5 % of the edge stays free, one button is always selected and has a thick blue frame. The chat window is off, because nobody types on a TV |
-| **Weak devices** | the game starts with less on phones and measures how many pictures per second it gets. On the lowest level: no shadows from small things, fewer decorations, particles and voices, flat water, no clouds or glow. Never more than two holes exist at the same time |
+| **Weak devices** | the game starts with less on phones and measures how many pictures per second it gets. On the lowest level: no shadows from small things, fewer decorations, particles and voices, flat water, no clouds or glow. Never more than two holes exist at the same time. Measured: a hole is at most 900 parts and 150,000 triangles; weather and scenery keep 30 to 80 particles alive on the lowest level, 80 to 240 on the highest |
 | **Headset** | the view never moves by itself: no flight over the hole, no shaking, no zoom. It stands behind the ball while it rolls. When the ball would get lost, the picture gets dark for a moment and you are at the next place. The power stands in the air above the ball |
 | **Bad connection** | "Slow connection" appears at the top left and goes away again. Shots are not lost and count once. A phone that slept comes back into the running match |
 | **Less transparency, larger text, less motion** | what players set in Roblox's own settings is respected |
