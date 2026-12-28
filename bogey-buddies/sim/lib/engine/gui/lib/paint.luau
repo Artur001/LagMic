@@ -536,6 +536,9 @@ local function describe(entry: Entry, shiftX: number, shiftY: number): any
 		described.image = imageOf(node, box, state)
 	elseif className == "ViewportFrame" or className == "VideoFrame" then
 		described.placeholder = className
+		described.scene = if className == "ViewportFrame" and Paint.viewport
+			then Paint.viewport(node)
+			else nil
 	elseif className == "ScrollingFrame" then
 		described.scrollBars = scrollBarsOf(node, box, shiftX, shiftY)
 	elseif className == "CanvasGroup" then

@@ -87,15 +87,8 @@ export function pictureFile(content, address) {
 	return { file: known ? content.image(known) : null, soft: Boolean(address) };
 }
 
-export function sceneJob(content, scene, { width, height } = {}) {
-	const camera = cameraOf(scene);
-	const near = (at, reach = FARTHEST) => M.length(M.subtract(at.slice(0, 3), camera.eye)) < reach;
-	const world = emptyWorld();
-	world.around = { center: camera.eye, reach: SHARP };
-
-	const surfaces = new Map((scene.looks ?? []).map((s) => [surfaceKey(s.mesh, s.at), s]));
-	for (const part of scene.parts) {
-		if (!near(part.cframe, FARTHEST + Math.max(...part.size))) continue;
+function addSceneParts(world, content, parts, surfaces) {
+	for (const part of parts) {
 		if (part.mesh && addMeshPart(world, content, part, surfaces)) continue;
 		const { cframe: at, color, material, transparency, reflectance } = part;
 		// Balls and cylinders stay round: the shorter side counts.
@@ -104,6 +97,38 @@ export function sceneJob(content, scene, { width, height } = {}) {
 		const size = part.shape === "Ball" ? [least, least, least] : part.shape === "Cylinder" ? [x, Math.min(y, z), Math.min(y, z)] : part.size;
 		world.parts.push({ shape: SHAPES[part.shape] ?? "B", at, size, color, material, transparency, reflectance, noShadow: part.shadow === false });
 	}
+}
+
+const surfacesOf = (looks) => new Map((looks ?? []).map((s) => [surfaceKey(s.mesh, s.at), s]));
+const linear = (hex) => [0, 2, 4].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+
+// What a ViewportFrame shows (`scene` of its element in dumpGui), on a transparent background: its own lamp and ambient light,
+// no shadows, no sky, no tone curve.
+export function viewportJob(content, scene, { width, height }) {
+	const camera = cameraOf(scene);
+	const world = emptyWorld();
+	addSceneParts(world, content, scene.parts, surfacesOf(scene.looks));
+	const view = { eye: camera.eye, target: camera.target, up: camera.up, fov: camera.fov, near: 0.02, far: 500, width, height };
+	const lighting = {
+		Lighting: { ClockTime: 12, Brightness: 1, EnvironmentDiffuseScale: 0, EnvironmentSpecularScale: 0, GlobalShadows: false, ExposureCompensation: 0 },
+		Atmosphere: { Density: 0, Haze: 0, Glare: 0 },
+		Clouds: { Enabled: false }, Bloom: { Enabled: false }, ColorCorrection: { Enabled: false },
+	};
+	const ambient = linear(scene.ambient);
+	const light = {
+		direction: M.normalize(M.scale(scene.lightDirection, -1)), sunColor: linear(scene.lightColor),
+		ambient, outdoorAmbient: ambient, backColor: [0, 0, 0], flat: true,
+	};
+	return { job: { ...buildJob(content, [{ world, views: [view] }], { lighting, time: 0 }), light, cutout: true }, missing: world.missing };
+}
+
+export function sceneJob(content, scene, { width, height } = {}) {
+	const camera = cameraOf(scene);
+	const near = (at, reach = FARTHEST) => M.length(M.subtract(at.slice(0, 3), camera.eye)) < reach;
+	const world = emptyWorld();
+	world.around = { center: camera.eye, reach: SHARP };
+
+	addSceneParts(world, content, scene.parts.filter((part) => near(part.cframe, FARTHEST + Math.max(...part.size))), surfacesOf(scene.looks));
 	world.terrain = scene.terrain ? terrainFromCalls(scene.terrain) : null;
 
 	const lamps = scene.lights.filter((l) => near(l.cframe, 400 + l.Range));

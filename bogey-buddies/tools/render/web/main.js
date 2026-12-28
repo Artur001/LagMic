@@ -359,6 +359,26 @@ async function buildStage(stage, job, light) {
 	return { scene, sphere };
 }
 
+// One view on nothing: drawn before black and before white, the difference tells how much one can see through each pixel.
+function drawCutout(scene, view, pen, x, y) {
+	const { width, height } = view;
+	const camera = cameraFor(view);
+	const seen = ["#000000", "#ffffff"].map((color) => {
+		scene.userData.sky = false;
+		scene.userData.background = new THREE.Color(color);
+		renderer.draw(scene, camera, width, height);
+		pen.drawImage(renderer.gl.domElement, x, y);
+		return pen.getImageData(x, y, width, height);
+	});
+	const [dark, bright] = seen.map((s) => s.data);
+	for (let i = 0; i < dark.length; i += 4) {
+		const alpha = 1 - Math.max(0, bright[i + 1] - dark[i + 1]) / 255;
+		for (let c = 0; c < 3; c++) dark[i + c] = alpha > 0 ? Math.min(255, dark[i + c] / alpha) : 0;
+		dark[i + 3] = alpha * 255;
+	}
+	pen.putImageData(seen[0], x, y);
+}
+
 window.draw = async (job) => {
 	const start = performance.now();
 	await loadMaterials(job.finishes, job.materialFolder);
@@ -366,6 +386,7 @@ window.draw = async (job) => {
 	light.haze = { color: linear(light.Atmosphere.Color), decay: linear(light.Atmosphere.Decay) };
 	light.cloudColor = linear(light.Clouds.Color);
 	light.tint = [0, 2, 4].map((i) => parseInt(light.ColorCorrection.TintColor.slice(i, i + 2), 16) / 255);
+	Object.assign(light, job.light); // a ViewportFrame has a lamp of its own
 
 	const views = job.stages.flatMap((stage) => stage.views);
 	const columns = Math.min(job.columns ?? Math.ceil(Math.sqrt(views.length)), views.length);
@@ -374,7 +395,7 @@ window.draw = async (job) => {
 	const canvas = document.createElement("canvas");
 	canvas.width = width * columns;
 	canvas.height = (height + band) * Math.ceil(views.length / columns);
-	const pen = canvas.getContext("2d");
+	const pen = canvas.getContext("2d", { willReadFrequently: Boolean(job.cutout) });
 	pen.fillStyle = "#1b1d22";
 	pen.fillRect(0, 0, canvas.width, canvas.height);
 	pen.font = "600 13px system-ui, sans-serif";
@@ -389,6 +410,10 @@ window.draw = async (job) => {
 		renderer.drawShadows(scene, sphere);
 		const overlay = overlayScene(stage.overlay);
 		for (const view of stage.views) {
+			if (job.cutout) {
+				drawCutout(scene, view, pen, 0, 0);
+				continue;
+			}
 			renderer.draw(scene, cameraFor(view), view.width, view.height, overlay);
 			console.log(`${view.label ?? "picture"} after ${Math.round(performance.now() - start)} ms`);
 			const x = (place % columns) * width;

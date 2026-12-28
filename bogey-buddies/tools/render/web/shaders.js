@@ -685,7 +685,7 @@ uniform sampler2D bloomMaps[5];
 uniform vec4 bloomWeights;
 uniform float bloomWeightLast;
 uniform float exposure;
-uniform vec4 grading; // brightness, contrast, saturation, 0
+uniform vec4 grading; // brightness, contrast, saturation, 1 = without tone curve
 uniform vec3 tint;
 vec3 toneMap(vec3 x) {
 	return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -699,7 +699,7 @@ void main() {
 	color += texture(bloomMaps[0], uv).rgb * bloomWeights.x + texture(bloomMaps[1], uv).rgb * bloomWeights.y
 		+ texture(bloomMaps[2], uv).rgb * bloomWeights.z + texture(bloomMaps[3], uv).rgb * bloomWeights.w
 		+ texture(bloomMaps[4], uv).rgb * bloomWeightLast;
-	color = encode(toneMap(color * exposure));
+	color = encode(mix(toneMap(color * exposure), min(color, vec3(1.0)), grading.w));
 	color *= tint;
 	float grey = dot(color, vec3(0.299, 0.587, 0.114));
 	color = mix(vec3(grey), color, 1.0 + grading.z);

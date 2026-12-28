@@ -459,7 +459,10 @@ function drawElement(item, outerClip, originX, originY) {
 		drawBorder(item),
 		...shapeShadows.filter((shadow) => shadow.inset).map((shadow) => drawShadow(item, shadow)),
 		item.image ? drawImage(item) : "",
-		item.placeholder
+		item.picture
+			? `<img src="data:image/png;base64,${item.picture}" style="position:absolute;inset:0;width:100%;height:100%;opacity:${number(1 - (item.scene?.transparency ?? 0))}">`
+			: "",
+		item.placeholder && !item.picture
 			? `<div style="position:absolute;inset:0;overflow:hidden;${radiusCss(item.corners)}">` +
 				svgLayer(item, drawPlaceholder(item.placeholder, item.width, item.height, "#ffffff")) +
 				"</div>"

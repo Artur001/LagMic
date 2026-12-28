@@ -215,7 +215,7 @@ The scene file holds `client:dumpScene()` plus what `Shot` adds. Lengths are stu
 | Field | Content |
 |---|---|
 | `camera` | `cframe`, `fov`, `viewport` [width, height] in points |
-| `parts` | everything visible: `name`, `shape` (`Block Wedge CornerWedge Cylinder Ball Ellipsoid`), `cframe`, `size`, `color`, `material`, `transparency` (with `LocalTransparencyModifier`), `reflectance`, `shadow`; a MeshPart has its name as `mesh` and is looked up in `assets/art/index.json` |
+| `parts` | everything visible: `name`, `shape` (`Block Wedge CornerWedge Cylinder Ball Ellipsoid`), `cframe`, `size`, `color`, `material`, `transparency` (with `LocalTransparencyModifier`), `reflectance`, `shadow`; a MeshPart has its name as `mesh` and is looked up in `assets/art/index/` |
 | `looks` | the SurfaceAppearance of mesh parts: `mesh`, `at` (position of the part), `picture`, `color` |
 | `terrain` | `calls` in order and `materials` by slot number (`material`, `color` as three numbers 0 to 1). A call is `{ op: "voxels", corner, count, material, solid, liquid }` with one byte per voxel in base64 (x fastest, then y; a missing channel stays as it was), a shape `{ op: "block" \| "ball" \| "cylinder" \| "wedge", cframe, size, material }`, or `{ op: "replace", low, high, from, to }`. Slot 0 is air, 1 water |
 | `water` | how the water of the terrain looks |
@@ -224,5 +224,8 @@ The scene file holds `client:dumpScene()` plus what `Shot` adds. Lengths are stu
 | `beams`, `trails` | both ends, curve, width and look; a trail has the `history` of its ends |
 | `lighting`, `effects` | properties of Lighting and of the atmosphere, clouds, sky, bloom and colour correction objects |
 | `time` | seconds since the session began |
+
+In the interface file every element is what `client:dumpGui()` says. A ViewportFrame has a `scene` of its own (`parts`, `looks`, `camera`,
+`ambient`, `lightColor`, `lightDirection`), so that pictures of the shop show the real balls and hats.
 
 Pictures of our own art files have addresses like `bogey://image/icons` and `bogey://look/turf` in a place made by `Shot.placeWithArt`.

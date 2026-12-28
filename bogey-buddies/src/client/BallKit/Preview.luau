@@ -39,6 +39,7 @@ local LIGHT = Vector3.new(0.55, -1, -0.75) -- seen from the camera: from behind 
 local TILT = CFrame.Angles(0.25, 0, -0.3) -- a ball that stands straight looks like a globe
 local ROLL_ANGLE = 0.35 -- a rolling ball is seen a little from the front
 local LOOK_EVERY = 0.2
+local FELT = Color3.fromRGB(70, 146, 82)
 
 local Preview = {}
 
@@ -151,6 +152,14 @@ function Preview.new(kind: string, id: string, skin: string, colour: number): Gu
 	root.Name = `Preview_{id}`
 	root.BackgroundTransparency = 1
 	root.Size = UDim2.fromScale(1, 1)
+	if kind == "Trail" or kind == "Celebration" then
+		-- Many of them are white: they are shown where they will be seen, on felt.
+		root.BackgroundTransparency = 0
+		root.BackgroundColor3 = FELT
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 9)
+		corner.Parent = root
+	end
 	local stage = Instance.new("Frame")
 	stage.Name = "Stage"
 	stage.AnchorPoint = Vector2.new(0.5, 0.5)

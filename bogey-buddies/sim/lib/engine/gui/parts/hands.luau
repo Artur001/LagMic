@@ -292,6 +292,7 @@ return function(engine, Screens, Elements, Devices, Pointer, Checks)
 		local width, height = Screens.size(peer)
 		local insetX, insetY = Screens.inset(peer)
 		local layers = {}
+		Paint.viewport = engine.describeViewport
 		for index, layer in Elements.layers(peer) do
 			local projection = layer.projection
 			local described: any = { name = layer.node.name }

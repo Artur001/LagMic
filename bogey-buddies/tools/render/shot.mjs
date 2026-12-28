@@ -8,7 +8,7 @@ import process from "node:process";
 import { drawGui, usualScale } from "./gui.mjs";
 import { parseArguments, UsageError } from "./lib/cli.mjs";
 import { Content, projectRoot } from "./lib/content.mjs";
-import { sceneJob } from "./lib/scene.mjs";
+import { sceneJob, viewportJob } from "./lib/scene.mjs";
 import { Studio } from "./lib/studio.mjs";
 
 const FOLDER = path.join(projectRoot, "build/shots");
@@ -18,6 +18,19 @@ const HELP = `node tools/render/shot.mjs <name ...> [options]     names like Sho
   --scale <n>      pixels per point (default: 2 on phones, otherwise 1)
   --no-topbar      without the platform's own buttons
   --assets <dir>   content from here instead of assets/`;
+
+// Small 3D windows in the interface: each gets its picture, except those that are cut off anyway.
+async function drawViewports(studio, content, items, scale, missing) {
+	for (const item of items ?? []) {
+		await drawViewports(studio, content, item.group?.children, scale, missing);
+		const { scene, clip } = item;
+		const hidden = clip && ((clip.right ?? 1e9) <= item.x || (clip.left ?? -1e9) >= item.x + item.width || (clip.bottom ?? 1e9) <= item.y || (clip.top ?? -1e9) >= item.y + item.height);
+		if (!scene || hidden || item.width < 1 || item.height < 1) continue;
+		const planned = viewportJob(content, scene, { width: Math.round(item.width * scale), height: Math.round(item.height * scale) });
+		missing.push(...planned.missing);
+		item.picture = (await studio.draw(planned.job)).toString("base64");
+	}
+}
 
 async function drawShot(studio, content, base, options) {
 	const read = (ending) => {
@@ -33,17 +46,18 @@ async function drawShot(studio, content, base, options) {
 	let missing = [];
 	if (!options.gui) {
 		const planned = sceneJob(content, scene, { width: Math.round(width * scale), height: Math.round(height * scale) });
-		missing = [...new Set(planned.missing)];
+		missing = planned.missing;
 		picture = await studio.draw(planned.job);
 	}
 	if (gui) {
+		for (const layer of gui.layers) await drawViewports(studio, content, layer.items, scale, missing);
 		const world = `${base}.world.png`;
 		if (picture) fs.writeFileSync(world, picture);
 		picture = await drawGui(studio.browser, gui, { scale, topbar: !options["no-topbar"], backdrop: picture && world });
 		fs.rmSync(world, { force: true });
 	}
 	fs.writeFileSync(`${base}.png`, picture);
-	return missing;
+	return [...new Set(missing)];
 }
 
 async function main() {

@@ -378,6 +378,43 @@ return function(engine, Instances, Parts, Terrain, Space)
 		}
 	end
 
+	-- What a ViewportFrame shows, in the words of dumpScene(); nil when nobody looks into it.
+	engine.describeViewport = function(raw)
+		local props = raw.props
+		local camera = props.CurrentCamera
+		if not camera then
+			return nil
+		end
+		local parts, looks = {}, {}
+		visitParts(raw, function(partRaw)
+			if partRaw.props.Transparency >= 0.995 then
+				return
+			end
+			local part: any = describePart(partRaw)
+			part.transparency = partRaw.props.Transparency
+			table.insert(parts, part)
+			for _, child in partRaw.children do
+				if child.className == "SurfaceAppearance" then
+					table.insert(looks, {
+						mesh = partRaw.name,
+						at = numbers(partRaw.props.CFrame.Position),
+						picture = child.props.ColorMapContent.Uri,
+						color = hex(child.props.Color),
+					})
+				end
+			end
+		end)
+		return {
+			parts = parts,
+			looks = looks,
+			camera = { cframe = { camera.CFrame:GetComponents() }, fov = camera.FieldOfView },
+			ambient = hex(props.Ambient),
+			lightColor = hex(props.LightColor),
+			lightDirection = numbers(props.LightDirection),
+			transparency = props.ImageTransparency,
+		}
+	end
+
 	local LIGHTS = { PointLight = true, SpotLight = true, SurfaceLight = true }
 
 	-- Where an attachment or a part that carries something is.

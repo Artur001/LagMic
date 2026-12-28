@@ -384,7 +384,7 @@ return function(engine, Screens, Elements, Pointer)
 			taken = {},
 			add = add,
 		}
-		local bar = Screens.topBar(peer)
+		local bar = Screens.topBar(peer) or {} -- a TV has none
 		for _, button in { bar.menu or false, bar.pill or false } do
 			if button then
 				local left, top = button.x + screen.left, bar.y + screen.top

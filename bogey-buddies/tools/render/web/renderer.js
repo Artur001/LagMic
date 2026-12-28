@@ -331,7 +331,7 @@ export class Renderer {
 		u.bloomWeightLast.value = weights[4];
 		u.exposure.value = this.light.exposure;
 		const on = ColorCorrection.Enabled === false ? 0 : 1;
-		u.grading.value.set(ColorCorrection.Brightness * on, ColorCorrection.Contrast * on, ColorCorrection.Saturation * on, 0);
+		u.grading.value.set(ColorCorrection.Brightness * on, ColorCorrection.Contrast * on, ColorCorrection.Saturation * on, this.light.flat ? 1 : 0);
 		u.tint.value.set(...(on ? this.light.tint : [1, 1, 1]));
 		this.screenPass(final, null);
 	}
