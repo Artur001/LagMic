@@ -19,62 +19,8 @@ local RATE = Config.TICK_RATE
 
 -- ------------------------------------------------------------ helpers
 
-local function solid(props)
-	local pitch, yaw = props.pitch or 0, props.yaw or 0
-	-- yaw around Y, then pitch around the local X axis
-	local cy, sy = math.cos(yaw), math.sin(yaw)
-	local right = v3(cy, 0, -sy)
-	local back = v3(sy, 0, cy)
-	local cp, sp = math.cos(pitch), math.sin(pitch)
-	local up = v3(0, 1, 0) * cp + back * sp
-	return {
-		shape = props.shape or "Box",
-		surface = props.surface or "Turf",
-		mover = props.mover or 0,
-		pos = props.pos,
-		right = right,
-		up = up,
-		half = props.size * 0.5,
-		power = props.power or 1,
-	}
-end
-
--- Vectors become {x, y, z}, as in a real hole document.
-local function plain(value)
-	if typeof(value) == "Vector3" then
-		return { value.X, value.Y, value.Z }
-	elseif type(value) == "table" then
-		local out = {}
-		for key, item in value do
-			out[key] = plain(item)
-		end
-		return out
-	end
-	return value
-end
-
-local function hole(props)
-	local mesh = props.mesh or { verts = {}, tris = {}, surfaces = { "Turf" } }
-	local doc = {
-		gravity = 1,
-		tee = v3(0, 0, 0),
-		look = v3(0, 0, -1),
-		cup = props.cup or v3(400, 0, 400),
-		cupUp = v3(0, 1, 0),
-		killY = -20,
-		boundsMin = v3(-450, -50, -450),
-		boundsMax = v3(450, 200, 450),
-		verts = mesh.verts,
-		tris = mesh.tris,
-		surfaces = mesh.surfaces,
-		solids = props.colliders or {},
-		movers = props.movers or {},
-		zones = props.zones or {},
-	}
-	return HoleData.parse(
-		host.jsonDecode(host.jsonEncode({ par = 3, physics = plain(doc), terrain = props.terrain }))
-	)
-end
+local TestHole = load("sim/lib/testhole.luau")(shared, Vector3)
+local solid, hole, floor = TestHole.solid, TestHole.hole, TestHole.floor
 
 -- Collects triangles. Corners counter-clockwise seen from the side the ball is on.
 local function meshBuilder()
@@ -110,10 +56,6 @@ local function meshBuilder()
 		end
 	end
 	return mesh
-end
-
-local function floor(surface)
-	return solid({ pos = v3(0, -1, 0), size = v3(400, 2, 400), surface = surface })
 end
 
 local function run(world, ball, ticks, events, startTick, each)
@@ -838,6 +780,58 @@ test("mesh: thin closed boxes hold the ball at top speed, bridges can be passed 
 		return nil
 	end)
 	check(under.pos.Z < -2, `did not pass under the bridge: {under.pos}`)
+end)
+
+test("party extras: bubble, frost, magnet cup, wobble", function()
+	local world = World.new(hole({
+		colliders = {
+			solid({ pos = v3(-4, -0.5, 0), size = v3(20, 1, 60) }),
+			solid({ pos = v3(22, -0.5, 0), size = v3(20, 1, 60) }),
+		},
+		zones = {
+			{
+				kind = "Water",
+				pos = v3(9, -3, 0),
+				right = v3(1, 0, 0),
+				up = v3(0, 1, 0),
+				half = v3(8, 2, 30),
+				power = 1,
+			},
+		},
+	}))
+	local ball = BallSim.newBall(START)
+	ball.bubble = 1
+	BallSim.strike(ball, v3(1, 0, 0), 0.2)
+	local events = {}
+	run(world, ball, 4 * RATE, events)
+	equal(count(events, "BubblePop"), 1, "bubble pops")
+	equal(ball.bubble, 0, "bubble is used up")
+
+	ball = BallSim.newBall(START)
+	BallSim.strike(ball, v3(1, 0, 0), 0.6)
+	run(world, ball, 20)
+	BallSim.freeze(ball)
+	local frozenAt = ball.pos
+	run(world, ball, RATE)
+	check(ball.state == BallSim.FROZEN and ball.pos == frozenAt and ball.ready, "stays where it froze")
+	BallSim.strike(ball, v3(-1, 0, 0), 0.3)
+	run(world, ball, 3 * RATE)
+	check(ball.pos.X < frozenAt.X - 1, "can be hit out of the ice")
+
+	local flat = World.new(hole({ cup = v3(0, 0, 0), colliders = { floor() } }))
+	local function putt(changes)
+		local b = BallSim.newBall(v3(-14, 0.5, 5))
+		for key, value in changes do
+			b[key] = value
+		end
+		BallSim.strike(b, v3(1, 0, 0), 0.32)
+		run(flat, b, 6 * RATE)
+		return b
+	end
+	equal(putt({}).state, BallSim.REST, "misses without help")
+	near(putt({}).pos.Z, 5, 0.01, "rolls straight")
+	equal(putt({ cupPull = 14 }).state, BallSim.SUNK, "the magnet cup pulls it in")
+	check(math.abs(putt({ wobble = 60 }).pos.Z - 5) > 0.5, "a wobbling ball swerves")
 end)
 
 test("land around the hole: grass is out of bounds, the pond splashes, the sea has no edge", function()

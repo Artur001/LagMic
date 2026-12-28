@@ -38,6 +38,7 @@ export type EventKind =
 	| "Sink"
 	| "Rest"
 	| "BallHit" -- hit another ball
+	| "BubblePop" -- a bubble saved the ball from being lost
 
 export type Event = {
 	kind: EventKind,
@@ -65,11 +66,17 @@ export type Ball = {
 	held: number, -- cannon zone it sits in
 	overCup: boolean,
 	boosting: boolean,
-	-- modifiers, 1 = normal
+	riding: boolean, -- stands on something that moves
+	-- Modifiers. Multipliers, 1 = normal:
 	radius: number,
 	grip: number,
 	bounce: number,
 	gravity: number,
+	-- Party extras, 0 = off:
+	wobble: number, -- sideways swerving while rolling, studs/s^2
+	cupPull: number, -- the cup attracts the ball from this far away
+	bubble: number, -- 1 = the next splash or fall bounces instead of losing the ball
+	immune: number, -- ticks during which nothing can lose the ball
 }
 
 local BallSim = {
@@ -78,6 +85,7 @@ local BallSim = {
 	HAZARD = 2,
 	HELD = 3,
 	SUNK = 4,
+	FROZEN = 5, -- stopped in place, even in the air, until it is hit
 }
 
 local REST, MOVING, HAZARD, HELD, SUNK =
@@ -112,6 +120,7 @@ local BEHIND = -0.5
 local GROUND_CELL, NO_LAND = HoleData.GROUND_CELL, HoleData.NO_LAND
 
 local surfaceList = Surfaces.list
+local WATER = Surfaces.byName.Water.id
 local dot, cross, magnitude = vector.dot, vector.cross, vector.magnitude
 local abs, sqrt, max, min, clamp, ceil, floor =
 	math.abs, math.sqrt, math.max, math.min, math.clamp, math.ceil, math.floor
@@ -134,10 +143,15 @@ function BallSim.newBall(pos: Vector3): Ball
 		held = 0,
 		overCup = false,
 		boosting = false,
+		riding = false,
 		radius = PhysicsConfig.BALL_RADIUS,
 		grip = 1,
 		bounce = 1,
 		gravity = 1,
+		wobble = 0,
+		cupPull = 0,
+		bubble = 0,
+		immune = 0,
 	}
 end
 
@@ -387,7 +401,26 @@ local function surfaceVelocity(c: Collider, point: Vector3): Vector3
 	return ZERO
 end
 
-local function toHazard(ball: Ball, kind: EventKind, tick: number, events: { Event }?, surface: number)
+-- The ball is lost: it waits a moment and returns to where it was hit from.
+-- Returns false when a bubble (or its after-effect) saves it.
+local function toHazard(
+	ball: Ball,
+	kind: EventKind,
+	tick: number,
+	events: { Event }?,
+	surface: number
+): boolean
+	if ball.immune > 0 then
+		return false
+	end
+	if ball.bubble > 0 then
+		ball.bubble = 0
+		ball.immune = PhysicsConfig.BUBBLE_TICKS
+		ball.vel = Vector3.new(ball.vel.X, max(ball.vel.Y, 0) + PhysicsConfig.BUBBLE_SPEED, ball.vel.Z)
+		ball.airTicks = RAMP_GRACE + 1
+		emit(events, "BubblePop", tick, ball.pos, UP, PhysicsConfig.BUBBLE_SPEED, surface)
+		return false
+	end
 	emit(events, kind, tick, ball.pos, UP, magnitude(ball.vel), surface)
 	ball.state = HAZARD
 	ball.timer = PhysicsConfig.HAZARD_TICKS
@@ -395,6 +428,7 @@ local function toHazard(ball: Ball, kind: EventKind, tick: number, events: { Eve
 	ball.ready = false
 	ball.overCup = false
 	ball.boosting = false
+	return true
 end
 
 local function comeToRest(ball: Ball, tick: number, events: { Event }?)
@@ -445,14 +479,12 @@ local function applyZones(world: World, ball: Ball, tick: number, events: { Even
 	local data = world.data
 	local lo, hi = data.boundsMin, data.boundsMax
 	if pos.Y < data.killY or pos.X < lo.X or pos.X > hi.X or pos.Z < lo.Z or pos.Z > hi.Z or pos.Y > hi.Y then
-		toHazard(ball, "Out", tick, events, 1)
-		return true
+		return toHazard(ball, "Out", tick, events, 1)
 	end
 	if data.ground and ball.airTicks > 0 then
 		local fell = fellOff(data.ground, pos)
 		if fell then
-			toHazard(ball, fell, tick, events, if fell == "Splash" then Surfaces.byName.Water.id else 1)
-			return true
+			return toHazard(ball, fell, tick, events, if fell == "Splash" then WATER else 1)
 		end
 	end
 
@@ -466,13 +498,11 @@ local function applyZones(world: World, ball: Ball, tick: number, events: { Even
 		local kind = z.kind
 		if kind == HoleData.ZONE_WATER then
 			if insideZone(z, pos) then
-				toHazard(ball, "Splash", tick, events, Surfaces.byName.Water.id)
-				return true
+				return toHazard(ball, "Splash", tick, events, WATER)
 			end
 		elseif kind == HoleData.ZONE_OUT then
 			if insideZone(z, pos) then
-				toHazard(ball, "Out", tick, events, 1)
-				return true
+				return toHazard(ball, "Out", tick, events, 1)
 			end
 		elseif kind == HoleData.ZONE_PORTAL then
 			if z.link ~= 0 and lock ~= z.index and insideZone(z, pos) then
@@ -530,6 +560,22 @@ local function stepMoving(world: World, ball: Ball, tick: number, events: { Even
 		elseif kind == HoleData.ZONE_GRAVITY then
 			if insideZone(z, pos) then
 				gravity *= z.power
+			end
+		end
+	end
+	if ball.airTicks == 0 then
+		if ball.cupPull > 0 then
+			local to = world.cupPos - pos
+			local dist = magnitude(to)
+			if dist < ball.cupPull and dist > world.cupRadius then
+				push += to * (PhysicsConfig.CUP_PULL_ACCEL / dist)
+			end
+		end
+		if ball.wobble > 0 then
+			local side = cross(vel, UP)
+			local length = magnitude(side)
+			if length > 1 then
+				push += side * (ball.wobble * math.sin(ball.shotTicks * 0.09) / length)
 			end
 		end
 	end
@@ -724,8 +770,11 @@ local function stepMoving(world: World, ball: Ball, tick: number, events: { Even
 		if hazard then
 			ball.pos = pos
 			ball.vel = vel
-			toHazard(ball, hazard, tick, events, hazardSurface)
-			return
+			if toHazard(ball, hazard, tick, events, hazardSurface) then
+				return
+			end
+			vel = ball.vel
+			hazard = nil
 		end
 
 		if grounded then
@@ -760,6 +809,8 @@ local function stepMoving(world: World, ball: Ball, tick: number, events: { Even
 	ball.groundSurface = groundSurface
 	ball.airTicks = if grounded then 0 else ball.airTicks + 1
 	ball.shotTicks += 1
+	ball.riding = grounded and groundIsMover
+	ball.immune = max(ball.immune - 1, 0)
 	if boosting and not ball.boosting then
 		emit(events, "Boost", tick, pos, groundNormal, magnitude(vel), groundSurface)
 	end
@@ -803,7 +854,7 @@ local function stepResting(world: World, ball: Ball, tick: number)
 			World.pose(mover, tick + 1)
 			for _, c in mover.colliders do
 				if probe(c, pos, radius) < radius - 0.002 then
-					ball.lastRest = pos
+					-- lastRest stays where the ball was hit from: here it could be swept away forever.
 					ball.state = MOVING
 					ball.ready = false
 					ball.still = 0
@@ -885,6 +936,8 @@ function BallSim.step(world: World, ball: Ball, tick: number, events: { Event }?
 		end
 	elseif state == SUNK then
 		stepSunk(world, ball)
+	else
+		ball.prevPos = ball.pos
 	end
 end
 
@@ -896,14 +949,17 @@ end
 
 -- Hits the ball. `direction` is flattened onto the ground the ball lies on.
 function BallSim.strike(ball: Ball, direction: Vector3, power: number)
-	local normal = ball.groundNormal
+	local normal = if ball.state == BallSim.FROZEN then UP else ball.groundNormal
 	local flat = Vector3.new(direction.X, 0, direction.Z)
 	local along = flat - normal * dot(flat, normal)
 	local length = magnitude(along)
 	if length < 1e-4 then
 		return
 	end
-	ball.lastRest = ball.pos
+	if ball.state == REST then
+		-- Only firm ground is a place to come back to: not a raft, not mid-air.
+		ball.lastRest = ball.pos
+	end
 	ball.vel += along * (BallSim.launchSpeed(power) / length)
 	ball.state = MOVING
 	ball.ready = false
@@ -911,6 +967,59 @@ function BallSim.strike(ball: Ball, direction: Vector3, power: number)
 	ball.shotTicks = 0
 	ball.airTicks = 0
 	ball.zoneLock = 0
+end
+
+-- Puts the ball down somewhere, ready to be hit.
+function BallSim.place(ball: Ball, pos: Vector3)
+	ball.pos = pos
+	ball.prevPos = pos
+	ball.lastRest = pos
+	ball.vel = ZERO
+	ball.state = REST
+	ball.ready = true
+	ball.timer = 0
+	ball.still = 0
+	ball.shotTicks = 0
+	ball.airTicks = 0
+	ball.groundNormal = UP
+	ball.zoneLock = 0
+	ball.held = 0
+	ball.overCup = false
+	ball.boosting = false
+	ball.riding = false
+	ball.immune = 0
+end
+
+-- Adds speed to a ball that lies or moves, without counting as a hit (party extras).
+function BallSim.shove(ball: Ball, change: Vector3)
+	if ball.state == REST then
+		ball.lastRest = ball.pos
+	elseif ball.state ~= MOVING then
+		return
+	end
+	if change.Y > 0 then
+		ball.vel = Vector3.new(ball.vel.X, max(ball.vel.Y, 0), ball.vel.Z)
+		ball.airTicks = RAMP_GRACE + 1
+	end
+	ball.vel += change
+	ball.state = MOVING
+	ball.ready = false
+	ball.still = 0
+	ball.shotTicks = 0
+end
+
+-- Stops the ball where it is, even in the air, until it is hit again.
+function BallSim.freeze(ball: Ball)
+	if ball.state ~= MOVING then
+		return
+	end
+	ball.state = BallSim.FROZEN
+	ball.vel = ZERO
+	ball.prevPos = ball.pos
+	ball.ready = true
+	ball.still = 0
+	ball.shotTicks = 0
+	ball.riding = false
 end
 
 --[[

@@ -67,6 +67,11 @@ local PhysicsConfig = {
 
 	-- Ball against ball ------------------------------------------------------
 	BALL_RESTITUTION = 0.92,
+
+	-- Party extras -----------------------------------------------------------
+	BUBBLE_SPEED = 34,
+	BUBBLE_TICKS = 40,
+	CUP_PULL_ACCEL = 34,
 }
 
 export type PhysicsConfig = typeof(PhysicsConfig)
