@@ -132,10 +132,14 @@ local function buildOpen(parent: Frame, current: View)
 		Position = UDim2.new(0.5, 0, 0, 4),
 		Parent = card,
 	})
-	Parts.words("A game of your own. Only your friends and people with the code can come in.", {
-		Position = UDim2.fromOffset(0, if current.host.narrow then 62 else 104),
-		TextSize = 15,
-		TextXAlignment = Enum.TextXAlignment.Center,
+	-- Fills the place between the door and the button, whatever the size of the letters.
+	local above = if current.host.narrow then 58 else 104
+	Kit.text("body", "A game of your own. Only your friends and people with the code can come in.", {
+		Name = "About",
+		Position = UDim2.fromOffset(0, above),
+		Size = UDim2.new(1, 0, 0, math.min(height - above - 80, 100)),
+		TextScaled = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
 		Parent = card,
 	})
 	Kit.button({

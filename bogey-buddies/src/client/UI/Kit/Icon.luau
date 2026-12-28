@@ -28,7 +28,7 @@ local COLOURS: { [string]: Color3 } = {
 	crown = Theme.gold,
 	trophy = Theme.gold,
 	medal_gold = Theme.gold,
-	medal_silver = Theme.silver,
+	medal_silver = Theme.darker(Theme.silver, 0.32), -- must be seen on paper, too
 	medal_bronze = Theme.bronze,
 }
 

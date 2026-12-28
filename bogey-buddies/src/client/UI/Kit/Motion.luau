@@ -104,6 +104,18 @@ function Motion.run(key: any, seconds: number, callback: (progress: number) -> (
 	connection = connection or RunService.PreRender:Connect(step)
 end
 
+-- Shrinks at once and grows back slowly: something is used up and comes again. A picture of waiting that needs no words.
+function Motion.regrow(object: GuiObject, seconds: number, onReady: () -> ())
+	local scale = scaleOf(object)
+	Motion.run(scale, seconds, function(progress)
+		scale.Scale = 0.55 + 0.45 * progress
+		if progress == 1 then
+			onReady()
+			Motion.pop(object, 1.15)
+		end
+	end)
+end
+
 function Motion.stop(key: any)
 	running[key] = nil
 end
@@ -144,6 +156,7 @@ type Fade = {
 	opacity: number,
 	entries: { { instance: any, name: string, rest: number } },
 	known: { [Instance]: boolean },
+	gone: RBXScriptConnection?, -- watches whether the element is destroyed meanwhile
 }
 local fades: { [GuiObject]: Fade } = {}
 
@@ -180,9 +193,9 @@ function Motion.fade(object: GuiObject, opacity: number, seconds: number?)
 		if opacity == 1 then
 			return
 		end
-		fade = { opacity = 1, entries = {}, known = {} }
-		fades[object] = fade
-		object.Destroying:Once(function()
+		local new: Fade = { opacity = 1, entries = {}, known = {}, gone = nil }
+		fade, fades[object] = new, new
+		new.gone = object.Destroying:Once(function()
 			fades[object] = nil
 		end)
 	end
@@ -198,6 +211,9 @@ function Motion.fade(object: GuiObject, opacity: number, seconds: number?)
 		end
 		if progress == 1 and opacity == 1 then
 			fades[object] = nil
+			if fade.gone then
+				fade.gone:Disconnect()
+			end
 		end
 	end
 	if seconds == 0 then

@@ -191,8 +191,17 @@ test("damaged and old profiles", function()
 			xp = "many",
 			owned = { ["skin:marble"] = true, ["skin:from_the_future"] = true, ["hat:crown"] = "yes" },
 			equipped = { Skin = "from_the_future", Trail = 7, Hat = "nonsense" },
-			settings = { music = 99, sounds = "loud", help = "huge", quality = "low", virus = true },
-			stats = { wins = 3.7, matches = {} },
+			settings = {
+				music = 99,
+				sounds = "loud",
+				help = "huge",
+				quality = "low",
+				trembling = true,
+				[5] = 5,
+			},
+			stats = { wins = 3.7, matches = {}, loops = 12 },
+			garden = { trees = 3 },
+			["no key"] = 1,
 			best = { clover = { strokes = 20, medal = "platinum" }, manor = "good" },
 			missions = { day = "today", list = { { id = "nothing" }, 5 } },
 			streak = 4,
@@ -218,7 +227,11 @@ test("damaged and old profiles", function()
 	equal(profile.settings.sounds, 0.8, "sounds")
 	equal(profile.settings.help, "some", "help")
 	equal(profile.settings.quality, "low", "quality")
-	equal(profile.settings.virus, nil, "unknown setting")
+	-- A newer version of the game may have written these. Whoever visits an old server must not lose them.
+	equal(profile.settings.trembling, true, "unknown setting")
+	equal(profile.stats.loops, 12, "unknown number")
+	equal(profile.garden.trees, 3, "unknown part")
+	check(profile["no key"] == nil and profile.settings[5] == nil, "but no garbage")
 	equal(profile.stats.wins, 3, "wins")
 	equal(profile.stats.holes, 0, "missing number")
 	equal(profile.best.clover.medal, "", "unknown medal")
@@ -304,6 +317,22 @@ test("leaving while the profile loads", function()
 	waitLoaded(ana, 30)
 	equal(profileOf(ana).coins, 100, "a normal profile")
 	game:finish(STORE_TROUBLE)
+end)
+
+test("leaving and coming back at once", function()
+	local game = launch({ studio = false, dataStore = { latency = 0.4 } })
+	local ana = join(game, "Ana", { userId = 951 })
+	waitLoaded(ana)
+	for coins = 1, 3 do
+		change(ana, function(profile)
+			profile.coins = 1000 * coins
+		end)
+		ana:leave()
+		ana = join(game, "Ana", { userId = 951 })
+		waitLoaded(ana, 10)
+		equal(profileOf(ana).coins, 1000 * coins, "coins")
+	end
+	game:finish()
 end)
 
 T.finish()

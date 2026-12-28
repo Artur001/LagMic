@@ -82,6 +82,7 @@ return {
 	count = Motion.count,
 	fade = Motion.fade,
 	run = Motion.run,
+	regrow = Motion.regrow,
 	stop = Motion.stop,
 
 	sound = Sound,

@@ -88,6 +88,24 @@ local function filled(part: number, colour: Color3): ColorSequence
 	})
 end
 
+-- Words that are too long for a button of a fixed size (large letters, another language) get smaller instead of running over.
+local function keepInside(label: TextLabel, face: Frame, symbol: Frame?)
+	local scale = make("UIScale", { Parent = label })
+	local function fit()
+		local natural = label.AbsoluteSize.X / scale.Scale
+		local picture = if symbol then symbol.AbsoluteSize.X * 1.4 else 0
+		local room = face.AbsoluteSize.X * 0.93 - picture
+		if natural >= 1 and room >= 1 then
+			local wanted = math.clamp(room / natural, 0.5, 1)
+			if math.abs(wanted - scale.Scale) > 0.01 then
+				scale.Scale = wanted
+			end
+		end
+	end
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	face:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+end
+
 local function new(options: Options): Button
 	local size: Size = options.size or "normal"
 	local props: make.Props = options.props or {}
@@ -133,6 +151,9 @@ local function new(options: Options): Button
 		label,
 		symbol and symbol.gui,
 	})
+	if options.text and not follows then
+		keepInside(label, face, symbol and symbol.gui or nil)
+	end
 	local rim = make("UIStroke", { Color = Theme.white, Transparency = 0.55, Thickness = 1.5, Parent = face })
 	rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	local edge = make("Frame", { Name = "Edge", Size = UDim2.fromScale(1, 1) }, {

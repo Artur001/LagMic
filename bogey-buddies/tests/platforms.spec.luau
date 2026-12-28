@@ -324,6 +324,86 @@ test("keys alone: hold for more power, take it back, put the ball back only when
 	game:finish()
 end)
 
+-- The part of the screen that something covers, with everything in it that can be seen.
+local function boundsOf(object)
+	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
+	local function visit(part)
+		if not part:IsA("GuiObject") or not part.Visible then
+			return
+		end
+		if part.BackgroundTransparency < 1 then
+			local at, size = part.AbsolutePosition, part.AbsoluteSize
+			left, top = math.min(left, at.X), math.min(top, at.Y)
+			right, bottom = math.max(right, at.X + size.X), math.max(bottom, at.Y + size.Y)
+		end
+		for _, child in part:GetChildren() do
+			visit(child)
+		end
+	end
+	visit(object)
+	return left, top, right, bottom
+end
+
+local function overlap(a, b)
+	local left, top, right, bottom = boundsOf(a)
+	local left2, top2, right2, bottom2 = boundsOf(b)
+	return left < right2 and right > left2 and top < bottom2 and bottom > top2
+end
+
+test("the guide never lies over its own words, and its words not under a button", function()
+	local people = {
+		Small = { { input = "Touch", viewport = { 667, 375 } }, "Touch the ball" },
+		Notch = {
+			{ input = "Touch", viewport = { 851, 392 }, safeArea = { left = 47, right = 47, bottom = 21 } },
+			"Touch the ball",
+		},
+		Tablet = { { input = "Touch", viewport = { 1180, 820 } }, "Touch the ball" },
+		Computer = { COMPUTER, "Hold the mouse button" },
+		Keys = { COMPUTER, "Hold the space bar" },
+		Television = { TV, "Hold A or L2" },
+		OneHand = { TV, "Turn with the right stick" },
+	}
+	for name, person in people do
+		local game, ana = alone(person[1])
+		local gui = ana.client.player.PlayerGui
+		if name == "Keys" then
+			ana.client:key(keys(ana).Left)
+		elseif name == "Computer" then
+			ana.client:mouseMove(300, 300)
+			ana.client:mouseMove(340, 340)
+		elseif name == "OneHand" then
+			ana:act(function()
+				ana:controller("Settings").set("buttonMode", true)
+			end)
+		end
+		local guide = gui.Aim.Root.Guide
+		check(
+			game:runUntil(function()
+				return guide.Visible
+			end, 8),
+			`{name}: no guide`
+		)
+		game:run(0.3)
+		local words = guide.Sign
+		check(string.find(words.Text, person[2], 1, true), `{name}: "{words.Text}"`)
+		for _ = 1, 24 do
+			for _, part in guide:GetChildren() do
+				check(part == words or not overlap(part, words), `{name}: the picture lies over the words`)
+			end
+			for _, screen in { gui.HudTop.Root, gui.Hud.Root } do
+				for _, part in screen:GetChildren() do
+					check(
+						not part:IsA("GuiObject") or not overlap(part, words),
+						`{name}: {part.Name} lies over the words`
+					)
+				end
+			end
+			game:run(0.13)
+		end
+		game:finish()
+	end
+end)
+
 test("TV: larger, away from the edge, with the buttons of the gamepad", function()
 	local game, ana = alone(TV)
 	local display = ana:act(function(env)

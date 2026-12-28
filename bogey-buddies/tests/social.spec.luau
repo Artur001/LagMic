@@ -486,6 +486,83 @@ test("codes: wrong ones are limited, old ones expire, living ones do not", funct
 	world:finish()
 end)
 
+test("codes: many guesses in the same moment are many guesses", function()
+	local world = newWorld()
+	local open = world:server()
+	local eve = world:join(open, "Eve", { userId = 74 })
+	world:run(3)
+	local answers = {}
+	eve.now.client:exec(function(env)
+		local remote = env.game:GetService("ReplicatedStorage").Remotes.Request
+		for guess = 1, 30 do
+			env.task.spawn(function()
+				local _, problem = remote:InvokeServer("JoinRoom", tostring(222222 + guess))
+				table.insert(answers, problem or "in")
+			end)
+		end
+	end)
+	world:run(5)
+	local tried = 0
+	for _, answer in answers do
+		tried += if string.find(answer, "No room has this code") then 1 else 0
+	end
+	check(tried >= 1 and tried <= 5, `{tried} of {#answers} guesses were answered`)
+	world:finish()
+end)
+
+test("whoever is sent away cannot stay by pressing cancel, or travelling somewhere else", function()
+	local world = newWorld()
+	local open = world:server({ people = { [84] = { name = "Cem", online = true, jobId = "job1" } } })
+	open.session.options.people[84].placeId = open.server.game.PlaceId
+	local ana = world:join(open, "Ana", { userId = 83 })
+	local ben = world:join(open, "Ben", { userId = 85, friends = { 84 } })
+	world:run(4)
+	local room, code = openRoom(world, ana)
+	equal(request(ben.now, "JoinRoom", code), true)
+	world:run(8)
+	equal(ben.now.game, room, "Ben is in the room")
+	-- No open game has a place at the moment.
+	room.session.options.teleport = { initFailed = "GameFull" }
+	equal(request(ana.now, "Host", "Kick", ben.userId), true)
+	for _ = 1, 40 do
+		if ben.now.client.kickMessage then
+			break
+		end
+		act(ben.now, "CancelTrip")
+		ben.now.client:exec(function(env)
+			env.task.spawn(function()
+				env.game:GetService("ReplicatedStorage").Remotes.Request:InvokeServer("JoinFriend", 84)
+			end)
+		end)
+		world:run(0.75)
+	end
+	check(string.find(ben.now.client.kickMessage or "", "closed for you"), "Ben is still in the room")
+	check(#room.session.teleports <= 8, `{#room.session.teleports} teleports in half a minute`)
+	equal(#room.server.game:GetService("Players"):GetPlayers(), 1, "only Ana is left")
+	world:finish()
+end)
+
+test("pressing join again and again asks Roblox only now and then", function()
+	local world = newWorld()
+	local here = world:server({ people = { [87] = { name = "Ben", online = true, jobId = "job2" } } })
+	here.session.options.people[87].placeId = here.server.game.PlaceId
+	here.session.options.teleport = { initFailed = "Failure" }
+	local ana = world:join(here, "Ana", { userId = 86, friends = { 87 } })
+	world:run(3)
+	local before = #here.session.teleports
+	for _ = 1, 30 do
+		ana.now.client:exec(function(env)
+			env.task.spawn(function()
+				env.game:GetService("ReplicatedStorage").Remotes.Request:InvokeServer("JoinFriend", 87)
+			end)
+		end)
+		world:run(0.4)
+	end
+	local tries = #here.session.teleports - before
+	check(tries >= 1 and tries <= 5, `{tries} teleports in twelve seconds`)
+	world:finish()
+end)
+
 test("the host's settings and commands", function()
 	local world = newWorld()
 	local open = world:server()
@@ -569,9 +646,11 @@ test("the host's settings and commands", function()
 	equal(request(ana.now, "Host", "Kick", ben.userId), true)
 	world:run(8)
 	equal(ben.now.game, open, "Ben is in the open game")
+	-- Whoever comes back all the same is put out, and reads why.
 	equal(request(ben.now, "JoinRoom", code), true)
 	world:run(20)
-	equal(ben.now.game, open, "and there again")
+	equal(#room.server.game:GetService("Players"):GetPlayers(), 1, "only Ana is in the room")
+	check(string.find(ben.now.client.kickMessage or "", "closed for you"), "a kind reason")
 
 	-- The next room of the same host begins with the same settings and the course they want.
 	ana.now:leave()

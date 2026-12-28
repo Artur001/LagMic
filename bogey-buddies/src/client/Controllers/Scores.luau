@@ -27,6 +27,7 @@ local Scores = {
 local ORDER = 20
 local PADDING = 12
 local HEADER = 40
+local DOUBLE_DROP = 7 -- how much lower the number of a golden hole stands, below its "x2"
 local FINGER = 44 -- what can be tapped is at least this large, however small the rest gets
 local SMALLEST_ROW, LARGEST_ROW = 21, 46
 local PLACE, TOTAL, TO_PAR, FRIEND = 26, 64, 46, 50
@@ -344,7 +345,7 @@ local function layout(count: number, people: number)
 	double.Visible, doubleSign.Visible = golden, golden
 	double.Position = UDim2.fromOffset((count - 1) * cellWidth + 1, 0)
 	double.Size = UDim2.fromOffset(cellWidth - 2, HEADER + people * rowHeight - 2)
-	doubleSign.Position = UDim2.fromOffset((count - 0.5) * cellWidth + 11, 7)
+	doubleSign.Position = UDim2.fromOffset((count - 0.5) * cellWidth, 7)
 	for index = 1, math.max(count, #heads) do
 		local head = heads[index]
 		if not head then
@@ -353,7 +354,8 @@ local function layout(count: number, people: number)
 			heads[index] = head
 		end
 		head.Visible = index <= count
-		head.Position = UDim2.fromOffset((index - 1) * cellWidth, 0)
+		head.Position =
+			UDim2.fromOffset((index - 1) * cellWidth, if golden and index == count then DOUBLE_DROP else 0)
 		head.Size = UDim2.fromOffset(cellWidth, HEADER - 4)
 	end
 	for _, row in rows do
@@ -527,7 +529,7 @@ local function placeHelp(row: Row)
 		gui.Parent = row.left
 	else
 		gui.AnchorPoint = Vector2.new(1, 0)
-		gui.Position = UDim2.new(1, -finger - 6, 0, -5)
+		gui.Position = UDim2.new(1, -finger - 6, 0, HEADER - 5 - finger) -- sticks out at the top, not over the totals
 		gui.Parent = body
 	end
 	gui.Size = UDim2.fromOffset(finger, finger)
@@ -558,7 +560,9 @@ local function refresh()
 	local mode = Racer.mode()
 	modeIcon.set(mode.icon)
 	title.Text = mode.name
-	headMark.Position = UDim2.fromOffset((now - 1) * cellWidth + (cellWidth - 26) / 2, (HEADER - 4 - 26) / 2)
+	local below = if double.Visible and now == count then DOUBLE_DROP else 0
+	headMark.Position =
+		UDim2.fromOffset((now - 1) * cellWidth + (cellWidth - 26) / 2, (HEADER - 4 - 26) / 2 + below)
 	for index, head in heads do
 		head.TextColor3 = if index == now
 			then Kit.theme.accent.on

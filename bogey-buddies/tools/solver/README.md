@@ -25,6 +25,11 @@ only with moving obstacles. For an ace the *room* follows: how many degrees of a
 many moments it works. Good aces forgive 1 to 3 degrees, more than 5 is a gift.
 Less than half a degree, or more than 4 banks, is luck: such an ace only gets a note and does not count.
 
+**bold line**: the score that earns the stamp of a hole. One stroke, when somebody who has been shown the line makes it in at least
+one of four tries at the best moment, with small human mistakes (1 degree, 4 % power, 0.15 s). Otherwise the fewest strokes
+known, at least 2. The game shows known players where a one stroke line begins. `rosim tools/solve.luau <holes> --bold --write` works out only
+this for holes that have been solved before: a few seconds per hole.
+
 **players**: 200 rounds each by a new, a casual and a good player, with the clock and stroke limit of Classic mode.
 
 | Number | Good | Otherwise |

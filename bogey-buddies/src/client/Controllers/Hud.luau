@@ -41,7 +41,7 @@ local Hud = {}
 local ORDER = 10
 local AIMING = 0.35 -- how much of the screen's furniture is left while the player aims
 local INTRO_WINDOW = 8 -- seconds after the start of a hole in which it is still introduced
-local REACT_PAUSE = 1
+local CHEERS, CHEER_SECONDS = 4, 4.2 -- reactions in a row, then one every so many seconds; a little slower than the server counts
 local LONG_HOLE = 3 -- strokes over par from which on the result is not named any more
 
 local screen: Kit.Screen
@@ -54,8 +54,9 @@ local announcer: Announcer.Announcer
 
 local stale = true -- something changed that the screen shows
 local flying = false -- the camera flies over the hole
+local crowded = false -- a question of the helper or a result is in the middle of the screen
 local lastStatus: string? = nil
-local lastReaction = 0
+local cheers, cheeredAt = CHEERS, 0 -- how many reactions were left when
 
 -- What the player does ---------------------------------------------------------
 
@@ -75,9 +76,15 @@ end
 
 local function react(kind: string)
 	local time = os.clock()
-	if time - lastReaction > REACT_PAUSE then
-		lastReaction = time
-		State.act("React", kind)
+	local left = math.min(cheers + (time - cheeredAt) / CHEER_SECONDS, CHEERS)
+	if left < 1 then
+		Kit.sound("item_denied")
+		return
+	end
+	cheers, cheeredAt = left - 1, time
+	State.act("React", kind)
+	if cheers < 1 then
+		actions.restReactions((1 - cheers) * CHEER_SECONDS)
 	end
 end
 
@@ -191,7 +198,8 @@ local function refresh()
 	strip.setStrokes(if status == "Waiting" then nil else strokes)
 
 	local several = #State.records() > 1
-	ranking.gui.Visible = several and phase == "Play"
+	-- A phone has no room for the ranking beside a result or a question of the helper.
+	ranking.gui.Visible = several and phase == "Play" and not (crowded and Kit.display.isCompact())
 	if several then
 		ranking.update()
 	end
@@ -370,7 +378,8 @@ local function showClock()
 		local track = hole.sim.tracks[State.idOf(me)]
 		if not (track and track.ball and track.ball.state == BallSim.SUNK) then
 			countsUp = true
-			strip.setClock(math.floor(math.max(State.now() - since, 0)), "up")
+			local needed = if since > 0 then math.max(State.now() - since, 0) else 0
+			strip.setClock(math.floor(needed), "up")
 		end
 	elseif not countsUp then
 		strip.setClock(nil)
@@ -410,6 +419,11 @@ local function everyFrame()
 		Kit.fade(strip.menu.gui, seen)
 	end
 	showClock()
+	local helper = others("Helper")
+	if (announcer.busy() or (helper ~= nil and helper.isAsking())) ~= crowded then
+		crowded = not crowded
+		stale = true
+	end
 	if stale then
 		stale = false
 		refresh()

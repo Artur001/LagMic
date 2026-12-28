@@ -49,8 +49,9 @@ def the_sock_kraken(h):
     lips = (mouth[0], mouth[1] + 2.2, mouth[2] - 0.5)
     speed = launch(lips, (0, 0, -88), 70)
     h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
-    # The bold way: over a sleeping arm to the golden cannon. It saves the way round, but the kraken still wants to be fed.
-    golden_cannon(h, ring, (-4, 0.8), 11.4, 8.4, "bay_kraken_bridge", 12, target=(plaza[0], 0, plaza[1]), height=HIGH)
+    # The bold way: over a sleeping arm to the golden cannon. Its ball springs off the rail of the plaza into the horn of the
+    # red one: it saves the way round, never the kraken.
+    golden_cannon(h, ring, (-4, 0.8), 11.4, 8.4, "bay_kraken_bridge", 12, target=(-16.5, 0, -43), height=HIGH, gap=6)
     for i, d in enumerate((18, 36, 54)):
         sway(h, lane.at(d), 4.4, i * 0.33)
     horn = (end[0] + 2.6 * out[0], 0, end[2] + 2.6 * out[1])
@@ -69,8 +70,7 @@ def the_sock_kraken(h):
     h.stand("bay_coins", -10, -109.5, turn=20, scale=1.2)
     h.stand("bay_starfish", 15.5, -101)
     h.stand("bay_palm_a", -16, -101, turn=70, scale=1.2)
-    h.stand("bay_palm_b", 12.5, -109, turn=200, scale=1.2)
     h.stand("bay_duck", -15.5, -91, turn=235)
-    bathroom(h, (0, -50), ("bay_shampoo", -20, -10), ("bay_towel", 14))
+    bathroom(h, (0, -50), ("bay_towel", 14))
     h.sound("bay", (0, 0, -40), range=110)
     h.sound("water_flow", (MIDDLE[0], 0, MIDDLE[1]), range=45)

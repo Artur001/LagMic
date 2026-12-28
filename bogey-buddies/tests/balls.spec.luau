@@ -129,6 +129,7 @@ end)
 
 test("a ball rolls as far as it moves and carries its hat upright", function()
 	local game, ana = start()
+	game:join("Ben").asleep = true -- so that the hole goes on when Ana's ball is in the cup
 	wear(game, 1, { Skin = "wood", Hat = "tophat" })
 	game:run(0.6)
 	local model = ana:controller("Balls").model(1)

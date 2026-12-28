@@ -326,15 +326,125 @@ test("the ghost rolls the best round again when the hole comes back", function()
 	game:finish()
 end)
 
+-- Changes the saved progress of the player, who hears of it a moment later.
+local function progress(game, change)
+	local Data = game:service("Data")
+	local player = game.server.game:GetService("Players"):GetPlayers()[1]
+	check(
+		game:runUntil(function()
+			return Data.isLoaded(player)
+		end, 20),
+		"no progress"
+	)
+	Data.change(player, change)
+	game:run(1)
+end
+
+-- How many golden stitches can be seen, and how far away from the line from the ball to `degrees` they lie at most.
+local function stitches(ana, degrees)
+	local ball = ana:hole().origin + ana:ball().pos
+	local angle = math.rad(degrees)
+	local ahead = Vector3.new(math.sin(angle), 0, -math.cos(angle))
+	local seen, aside, reach = 0, 0, 0
+	for _, part in ana.client.workspace.BoldLine:GetChildren() do
+		if part.Material.Name == "Neon" and part.Transparency < 0.9 then
+			local way = part.Position - ball
+			seen += 1
+			aside = math.max(aside, math.abs(way.X * ahead.Z - way.Z * ahead.X))
+			reach = math.max(reach, way.X * ahead.X + way.Z * ahead.Z)
+			check(math.abs(way.Y) < 0.6, `a stitch {way.Y} studs above the ball`)
+		end
+	end
+	return seen, aside, reach
+end
+
+test("whoever knows a hole sees where its bold line begins, until the stamp is won", function()
+	local game, ana = start(DESK)
+	local function bold(line)
+		ana:hole().doc.solver = { best = 1, ace = true, bold = line }
+		progress(game, function(profile) -- so that everything looks at the hole again
+			profile.stats.strokes = 20
+		end)
+	end
+	local FAIR = { strokes = 1, heading = 5, power = 0.6 }
+	progress(game, function(profile)
+		profile.known.clover, profile.stamps.clover = nil, nil -- the tests before have been here
+	end)
+	bold(FAIR)
+	equal(stitches(ana, 5), 0, "on a hole that is new")
+	progress(game, function(profile)
+		profile.known.clover = 1
+	end)
+	local seen, aside, reach = stitches(ana, 5)
+	equal(seen, 10, "stitches")
+	check(aside < 0.7, `{aside} studs beside the line`)
+	check(reach > 6 and reach < 8, `{reach} studs long`)
+	local notch = ana.client.player.PlayerGui.Aim.Root.PowerRing.Notch
+	check(notch.Visible, "no notch on the ring")
+
+	set(ana, "help", "big")
+	game:run(1)
+	equal(stitches(ana, 5), 0, "with a lot of help")
+	set(ana, "help", "some")
+	game:run(1)
+	equal(stitches(ana, 5), 10, "with a little help again")
+	bold({ strokes = 2 })
+	equal(stitches(ana, 5), 0, "on a hole without a fair ace")
+	bold(FAIR)
+	equal(stitches(ana, 5), 10, "with one")
+	progress(game, function(profile)
+		profile.stamps.clover = 1
+	end)
+	equal(stitches(ana, 5), 0, "with the stamp")
+	check(not notch.Visible, "a notch with the stamp")
+	progress(game, function(profile)
+		profile.stamps.clover = nil
+	end)
+	equal(stitches(ana, 5), 10, "before the shot")
+	ana:putt()
+	game:run(1)
+	equal(stitches(ana, 5), 0, "after the first stroke")
+	game:finish()
+end)
+
+test("no stitches in Party", function()
+	local game = Game.launch(STILL)
+	game.server:exec(function(env)
+		env.require(env.game:GetService("ReplicatedStorage").Shared.Config).FIRST_MODE = "Party"
+	end)
+	local ana = game:join("Ana", DESK)
+	check(
+		game:runUntil(function()
+			return ana:canShoot() and ana:controller("Camera").mode == "Play"
+		end, 30),
+		"no ball"
+	)
+	ana:hole().doc.solver = { bold = { strokes = 1, heading = 0, power = 0.6 } }
+	progress(game, function(profile)
+		profile.stats.strokes = 20
+		profile.known.clover, profile.stamps.clover = 1, nil
+	end)
+	equal(game:state("Mode"), "Party")
+	equal(stitches(ana, 0), 0)
+	game:finish()
+end)
+
 test("runs and stamps", function()
 	local game, ana = start(DESK)
 	local Mastery = ana:act(function(env)
 		return env.require(env.game:GetService("ReplicatedStorage").Shared.Mastery)
 	end)
 	equal(Mastery.target({ par = 3 }), 2, "unknown hole")
-	equal(Mastery.target({ par = 2, solver = { best = 2 } }), 2, "solved hole")
-	equal(Mastery.target({ par = 4, solver = { best = 2, ace = true } }), 1, "hole with an ace")
-	local profile = { stamps = {} }
+	equal(Mastery.target({ par = 4, solver = { best = 3, bold = { strokes = 3 } } }), 3, "solved hole")
+	equal(
+		Mastery.target({ par = 3, solver = { best = 1, ace = true, bold = { strokes = 2 } } }),
+		2,
+		"an ace that is only luck"
+	)
+	local profile = { stamps = {}, known = {} }
+	check(not Mastery.knows(profile, "clover_3"), "knows a hole it has never seen")
+	Mastery.learn(profile, "clover_3")
+	check(Mastery.knows(profile, "clover_3") and not Mastery.has(profile, "clover_3"), "known, no stamp")
 	check(
 		Mastery.stamp(profile, "clover_9") and not Mastery.stamp(profile, "clover_9"),
 		"a stamp counts once"

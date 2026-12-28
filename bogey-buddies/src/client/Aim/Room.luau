@@ -4,7 +4,7 @@
 	interface lies above this layer and would hide them.
 
 	Reads the places from the interface itself: whatever is visible directly in the root of its two screens. A
-	holder without a face of its own counts by what is in it.
+	holder without a face of its own counts by what is in it: signs of keys hang over the edge of their button.
 ]]
 
 local Players = game:GetService("Players")
@@ -58,7 +58,7 @@ function Room.look(overlay: Overlay.Overlay)
 		for _, object in holder:GetChildren() do
 			if not object:IsA("GuiObject") or not object.Visible then
 				continue
-			elseif object:IsA("GuiButton") or object.BackgroundTransparency < 1 then
+			elseif object.BackgroundTransparency < 1 then
 				add(object, root.AbsolutePosition, overlay.scale)
 			else
 				for _, inside in object:GetChildren() do

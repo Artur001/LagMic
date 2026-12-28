@@ -213,28 +213,35 @@ test("the clock, the stroke limit and somebody who sleeps", function()
 	game:run(0.5)
 	equal(sleepy:mine("Status"), "TimeUp", "out of time")
 	check(string.find(sleepy:mine("Card"), "^T0:10"), "out of time without a hit costs the maximum")
+	local function others(hole: number)
+		check(
+			game:runUntil(function()
+				return game:state("HoleNumber") == hole
+			end, 15),
+			`no hole {hole}`
+		)
+		game:run(1) -- until the clients know, too
+		check(
+			playUntil(game, function()
+				return ana:mine("Status") == "Holed" and ben:mine("Status") == "Holed"
+			end, 60),
+			`Ana and Ben did not finish hole {hole}`
+		)
+	end
+	-- They fall asleep on the second hole, and get their time there.
+	others(2)
+	game:run(4)
+	equal(game:state("Phase"), "Play", "they may still come back")
+	check(game:reach("HoleResult", 40), "the second hole did not end")
 	equal(sleepy:mine("Idle"), true, "asleep")
-	-- They have slept through a whole hole. From now on nobody waits for them.
-	check(
-		playUntil(game, function()
-			return game:state("HoleNumber") == 2
-				and ana:mine("Status") == "Holed"
-				and ben:mine("Status") == "Holed"
-		end, 60),
-		"Ana and Ben did not finish"
-	)
+	-- From now on nobody waits for them.
+	others(3)
 	check(game:reach("HoleResult", 4), "the game waits for somebody who sleeps")
 	-- Until they are back.
-	check(game:reach("Play", 10), "no third hole")
+	check(game:reach("Play", 10), "no fourth hole")
 	game:run(1)
 	sleepy:controller("State").act("Active")
-	game:run(1)
-	check(
-		playUntil(game, function()
-			return ana:mine("Status") == "Holed" and ben:mine("Status") == "Holed"
-		end, 60),
-		"Ana and Ben did not finish the third hole"
-	)
+	others(4)
 	game:run(4)
 	equal(game:state("Phase"), "Play", "somebody who is awake again is waited for")
 	game:finish()
@@ -376,6 +383,8 @@ test("leaving a bad hole does not pay, and a lost connection costs little", func
 	equal(string.sub(ben:mine("Card"), 1, 4), "J6:7", "one more than what was hit")
 	-- Somebody who has finished and loses the connection does not have to wait.
 	check(game:reach("Play", 10), "no second hole")
+	ben.asleep = true
+	game:run(1)
 	sink(game, ana)
 	local card = ana:mine("Card")
 	ana:leave()
@@ -418,7 +427,7 @@ test("a hit in the last moment counts for everybody, near or far", function()
 		local ana, ben = game:join("Ana", { latency = latency }), game:join("Ben")
 		check(
 			game:runUntil(function()
-				return game:state("PhaseEnds") > 0 and ana:canShoot()
+				return (game:state("PhaseEnds") or 0) > 0 and ana:canShoot()
 			end, 10),
 			"no clock"
 		)
@@ -567,6 +576,18 @@ test("a player who wants a lot of help gets a cup that pulls, on both sides", fu
 	equal(ben:ball().cupPull, 0, "Ben's ball is not changed")
 	equal(ben:hole().sim.sim.entries[racer.id].ball.cupPull, 4, "Ana's ball as Ben sees it")
 	check(racer.helped, "does not count for world records")
+	-- Less help in the middle of a hole counts from the next tee on, too, and so nobody gets both: the pull and the prize.
+	ana:controller("State").act("Settings", { help = "none" })
+	game:run(0.5)
+	equal(ana:ball().cupPull, 4, "decided on the tee")
+	equal(racer.pull, 4, "what the rewards ask for")
+	ben:leave()
+	game:run(1)
+	ana:controller("State").act("Restart")
+	game:run(1)
+	equal(ana:ball().cupPull, 0, "a new start is a new tee")
+	equal(racer.pull, 0, "without help now")
+	check(racer.helped, "but this match has seen help")
 	game:finish()
 end)
 

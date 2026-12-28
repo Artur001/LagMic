@@ -35,6 +35,7 @@ export type Actions = {
 	setItem: (item: Item?) -> (),
 	itemUsed: () -> (), -- the button gives way
 	toggleReactions: (open: boolean?) -> (),
+	restReactions: (seconds: number) -> (), -- none is left, the next one grows back
 	reactions: { string },
 	putBack: Kit.Button,
 	restart: Kit.Button,
@@ -84,6 +85,7 @@ function Actions.new(
 		big("PutBack", "reset", "Put the ball back (hold R)", Code.ButtonX, "R", on.putBack, HOLD_BALL)
 	local look = big("Look", "camera", "Look around (F)", Code.ButtonY, "F", on.look)
 	local toggleReactions: (boolean?) -> ()
+	local resting = false -- all reactions are used up, the button grows back with the next one
 	local react = big("React", "emote", "Cheer (G)", Code.DPadUp, "G", function()
 		toggleReactions()
 	end)
@@ -169,6 +171,9 @@ function Actions.new(
 	function toggleReactions(wanted: boolean?)
 		local new = if wanted == nil then not open else wanted
 		if new == open then
+			return
+		elseif new and resting then
+			Kit.sound("item_denied")
 			return
 		end
 		open = new
@@ -298,6 +303,14 @@ function Actions.new(
 			Kit.pop(use.gui, 0.8)
 		end,
 		toggleReactions = toggleReactions,
+		restReactions = function(seconds: number)
+			if not resting then
+				resting = true
+				Kit.regrow(react.gui, seconds, function()
+					resting = false
+				end)
+			end
+		end,
 	}
 end
 

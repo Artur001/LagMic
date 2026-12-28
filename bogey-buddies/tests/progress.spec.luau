@@ -263,7 +263,11 @@ test("playing without help pays a little more, and bold lines give stamps once",
 	check(texts["Without help"] and texts["Without help"] >= 1, "coins for playing without help")
 	local profile = profileOf(ana)
 	local card = racerOf(ana).holes[1]
-	local bold = card.outcome == "Holed" and card.score <= 1
+	local target = game.server:exec(function(env)
+		local Content = env.require(env.game:GetService("ReplicatedStorage").Shared.Content)
+		return Mastery.target(Content.hole(Content.course("clover").holes[1]))
+	end)
+	local bold = card.outcome == "Holed" and card.score <= target
 	equal(profile.stamps.clover, if bold then 511 else 510, "stamps")
 	equal(texts["Bold line"], if bold then 25 else nil, "coins for the stamp")
 	equal(profile.stats.boldCourses, if bold then 1 else 0, "whole courses")
@@ -330,6 +334,57 @@ test("starting a hole again does not make a medal cheaper", function()
 	equal(profileOf(ana).best.clover.strokes, total + 3, "all hits count")
 	equal(profileOf(ana).stats.strokes, total + 3, "in the numbers, too")
 	game:finish()
+end)
+
+test("a round with a hole that was cut short gets no medal, a golden hole counts what was hit", function()
+	for _, case in { { mode = "Classic", cut = true }, { mode = "Party", cut = false } } do
+		local game = launch({ studio = false })
+		game.server:exec(function(env)
+			env.require(env.game:GetService("ReplicatedStorage").Shared.Config).FIRST_MODE = case.mode
+		end)
+		local ana, ben = join(game, "Ana"), join(game, "Ben")
+		waitLoaded(ana)
+		check(game:reach("Play", 10), "no match")
+		local Match, racer = game:service("Match"), racerOf(ana)
+		local total, strokes = 0, 0
+		game.server:exec(function(env)
+			local Shared = env.game:GetService("ReplicatedStorage").Shared
+			local Content, Rules = env.require(Shared.Content), env.require(Shared.Rules)
+			local setup = Match.setup()
+			for number, id in setup.holes do
+				local par = Content.hole(id).par
+				local weight = if Rules.golden(Match.mode(), number, #setup.holes) then 2 else 1
+				equal(
+					weight,
+					if case.mode == "Party" and number == 9 then 2 else 1,
+					"the last hole of a party"
+				)
+				racer.holes[number] = {
+					outcome = if case.cut and number == 4 then "Cut" else "Holed",
+					strokes = par,
+					score = par * weight,
+				}
+				racerOf(ben).holes[number] =
+					{ outcome = "Holed", strokes = par + 1, score = (par + 1) * weight }
+				strokes += par
+				total += par * weight
+			end
+			Match.matchEnded:fire({
+				{ racer = racer, place = 1, total = total, strokes = strokes, holesPlayed = 9 },
+				{ racer = racerOf(ben), place = 2, total = total + 9, strokes = strokes, holesPlayed = 9 },
+			}, setup)
+		end)
+		game:run(0.5)
+		local best = profileOf(ana).best.clover
+		if case.cut then
+			equal(best, nil, "a medal for eight holes")
+		else
+			equal(best and best.strokes, strokes, "the best round counts real strokes")
+			equal(best.medal, "silver", "a round at par")
+		end
+		equal(profileOf(ana).stats.wins, 1, "it was a match, though")
+		game:finish()
+	end
 end)
 
 test("late, asleep, gone", function()

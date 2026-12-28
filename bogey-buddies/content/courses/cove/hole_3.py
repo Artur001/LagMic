@@ -1,4 +1,4 @@
-from golfkit import gadgets
+from golfkit import gadgets, outline
 from golfkit.course import hole
 
 from .machines import afloat, bathroom, cork_trail, golden_cannon
@@ -17,8 +17,8 @@ def fire_in_the_hole(h):
     green.rect(-4, -61, 12, 8)
     green.cup(2.5, -75, dish=0.5)
     gadgets.cannon(h, deck.at(-3, -22.5), target=(-4, 0, -63), tint=CORAL)
-    golden_cannon(h, deck, (-3, -3), -34, 15.1, "bay_ruler", 10, target=(2.44, 0, -74.06), turn=15)
-    h.island(margin=9, hills=[(-15, -80, 8, 2.2)])
+    golden_cannon(h, deck, (-3, -3), -29, 14.4, "bay_ruler", 13, target=(0, 0, -62.5))
+    h.island(margin=9, ponds=[outline.rect(7.2, -22, 13, 12, -29)], hills=[(-15, -80, 8, 2.2)])
 
     cork_trail(h, (-3, -26), (-4, -60), 8)
     h.stand("bay_palm_a", -14.5, -73, turn=150, scale=1.15)
@@ -36,6 +36,5 @@ def fire_in_the_hole(h):
     afloat(h, "bay_buoy", -14, -43)
     h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 8, clumps=4, scale=(0.6, 1.0))
     h.effect("cannon_fuse", (-3, 3.6, -21.6))
-    h.effect("cannon_fuse", (12.9, 3.9, -26.5))
     bathroom(h, (0, -40), ("bay_mug", 17, 15), ("bay_shampoo", -48), ("bay_towel", -14))
     h.sound("bay", (0, 0, -40), range=100)

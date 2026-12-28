@@ -93,6 +93,19 @@ function Announcer.new(parent: Instance): Announcer
 			},
 		})
 		local gui = panel.gui
+		if golden then
+			-- The whole card is golden: nobody has to read to see that this one is special.
+			gui.BackgroundColor3 = Kit.theme.gold
+			for _, stroke in gui:GetDescendants() do
+				if stroke:IsA("UIStroke") then
+					stroke.Color = Kit.theme.darker(Kit.theme.gold, 0.3)
+				end
+			end
+			local shadow = gui:FindFirstChildOfClass("UIShadow")
+			if shadow then
+				shadow.Color = Kit.theme.darker(Kit.theme.gold, 0.45)
+			end
+		end
 		local patch = make("Frame", {
 			Name = "Patch",
 			Position = UDim2.fromOffset(12, 12),
@@ -104,10 +117,10 @@ function Announcer.new(parent: Instance): Announcer
 		})
 		local seam = Kit.stitch(patch, Kit.theme.white, 5, Kit.theme.roundCard)
 		local accent = Kit.theme.accent
-		local face = if golden then Kit.theme.gold else accent.base
+		local face = if golden then Kit.theme.paper else accent.base
 		patch.BackgroundColor3 = face;
 		(seam:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if golden
-			then Kit.theme.darker(face, 0.3)
+			then Kit.theme.gold
 			else accent.dark:Lerp(accent.base, 0.35)
 		Kit.text("title", tostring(hole.number), {
 			TextSize = 42,
@@ -121,13 +134,6 @@ function Announcer.new(parent: Instance): Announcer
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(1, -6, 1, -8),
 				Rotation = -10,
-				Parent = patch,
-			})
-			Kit.icon("star", { size = 24 }, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(4, 6),
-				Rotation = -14,
-				ZIndex = 4,
 				Parent = patch,
 			})
 		end
@@ -151,19 +157,18 @@ function Announcer.new(parent: Instance): Announcer
 		})
 		local left, right = 104, chips.Size.X.Offset + 28
 		Kit.text("title", hole.name, {
-			TextSize = 25,
+			TextScaled = true,
 			Position = UDim2.fromOffset(left, if hint then 12 else 23),
 			Size = UDim2.new(1, -left - right, 0, 30),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 2,
 			Parent = gui,
 		})
 		if hint then
 			Kit.text(if golden then "strong" else "body", hint, {
 				Name = "Hint",
-				TextSize = 15,
-				TextColor3 = Kit.theme.muted,
+				TextSize = if golden then 18 else 15,
+				TextColor3 = if golden then Kit.theme.ink else Kit.theme.muted,
 				Position = UDim2.fromOffset(left, 43),
 				Size = UDim2.new(1, -left - right, 0, 38),
 				TextWrapped = true,

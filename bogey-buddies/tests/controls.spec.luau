@@ -315,6 +315,78 @@ test("gamepad: hold A, pull the stick, let go; B takes it back; X puts the ball 
 	game:finish()
 end)
 
+test("gamepad with the left hand alone: L2 does what A does", function()
+	local game, ana, shots = player({ input = "Gamepad", viewport = { 1920, 1080 } })
+	local Code = ana.client:exec(function(env)
+		return env.Enum.KeyCode
+	end)
+	local Controls = ana:controller("Controls")
+	ana.client:gamepad(Code.ButtonL2, true)
+	ana.client:stick(Code.Thumbstick1, 0, -0.5)
+	game:run(0.2)
+	near(Controls.power, 0.4, 0.01, "power")
+	-- The other button of the shot, pressed and let go meanwhile, changes nothing.
+	ana.client:gamepad(Code.ButtonA)
+	game:run(0.1)
+	equal(#shots, 0, "shots by the other button")
+	near(Controls.power, 0.4, 0.01, "power after the other button")
+	ana.client:gamepad(Code.ButtonL2, false)
+	ana.client:stick(Code.Thumbstick1, 0, 0)
+	game:run(FRAME * 2)
+	equal(#shots, 1, "shots")
+	near(shots[1], 0.4, 0.01, "power of the shot")
+	game:finish()
+end)
+
+test(
+	"gamepad with the right hand alone: the stick turns, A loads, letting go hits, B takes it back",
+	function()
+		local game, ana, shots = player({ input = "Gamepad", viewport = { 1920, 1080 } })
+		ana:controller("Settings").set("buttonMode", true)
+		local Code = ana.client:exec(function(env)
+			return env.Enum.KeyCode
+		end)
+		local Controls, Camera = ana:controller("Controls"), ana:controller("Camera")
+		ana.client:gamepad(Code.ButtonA, true)
+		game:run(0.5)
+		local little, yaw = Controls.power, Camera.yaw
+		ana.client:stick(Code.Thumbstick2, 1, 0) -- also while it loads
+		game:run(0.3)
+		ana.client:stick(Code.Thumbstick2, 0, 0)
+		check(little > 0 and Controls.power > little, "the power does not grow")
+		check(yaw ~= Camera.yaw, "the stick does not turn the view while the power grows")
+		ana.client:gamepad(Code.ButtonB)
+		ana.client:gamepad(Code.ButtonA, false)
+		game:run(0.2)
+		equal(#shots, 0, "shots after B")
+		ana.client:gamepad(Code.ButtonA, true)
+		game:run(0.6)
+		local power = Controls.power
+		ana.client:gamepad(Code.ButtonA, false)
+		game:run(FRAME * 2)
+		equal(#shots, 1, "shots")
+		near(shots[1], power, 0.03, "power of the shot")
+		near(shotAngle(ana), 0, 0.05, "direction")
+		check(
+			game:runUntil(function()
+				return ana:canShoot()
+			end, 20),
+			"the ball does not rest"
+		)
+		-- Whoever takes the left stick as well plays as usual.
+		ana.client:gamepad(Code.ButtonA, true)
+		game:run(0.2)
+		ana.client:stick(Code.Thumbstick1, 0, -0.5)
+		game:run(0.2)
+		near(Controls.power, 0.4, 0.01, "power of the left stick")
+		ana.client:gamepad(Code.ButtonA, false)
+		ana.client:stick(Code.Thumbstick1, 0, 0)
+		game:run(FRAME * 2)
+		equal(#shots, 2, "shots with both hands")
+		game:finish()
+	end
+)
+
 test("button mode: the aim stays until the button is pressed", function()
 	local game, ana, shots = player(PHONE)
 	ana:controller("Settings").set("buttonMode", true)

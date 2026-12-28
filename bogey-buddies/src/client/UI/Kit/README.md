@@ -5,8 +5,8 @@ local Kit = require(script.Parent.Parent.UI.Kit)
 local make = Kit.make
 ```
 
-Sizes are **units**: a phone is about 390 units high, `Kit.screen` scales them to every device. Never use `TextScaled`,
-give texts room to grow (players can choose larger text), and keep things to tap at least 44 units large.
+Sizes are **units**: a phone is about 390 units high, `Kit.screen` scales them to every device. Never use `TextScaled` (only
+names that must be read to the end in a place that cannot grow may shrink), give texts room to grow (players can choose larger text), and keep things to tap at least 44 units large.
 Constructors with a `props` table pass it on to the instance: position, size, `Parent`, `LayoutOrder` …
 Parts that hold a value return a table: `gui` is the instance, the functions change it.
 

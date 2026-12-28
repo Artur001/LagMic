@@ -334,11 +334,11 @@ local function newCard(index: number, parent: Instance, head: GuiObject): Card
 		Parent = front,
 	}, Kit.theme.round)
 	Kit.text("title", course.name, {
-		TextSize = 16,
-		Position = UDim2.fromOffset(10, PICTURE + 6),
-		Size = UDim2.new(1, -20, 0, 20),
+		-- The name has to be read to the end, in every language and with every text size: it fills its place, no more.
+		TextScaled = true,
+		Position = UDim2.fromOffset(9, PICTURE + 6),
+		Size = UDim2.new(1, -18, 0, 22),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = front,
 	})
 	Kit.chip({

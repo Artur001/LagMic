@@ -434,6 +434,162 @@ test("bots join somebody who is alone and leave when another person comes", func
 	game:finish()
 end)
 
+-- The robots of a game: name to Skill.effort (0 is the gentle kind), and how often they have hit together.
+local function robots(game)
+	local list = game.server:exec(function(env)
+		return env.require(env.game:GetService("ReplicatedStorage").Shared.Bot.Personalities).list
+	end)
+	local found, count, strokes = {}, 0, 0
+	for _, racer in game:service("Racers").list do
+		if not racer.player then
+			count += 1
+			strokes += racer.strokes
+			for _, personality in list do
+				if personality.name == racer.name then
+					found[racer.name] = personality.skill.effort
+				end
+			end
+		end
+	end
+	return found, count, strokes
+end
+
+local function waitForRobots(game, wanted, seconds)
+	check(
+		game:runUntil(function()
+			return select(2, robots(game)) == wanted
+		end, seconds),
+		`{select(2, robots(game))} robots instead of {wanted}`
+	)
+end
+
+local function holeClock(game)
+	return game.server.workspace:GetServerTimeNow() - game:state("HoleEpoch")
+end
+
+test("robots let a beginner go first, but not for ever", function()
+	local game, ana = party({ seed = 21, bots = true, mode = "Classic" }, 1)
+	waitForRobots(game, 2, 12)
+	for name, effort in robots(game) do
+		equal(effort, 0, `{name} is too good for a beginner`)
+	end
+	game:runUntil(function()
+		return holeClock(game) > 11.8
+	end, 12)
+	equal(select(3, robots(game)), 0, "strokes before Ana has begun")
+	check(
+		game:runUntil(function()
+			return select(3, robots(game)) > 0
+		end, 12),
+		"the robots wait for ever"
+	)
+	-- On the next hole Ana begins early, and so do they.
+	for _ = 1, 100 do
+		if game:state("HoleNumber") == 2 and game:state("Phase") == "Play" then
+			break
+		end
+		ana:putt()
+		game:run(0.4)
+	end
+	check(
+		game:runUntil(function()
+			return ana:mine("Status") == "Playing" and ana:canShoot()
+		end, 8),
+		"Ana cannot play the second hole"
+	)
+	ana:shoot(FORWARD, 0.1)
+	check(
+		game:runUntil(function()
+			return select(3, robots(game)) > 0
+		end, 11.5 - holeClock(game)),
+		"the robots do not follow"
+	)
+	game:finish()
+end)
+
+test("whoever loses alone against robots gets gentle ones", function()
+	local game, ana = party({ seed = 22, bots = true, mode = "Classic", holes = 1 }, 1)
+	-- Somebody who has played for a while meets good ones, too.
+	racerOf(game, ana).record:SetAttribute("Level", 12)
+	local strongest = 0
+	for match = 1, 2 do
+		waitForRobots(game, 2, 15)
+		for name, effort in robots(game) do
+			strongest = math.max(strongest, effort)
+			check(match == 1 or effort == 0, `{name} comes after a lost match`)
+		end
+		if match == 1 then
+			ana:controller("State").act("Skip") -- costs the maximum
+			game:run(0.5)
+			if ana:mine("Status") ~= "Skipped" then
+				game:run(1)
+			end
+			check(game:reach("Podium", 60), "no podium")
+			check((ana:mine("Place") or 0) > 1, "Ana should have lost")
+			check(game:reach("Play", 40), "no second match")
+			racerOf(game, ana).record:SetAttribute("Level", 12)
+			game:run(1)
+		end
+	end
+	check(strongest > 0, "the first ones were gentle already")
+	game:finish()
+end)
+
+test("robots in a private room: with friends, as many as fit, gone when the host says so", function()
+	local game, ana, ben = party({ seed = 23, mode = "Classic" }, 2)
+	local house, Bots = game:service("Match").house, game:service("Bots")
+	equal(Bots.wanted(), 0, "nobody asked for robots")
+	house.bots = true
+	waitForRobots(game, 2, 12)
+	equal(game:service("Racers").people(), 2, "two friends and two robots")
+	-- Room for one only.
+	game.server:exec(function(env)
+		env.require(env.game:GetService("ReplicatedStorage").Shared.Config).MAX_PLAYERS = 3
+	end)
+	equal(Bots.wanted(), 1, "as many as fit")
+	house.bots = false
+	equal(Bots.wanted(), 0, "the host does not want them any more")
+	for _ = 1, 200 do
+		if game:state("HoleNumber") == 2 then
+			break
+		end
+		ana:putt()
+		ben:putt()
+		game:run(0.4)
+	end
+	waitForRobots(game, 0, 5)
+	game:finish()
+end)
+
+test("whoever is last gets a second item, the others do not", function()
+	local game, ana, ben = party({ seed = 24, hole = 7 }, 2)
+	-- Ana finishes, Ben gives up on this hole: he plays past the limit.
+	for _ = 1, 200 do
+		if game:state("HoleNumber") == 2 and game:state("Phase") == "Play" then
+			break
+		end
+		ana:putt()
+		if ben:canShoot() then
+			ben:shoot(Vector3.new(1, 0, 0), 0.03)
+		end
+		game:run(0.4)
+	end
+	equal(game:state("HoleNumber"), 2, "hole")
+	game:run(1)
+	equal(ben:mine("Place"), 2, "Ben is last")
+	for _, person in { ana, ben } do
+		check(person:mine("Item") ~= "", `{person.name} starts with an item`)
+		check(use(game, person, "magnet"), `{person.name} cannot use it`)
+	end
+	game:run(7)
+	check(ben:mine("Item") ~= "", "Ben gets another one")
+	equal(ana:mine("Item"), "", "Ana does not")
+	check(use(game, ben, "magnet"), "the second one works as well")
+	game:run(7)
+	equal(ben:mine("Item"), "", "but not a third")
+	game:finish()
+end)
+
 test("a Party match with twelve people who use everything", function()
 	local game = party({ seed = 10, hole = 9, holes = 3, fps = 20 }, 12)
 	local match = game.server.game.ReplicatedStorage.Match

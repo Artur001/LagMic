@@ -2,7 +2,8 @@
 --[[
 	Things to master, for those who find a round too easy: the bold line of every hole, and the best round of one's own.
 
-	A hole's bold line is the fewest strokes we know it can be done in. Whoever equals it gets the hole's stamp. A run is
+	A hole's bold line is a score for people who know the hole: one stroke where a fair ace exists, otherwise the fewest
+	we know it can be done in, but at least two (tools/solver/Bold.luau). Whoever equals it gets the hole's stamp. A run is
 	everything somebody hit on a hole; the ball simulation is exact, so the hits are enough to show all of it again.
 ]]
 
@@ -32,13 +33,8 @@ local Mastery = {
 
 -- Strokes of the bold line. Holes the solver has not seen yet ask for one below par.
 function Mastery.target(hole: Hole): number
-	local solver = hole.solver
-	if solver and solver.ace then
-		return 1
-	elseif solver and type(solver.best) == "number" then
-		return math.max(solver.best, 1)
-	end
-	return math.max(hole.par - 1, 1)
+	local bold = if hole.solver then hole.solver.bold else nil
+	return if bold then bold.strokes else math.max(hole.par - 1, 1)
 end
 
 local function split(id: string): (string?, number)

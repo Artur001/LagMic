@@ -8,6 +8,7 @@ from golfkit import forms, frames, gadgets, outline, rails
 
 RIM = 200  # studs from the middle of a hole to the rim of the tub
 GAP, PIER = 2.4, 3.3  # the gap in the rail before the bridge to a golden cannon, and the radius of its pier
+HORN = 2.5  # studs from the opening of the horn of a cannon to the middle of the cannon
 
 # Two more rails besides the roped planks: white china for the tub, and soap.
 def _brass_nail():
@@ -60,29 +61,32 @@ def ferry(h, dock, landing, period=10.0, dwell=0.55, phase=0.0):
                 put("bay_gatepost", spot(matrix, z) @ frames.to_matrix((side, 0, 0, 0, 0, 0)))
 
 
-def golden_cannon(h, deck, tee, heading, leaves, prop, length, target, turn=0.0, angle=55, height=0.0):
-    """The bold way of a hole: a golden cannon on a little round pier, behind a bridge that is only as wide as the ball.
+def golden_cannon(h, deck, tee, heading, leaves, prop, length, target, angle=55, height=0.0, gap=2.4):
+    """The bold way of a hole: a golden cannon on a little round pier, behind a bridge that is a little narrower than the ball.
 
     A hand that knows the line hits it about every second time, and whoever does not gets wet. Without the water the cannon
     would be right for everybody, always.
 
-    deck      gets a gap in its rail where the bridge begins
+    deck      gets a gap in its rail where the bridge begins; `gap` is how deep it cuts, more where the rail runs slantwise
     tee       (x, z) that the bridge points at; heading in degrees to the left of -Z
     leaves    studs from the tee to the beginning of the bridge, `length` as long as the prop
-    turn      which way the cannon stands, compared with the bridge
     """
     a = math.radians(heading)
 
     def along(reach):
         return tee[0] - reach * math.sin(a), tee[1] - reach * math.cos(a)
 
-    deck.open(outline.rect(*along(leaves), GAP, 2.4, heading))
+    deck.open(outline.rect(*along(leaves), GAP, gap, heading))
     h.place(prop, _on(along(leaves + length / 2), height, heading))
+    middle = along(leaves + length + PIER - 0.25)
     pier = h.deck(y=height)
-    pier.circle(*along(leaves + length + PIER - 0.25), PIER)
+    pier.circle(*middle, PIER)
     pier.open(outline.rect(*along(leaves + length), GAP, 2.4, heading))
-    gadgets.cannon(h, _on(along(leaves + length + PIER + 0.4), height, heading + turn), target=target, angle=angle, mark=False, tint="FFC83D")
-    return along
+    # The horn waits in the middle of the pier; behind it the cannon stands turned towards its target.
+    turn = math.atan2(middle[0] - target[0], middle[1] - target[2])
+    base = (middle[0] - HORN * math.sin(turn), middle[1] - HORN * math.cos(turn))
+    gadgets.cannon(h, _on(base, height, math.degrees(turn)), target=target, angle=angle, mark=False, tint="FFC83D")
+    h.effect("cannon_fuse", (base[0], height + 3.9, base[1] + 0.8))
 
 
 def _on(spot, y, heading):

@@ -59,7 +59,7 @@ function Strip.new(onMenu: () -> ()): Strip
 	thread.Thickness = 1.5
 	local double = Kit.double(12, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -2, 1, -3),
+		Position = UDim2.new(0, 2, 1, -2),
 		ZIndex = 4,
 		Visible = false,
 		Parent = disc,
@@ -77,9 +77,8 @@ function Strip.new(onMenu: () -> ()): Strip
 
 	local name = Kit.text("title", "", {
 		Name = "HoleName",
-		TextSize = 17,
+		TextScaled = true, -- as large as the place allows, so that large letters do not run into the strokes
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = UDim2.fromOffset(7 + DISC + GAP, 7),
 		ZIndex = 2,
 		Parent = pill,

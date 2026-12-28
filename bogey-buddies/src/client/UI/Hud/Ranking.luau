@@ -13,7 +13,7 @@ local WIDTH, WIDE = 176, 230 -- on a phone, and where there is room for whole na
 local ROW, HEADER = 25, 26
 local NAME = 44 -- where names begin
 local POINTS, SECONDS = 32, 46 -- how wide a score is: "+12" or "123.4"
-local TICK = 15
+local TICK, NAP = 15, 24
 local TOP = 3
 
 export type Ranking = {
@@ -28,6 +28,7 @@ type Row = {
 	name: TextLabel,
 	score: TextLabel,
 	done: Kit.Icon,
+	nap: TextLabel, -- somebody who has left the device alone
 	mine: Frame,
 }
 
@@ -44,6 +45,7 @@ local function newRow(index: number, parent: Instance): Row
 	local name = Kit.text("strong", "", {
 		TextSize = 14,
 		Position = UDim2.fromOffset(NAME, 0),
+		Size = UDim2.fromScale(0.5, 1), -- the real one comes with the name
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
@@ -56,6 +58,15 @@ local function newRow(index: number, parent: Instance): Row
 	})
 	local done = Kit.icon("check", { size = 12, colour = Kit.theme.good }, {
 		AnchorPoint = Vector2.new(1, 0.5),
+	})
+	local nap = Kit.text("title", "Zzz", {
+		Name = "Nap",
+		TextSize = 12,
+		TextColor3 = Kit.theme.info,
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.new(0, NAP - 2, 1, 0),
+		Rotation = -10,
+		Visible = false,
 	})
 	local mine = make("Frame", {
 		Name = "Mine",
@@ -72,8 +83,17 @@ local function newRow(index: number, parent: Instance): Row
 		Visible = false,
 		ZIndex = 2,
 		Parent = parent,
-	}, { mine, place, avatar.gui, name, score, done.gui })
-	return { gui = gui, place = place, avatar = avatar, name = name, score = score, done = done, mine = mine }
+	}, { mine, place, avatar.gui, name, score, done.gui, nap })
+	return {
+		gui = gui,
+		place = place,
+		avatar = avatar,
+		name = name,
+		score = score,
+		done = done,
+		nap = nap,
+		mine = mine,
+	}
 end
 
 local Ranking = {}
@@ -126,11 +146,15 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 		row.name.Text = Racer.name(record)
 		row.score.Text = Racer.standing(record, Racer.mode())
 		local done = status ~= "Playing" and status ~= "Waiting" and State.get("Phase") == "Play"
+		local naps = not done and record:GetAttribute("Idle") == true
 		row.done.gui.Visible = done
+		row.nap.Visible = naps
 		-- The name gets all the room that is left.
 		local right = 5 + (if Racer.mode().scoring == "Time" then SECONDS else POINTS)
 		row.done.gui.Position = UDim2.new(1, -right, 0.5, 0)
-		row.name.Size = UDim2.new(1, -NAME - 3 - right - (if done then TICK else 0), 1, 0)
+		row.nap.Position = UDim2.new(1, -right, 0, 0)
+		row.name.Size =
+			UDim2.new(1, -NAME - 3 - right - (if done then TICK elseif naps then NAP else 0), 1, 0)
 		row.mine.Visible = Racer.isMe(record)
 		row.gui.Visible = true
 	end

@@ -463,12 +463,12 @@ test("reactions: seen by all, not too many, no nonsense", function()
 		end
 	end)
 	local act = ana:controller("State").act
-	for _, kind in { "wave", "wave", "wave" } do
-		act("React", kind)
+	for _ = 1, 7 do
+		act("React", "wave")
 	end
 	game:run(0.5)
-	equal(#heard, 1, "three in the same moment count once")
-	equal(played(game.session, ana, "wave"), 1, "Ana waves")
+	equal(#heard, 4, "four in a row, then a pause")
+	check(played(game.session, ana, "wave") >= 1, "Ana waves")
 	equal(played(game.session, ben, "wave"), 0, "Ben does not")
 	local bubble = ben.client.game.Workspace.Terrain:FindFirstChild("Reaction")
 	check(bubble, "Ben sees no bubble")
@@ -480,12 +480,18 @@ test("reactions: seen by all, not too many, no nonsense", function()
 		game:run(1)
 	end
 	act("React")
-	equal(#heard, 1, "nonsense was passed on")
+	equal(#heard, 4, "nonsense was passed on")
 	for _, kind in { "confetti", "horn", "clap", "dance", "aww" } do
 		act("React", kind)
-		game:run(1.2)
+		game:run(4.1)
 	end
-	equal(#heard, 6, "one of the reactions does not work")
+	equal(#heard, 9, "one of the reactions does not work")
+	-- Whoever holds the button is heard now and then, and no more.
+	for _ = 1, 80 do
+		act("React", "horn")
+		game:run(0.1)
+	end
+	check(#heard >= 10 and #heard <= 13, `{#heard - 9} of 80 reactions in 8 seconds`)
 	game:run(4)
 	check(not ben.client.game.Workspace.Terrain:FindFirstChild("Reaction"), "bubbles stay for ever")
 
