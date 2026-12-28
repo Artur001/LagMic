@@ -92,6 +92,7 @@ type Memory = {
 	holes: { [number]: Rules.HoleScore },
 	number: number, -- the hole they left on
 	strokes: number, -- on that hole
+	practised: number,
 	entered: number?, -- when they had started it, nil when they only watched
 	seconds: number, -- played on it
 	helped: boolean,
@@ -270,6 +271,7 @@ local function welcome(racer: Racer)
 
 	if memory and memory.number == number then
 		Racers.setStrokes(racer, memory.strokes)
+		racer.practised = memory.practised
 	end
 	if plays then
 		enter(racer, since)
@@ -289,6 +291,7 @@ local function goodbye(racer: Racer)
 			holes = racer.holes,
 			number = number,
 			strokes = racer.strokes,
+			practised = racer.practised,
 			entered = since,
 			seconds = if hole and since then math.max(Balls.seconds(hole) - since, 0) else 0,
 			helped = racer.helped,
@@ -453,6 +456,7 @@ local function playHole()
 	setPhase("Play", 0)
 	for _, racer in Racers.list do
 		Racers.setStrokes(racer, 0)
+		racer.practised = 0
 		enter(racer)
 	end
 	Match.holeStarted:fire(number, hole)
@@ -740,6 +744,7 @@ function Match.init()
 		local racer = Racers.of(player)
 		local hole = Balls.hole
 		if racer and hole and alone(racer) then
+			racer.practised += racer.strokes
 			Racers.setStrokes(racer, 0)
 			startClock(racer, hole)
 			Balls.tee(racer)

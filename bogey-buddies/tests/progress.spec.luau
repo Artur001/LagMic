@@ -326,6 +326,13 @@ test("starting a hole again does not make a medal cheaper", function()
 		act(ana, "Restart")
 		game:run(0.5)
 	end
+	-- A lost connection does not wash them away either, as long as somebody is there and the match goes on.
+	local ben = join(game, "Ben", { userId = 542 })
+	waitLoaded(ben)
+	ana:leave()
+	game:run(6)
+	ana = join(game, "Ana", { userId = 541 })
+	waitLoaded(ana)
 	check(playUntil(game, "HoleResult"), "hole 1")
 	check(playUntil(game, "Podium"), "the match ends")
 	game:run(0.5)

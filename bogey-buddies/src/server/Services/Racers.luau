@@ -29,6 +29,7 @@ export type Racer = {
 	record: Configuration,
 	status: Status,
 	strokes: number, -- on this hole
+	practised: number, -- hits on this hole before it was started again
 	holes: { [number]: Rules.HoleScore }, -- by hole number
 	vote: number,
 	goesOn: boolean, -- has seen the score card and wants the next hole
@@ -105,6 +106,7 @@ function Racers.add(player: Player?, name: string): Racer
 		record = record,
 		status = "Waiting",
 		strokes = 0,
+		practised = 0,
 		holes = {},
 		vote = 0,
 		goesOn = false,

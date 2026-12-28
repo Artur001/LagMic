@@ -237,7 +237,7 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 	end
 	local id = Match.setup().holes[number]
 	local par = Content.hole(id).par
-	local hits = math.max(Feats.hits(racer), score.strokes)
+	local hits = score.strokes + racer.practised
 	if hits > score.strokes then
 		thrown[racer.userId] = thrown[racer.userId] or {}
 		thrown[racer.userId][number] = hits - score.strokes

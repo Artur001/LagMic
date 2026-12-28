@@ -26,7 +26,6 @@ type Report = (player: Player, what: string, amount: number) -> ()
 
 -- One person on one hole.
 type Track = {
-	hits: number, -- all of them, also those before "Restart"
 	from: Vector3?, -- where the rolling ball was hit from
 	power: number, -- of that hit, 0 to 1
 	bounces: number, -- off walls, since the last hit
@@ -54,14 +53,9 @@ local function trackOf(racer: Racer): Track
 	if track then
 		return track
 	end
-	local new: Track = { hits = 0, from = nil, power = 0, bounces = 0, touched = 0, splashes = 0 }
+	local new: Track = { from = nil, power = 0, bounces = 0, touched = 0, splashes = 0 }
 	tracks[racer] = new
 	return new
-end
-
--- Hits on the current hole that really happened, however often it was started again.
-function Feats.hits(racer: Racer): number
-	return trackOf(racer).hits
 end
 
 -- How hard the ball was hit just now.
@@ -219,7 +213,6 @@ function Feats.start(report: Report)
 		local ball = Balls.of(racer)
 		if racer.player and ball then
 			local track = trackOf(racer)
-			track.hits += 1
 			track.bounces = 0
 			track.from = ball.lastRest
 			track.power = powerOf(racer)
