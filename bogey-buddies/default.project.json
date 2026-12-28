@@ -1,0 +1,10 @@
+{
+	"name": "BogeyBuddies",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"Shared": { "$path": "src/shared" }
+		}
+	}
+}
