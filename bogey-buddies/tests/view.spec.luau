@@ -235,7 +235,7 @@ end
 local function seesCup(person)
 	local eye = person.client.workspace.CurrentCamera.CFrame.Position
 	local hole = person:hole()
-	local low = hole.data.cupPos + Vector3.new(0, 0.15, 0)
+	local low = hole.data.cupPos + Vector3.new(0, 0.1, 0)
 	local free, rail = person:act(function(env)
 		local client = env.game:GetService("Players").LocalPlayer.PlayerScripts.Client
 		return env.require(client.Aim.SightLine).trace(hole.world, low, eye - hole.origin)
@@ -254,7 +254,9 @@ local function seesCup(person)
 			then
 				local a = part.CFrame:PointToObjectSpace(eye)
 				local b = part.CFrame:PointToObjectSpace(hole.origin + low)
-				local half = part.Size * 0.4
+				-- A wall fills its box, a little house with a chimney does not.
+				local isWall = math.min(part.Size.X, part.Size.Y, part.Size.Z) < 2.5
+				local half = part.Size * (if isWall then 0.47 else 0.42)
 				for step = 0, 1, 0.01 do
 					local at = a:Lerp(b, step)
 					if math.abs(at.X) < half.X and math.abs(at.Y) < half.Y and math.abs(at.Z) < half.Z then
@@ -336,7 +338,7 @@ test("manor_9: rails and doors do not blink while a ball rolls along them", func
 		end
 	end
 	local clock, rolled, faded = 0, 0, 0
-	for distance = 2, long[#long] - 2, 14 do
+	for distance = 2, long[#long] - 2, 7 do
 		place(game, ana, along(distance) + Vector3.new(0, 0.55, 0))
 		game:run(0.5)
 		game:runUntil(function()
@@ -346,8 +348,8 @@ test("manor_9: rails and doors do not blink while a ball rolls along them", func
 		if ana:canShoot() then
 			rolled += 1
 			local aim = (along(distance + 6) - ana:ball().pos) * Vector3.new(1, 0, 1)
-			ana:shoot(aim.Unit, 0.3)
-			for _ = 1, 150 do
+			ana:shoot(aim.Unit, 0.28 + 0.1 * math.sin(distance))
+			for _ = 1, 180 do
 				game:run(1 / 60)
 				clock += 1 / 60
 				for _, thing in watched do
