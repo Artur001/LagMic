@@ -24,7 +24,7 @@ def mill_street(h):
     h.stand("tractor", 23, -20, 160)
     farm.fence(h, 19, -33, 90, 1)
     h.stand("number_sign_3", -8.4, -7, 160)
-    h.stand("apple_tree", -17, -34, 150)
+    h.stand("apple_tree", -19, -31, 150)
     h.stand("paper_sun", 14, -70, 180, 0.9)
     h.stand("field_cabbage", -16, -20, 95)
     farm.grow(h, 8, trees=6, bushes=4, flowers=5)

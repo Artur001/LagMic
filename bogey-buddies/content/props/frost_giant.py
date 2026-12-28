@@ -67,7 +67,7 @@ def giant_hat(p):
     p.handmade = 0
     p.lathe([(7.0, 0), (7.0, 0.6), (4.9, 0.8), (4.7, 5.5), (4.3, 5.5), (4.4, 0.7), (4.4, 0)], at=(0, 2.4, 2.4), rot=(-90, 0, 0), bevel=0.2, segments=30, color=NIGHT, material="Fabric",
             parts=_hat_rings())
-    p.torus(4.75, 0.5, at=(0, 2.4, 1.1), axis="z", color=CANDY, material="Fabric", parts=_ring(4.85, 1.4, 12, (0, 0, 0)))
+    p.torus(4.75, 0.5, at=(0, 2.4, 1.1), axis="z", color=CANDY, material="Fabric", parts=_ring(4.95, 1.4, 8, (0, 0, 0)))
 
 
 def _ring(radius, deep, count, at):
@@ -80,8 +80,8 @@ def _hat_rings():
     """The brim and the pipe of the hat; relative to the lathe, whose axis is Y."""
     parts = []
     for radius, tall, high, thick in ((5.7, 2.4, 0.3, 0.5), (4.6, 0.5, 3.2, 4.6)):
-        for k in range(12):
-            a = math.tau * k / 12
-            wide = 2 * math.pi * (radius + tall / 2) / 12 * 1.05
+        for k in range(10):
+            a = math.tau * k / 10
+            wide = 2 * math.pi * (radius + tall / 2) / 10 * 1.05
             parts.append(block((wide, thick, tall), (radius * math.sin(a), high, radius * math.cos(a)), (0, math.degrees(a), 0)))
     return parts

@@ -128,6 +128,20 @@ return function(engine, Screens)
 		end
 	end)
 
+	-- The player connects a "Keyboard" (with a mouse) or a "Gamepad" while the game runs.
+	function Devices.attach(peer, device: string)
+		if device == "Keyboard" then
+			set(peer, "MouseEnabled", true)
+			set(peer, "KeyboardEnabled", true)
+		elseif device == "Gamepad" then
+			set(peer, "GamepadEnabled", true)
+			local gamepads = Devices.of(peer).gamepads
+			gamepads[UserInputType.Gamepad1] = gamepads[UserInputType.Gamepad1] or {}
+		else
+			error(`rosim: "{device}" cannot be attached (Keyboard or Gamepad)`, 2)
+		end
+	end
+
 	-- Raises an error when a test uses a device the client does not have.
 	function Devices.require(peer, property: string, device: string)
 		if not Devices.setting(peer, property) then

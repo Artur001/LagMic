@@ -8,7 +8,7 @@ from .dress import forest, street_lamp
 
 @hole("frost_6", "The Snow Globe", par=2, hint="In through the little door.")
 def snow_globe(h):
-    deck = h.deck()
+    deck = h.deck(rails="logs")
     lane = deck.lane((0, 0), width=8).straight(18, rise=0.8)
     deck.circle(0, -31, 14)
     deck.bowl(0, -31, 12.5, 1.1)
@@ -20,6 +20,7 @@ def snow_globe(h):
         h.place("tiny_house", deck.at(x, z, turn), tint=tint)
     h.island(margin=16)
 
+    h.gallery = (24.5, 2.1, -31, 0, 90, 0)
     h.place("globe_glass", (0, 0.8, -31, 0, 0, 0))
     h.place("globe_door", (0, 0.8, -14.6, 0, 0, 0))
     for turn in (35, 90, 145, 180, 215, 270, 325):
@@ -28,12 +29,10 @@ def snow_globe(h):
     h.stand("cottage_a", -19, -8, turn=-55)
     h.stand("cottage_c", 21, -10, turn=55)
     h.stand("snowman_wave", 9, -8, turn=140)
-    h.stand("snowman_headless", -20, -42, turn=-120)
     street_lamp(h, -8, -9)
-    street_lamp(h, 21, -36, turn=90)
+    street_lamp(h, -20, -36, turn=-90)
     h.light((0, 9, -31), "FFE2B0", range=30, brightness=1.2)
-    h.stand("number_sign_6", -7, -3, turn=165)
-    forest(h, 10, seed=6)
+    forest(h, 7, seed=6)
     h.effect("snow_gust", (0, 13, -31), scale=2)
     h.effect("magic_dust", (0, 8, -31), scale=1.5)
     h.sound("snow", (0, 3, -20), range=60)

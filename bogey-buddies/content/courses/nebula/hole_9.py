@@ -5,13 +5,17 @@ import math
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, beam, glass_wall, neon_line, plate, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, beam, glass_lid, glass_wall, neon_line, plate, sky
 
 LEFT, RIGHT, LAUNCH = -21.0, 20.75, 17.75  # sides of the table, and the middle of its launch lane
-FOOT, ARCH = -25.0, -64.0  # where the table begins to climb, and where its top begins to close
-TILT = math.tan(math.radians(14))
-PEGS = ((-73, 3), (-63, 4), (-53, 5), (-43, 4), (-33.5, 5))  # z of each row and how many
-STARS = {(1, 1): PINK, (2, 1): LIME, (2, 3): ORANGE}  # these ones are bumpers
+FOOT, ARCH = -25.0, -58.0  # where the table begins to climb, and where its top begins to close
+TILT = math.tan(math.radians(17))
+LIP = -51.0  # where the launch lane ends
+PEGS = ((-60, 4), (-51, 5), (-42, 4), (-33.5, 5))  # z of each row and how many
+STARS = {(3, 1): PINK, (3, 3): LIME}  # these ones are bumpers
+
+
+SPARE = 0.6  # the floor runs on under the glass, so that no gap can open there
 
 
 def on(x, z, up=0.0):
@@ -21,7 +25,7 @@ def on(x, z, up=0.0):
 
 @hole("nebula_9", "The Star Machine", par=3, hint="Three, two, one ... lift off!")
 def star_machine(h):
-    h.gravity = 0.5
+    h.gravity = 0.65
     start = h.deck(**FELT)
     lane = start.lane((LAUNCH + 9, 12), width=6).straight(12).tee(4)
     loop = track.loop(h, lane.end(), radius=6.5, side="left")
@@ -32,29 +36,40 @@ def star_machine(h):
     green = h.deck(**FELT)
     field = green.lane((-4, FOOT), 180, width=33).straight(25)
     for deck in (green, link, start):
-        deck.rail(outline.rect(0, -45, 90, 150), 2.4)
+        deck.rail(outline.rect(0, -45, 90, 150), 3)
     link.join(run.end(), 6)
     green.join(field.start(), 33)
-    field.cup(-12, -12.5)
+    field.cup(-4.5, -9)
 
     # The table: one tilted plate, straight sides and a top of seven sides, all of it behind glass.
+    wall = LAUNCH - 3.6
     middle, half = (LEFT + RIGHT) / 2, (RIGHT - LEFT) / 2
     arch = [(middle + half * math.cos(a), ARCH - half * math.sin(a)) for a in (math.radians(180 * k / 7) for k in range(8))]
+    under = [((x - middle) * (1 + SPARE / half) + middle, (z - ARCH) * (1 + SPARE / half) + ARCH) for x, z in arch]
     for (first, last, tone) in ((FOOT, -38, "8E97DE"), (-38, -51, "7F88D2"), (-51, ARCH, "8E97DE")):
-        plate(h, [on(LEFT, first), on(RIGHT, first), on(RIGHT, last), on(LEFT, last)], [tone])
-    plate(h, [on(*arch[0]), on(*arch[1]), on(*arch[6]), on(*arch[7])], ["7F88D2"])
-    plate(h, [on(*arch[1]), on(*arch[2]), on(*arch[5]), on(*arch[6])], ["8E97DE"])
-    plate(h, [on(*arch[2]), on(*arch[3]), on(*arch[4]), on(*arch[5])], ["7F88D2"])
+        plate(h, [on(LEFT - SPARE, first), on(RIGHT + SPARE, first), on(RIGHT + SPARE, last), on(LEFT - SPARE, last)], [tone])
+    plate(h, [on(*under[0]), on(*under[1]), on(*under[6]), on(*under[7])], ["7F88D2"])
+    plate(h, [on(*under[1]), on(*under[2]), on(*under[5]), on(*under[6])], ["8E97DE"])
+    plate(h, [on(*under[2]), on(*under[3]), on(*under[4]), on(*under[5])], ["7F88D2"])
+    # The launch lane climbs a little more than the table and ends in a slanted step: up there every ball drops onto the
+    # table, and none finds the way back into the lane.
+    plate(h, [on(wall, FOOT, 0.05), on(RIGHT + SPARE, FOOT, 0.05), on(RIGHT + SPARE, ARCH, 1.75), on(wall, LIP, 1.45)], ["A9D8F2"])
+    beam(h, on(wall - 0.8, LIP + 0.6), on(RIGHT, ARCH - 0.2), 0.5, 1.4, "22E3FF", look="neon", solid="Metal")
     around = [on(RIGHT, FOOT), *(on(*p) for p in arch), on(LEFT, FOOT)]
-    glass_wall(h, around, 6, low=0, posts=False)
+    glass_wall(h, around, 7, low=0, posts=False, lap=0.6)
+    # Every pinball machine has a pane of glass on top. This one keeps the fastest balls in.
+    lid = [on(x, z, 7) for x, z in ((LEFT, FOOT), (RIGHT, FOOT), *arch)]
+    glass_lid(h, [lid[i] for i in (0, 1, 2, 9)])
+    glass_lid(h, [lid[i] for i in (2, 3, 8, 9)])
+    glass_lid(h, [lid[i] for i in (3, 4, 7, 8)])
+    glass_lid(h, [lid[i] for i in (4, 5, 6, 7)])
     for a, b in zip(around, around[1:]):
         beam(h, *(((x - middle) * 1.02 + middle, y - 2.2, (z - FOOT) * 1.012 + FOOT) for x, y, z in (a, b)), 1.1, 3.4, "4C57C4")
-    wall = LAUNCH - 3.6
-    beam(h, on(wall, FOOT), on(wall, ARCH + 3), 1.0, 1.6, "C9D2F0", solid="Metal")
+    beam(h, on(wall, FOOT), on(wall, LIP), 1.0, 2.6, "C9D2F0", solid="Metal")
     # Nothing falls through where the table meets the two decks.
-    beam(h, on(12.2, FOOT + 0.3), on(14.9, FOOT + 0.3), 0.9, 1.9, "C9D2F0", solid="Wall")
-    beam(h, on(20.3, FOOT + 0.3), on(21.4, FOOT + 0.3), 0.9, 1.9, "C9D2F0", solid="Wall")
-    neon_line(h, [on(wall, FOOT, 1.75), on(wall, ARCH + 3, 1.75)], CYAN)
+    beam(h, on(14.3, FOOT - 5), on(12.4, FOOT + 0.6), 0.9, 1.9, "C9D2F0", solid="Wall")
+    h.solid("Box", "Wall", (21.4, 1.5, FOOT), (1.2, 4, 2.4))
+    neon_line(h, [on(wall, FOOT, 2.75), on(wall, LIP, 2.75)], CYAN)
     for row, (z, count) in enumerate(PEGS):
         for i in range(count):
             x = -4 + (i - (count - 1) / 2) * 6.6
@@ -64,19 +79,23 @@ def star_machine(h):
                 h.place("bumper_star", at, tint=STARS[row, i])
             else:
                 h.place("glow_peg", at, tint=(CYAN, LIME, PINK)[(row + i) % 3])
-    glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 5, low=1.5, posts=False)
+    glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 8, low=1.5, posts=False)
 
-    h.path = [(26.75, 0, 8), (26.75, 0, 1), (26.75, 0, -8), (22, 12, -9), (17.75, 0, -11), (17.75, 0, -24), on(17.75, -40), on(17.75, -62),
-              on(12, -76), on(0, -81), on(-4, -70), on(-1, -58), on(-4, -45), on(-4, -30), (-4, 0, -22), (-6, 0, -11)]  # fmt: skip
+    # The two flippers keep the cup from being too easy: through the middle, or past one of the ends.
+    for a, b in (((-17, 0, -15.5), (-7.5, 0, -10.5)), ((9, 0, -15.5), (-0.5, 0, -10.5))):
+        beam(h, *((x, -0.5, z) for x, _, z in (a, b)), 1.5, 2.2, ORANGE, solid="Metal")
+        neon_line(h, [(x, 1.75, z) for x, _, z in (a, b)], "FFE27A", 0.35)
+    h.path = [(26.75, 0, 8), (26.75, 0, 1), (26.75, 0, -8), (22, 12, -9), (17.75, 0, -11), (17.75, 0, -24), on(17.75, -40), on(17.75, -56),
+              on(12, -70), on(0, -75), on(-4, -65), on(-1, -56), on(-4, -45), on(-4, -30), (-4, 0, -22), (-4, 0, -8)]  # fmt: skip
     h.island(around=[start, link, green], margin=8)
     # The cabinet: legs under the high end, the picture above it, and the robot who wants to play too.
     for x in (LEFT + 3, RIGHT - 3):
-        for z in (-46, -74):
+        for z in (-44, -68):
             top = on(x, z, -1)
             beam(h, (x, -9, z + 0.5), (x, top[1], z), 1.6, 1.6, "C9D2F0")
     x, y, z = on(middle, ARCH - half)
     h.place("machine_head", (x, y - 1, z - 2.5, 0, 180, 0), solid=False)
-    h.stand("robot_golfer", 35, 2, turn=140)
+    h.stand("robot_golfer", 36, 1, turn=160)
     h.stand("cable_reel", 35, -12, tint=LIME, turn=200)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.3))
     h.scatter(["screw_big", "nut_big", "crater_small"], 6, scale=(0.5, 0.9))

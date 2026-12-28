@@ -41,6 +41,7 @@ def upstairs_downstairs(h):
     h.place("haunt_ghost_stuck", (-10.5, h.ground(-10.5, -38), -38, 0, -150, 0), scale=1.6)
     h.scatter(["haunt_books_b", "haunt_candles", "haunt_pumpkin_1_plain", "haunt_tree_c"], 6, keep_off=4, seed=3)
     h.sound("manor", (0, 8, -40), 70)
+    h.flyover = [(17, 23, -42, 0, 9, -74), (14, 24, -6, 0, 3, -27), (-1.5, 17.6, 11, -1.5, 11.0, -14)]
 
 
 @hole("manor_8", "The Long Hall", par=3, hint="Three shy ghosts lift their sheets, one after another.")
@@ -65,61 +66,69 @@ def long_hall(h):
     h.island(shape=outline.rect(20, -94, 60, 18), wild=0.4)
 
     for i, prop in enumerate(("haunt_wall_window", "haunt_wall_plain", "haunt_wall_window")):
-        h.stand(prop, 9.5, -12 - 14.4 * i, -90, up=-0.3)
-    h.place("haunt_portrait_fish", (8.9, 4.4, -24.4, 0, 90, 0))
-    h.place("haunt_portrait_aunt", (8.9, 4.2, -28.8, 0, 90, 0))
+        h.stand(prop, 7.4, -12 - 14.4 * i, -90, up=-0.3)
+    # Balls that the ghosts toss up bounce off the panelling.
+    h.solid("Box", "Wood", (7.4, 4.5, -26.4), (0.8, 9.6, 43))
+    h.place("haunt_portrait_fish", (6.8, 4.4, -24.4, 0, 90, 0))
+    h.place("haunt_portrait_aunt", (6.8, 4.2, -28.8, 0, 90, 0))
     h.stand("haunt_pages_hall", 14, -103, 180, up=-2)
     h.stand("haunt_candelabra", -6.6, -30, 90, 0.95)
     face(h, "haunt_ghost_peek", -19.5, -28, (-6, -4), 1.4)
     h.stand("haunt_teapot", 20, -64, 90, 1.1)
-    face(h, "haunt_armchair", x + 3, z + 13, (x, z), 1.15)
+    h.gallery = (x - 2, 0.6, z + 15, 0, 0, 0)
+    face(h, "haunt_armchair", x + 12, z + 6, (x, z), 1.15)
     h.scatter(["haunt_books_a", "haunt_candles", "haunt_pumpkin_2_plain", "haunt_page_leaf"], 5, keep_off=3, seed=9)
     h.scatter(["haunt_tree_c"], 3, scale=(0.8, 1.1), keep_off=5, seed=9)
     h.sound("manor", (0, 8, -40), 60)
     h.sound("conveyor", (0, 1, -63), 25)
+    h.flyover = [(36, 14, -66, 20, 3, -90), (-10, 13, 4, 1, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
-@hole("manor_9", "The Last Page", par=4, hint="Over the turning pages, in at the door, out of the attic.")
+@hole("manor_9", "The Last Page", par=3, hint="Over the turning pages, in at the door, out of the attic.")
 def last_page(h):
-    first = floor(h, y=5, corner=0.4)
+    # High enough for the lanes to lie on the open book.
+    level = 8
+    first = floor(h, y=level, corner=0.4)
     a = first.lane(width=9).straight(18).tee()
-    second = floor(h, y=5, corner=0.4)
-    b = second.lane((0, -26.3), width=9).straight(18)
-    third = floor(h, y=5, corner=0.4)
-    c = third.lane((0, -52.6), width=9).widen(12, 5).straight(16)
-    second.rail(outline.rect(0, -35, 12, 20), 2.4)
-    third.rail(outline.rect(0, -62, 16, 24) - outline.rect(0, -61, 6, 6), 2.4)
+    second = floor(h, y=level, corner=0.4)
+    b = second.lane((0, -26.3), width=9).straight(20)
+    third = floor(h, y=level, corner=0.4)
+    c = third.lane((0, -54.6), width=9).widen(10, 5).straight(14)
+    second.rail(outline.rect(0, -36, 12, 22), 2.4)
+    third.rail(outline.rect(0, -66, 16, 28) - outline.rect(0, -65.5, 6, 6), 2.4)
     door = c.at(-1.2)
-    pot = c.xz(7.5)
-    third.cut(outline.circle(*pot, 1.4))
-    for deck, z in ((first, -18), (second, -26.3), (second, -44.3), (third, -52.6)):
+    pot = c.xz(11)
+    third.cut(outline.circle(*pot, 1.2))
+    for deck, z in ((first, -18), (second, -26.3), (second, -46.3), (third, -54.6)):
         deck.open(outline.rect(0, z, 9.2, 0.5))
     page_turn(h, a.end())
     page_turn(h, b.end(), phase=0.5)
     h.connect(a.at(-1), b.at(1))
     h.connect(b.at(-1), c.at(1))
     front = door[2] - 0.6
-    attic = floor(h, y=17)
+    attic = floor(h, y=level + 12)
     d = attic.lane((14, front - 5), heading=90, width=6).straight(8)
     entry = h.zone("Portal", spot(door, (0, 2.4, 0.9)), (4.4, 4.8, 2.6))
     way_out(h, d.at(1.6), entry, prop=None)
-    slide = track.tube(h, d.end()).straight(36, rise=-5)
+    slide = track.tube(h, d.end()).straight(32, rise=-5)
     tray = floor(h, y=slide.end()[1], felt=("8FC7A8", "A3D6B8"))
     e = tray.lane(slide.end(), width=6).straight(7)
     x, z = e.xz(-1)
     x -= 8
-    tray.circle(x, z, 9)
+    tray.circle(x, z, 8)
     tray.cup(x - 1, z)
     tray.rail(outline.circle(x, z, 11), 2.8)
     # His napkin catches balls that come down the slide too fast.
     tray.patch(outline.rect(x + 9.5, z, 5.5, 5, 90), "Sand", look="fabric", color="C8446C")
     book = outline.rect(0, -22, 38, 58)
-    h.island(around=[], shape=[book, outline.rect(x / 2 + 6, z - 3, 84, 28)], hills=[(0, front - 5, 24, 4.2)], wild=0.2)
+    h.island(margin=8, around=[], shape=[book, outline.rect(x / 2 + 6, z - 3, 80, 30)], hills=[(0, -22, 46, -4)], wild=0.2)
 
-    h.place("haunt_giant_book", (0, h.ground(0, -22) - 0.4, -22, 0, 0, 0))
-    h.place("haunt_mansion", (0, 5, front, 0, 180, 0))
-    h.place("haunt_wall_candle", (pot[0], 6.2, pot[1], 0, 0, 0), scale=1.3, solid=False)
+    h.place("haunt_giant_book", (0, level - 5.6, -22, 0, 0, 0))
+    h.place("haunt_mansion", (0, level, front, 0, 180, 0))
+    h.place("haunt_wall_candle", (pot[0], level + 1.2, pot[1], 0, 0, 0), scale=1.3, solid=False)
     h.place("haunt_tray", (x, e.at(-1)[1], z, 0, 0, 0))
-    h.place("haunt_giant_ghost", (x, e.at(-1)[1] - 8.6, z - 14, 0, 180, 0))
+    h.place("haunt_giant_ghost", (x, e.at(-1)[1] - 11.2, z - 16.5, 0, 180, 0), scale=1.3)
     h.place("haunt_moon", (34, 40, front - 12, 0, 180, 0), scale=1.2)
     h.sound("manor", (0, 8, -50), 70)
+    h.gallery = (x + 2, e.at(-1)[1] + 2.5, z + 17, 0, 0, 0)
+    h.flyover = [(-18, 24, -36, -46, 19, -88), (17, 25, -26, 0, 17, -75), (0, level + 7.6, 11, 0, level + 1, -14)]

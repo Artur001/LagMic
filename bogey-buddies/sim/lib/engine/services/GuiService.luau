@@ -32,8 +32,9 @@ return function(engine)
 		local viewport = peer.options.viewport
 		if viewport then
 			local height = viewport[2]
-			local size = if height < HEIGHT_SMALL
-				then "Small"
+			local size = if peer.options.tenFoot
+				then "Large"
+				elseif height < HEIGHT_SMALL then "Small"
 				elseif height > HEIGHT_LARGE then "Large"
 				else "Medium"
 			local service = engine.service(peer, "GuiService")

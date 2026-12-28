@@ -16,14 +16,14 @@ def down_the_plug(h):
     low = h.deck(y=0)
     low.lane((0, 2.4, -26), width=9).straight(22, rise=-2.4).straight(4)
     low.circle(0, -56, 10.5)
-    low.cup(0, -57)
+    low.cup(0, -53.5)
     h.path = [(0, 10, -4), (0, 9, -26), (0, 7, -30), (0, 2, -31), (0, 0, -48), (0, 0, -58)]
     h.island(around=[low], margin=15)
 
     h.place("bay_tub", (0, 10, -30, 0, 0, 0), solid=False)
     afloat(h, "bay_tap", -18, -30, turn=-90, scale=3.0, up=-0.5)
     h.place("bay_plug", (0, 21.4, -30, 0, 0, 0), solid=False)
-    h.stand("bay_duck", 13.5, -53, turn=130, scale=1.1)
+    h.stand("bay_duck", 11.5, -64, turn=130, scale=1.1)
     h.stand("bay_palm_a", -14, -62, turn=60, scale=1.1)
     h.stand("bay_palm_c", 11, -68, turn=10)
     h.stand("bay_soap", -13.5, -49, turn=215, scale=0.8)

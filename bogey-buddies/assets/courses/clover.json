@@ -82,8 +82,8 @@
 		}
 	},
 	"terrainColors": {
-		"Grass": "4C9040",
-		"LeafyGrass": "3E8236",
+		"Grass": "4A9440",
+		"LeafyGrass": "86A53E",
 		"Ground": "B27C48",
 		"Rock": "BE9160"
 	}

@@ -21,7 +21,13 @@ def toadstool_bounce(h):
     lane.tee(3)
     way.cup(-3, side=-2)
     farm.island(h)
-    for name, dx, dz, turn in (("big", -1.6, 0.5, 0), ("mid", 8.8, 7.0, 40), ("mid", -9.6, 6.4, 150), ("small", 11.6, -9.4, 80), ("small", -4.6, -10.2, 10)):
+    for name, dx, dz, turn in (
+        ("big", -1.6, 0.5, 0),
+        ("mid", 8.8, 7.0, 40),
+        ("mid", -9.6, 6.4, 150),
+        ("small", 11.6, -9.4, 80),
+        ("small", -4.6, -10.2, 10),
+    ):
         h.place(f"toadstool_{name}", deck.at(x + dx, z + dz, turn))
     # A ring of toadstools for spectators, and the sheep on holiday.
     h.place("log_tunnel", log.at(18), solid=True)

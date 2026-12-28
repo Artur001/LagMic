@@ -191,10 +191,11 @@ class Entry:
     hint: str | None
     world: str | None
     draw: object
+    maker: type = Hole
 
     @property
     def course(self):
-        return self.id.rpartition("_")[0]
+        return course_of(self.id)
 
 
 _entries, _tuned, _loaded = {}, {}, set()
@@ -213,6 +214,22 @@ def hole(id, name, par, hint=None, world=None):
         if known and known.draw.__qualname__ != draw.__qualname__:
             raise ValueError(f"two holes are called {id}: {known.draw.__qualname__} and {draw.__qualname__}")
         _entries[id] = Entry(id, name, par, hint, world, draw)
+        return draw
+
+    return register
+
+
+def course_of(id):
+    """The course of a hole. A place that is no hole, such as the clubhouse, is alone in a course of its own name."""
+    return id.rpartition("_")[0] or id
+
+
+def place(id, name, maker):
+    """Marks a function that draws a place where nobody plays. `maker` is its kind of Hole; it checks itself with a method
+    check(doc, size)."""
+
+    def register(draw):
+        _entries[id] = Entry(id, name, 0, None, None, draw, maker)
         return draw
 
     return register
@@ -274,16 +291,16 @@ def entries(course):
             importlib.import_module(f"courses.{course}.{part.name}")
         _loaded.add(course)
     found = [entry for entry in _entries.values() if entry.course == course]
-    return sorted(found, key=lambda entry: int(entry.id.rpartition("_")[2]))
+    return sorted(found, key=lambda entry: (len(entry.id), entry.id))
 
 
 def make(id):
     """Draws and finishes one hole."""
-    found = [entry for entry in entries(id.rpartition("_")[0]) if entry.id == id]
+    found = [entry for entry in entries(course_of(id)) if entry.id == id]
     if not found:
         raise KeyError(f"there is no hole {id!r}")
     entry = found[0]
-    new = Hole(entry.id, entry.name, entry.par, entry.hint, entry.world)
+    new = entry.maker(entry.id, entry.name, entry.par, entry.hint, entry.world)
     entry.draw(new)
     new.finish()
     return new

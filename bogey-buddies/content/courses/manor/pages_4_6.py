@@ -12,7 +12,7 @@ def grandfathers_clock(h):
     lane = deck.lane(width=8).straight(40).right(85, 14, bank=9).straight(12).left(75, 12).straight(8).tee()
     deck.circle(*lane.xz(-1), 8.5)
     lane.cup(-1)
-    deck.rail(lane.stretch(34, 80), 2.4)
+    deck.rail(lane.stretch(34, 80), 3)
     # Behind the clock its spring lies on the lane: who comes through the middle is wound up for the bend.
     gadgets.boost(h, lane.at(32), length=4, power=0.45)
     bite = lane.xz(66)
@@ -38,9 +38,10 @@ def grandfathers_clock(h):
     wild_paper(h, trees=6, pumpkins=3, small=7, seed=12)
     h.sound("clockwork", (0, 8, -20), 45)
     h.sound("manor", (10, 8, -60), 60)
+    h.flyover = [(x + 6, 17, z + 26, x, 2, z - 4), (3, 15, 17, 0, 12.5, -20), (0, 7.6, 11, 0, 1.0, -14)]
 
 
-@hole("manor_5", "Three Mirrors", par=3, hint="One mirror shows the flag. The others show a snail.")
+@hole("manor_5", "Three Mirrors", par=2, hint="One mirror shows the flag. The others show a snail.")
 def three_mirrors(h):
     hall = floor(h)
     hall.polygon([(-5, 1), (5, 1), (5, -9), (13.8, -15), (13.8, -32), (-13.8, -32), (-13.8, -15), (-5, -9)], heading=0)
@@ -63,7 +64,7 @@ def three_mirrors(h):
 
     h.place("haunt_moon_carpet", good.at(7))
     h.place("haunt_teapot", (-2.5, 1.25, -22, 0, 160, 0), scale=0.85, solid=False)
-    h.stand("haunt_pages_night", 0, -88, 180, up=-3)
+    h.stand("haunt_pages_night", 0, -93, 180, up=-3)
     h.place("haunt_moon", (24, 32, -82, 0, 180, 0))
     # He has given up scaring for today and sells tickets instead.
     face(h, "haunt_ticket_booth", 12, -6, (-2, 4), 1.1)
@@ -72,6 +73,7 @@ def three_mirrors(h):
     h.scatter(["haunt_tree_c"], 3, scale=(0.8, 1.1), keep_off=4, seed=14)
     h.scatter(["haunt_pumpkin_3_plain", "haunt_page_leaf"], 5, scale=(0.7, 1.1), keep_off=2.5, seed=6)
     h.sound("manor", (0, 8, -40), 60)
+    h.flyover = [(17, 20, -40, -4, 5, -72), (3, 9, -8, 0, 6, -31), (0, 7.6, 11, 0, 1.0, -14)]
 
 
 @hole("manor_6", "Pumpkin Belly", par=2, hint="Everything rolls to the middle.")
@@ -105,3 +107,4 @@ def pumpkin_belly(h):
     h.scatter(["haunt_tree_a", "haunt_tree_b", "haunt_tree_c"], 6, scale=(0.8, 1.1), keep_off=8, seed=5)
     h.scatter(["haunt_pumpkin_1_plain", "haunt_pumpkin_2_plain", "haunt_pumpkin_3_plain", "haunt_mushrooms"], 12, clumps=4, scale=(0.5, 1.4), keep_off=7, seed=7)
     h.sound("manor", (0, 8, -34), 60)
+    h.flyover = [(15, 8, -14, -3, 11, -50), (-13, 15, 2, 0, 3, -34), (0, 7.6, 11, 0, 1.0, -14)]

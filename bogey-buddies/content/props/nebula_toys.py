@@ -7,12 +7,18 @@ from golfkit.shading import CREAM, INK
 from golfkit.shapes import block, orb, rod, softened, star, triangle
 
 def star_parts(size, thick=0.4, color=None):
-    """A star for the version made of parts: two big triangles, four wedges in all."""
-    high, half = size * 0.95, size * 0.83
-    more = {"color": color} if color else {}
-    up = triangle([(-half, -high / 2), (half, -high / 2), (0, high)], thick, **more)
-    down = triangle([(-half, high / 2), (0, -high), (half, high / 2)], thick * 0.96, **more)
-    return [*up, *down]
+    """A star with five points for the version made of parts: three long triangles, six wedges."""
+
+    def corner(turn, far):
+        a = math.radians(turn)
+        return far * math.cos(a), far * math.sin(a)
+
+    tips = [corner(90 + 72 * k, size) for k in range(5)]
+    dents = [corner(126 + 72 * k, size * 0.382) for k in range(5)]
+    found = []
+    for i, corners in enumerate(((tips[4], tips[1], dents[2]), (tips[0], tips[2], dents[3]), (tips[0], tips[3], dents[1]))):
+        found += triangle(corners, thick * (1 - 0.04 * i), color=color)
+    return found
 
 
 HULL, INDIGO, DEEP = "C9D2F0", "5561B8", "2C3168"
@@ -201,7 +207,7 @@ def robot_conductor(p):
 def sleepy_planet(p):
     """A tin planet 20 studs across, made of two halves pressed together. It sleeps, and it snores a little star."""
     p.handmade = 0
-    p.ball(10, detail=6, color="FF8E6E", gradient=("C74FA8", "FFC27A"), look="gloss", parts=[orb(10, color="F58A78")])
+    p.ball(10, detail=5, color="FF8E6E", gradient=("C74FA8", "FFC27A"), look="gloss", parts=[orb(10, color="F58A78")])
     p.torus(10.0, 0.3, at=(0, 0, 0), segments=44, color=CREAM, look="metallic", parts=[rod(10.12, 0.5, (0, 0, 0))])
     for _ in p.repeat_circle(28, radius=10.1):
         p.ball(0.3, detail=1, color=ORANGE, parts=False, **TIN)
@@ -336,7 +342,7 @@ def machine_head(p):
     for i, (dy, length, color) in enumerate(((1.5, 13, PINK), (0, 17, "FFD35C"), (-1.5, 12, CYAN))):
         p.box((length, 0.9, 0.5), at=(7.6 - length / 2, 8.2 + dy - 1.0 - 0.2 * i, -0.55), rot=(0, 0, 7), bevel=0.2, color=color, look="neon")
     for x, y, size in ((-12, 11, 0.9), (-6, 3.6, 0.7), (12.6, 3.6, 1.1), (0, 11.2, 0.6), (13, 11, 0.7)):
-        p.prism(star(size * 1.3, size * 0.6), 0.4, at=(x, y, -0.55), color=LIME, look="neon", bevel=0.08, parts=star_parts(size * 1.4))
+        p.prism(star(size * 1.3, size * 0.6), 0.4, at=(x, y, -0.55), color=LIME, look="neon", bevel=0.08, parts=size > 0.8 and star_parts(size * 1.4))
     for i in p.array(9, (3.9, 0, 0)):
         p.ball(0.62, at=(0, 14.3, 0.6), detail=2, color=(PINK, CYAN, LIME)[i % 3], **GLOW)
     for side in p.mirror("x"):

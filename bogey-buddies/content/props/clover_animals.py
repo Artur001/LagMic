@@ -1,8 +1,6 @@
 """Clover Hills: the animals. The wind-up sheep is the running joke of the world: on every hole she is somewhere she should
 not be."""
 
-import math
-
 from golfkit.props import prop
 from golfkit.shading import BRASS, CREAM, INK, RED, SKY, SUN
 from golfkit.shapes import block, limb, lump, orb, rod, star, triangle
@@ -29,7 +27,12 @@ def fleece(p, triangles=760):
 
 def head(p, at=(0, 2.75, -2.1), rot=(0, 0, 0), decor=0):
     with p.group(at=at, rot=rot, decor=decor):
-        p.blob([lump((0, 0, 0), (0.62, 0.68, 0.62)), lump((0, -0.28, -0.5), (0.5, 0.46, 0.5))], color=SKIN, triangles=240, parts=[orb((0.62, 0.68, 0.62)), orb((0.5, 0.46, 0.52), (0, -0.28, -0.5))])
+        p.blob(
+            [lump((0, 0, 0), (0.62, 0.68, 0.62)), lump((0, -0.28, -0.5), (0.5, 0.46, 0.5))],
+            color=SKIN,
+            triangles=240,
+            parts=[orb((0.62, 0.68, 0.62)), orb((0.5, 0.46, 0.52), (0, -0.28, -0.5))],
+        )
         p.ball((0.62, 0.42, 0.52), at=(0, 0.62, 0.12), detail=2, color=WOOL)
         for _ in p.mirror("x"):
             p.ball((0.48, 0.15, 0.26), at=(0.86, 0.16, 0.1), rot=(0, 0, -24), detail=2, color=SKIN)
@@ -78,21 +81,55 @@ def sheep_sun(p):
             with p.group(at=(x, 1.2, z), rot=(tilt, 0, 0)):
                 p.cylinder(0.27, 1.5, at=(0, -0.7, 0), segments=10, color=SKIN)
     with p.group(at=(0, 1.1, -2.2), rot=(52, 0, 0)):
-        p.blob([lump((0, 0, 0), (0.62, 0.68, 0.62)), lump((0, -0.28, -0.5), (0.5, 0.46, 0.5))], color=SKIN, triangles=240, parts=[orb((0.62, 0.68, 0.62)), orb((0.5, 0.46, 0.52), (0, -0.28, -0.5))])
+        p.blob(
+            [lump((0, 0, 0), (0.62, 0.68, 0.62)), lump((0, -0.28, -0.5), (0.5, 0.46, 0.5))],
+            color=SKIN,
+            triangles=240,
+            parts=[orb((0.62, 0.68, 0.62)), orb((0.5, 0.46, 0.52), (0, -0.28, -0.5))],
+        )
         p.ball((0.62, 0.42, 0.52), at=(0, 0.62, 0.12), detail=2, color=WOOL)
         for _ in p.mirror("x"):
             p.ball((0.48, 0.15, 0.26), at=(0.86, 0.16, 0.1), rot=(0, 0, -24), detail=2, color=SKIN)
             p.cylinder(0.4, 0.16, at=(0.4, 0.18, -0.78), rot=(-90, 0, 0), segments=14, color=RED, parts=[rod(0.4, 0.16)])
-            p.cylinder(0.29, 0.2, at=(0.4, 0.18, -0.8), rot=(-90, 0, 0), segments=14, color="241E30", look="gloss", parts=[rod(0.29, 0.2)])
+            p.cylinder(
+                0.29,
+                0.2,
+                at=(0.4, 0.18, -0.8),
+                rot=(-90, 0, 0),
+                segments=14,
+                color="241E30",
+                look="gloss",
+                parts=[rod(0.29, 0.2)],
+            )
         p.box((0.4, 0.14, 0.16), at=(0, 0.24, -0.8), color=RED, parts=False)
-    p.lathe([(0.3, 0), (0.42, 0.1), (0.62, 1.2), (0.5, 1.2), (0, 0.9)], at=(-2.2, 0.16, -1.5), segments=14, color="FFB35C", look="gloss", parts=[rod(0.52, 1.2, (0, 0.6, 0))])
+    p.lathe(
+        [(0.3, 0), (0.42, 0.1), (0.62, 1.2), (0.5, 1.2), (0, 0.9)],
+        at=(-2.2, 0.16, -1.5),
+        segments=14,
+        color="FFB35C",
+        look="gloss",
+        parts=[rod(0.52, 1.2, (0, 0.6, 0))],
+    )
     p.cylinder(0.07, 1.4, at=(-2.05, 1.6, -1.5), rot=(0, 0, -14), color=RED)
 
 
 @prop("sheep_hay", file="clover")
 def sheep_hay(p):
     """She believes that nobody sees her: head in the hay, everything else outside. The tail wags."""
-    p.blob([lump((0, 0.9, -2.4), (2.6, 1.4, 1.7)), lump((-1.3, 1.6, -2.6), (1.5, 1.3, 1.3)), lump((1.2, 1.9, -2.5), (1.5, 1.4, 1.3)), lump((0, 2.7, -2.8), (1.2, 1.1, 1.1))], floor=0, bumpy=0.25, triangles=700, look="hay", color="F2C75C", material="Grass")
+    p.blob(
+        [
+            lump((0, 0.9, -2.4), (2.6, 1.4, 1.7)),
+            lump((-1.3, 1.6, -2.6), (1.5, 1.3, 1.3)),
+            lump((1.2, 1.9, -2.5), (1.5, 1.4, 1.3)),
+            lump((0, 2.7, -2.8), (1.2, 1.1, 1.1)),
+        ],
+        floor=0,
+        bumpy=0.25,
+        triangles=700,
+        look="hay",
+        color="F2C75C",
+        material="Grass",
+    )
     fleece(p)
     legs(p)
     wag = p.decor("Swing", (0, 2.5, 1.6), (0, 0, 1), 0.7, 0.5)
@@ -109,12 +146,24 @@ def sheep_mill(p):
     legs(p)
     scarf(p)
     key(p)
-    p.lathe([(0, 0), (0.62, 0), (0.55, 0.35), (0, 0.5)], at=(0, 3.62, -2.0), segments=16, color=RED, parts=[rod(0.6, 0.4, (0, 0.2, 0))])
+    p.lathe(
+        [(0, 0), (0.62, 0), (0.55, 0.35), (0, 0.5)],
+        at=(0, 3.62, -2.0),
+        segments=16,
+        color=RED,
+        parts=[rod(0.6, 0.4, (0, 0.2, 0))],
+    )
     p.cylinder(0.12, 2.4, foot=(0, 3.9, -2.0), color="B27C48", material="Wood")
     spin = p.decor("Spin", (0, 6.2, -2.0), (0, 0, 1), period=1.8)
     with p.group(at=(0, 6.2, -2.2), decor=spin):
         for i in p.repeat_circle(4, axis="z"):
-            p.sheet([(0, 0.05), (0.9, 0.5), (0.75, 1.6), (0, 1.75)], 0.12, rot=(0, 24, 0), color=(RED, SUN, SKY, CREAM)[i], parts=[block((0.8, 1.5, 0.12), (0.42, 0.9, 0), (0, 24, 0))])
+            p.sheet(
+                [(0, 0.05), (0.9, 0.5), (0.75, 1.6), (0, 1.75)],
+                0.12,
+                rot=(0, 24, 0),
+                color=(RED, SUN, SKY, CREAM)[i],
+                parts=[block((0.8, 1.5, 0.12), (0.42, 0.9, 0), (0, 24, 0))],
+            )
         p.button(0.26, at=(0, 0, -0.12), rot=(-90, 0, 0), color=INK, parts=[orb(0.24)])
 
 
@@ -145,26 +194,52 @@ def tractor(p):
             p.box((1.6, 0.13, 0.36), at=(0, y, -4.35), color=INK, parts=y == 3.1)
         for _ in p.mirror("x"):
             p.cylinder(0.46, 0.5, at=(1.02, 3.95, -4.15), axis="z", segments=16, color=SUN, look="neon")
-            p.stitches([(1.36, 3.2, -3.8), (1.36, 3.2, -0.5)], up=(1, 0, 0), color=CREAM, parts=False)
-            p.box((1.25, 0.34, 4.0), at=(2.1, 4.35, 1.9), bevel=0.15, bend=None, color=RED, look="gloss", material="SmoothPlastic")
+            p.box((0.1, 0.3, 3.4), at=(1.36, 3.3, -2.1), bevel=0.03, color=CREAM, parts=False)
+            p.box(
+                (1.25, 0.34, 4.0), at=(2.1, 4.35, 1.9), bevel=0.15, bend=None, color=RED, look="gloss", material="SmoothPlastic"
+            )
         p.box((3.0, 1.3, 3.2), at=(0, 2.5, 1.7), bevel=0.3, color="C24524", material="SmoothPlastic")
         p.box((2.2, 0.4, 1.7), at=(0, 3.4, 2.3), bevel=0.15, color=INK)
         p.box((2.2, 1.7, 0.4), at=(0, 4.2, 3.2), rot=(8, 0, 0), bevel=0.15, color=INK)
         p.cylinder(0.26, 2.2, at=(0.72, 5.1, -2.9), color=INK)
         p.frustum(0.36, 0.42, 0.5, at=(0.72, 6.2, -2.9), color="6E7686")
-        p.torus(0.72, 0.13, at=(0, 4.75, -0.1), rot=(-28, 0, 0), axis="z", segments=18, color=INK, parts=[rod(0.75, 0.14, rot=(90, 0, 0))])
+        p.torus(
+            0.72,
+            0.13,
+            at=(0, 4.75, -0.1),
+            rot=(-28, 0, 0),
+            axis="z",
+            segments=18,
+            color=INK,
+            parts=[rod(0.75, 0.14, rot=(90, 0, 0))],
+        )
         with p.group(at=(0, 3.0, 2.0), scale=0.82):
             fleece(p, 600)
             head(p, at=(0, 3.4, -1.5))
             scarf(p)
-        p.lathe([(0, 0), (1.5, 0), (1.45, 0.16), (0.72, 0.2), (0.62, 0.85), (0, 0.95)], at=(0, 6.35, 0.75), segments=18, color=SUN, material="Fabric", parts=[rod(1.45, 0.18, (0, 0.09, 0)), rod(0.66, 0.8, (0, 0.5, 0))])
+        p.lathe(
+            [(0, 0), (1.5, 0), (1.45, 0.16), (0.72, 0.2), (0.62, 0.85), (0, 0.95)],
+            at=(0, 6.35, 0.75),
+            segments=18,
+            color=SUN,
+            material="Fabric",
+            parts=[rod(1.45, 0.18, (0, 0.09, 0)), rod(0.66, 0.8, (0, 0.5, 0))],
+        )
     p.effect("chimney_smoke", (0.72, 6.6, -2.9))
     for z, r, wide in ((-3.2, 1.25, 0.95), (1.9, 2.25, 1.35)):
         for x in (-1, 1):
             with p.group(at=(x * (1.62 + wide / 2), r, z)):
                 p.cylinder(r, wide, axis="x", bevel=0.24, segments=20, color="3A3445")
                 p.cylinder(r * 0.6, wide + 0.1, axis="x", bevel=0.1, segments=18, color=SUN)
-                p.button(r * 0.3, at=(x * (wide / 2 + 0.05), 0, 0), rot=(0, 0, -90 * x), color=RED, parts=[rod(r * 0.3, 0.2)])
+                p.cylinder(
+                    r * 0.3,
+                    0.2,
+                    segments=12,
+                    at=(x * (wide / 2 + 0.05), 0, 0),
+                    rot=(0, 0, -90 * x),
+                    color=RED,
+                    parts=[rod(r * 0.3, 0.2)],
+                )
                 for i in p.repeat_circle(7, radius=r, axis="x"):
                     p.box((wide + 0.04, 0.3, 0.5), bevel=0.06, color="3A3445", parts=False)
 
@@ -173,9 +248,29 @@ def tractor(p):
 def cat(p):
     """A grey felt cat, 2.6 high, sitting; only her tail moves."""
     fur, light = "8C93A8", "C9CEDC"
-    p.blob([lump((0, 0.85, 0.1), (0.8, 0.85, 0.85)), lump((0, 1.9, -0.25), (0.66, 0.58, 0.58)), limb((0.32, 0.9, -0.5), (0.32, 0.1, -0.75), 0.2), limb((-0.32, 0.9, -0.5), (-0.32, 0.1, -0.75), 0.2)], floor=0, triangles=520, color=fur, gradient=("6E7590", light), parts=[orb((0.8, 0.95, 0.85), (0, 0.85, 0.1)), orb((0.68, 0.6, 0.6), (0, 1.95, -0.25))])
+    p.blob(
+        [
+            lump((0, 0.85, 0.1), (0.8, 0.85, 0.85)),
+            lump((0, 1.9, -0.25), (0.66, 0.58, 0.58)),
+            limb((0.32, 0.9, -0.5), (0.32, 0.1, -0.75), 0.2),
+            limb((-0.32, 0.9, -0.5), (-0.32, 0.1, -0.75), 0.2),
+        ],
+        floor=0,
+        triangles=520,
+        color=fur,
+        gradient=("6E7590", light),
+        parts=[orb((0.8, 0.95, 0.85), (0, 0.85, 0.1)), orb((0.68, 0.6, 0.6), (0, 1.95, -0.25))],
+    )
     for _ in p.mirror("x"):
-        p.cone(0.26, 0.5, foot=(0.36, 2.3, -0.2), rot=(0, 0, -12), segments=6, color=fur, parts=triangle([(-0.3, -0.25), (0.3, -0.25), (0, 0.4)], 0.2))
+        p.cone(
+            0.26,
+            0.5,
+            foot=(0.36, 2.3, -0.2),
+            rot=(0, 0, -12),
+            segments=6,
+            color=fur,
+            parts=triangle([(-0.3, -0.25), (0.3, -0.25), (0, 0.4)], 0.2),
+        )
         p.button(0.13, at=(0.26, 2.0, -0.8), rot=(-90, 0, 0), color="9FE36B", parts=[orb(0.12)])
     p.ball((0.12, 0.09, 0.1), at=(0, 1.8, -0.84), detail=1, color="F28C8C")
     wag = p.decor("Swing", (0, 0.3, 0.8), (0, 1, 0), 2.4, 0.4)
@@ -183,7 +278,23 @@ def cat(p):
 
 
 def _duck(p):
-    p.blob([lump((0, 0.75, 0.2), (1.3, 0.95, 1.6)), lump((0, 1.05, 1.5), (0.6, 0.55, 0.7)), lump((0, 2.2, -0.75), (0.88, 0.85, 0.85))], melt=0.25, triangles=620, color=SUN, look="gloss", gradient=("F2A91F", "FFE06A"), parts=[orb((1.3, 0.95, 1.6), (0, 0.75, 0.2)), orb((0.6, 0.5, 0.75), (0, 1.2, 1.5)), orb((0.88, 0.85, 0.85), (0, 2.2, -0.75))])
+    p.blob(
+        [
+            lump((0, 0.75, 0.2), (1.3, 0.95, 1.6)),
+            lump((0, 1.05, 1.5), (0.6, 0.55, 0.7)),
+            lump((0, 2.2, -0.75), (0.88, 0.85, 0.85)),
+        ],
+        melt=0.25,
+        triangles=620,
+        color=SUN,
+        look="gloss",
+        gradient=("F2A91F", "FFE06A"),
+        parts=[
+            orb((1.3, 0.95, 1.6), (0, 0.75, 0.2)),
+            orb((0.6, 0.5, 0.75), (0, 1.2, 1.5)),
+            orb((0.88, 0.85, 0.85), (0, 2.2, -0.75)),
+        ],
+    )
     p.ball((0.46, 0.18, 0.5), at=(0, 2.08, -1.65), detail=2, color="F58A2C")
     for _ in p.mirror("x"):
         p.ball((0.22, 0.55, 0.85), at=(1.2, 1.0, 0.35), rot=(-14, 0, 12), detail=2, color="FFD54F")
@@ -201,7 +312,13 @@ def duck(p):
 def duck_captain(p):
     """The captain of the ducks, with a hat and a star."""
     _duck(p)
-    p.lathe([(0, 0), (0.72, 0), (0.78, 0.3), (1.02, 0.62), (0.95, 0.86), (0, 0.98)], at=(0, 2.85, -0.7), segments=20, color="FFFDF6", parts=[rod(0.75, 0.34, (0, 0.17, 0), color="2B3350"), rod(1.0, 0.4, (0, 0.62, 0))])
+    p.lathe(
+        [(0, 0), (0.72, 0), (0.78, 0.3), (1.02, 0.62), (0.95, 0.86), (0, 0.98)],
+        at=(0, 2.85, -0.7),
+        segments=20,
+        color="FFFDF6",
+        parts=[rod(0.75, 0.34, (0, 0.17, 0), color="2B3350"), rod(1.0, 0.4, (0, 0.62, 0))],
+    )
     p.cylinder(0.79, 0.28, at=(0, 2.99, -0.7), segments=20, color="2B3350", parts=False)
     p.ball((0.7, 0.08, 0.42), at=(0, 2.9, -1.4), rot=(14, 0, 0), detail=2, color="2B3350")
     p.prism(star(0.34), 0.12, at=(0, 3.48, -1.66), bevel=0.03, color=BRASS, parts=[rod(0.24, 0.12, rot=(90, 0, 0))])
@@ -210,7 +327,12 @@ def duck_captain(p):
 @prop("hen", file="clover")
 def hen(p):
     """A clay hen, 2.6 high, that pecks."""
-    p.blob([lump((0, 1.05, 0.1), (0.85, 0.85, 1.05)), lump((0, 1.7, 1.05), (0.4, 0.62, 0.4))], triangles=420, color="FFFDF6", gradient=("DCCDB2", "FFFFFF"))
+    p.blob(
+        [lump((0, 1.05, 0.1), (0.85, 0.85, 1.05)), lump((0, 1.7, 1.05), (0.4, 0.62, 0.4))],
+        triangles=420,
+        color="FFFDF6",
+        gradient=("DCCDB2", "FFFFFF"),
+    )
     peck = p.decor("Swing", (0, 1.4, -0.5), (1, 0, 0), 1.6, 0.35)
     with p.group(decor=peck):
         p.ball((0.45, 0.55, 0.45), at=(0, 1.95, -0.75), detail=2, color="FFFDF6")

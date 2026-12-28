@@ -18,6 +18,17 @@ def _nothing():
     return rails.Ornament([], [])
 
 
+def _sharp(layer, hidden):
+    """The layer with sharp edges where nobody sees them, which saves a third of its triangles."""
+    corners = tuple((x, y, 0 if i in hidden else r) for i, (x, y, r) in enumerate(layer.outline))
+    return dataclasses.replace(layer, outline=corners)
+
+
+# The snowy logs of the kit, drawn with less, and once more with fewer posts for holes with long lanes.
+_logs = rails.STYLES["timber_snow"]
+_layers = (_sharp(_logs.layers[0], (0, 1, 2, 3)), _sharp(_logs.layers[1], (0, 1)))
+rails.STYLES["logs"] = dataclasses.replace(_logs, layers=_layers)
+rails.STYLES["logs_long"] = dataclasses.replace(_logs, layers=_layers, beam=15.0)
 # Two more kinds of rail: the rolled edge of a scarf, and a plain bank of snow for holes with many lanes.
 rails.STYLES["knit"] = rails.RailStyle(
     layers=(_roll("F6EEDF"),),
@@ -61,8 +72,14 @@ class IcePipe(track.HalfPipe):
             path = st.points(section[:, k][:, None])[:, 0]
             self.hole.scenery("track_rim", parts=track._ring_parts(path, 0.7, rim, False))
 
-    def _coarse_marks(self, turn=28.0, more=()):
-        return super()._coarse_marks(turn, more)
+    def _plain_marks(self):
+        """Long pieces on the straights, one for every 26 degrees of a bend."""
+        marks = [0.0, self.collar, self.length - self.collar, self.length]
+        for start, length, bend, *_ in self.route.pieces:
+            count = max(1, round(np.degrees(abs(bend)) * length / 26))
+            marks.extend(start + length * np.arange(count + 1) / count)
+        marks = np.unique(np.round(marks, 2))
+        return marks[np.concatenate([[True], np.diff(marks) > 2.0])]
 
 
 class Scarf(track.Bridge):
@@ -92,3 +109,24 @@ class Scarf(track.Bridge):
                 tall = (-0.4, self.rail_height + 0.01 * (i % 2))
                 parts.append(beam_part(foot[i], foot[i + 1], st.right[i], st.up[i], (-0.45, 0.45), tall, edge, 0.1, 0.1))
         self.hole.scenery("rail", parts=parts)
+
+
+class IceBeam(track.Bridge):
+    """A narrow beam of ice without rails, for the brave."""
+
+    surface = "Ice"
+
+    def __init__(self, h, start, width=3.4):
+        super().__init__(h, start, width, rails_=False)
+
+    def _felt(self):
+        st = self.stations(self._marks())
+        floor = self._floor(st.at)
+        uvs = track._flat_uvs(st.at, floor, track.look_info("ice")[0])
+        self.hole.scenery("track_felt", track._sheet("ice", st.points(floor), st.up[:, None], uvs))
+
+    def _parts(self):
+        st = self.stations(self._coarse_marks())
+        slab = self._floor(st.at)
+        ice = Paint("A9DDF5", "Ice")
+        self.hole.scenery("track_felt", parts=track._facet_parts(st, slab, lambda k, i: ice, 1.1))

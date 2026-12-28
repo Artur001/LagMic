@@ -3,7 +3,6 @@
 import math
 
 import numpy as np
-from shapely import LineString
 
 from golfkit import frames, outline, surface
 from golfkit.mesh import Mesh
@@ -184,9 +183,10 @@ def bar(h, a, b, thick, color, look="metallic", name="bars"):
     _bar(h, name, a, b, thick, color, look)
 
 
-def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True):
+def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, lap=0.0):
     """Panes of glass that stand on the ground points (x, y, z) and send every ball back, however high it floats: in low
-    gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube."""
+    gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube. With `lap`
+    the panes run on past their corners, which closes the hair's breadth between them where nothing else does."""
     points = [np.array(p, float) for p in points]
     middle = np.mean(points, axis=0)
     glass = Paint("9FE9FF", "Glass", 0.82)
@@ -199,8 +199,10 @@ def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True):
         faces = np.array([(0, 1, 2), (0, 2, 3)])
         if np.cross(corners[1] - corners[0], corners[2] - corners[0]) @ normal < 0:
             faces = faces[:, ::-1]
-        h.triangles(corners, faces, "Wall")
-        h.triangles(corners - normal * 0.3, faces[:, ::-1], "Wall")
+        way = (b - a) / np.linalg.norm(b - a) * lap
+        longer = corners + np.array([-way, way, way, -way])
+        h.triangles(longer, faces, "Wall")
+        h.triangles(longer - normal * 0.3, faces[:, ::-1], "Wall")
         tone = np.tile([*shade("BFF6FF"), 0.16], (4, 1))
         h.scenery("pane", Mesh("glass", corners, faces, np.tile(normal, (4, 1)), None, tone))
         back = Mesh("glass", corners - normal * 0.3, faces[:, ::-1], np.tile(-normal, (4, 1)), None, tone)
@@ -314,6 +316,17 @@ def glass_roof(h, corners, top, neon=(LIME, CYAN)):
     h.scenery("pane", parts=parts)
 
 
-def street(points, width):
-    """Outline of a lane along straight lines with sharp corners; bends made of arcs cost far more parts."""
-    return list(LineString(points).buffer(width / 2, cap_style="flat", join_style="mitre").exterior.coords)[:-1]
+def glass_lid(h, corners):
+    """A flat pane of solid, almost invisible glass with four corners (x, y, z): a, b, c, d in turn, ab along cd."""
+    corners = np.array(corners, float)
+    normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+    faces = np.array([(0, 1, 2), (0, 2, 3)])
+    if normal[1] < 0:
+        faces, normal = faces[:, ::-1], -normal
+    normal /= np.linalg.norm(normal)
+    h.triangles(corners, faces[:, ::-1], "Wall")
+    h.triangles(corners + normal * 0.3, faces, "Wall")
+    tone = np.tile([*shade("BFF6FF"), 0.06], (4, 1))
+    h.scenery("pane", Mesh("glass", corners, faces, np.tile(normal, (4, 1)), None, tone))
+    a, b, c, d = corners
+    h.scenery("pane", parts=surface.trapezoid_parts(a, b, d, c, 0.2, Paint("9FE9FF", "Glass", 0.94)))

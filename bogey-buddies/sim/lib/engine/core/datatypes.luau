@@ -1069,7 +1069,11 @@ for _, name in
 	}
 do
 	decoders[name] = function(value)
-		return Datatypes[name].new(table.unpack(value, 2))
+		local parts = {}
+		for i = 2, #value do
+			parts[i - 1] = Datatypes.decode(value[i]) -- infinite numbers are written as a table
+		end
+		return Datatypes[name].new(table.unpack(parts, 1, #value - 1))
 	end
 end
 

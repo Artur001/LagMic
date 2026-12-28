@@ -150,7 +150,8 @@ def build_hole(name, thorough=True):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     _keep(STORE / "holes" / f"{name}.pkl", made.meshes)
-    found = check.check_hole(made, doc, len(text), thorough)
+    own = getattr(made, "check", None)  # places without a ball know themselves what matters
+    found = own(doc, len(text)) if own else check.check_hole(made, doc, len(text), thorough)
     return {
         "name": name,
         "title": made.name,
@@ -288,7 +289,7 @@ def main():
         if id in course.COURSES and (done or "courses" in options.names):
             course.write_course(id, done)
     if not options.no_art:
-        files = {row["file"] for row in prop_rows if "file" in row} | {name.rpartition("_")[0] for name in holes}
+        files = {row["file"] for row in prop_rows if "file" in row} | {course.course_of(name) for name in holes}
         files -= {"core"} if (ASSETS / "art" / "bogey_core.glb").exists() and not _changed(prop_rows, "core") else set()
         write_art(files)
 

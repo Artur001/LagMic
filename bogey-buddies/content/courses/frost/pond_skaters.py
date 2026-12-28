@@ -7,7 +7,7 @@ from .machines import skater
 
 @hole("frost_3", "Pond Skaters", par=3, hint="Wait for a gap between the skaters.")
 def pond_skaters(h):
-    deck = h.deck()
+    deck = h.deck(rails="logs_long")
     lane = deck.lane((0, 0), width=9).straight(14)
     deck.ellipse(0, -35, 15, 23)
     away = deck.lane((5, -54), -10, width=8).straight(12).left(100, 11).straight(12)
@@ -23,14 +23,11 @@ def pond_skaters(h):
 
     h.stand("ice_fountain", 22, -24, turn=20)
     h.stand("cottage_b", -23, -22, turn=-80)
-    h.stand("washing_line", 23, -42, turn=75)
     h.stand("bench", -18.5, -40, turn=-95, tint="E8465A")
     h.stand("snowman_headless", 14, -10, turn=130)
     x, z = away.xz(-1)
-    h.stand("cottage_c", x - 3, z - 16, turn=180)
-    for at in ((-13, -10), (19, -55), (-18, -52)):
+    for at in ((-13, -10), (19, -53)):
         street_lamp(h, *at, turn=90)
-    h.stand("number_sign_3", 7.6, -4, turn=195)
-    forest(h, 12, seed=5)
+    forest(h, 8, seed=5)
     snowfall(h, (0, 8, -35))
     h.sound("snow", (0, 3, -35), range=60)

@@ -13,7 +13,7 @@ CARROT, TWIG, TEAL = "FF8B3D", "6B4630", "3A93A7"
 
 def carrot(p, at, rot=(-90, 0, 0), size=1.0, **more):
     """Points up without `rot`; the usual one makes a nose at the front."""
-    p.cone(0.2 * size, 1.0 * size, at=at, rot=rot, color=CARROT, parts=[rod(0.17 * size, 0.55 * size, (0, -0.2 * size, 0)), rod(0.1 * size, 0.5 * size, (0, 0.25 * size, 0))], **more)
+    p.cone(0.2 * size, 1.0 * size, at=at, rot=rot, color=CARROT, parts=[rod(0.15 * size, size)], **more)
 
 
 def face(p, at, r, mouth="smile", nose=True, eye=1.0, plain=False):
@@ -24,7 +24,7 @@ def face(p, at, r, mouth="smile", nose=True, eye=1.0, plain=False):
     if mouth == "smile":
         for k in range(5):
             a = math.radians(-50 + 25 * k)
-            p.ball(0.07 * r, at=(x + 0.52 * r * math.sin(a), y - 0.12 * r - 0.34 * r * math.cos(a), z - (0.93 - 0.06 * abs(k - 2)) * r), detail=1, color=INK, parts=[orb(0.08 * r)] if k % 2 == 0 and not plain else False)
+            p.ball(0.07 * r, at=(x + 0.52 * r * math.sin(a), y - 0.12 * r - 0.34 * r * math.cos(a), z - (0.93 - 0.06 * abs(k - 2)) * r), detail=1, color=INK, parts=[orb(0.08 * r)] if k % 2 == 1 and not plain else False)
     else:
         p.ball((0.17 * r, 0.24 * r, 0.1 * r), at=(x, y - 0.42 * r, z - 0.86 * r), detail=2, color=INK)
     if nose:
@@ -34,7 +34,7 @@ def face(p, at, r, mouth="smile", nose=True, eye=1.0, plain=False):
 def twig(p, start, mid, end, thick=0.16):
     """An arm with two fingers."""
     p.tube([start, mid, end], [thick, thick * 0.9, thick * 0.65], color=TWIG, material="Wood",
-           parts=[rod(thick * 0.9, math.dist(a, b), tuple((i + j) / 2 for i, j in zip(a, b)), _lean(a, b)) for a, b in ((start, mid), (mid, end))])
+           parts=[rod(thick * 0.9, math.dist(a, b), tuple((i + j) / 2 for i, j in zip(a, b)), _lean(a, b)) for a, b in ((start, end),)])
     way = [e - m for e, m in zip(end, mid)]
     for turn in (-0.45, 0.45):
         tip = (end[0] + 0.4 * way[0] - turn * way[1], end[1] + 0.4 * way[1] + turn * way[0], end[2] + 0.3 * way[2])
@@ -151,10 +151,10 @@ def judges(p):
 def skater(p):
     """A wind-up snow lady on a padded puck, in a knitted skirt, with a key in her back. She glides sideways along X."""
     p.handmade = 0
-    p.lathe([(1.45, 0.12), (1.62, 0.3), (1.62, 1.0), (1.4, 1.2), (0, 1.22)], bevel=0.12, segments=24, tint=True, color=CANDY, material="Fabric", parts=[rod(1.6, 1.0, (0, 0.65, 0))])
+    p.lathe([(1.45, 0.12), (1.62, 0.3), (1.62, 1.0), (1.4, 1.2), (0, 1.22)], bevel=0.12, segments=18, tint=True, color=CANDY, material="Fabric", parts=[rod(1.6, 1.0, (0, 0.65, 0))])
     p.torus(1.6, 0.14, at=(0, 0.65, 0), color=CREAM, parts=[rod(1.66, 0.24)])
     p.ball((1.05, 0.95, 1.05), at=(0, 1.9, 0), detail=4, **SNOW)
-    p.lathe([(1.75, 1.75), (1.8, 1.95), (0.7, 2.6), (0.5, 2.6)], bevel=0.08, segments=20, color="FBE3E0", material="Fabric", parts=[rod(1.7, 0.22, (0, 1.95, 0)), rod(1.1, 0.24, (0, 2.2, 0))])
+    p.lathe([(1.75, 1.75), (1.8, 1.95), (0.7, 2.6), (0.5, 2.6)], bevel=0.08, segments=16, color="FBE3E0", material="Fabric", parts=[rod(1.7, 0.24, (0, 1.95, 0))])
     p.ball((0.85, 0.8, 0.85), at=(0, 3.0, 0), detail=4, **SNOW)
     p.ball(0.72, at=(0, 4.2, 0), detail=4, **SNOW)
     face(p, (0, 4.2, 0), 0.72, plain=True)

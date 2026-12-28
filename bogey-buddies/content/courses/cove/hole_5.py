@@ -15,6 +15,7 @@ def sponge_ferry(h):
     dock.patch(reef.stretch(36, 41), "Sand")
     for d in (27, 47):
         dock.cut(outline.circle(*reef.xz(d), 1.1))
+    dock.rail(outline.circle(-22, -27, 9), 2.4)
     far = h.deck()
     far.rect(0, -45, 12, 12)
     far.open(outline.rect(0, -39, 5.8, 3))
@@ -29,7 +30,7 @@ def sponge_ferry(h):
     h.island(around=[far], margin=15)
 
     h.stand("bay_palm_a", green[0] + 12, green[1] - 5, turn=170, scale=1.1)
-    h.stand("bay_palm_c", green[0] + 1, green[1] - 14, turn=40)
+    h.stand("bay_palm_c", green[0] + 8.5, green[1] - 9.5, turn=40)
     h.stand("bay_duck", -10.5, -58, turn=200)
     h.stand("bay_bubbles", -9, -52.5, scale=0.9)
     afloat(h, "bay_bubbles", 8.5, -30, scale=1.2)

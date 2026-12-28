@@ -22,11 +22,15 @@ def unpack(text, step, scale):
 
 def pack_hole(doc):
     """The hole as it is written to its file."""
+    if "physics" not in doc:
+        return doc  # the clubhouse
     lists = {name: pack(doc["physics"][name], *how) for name, how in _LISTS.items()}
     return {**doc, "physics": {**doc["physics"], **lists}}
 
 
 def unpack_hole(doc):
     """The hole as the course tools work with it. Files from before the packing are fine too."""
+    if "physics" not in doc:
+        return doc
     lists = {name: unpack(doc["physics"][name], *how) for name, how in _LISTS.items() if isinstance(doc["physics"][name], str)}
     return {**doc, "physics": {**doc["physics"], **lists}}

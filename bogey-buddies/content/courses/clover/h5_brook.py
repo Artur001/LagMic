@@ -14,7 +14,7 @@ def brook_hop(h):
     high.open(outline.rect(0, -24, 9.6, 1))
     # Whoever jumps too short lands on the belt, which carries the ball to the bridge.
     low = h.deck()
-    down = low.lane(safe.end(), width=7).straight(27.4)
+    low.lane(safe.end(), width=7).straight(27.4)
     gutter = low.lane((-6, 0, -26.5), heading=-90, width=5.6).straight(19)
     landing = low.lane((0, 0, -35.5), width=12).straight(20).left(60, 11).straight(17)
     low.path([(15, -44), (15, -50), (2, -56)], width=7, radius=5)

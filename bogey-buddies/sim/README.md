@@ -38,6 +38,8 @@ With `game:join("Ana")` of `game.luau` these are methods of `ana.client`. Positi
 | `type(text)` | Types into the text box that has the focus (tap it first). `"\n"` presses Enter. |
 | `key(keyCode)`, `keyDown`, `keyUp` | Keyboard. Enums come from `client:exec(function(env) return env.Enum end)`. |
 | `mouseMove(x, y)`, `mouseDown(button?)`, `mouseUp(button?)`, `mouseWheel(notches)` | Mouse. |
+| `attach("Keyboard" or "Gamepad")` | The player connects one while the game runs, for example to a tablet. |
+| `moveVr("RightHand", cframe)` | Moves a controller of a client that joined with `vr = true`. |
 | `touchStart(id, x, y)`, `touchMove(id, x, y)`, `touchEnd(id)` | Fingers, several at a time with different ids. |
 | `gamepad(keyCode, value?)`, `stick(keyCode, x, y)` | A button (press and release without `value`; true, false, or 0 to 1 for triggers), a thumbstick. |
 | `setWindowFocus(false)` | The player looks at another window; everything held down is let go. |

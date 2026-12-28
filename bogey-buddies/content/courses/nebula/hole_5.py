@@ -29,16 +29,15 @@ def robot_works(h):
     h.stand("robot_packer", -11, -35, turn=235, scale=1.15)
     h.stand("star_box", 11.5, -30, turn=20)
     h.stand("star_box", 9.5, -34.5, turn=70, scale=0.85)
-    h.stand("star_box", -10.5, -44, turn=130)
     h.stand("star_box", -11.5, -15, turn=40, scale=1.1)
-    h.stand("control_desk", -11.5, -8, turn=130)
+    h.stand("control_desk", -11.5, -8, turn=215)
     h.stand("robot_golfer", 14, -52, turn=160)
     for side in (-1, 1):
         bar(h, (side * 6.6, -2, -50.5), (side * 6.6, 12, -50.5), 0.9, "5561B8", "gloss")
     bar(h, (-7.2, 12, -50.5), (7.2, 12, -50.5), 1.0, "5561B8", "gloss")
     for at, scale, color in (((-3.6, 13.6, -50.5), 1.0, ORANGE), ((1.9, 14.2, -50.5), 1.15, PINK), ((6.9, 12.4, -50.5), 0.75, CYAN)):
         h.place("gear_big", (*at, 0, 0, 0), scale=scale, tint=color, solid=False)
-    h.scatter(["screw_big", "nut_big", "oil_can"], 9, clumps=3, scale=(0.5, 0.9))
+    h.scatter(["screw_big", "nut_big", "oil_can"], 7, clumps=3, scale=(0.5, 0.9))
     h.scatter("crater_small", 4, scale=(0.6, 1.2))
     h.scatter(["crystal_b", "crystal_c"], 4, scale=(0.8, 1.3))
     sky(h, [(-30, 18, -78, 1.6), (12, 28, -96, 2), (32, 20, -74, 1.4), (-46, 24, -50, 1.2)])

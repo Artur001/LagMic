@@ -24,9 +24,9 @@
 	"titleFont": "LuckiestGuy",
 	"lighting": {
 		"Lighting": {
-			"ClockTime": 16.3,
+			"ClockTime": 16.4,
 			"GeographicLatitude": 14,
-			"Brightness": 2.7,
+			"Brightness": 3.0,
 			"ExposureCompensation": 0.12,
 			"Ambient": "5E5266",
 			"OutdoorAmbient": "82707C",
@@ -36,12 +36,12 @@
 			"ShadowSoftness": 0.3
 		},
 		"Atmosphere": {
-			"Density": 0.26,
+			"Density": 0.2,
 			"Offset": 0.05,
-			"Color": "FFDDBB",
+			"Color": "FFE2C4",
 			"Decay": "EE9C78",
-			"Glare": 0.6,
-			"Haze": 1.4
+			"Glare": 0.4,
+			"Haze": 0.7
 		},
 		"Clouds": {
 			"Cover": 0.46,
@@ -67,9 +67,9 @@
 			"SunAngularSize": 22
 		},
 		"Terrain": {
-			"WaterColor": "0FA8A2",
-			"WaterTransparency": 0.25,
-			"WaterReflectance": 0.18,
+			"WaterColor": "0894A0",
+			"WaterTransparency": 0.12,
+			"WaterReflectance": 0.06,
 			"WaterWaveSize": 0.2,
 			"WaterWaveSpeed": 11
 		},

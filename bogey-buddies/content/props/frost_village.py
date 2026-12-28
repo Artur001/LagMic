@@ -4,24 +4,24 @@ import math
 
 from golfkit.props import prop
 from golfkit.shading import CREAM, INK, WOOD
-from golfkit.shapes import block, lump, orb, rod, rounded, triangle
+from golfkit.shapes import block, limb, lump, orb, rod, rounded, triangle
 
 from .frost_people import CARROT, TEAL, carrot
 from .frost_scenery import CANDY, CHOCOLATE, ICE, NIGHT, SNOW, WINDOW
 
 
-def window(p, at, size=(1.3, 1.5), turn=0, shutters=None):
+def window(p, at, size=(1.3, 1.5), turn=0, shutters=None, plain=False):
     """A warm window with a cross, a snowy sill and shutters."""
     w, t = size
     with p.group(at=at, rot=(0, turn, 0)):
         p.box((w, t, 0.16), look="neon", color=WINDOW)
         p.box((w + 0.36, 0.24, 0.3), at=(0, t / 2 + 0.05, 0), color=CREAM, parts=False)
-        p.box((0.16, t, 0.26), color=CREAM)
-        p.box((w, 0.16, 0.26), color=CREAM)
-        p.box((w + 0.5, 0.3, 0.6), at=(0, -t / 2 - 0.08, -0.12), bevel=0.12, **SNOW)
+        p.box((0.16, t, 0.26), color=CREAM, parts=False if plain else None)
+        p.box((w, 0.16, 0.26), color=CREAM, parts=False)
+        p.box((w + 0.5, 0.3, 0.6), at=(0, -t / 2 - 0.08, -0.12), bevel=0.12, **SNOW, parts=False if plain else None)
         if shutters:
             for side in (-1, 1):
-                p.box((0.62, t + 0.2, 0.18), at=(side * (w / 2 + 0.36), 0, 0), color=shutters, material="WoodPlanks")
+                p.box((0.62, t + 0.2, 0.18), at=(side * (w / 2 + 0.36), 0, 0), color=shutters, material="WoodPlanks", parts=False if plain else None)
 
 
 def snow_roof(p, wide, deep, y, high, over=0.8, wood=CHOCOLATE):
@@ -37,11 +37,12 @@ def snow_roof(p, wide, deep, y, high, over=0.8, wood=CHOCOLATE):
     puffs, cover = [], []
     n = 3
     for side in (-1, 1):
-        for i in range(3):
-            share = (i + 0.35) / 2.9
+        for i in range(4):
+            share = (i + 0.3) / 3.7
             for k in range(n):
                 z = (deep + over) * (k / (n - 1) - 0.5)
                 puffs.append(lump((side * half * share, top - rise * share + 0.42, z), (0.24 * long, 0.72 + 0.1 * math.sin(4 * i + 3 * k), 0.34 * deep), rot=(0, 0, -side * slope)))
+        puffs.append(limb((side * half * 0.5, top - rise * 0.5 + 0.35, -deep / 2 - over / 2), (side * half * 0.5, top - rise * 0.5 + 0.35, deep / 2 + over / 2), 0.55))
         cover.append(block((long + 0.45, 0.75, deep + 2 * over + 0.3), (side * half / 2 * 1.0, top - rise / 2 + 0.5, 0), (0, 0, -side * slope)))
     p.blob(puffs, melt=0.7, triangles=1000, **SNOW, parts=cover)
 
@@ -58,7 +59,7 @@ def door(p, at, color=CANDY, turn=0):
     """A round-topped door with a wreath."""
     with p.group(at=at, rot=(0, turn, 0)):
         shape = [(-0.95, 0), (0.95, 0), (0.95, 1.9), (0.67, 2.57), (0, 2.85), (-0.67, 2.57), (-0.95, 1.9)]
-        p.prism([(1.22 * x, 1.09 * y) for x, y in shape], 0.2, at=(0, 0, 0.05), bevel=0.05, color=CREAM, parts=[block((2.3, 2.9, 0.2), (0, 1.45, 0))])
+        p.prism([(1.22 * x, 1.09 * y) for x, y in shape], 0.2, at=(0, 0, 0.05), bevel=0.05, color=CREAM, parts=False)
         p.prism(shape, 0.3, at=(0, 0, -0.05), bevel=0.07, color=color, material="WoodPlanks", parts=[block((1.8, 2.6, 0.3), (0, 1.3, 0))])
         p.torus(0.42, 0.17, at=(0, 1.75, -0.26), axis="z", color="37805E", parts=[rod(0.55, 0.16, (0, 0, 0), (90, 0, 0))])
         p.ball(0.12, at=(0.62, 1.2, -0.28), detail=1, color=WINDOW, parts=False)
@@ -83,9 +84,9 @@ def cottage_a(p):
     snow_roof(p, 8, 6.4, 4.2, 3.6)
     door(p, (1.7, 0, -3.25))
     window(p, (-1.7, 2.3, -3.25), shutters=CANDY)
-    window(p, (0, 5.7, -3.25), (1.1, 1.1))
-    window(p, (4.05, 2.4, 0), turn=-90)
-    window(p, (-4.05, 2.4, 0), turn=90)
+    window(p, (0, 5.7, -3.25), (1.1, 1.1), plain=True)
+    window(p, (4.05, 2.4, 0), turn=-90, plain=True)
+    window(p, (-4.05, 2.4, 0), turn=90, plain=True)
     chimney(p, (-2.4, 5.6, 1.4), 3.0)
 
 
@@ -97,9 +98,9 @@ def cottage_b(p):
     door(p, (0, 0, -2.75), color=WINDOW)
     for x in (-1.35, 1.35):
         window(p, (x, 5.1, -2.75), (1.1, 1.4))
-    window(p, (0, 7.9, -2.75), (1.0, 1.0))
-    window(p, (2.85, 3.2, 0), turn=-90, shutters=CANDY)
-    window(p, (-2.85, 3.2, 0), turn=90, shutters=CANDY)
+    window(p, (0, 7.8, -2.75), (1.0, 1.0), plain=True)
+    window(p, (2.85, 3.2, 0), turn=-90, plain=True, shutters=CANDY)
+    window(p, (-2.85, 3.2, 0), turn=90, plain=True, shutters=CANDY)
     p.box((5.2, 0.3, 1.2), at=(0, 3.7, -3.3), color=CHOCOLATE, material="WoodPlanks")
     p.box((5.2, 0.3, 0.24), at=(0, 4.6, -3.8), bevel=0.1, **SNOW)
     for i in p.array(5, (1.15, 0, 0)):
@@ -117,7 +118,7 @@ def cottage_c(p):
     door(p, (0, 0, -2.95), color=TEAL)
     for turn in (62, -62, 180):
         a = math.radians(turn)
-        window(p, (-2.86 * math.sin(a), 2.5, -2.86 * math.cos(a)), (1.1, 1.3), turn=turn)
+        window(p, (-2.86 * math.sin(a), 2.5, -2.86 * math.cos(a)), (1.1, 1.3), turn=turn, plain=True)
     p.tube([(1.5, 5.4, 0.6), (1.7, 7.2, 0.6), (2.2, 7.8, 0.6), (2.2, 8.9, 0.6)], 0.34, smooth=False, look="metal", color="7E8EA6", material="Metal", parts=[rod(0.34, 2.4, (1.65, 6.5, 0.6)), rod(0.34, 1.4, (2.2, 8.2, 0.6))])
     p.cone(0.75, 0.5, foot=(2.2, 8.95, 0.6), **SNOW)
     p.effect("chimney_smoke", (2.2, 9.6, 0.6))
@@ -179,7 +180,7 @@ def globe_glass(p):
     """The snow globe without its floor. Its middle is 6 above the origin, the glass has a radius of 17, the wooden foot
     reaches down to -5; the door is at the back (+Z), where the lane comes in."""
     p.handmade = 0
-    p.ball(17, at=(0, 6, 0), detail=9, look="glass", color="D6F0FF", parts=[orb(17)])
+    p.ball(17, at=(0, 6, 0), detail=9, look="clear", color="D6F0FF", parts=[orb(17)])
     p.lathe([(17.6, -5), (17.8, -4.2), (16.9, -3.6), (16.4, -2.2), (16.9, -1.4), (16.6, -1.0), (15.2, -1.0)], bevel=0.14, segments=56, look="timber", color="8C5F41", material="Wood",
             parts=[rod(17.6, 1.4, (0, -4.3, 0)), rod(16.5, 2.6, (0, -2.4, 0))])
     p.torus(16.65, 0.3, at=(0, -1.35, 0), look="metallic", color="FFCF6B", material="Metal", parts=[rod(16.95, 0.5)])

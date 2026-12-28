@@ -34,6 +34,7 @@ def tube_station(h):
         a = 2 * math.pi * i / count
         around.append((7 + 9.5 * (1 - math.cos(a)), 6.7 - 5.2 * i / count, -28 - 9.5 * math.sin(a)))
     line((7, -21), [*around[:-1], (7, 1.4, -30), (7, 0, -50)], 0, LIME, hoops=2)
+    low.patch(outline.rect(-4, -56.5, 40, 5), "Rough")  # a dusty platform: trains stop here
     h.place("station_clock", (0.4, 0, -61, 0, 180, 0))  # stands between Express and the cup
     low.cup(-9, -71)
     low.rail(outline.rect(-4, -66, 40, 40), 1.8)
@@ -48,12 +49,10 @@ def tube_station(h):
     bar(h, (-10.6, 12.8, -24.8), (10.2, 12.8, -24.8), 0.6, "5561B8", "gloss")
     h.stand("station_tower", 16.5, -28, scale=1.05)
     h.stand("robot_conductor", 16.5, -58, turn=205, scale=1.2)
-    h.stand("robot_golfer", -14, -10, turn=150)
-    h.scatter("crater_small", 5, scale=(0.6, 1.2))
-    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 6, clumps=2, scale=(0.8, 1.4))
-    h.scatter(["screw_big", "nut_big", "moon_rock"], 6, scale=(0.5, 0.9))
-    sky(h, [(-34, 18, -60, 1.6), (-14, 30, -96, 2), (30, 28, -86, 1.4), (42, 14, -50, 1.2)])
-    h.place("saucer", (-28, 14, -34, 0, 150, 0), solid=False)
+    h.scatter("crater_small", 4, scale=(0.6, 1.2))
+    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 4, clumps=2, scale=(0.8, 1.4))
+    h.scatter(["screw_big", "nut_big", "moon_rock"], 4, scale=(0.5, 0.9))
+    sky(h, [(-34, 18, -60, 1.6), (-14, 30, -96, 2), (30, 28, -86, 1.4)])
     h.light((-9, 7, -70), LIME, 20)
     h.light((0, 10, -36), CYAN, 20)
     h.light((0, 12, -14), ORANGE, 16)

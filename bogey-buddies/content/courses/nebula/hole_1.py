@@ -23,13 +23,13 @@ def lift_off(h):
     deck.rail(outline.rect(x, z + 14, 60, 90), 1.9)
     gadgets.boost(h, lane.at(10, 2.1, lying=True))
     h.place("oil_can", lane.at(28.5, -2.5, turn=60), tint=ORANGE)  # stands on the straight line to the cup
-    deck.cup(x - 4.7, z - 6)
+    deck.cup(x - 8.2, z + 2.6)  # in the left point of the star, out of sight of a straight putt's line
     h.island(hills=[(-24, -34, 9, 3)])
 
     h.stand("launch_pad", 18, -29, turn=0)
     h.stand("rocket", 17.2, -29.5, turn=165, up=1.1)
-    h.stand("robot_golfer", -10.5, -13, turn=150, scale=1.05)
-    h.stand("control_desk", -11.5, -25, turn=115)
+    h.stand("robot_golfer", -10.5, -13, turn=195, scale=1.05)
+    h.stand("control_desk", 11, -20.5, turn=135)
     h.stand("cable_reel", 11, -11, turn=30, tint=PINK)
     h.stand("moon_cheese", -20, -45, turn=200, scale=1.3)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 7, clumps=3, scale=(0.8, 1.3))
@@ -38,6 +38,6 @@ def lift_off(h):
     sky(h, [(-30, 13, -60, 1.5), (-42, 24, -80, 2.2), (28, 26, -78, 1.7), (4, 24, -96, 1.3), (-14, 30, -90, 1), (44, 14, -60, 1.2)])
     h.place("tin_planet", (-27, 14, -66, 0, 20, 0), scale=1.7, tint=PINK, solid=False)
     h.place("satellite", (33, 17, -74, 12, 200, 14), scale=1.2, solid=False)
-    h.light((-4.7, 7, -50), CYAN, 20)
+    h.light((-7, 7, -43), CYAN, 20)
     h.light((-9, 6, -12), LIME, 14)
     h.effect("steam", (17, 2.6, -25), scale=1.4)

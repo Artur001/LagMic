@@ -111,7 +111,7 @@ def sponge(p):
     # Squashed in the middle, so that a ball always comes to rest there and never under a gate.
     p.solid("Box", "Rough", (6, 0.8, 3.2), at=(0, -0.72, 0))
     for s in (1, -1):
-        p.solid("Box", "Rough", (6, 0.8, 1.46), at=(0, -0.55, 2.21 * s), rot=(-12.9 * s, 0, 0))
+        p.solid("Box", "Wood", (6, 0.8, 1.46), at=(0, -0.55, 2.21 * s), rot=(-12.9 * s, 0, 0))
     p.cylinder(0.12, 3.6, foot=(2.68, 0.8, 1.0), segments=8, color=CREAM)
     p.sheet([(0, 0), (0, 1.2), (1.8, 0.6)], 0.12, at=(2.76, 3.0, 1.0), wave=(0.14, 0.8), color=CORAL, parts=[block((1.3, 0.8, 0.12), (0.65, 0.6, 0))])
 
@@ -198,7 +198,7 @@ def kraken_arm(p):
     p.handmade = 0
     curve = _smooth([(0, -1.5, 0), (0, 4.0, 0.9), (0, 8.8, -1.6), (0, 11.6, -6.6), (0, 11.9, -11), (0, PENDULUM_AXLE + 0.1, -14)], 22)
     _striped(p, curve, np.linspace(1.5, 0.75, 22), 9)
-    for i in (5, 8, 11, 14, 17):
+    for i in (8, 13, 17):
         x, y, z = curve[i]
         p.button(0.42, at=(0.0, y - 1.05 + 0.02 * i, z - 0.35 + 0.045 * (i - 5)), rot=(150 + 3 * i, 0, 0), color=GOLD, parts=False)
     p.torus(0.75, 0.2, at=(0, PENDULUM_AXLE, -14), axis="z", segments=16, look="metallic", color=BRASS, parts=[rod(0.8, 0.5)])
@@ -213,7 +213,7 @@ def kraken_sock(p):
         p.cylinder(r, 0.76, at=(0, y, 0), segments=16, bevel=0.12, look="fabric", material="Fabric", color=SOCK[i % 4])
     p.capsule(0.94, 2.5, at=(0, 1.16, 0), axis="x", look="fabric", material="Fabric", color=SOCK[0])
     for s in (1, -1):
-        p.ball((0.72, 0.97, 0.97), at=(0.6 * s, 1.16, 0), detail=4, look="fabric", material="Fabric", color=SOCK[2], parts=[orb((0.7, 0.97, 0.97))])
+        p.ball((0.72, 0.97, 0.97), at=(0.6 * s, 1.16, 0), detail=3, look="fabric", material="Fabric", color=SOCK[2], parts=[orb((0.7, 0.97, 0.97))])
         p.button(0.4, at=(0, 1.2, 0.93 * s), rot=(90 * s, 0, 0), color=GOLD, parts=[rod(0.4, 0.16)])
     p.solid("Box", "Wood", (1.0, 1.92, 1.6), at=(0, 1.16, 0))
     for x in (0.5, -0.5):

@@ -1,4 +1,4 @@
-from golfkit import gadgets
+from golfkit import gadgets, outline
 from golfkit.course import hole
 
 from .machines import afloat, cork_trail
@@ -11,19 +11,20 @@ def fire_in_the_hole(h):
     deck = h.deck()
     # A wide funnel to the red cannon; on its right a narrow lane to the golden one, which is a much better shot.
     deck.polygon([(-8.5, 1), (7.8, 1), (7.8, -27), (4.0, -27), (4.0, -15.5), (3, -15.5), (-1.2, -26), (-4.8, -26), (-8.5, -15)])
+    deck.cut(outline.rect(4.2, -15.2, 3.0, 2.2))
     deck.tee(-3, -3)
     green = h.deck()
     green.circle(0, -72, 11)
     green.rect(-4, -61, 12, 8)
     green.cup(2.5, -75, dish=0.5)
     gadgets.cannon(h, deck.at(-3, -22.5), target=(-4, 0, -63), tint=CORAL)
-    gadgets.cannon(h, deck.at(5.9, -24), target=(3.0, 0, -66), angle=55, tint=GOLD)
+    gadgets.cannon(h, deck.at(5.9, -24), target=(2.44, 0, -74.06), angle=55, mark=False, tint=GOLD)
     h.island(margin=14, hills=[(-15, -80, 8, 2.2)])
 
     cork_trail(h, (-3, -26), (-4, -60), 8)
     h.stand("bay_palm_a", -14.5, -73, turn=150, scale=1.15)
     h.stand("bay_palm_c", -16, -66, turn=20)
-    h.stand("bay_palm_b", 14, -83, turn=190, scale=1.1)
+    h.stand("bay_palm_b", 11, -89.5, turn=190, scale=1.1)
     h.stand("bay_chest", 1, -88, turn=180, scale=1.1)
     h.stand("bay_duck", 13.5, -9, turn=240)
     h.stand("barrel", -11.5, -20, turn=20)

@@ -25,24 +25,24 @@
 	"lighting": {
 		"Lighting": {
 			"ClockTime": 9.5,
-			"GeographicLatitude": 24,
-			"Brightness": 2.3,
-			"ExposureCompensation": -0.12,
-			"Ambient": "4F5F80",
-			"OutdoorAmbient": "6A80A6",
-			"ColorShift_Top": "1C0E00",
+			"GeographicLatitude": 38,
+			"Brightness": 2.55,
+			"ExposureCompensation": -0.16,
+			"Ambient": "4A5A84",
+			"OutdoorAmbient": "61779F",
+			"ColorShift_Top": "33200A",
 			"ColorShift_Bottom": "000A1C",
 			"EnvironmentDiffuseScale": 1,
 			"EnvironmentSpecularScale": 0.8,
 			"ShadowSoftness": 0.35
 		},
 		"Atmosphere": {
-			"Density": 0.28,
+			"Density": 0.3,
 			"Offset": 0.1,
-			"Color": "CFE4FA",
-			"Decay": "F6C6AC",
-			"Glare": 0.4,
-			"Haze": 1.1
+			"Color": "C3DBF8",
+			"Decay": "D5DDF2",
+			"Glare": 0.5,
+			"Haze": 1.0
 		},
 		"Clouds": {
 			"Cover": 0.66,
@@ -56,9 +56,9 @@
 		},
 		"ColorCorrection": {
 			"Brightness": 0,
-			"Contrast": 0.1,
-			"Saturation": 0.1,
-			"TintColor": "F2F7FF"
+			"Contrast": 0.12,
+			"Saturation": 0.14,
+			"TintColor": "FFF9F2"
 		},
 		"SunRays": {
 			"Intensity": 0.05,

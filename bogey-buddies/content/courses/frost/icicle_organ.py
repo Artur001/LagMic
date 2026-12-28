@@ -5,9 +5,9 @@ from .dress import forest, snowfall, street_lamp
 from .machines import organ_row
 
 
-@hole("frost_8", "The Icicle Organ", par=4, hint="Listen to the tune, then run through.")
+@hole("frost_8", "The Icicle Organ", par=3, hint="Listen to the tune, then run through.")
 def icicle_organ(h):
-    deck = h.deck()
+    deck = h.deck(rails="logs_long")
     lane = deck.lane((0, 0), width=9).straight(36).left(70, 11).straight(46)
     tail = lane.right(75, 11).straight(16)
     deck.circle(*tail.xz(-1), 8.5)
@@ -31,14 +31,10 @@ def icicle_organ(h):
     h.place("organist", (x, y, z + 5.2, 0, 0, 0))
     h.sound("clockwork", (x, y + 5, z), range=45)
     h.stand("cottage_b", -14, -16, turn=-90)
-    h.stand("cottage_c", *lane.xz(66, -15), turn=lane.heading(66) - 90 + 180)
     h.stand("snowman_wave", 11, -8, turn=130)
     x, z = tail.xz(-1)
-    h.stand("snowman_headless", x - 3, z - 12, turn=175)
     street_lamp(h, x + 10, z + 4, turn=-60)
-    street_lamp(h, 9, -38, turn=90)
     street_lamp(h, -9, -30, turn=-90)
-    h.stand("number_sign_8", -7.4, -4, turn=165)
-    forest(h, 11, seed=9)
+    forest(h, 7, seed=9)
     snowfall(h, (0, 8, -25))
     h.sound("snow", (-10, 3, -30), range=70)

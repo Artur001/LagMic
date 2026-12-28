@@ -120,35 +120,34 @@ def clock(p):
     for side in p.mirror("x"):
         p.box((2.0, 11.4, 4.6), foot=(5.25, -0.6, 0), bevel=0.25, color=wood, solid="Wood")
         p.box((2.7, 1.8, 5.4), foot=(5.35, -0.6, 0), bevel=0.25, color=VELVET, solid="Wood")
-        p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, 2.35), bevel=0.12, color=light)
-        p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, -2.35), bevel=0.12, color=light, parts=False)
+        p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, -2.35), bevel=0.12, color=light)
+        p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, 2.35), bevel=0.12, color=light, parts=False)
         turn = p.decor("Spin", (7.0, 6.6, 0), (1, 0, 0), period=9)
         with p.group(at=(6.75, 6.6, 0), rot=(0, 90, 0)):
             p.prism(gear(2.1, 9), 0.5, bevel=0.1, look="gloss", color=BRASS, decor=turn, parts=[block((0.8, 3.7, 0.5), rot=(0, 0, a)) for a in (0, 60, 120)])
-        p.box((1.0, 3.2, 1.0), foot=(6.0, 20.2, 1.4), bevel=0.2, color=light)
-        p.ball(0.8, at=(6.0, 23.8, 1.4), detail=3, **GOLD)
+        p.box((1.0, 3.2, 1.0), foot=(6.0, 20.2, -1.4), bevel=0.2, color=light)
+        p.ball(0.8, at=(6.0, 23.8, -1.4), detail=3, **GOLD)
     p.box((13.4, 1.5, 5.8), at=(0, 11.4, 0), bevel=0.3, color=VELVET)
     p.box((12.4, 8.6, 4.8), at=(0, 16.2, 0), bevel=0.35, color=wood)
     p.box((13.6, 1.0, 5.8), at=(0, 20.6, 0), bevel=0.28, color=VELVET)
     peak = [(-6.2, 0), (6.2, 0), (4.6, 1.5), (2.4, 2.1), (1.2, 4.0), (0, 4.6), (-1.2, 4.0), (-2.4, 2.1), (-4.6, 1.5)]
     p.prism(peak, 3.6, at=(0, 21.0, 0), bevel=0.25, color=wood, parts=[block((11.4, 1.5, 3.6), (0, 0.75, 0)), block((4.4, 2.0, 3.5), (0, 1.8, 0)), block((2.2, 3.2, 3.5), (0, 2.9, 0))])
-    p.prism(star(0.95), 0.6, at=(0, 23.2, 1.8), look="neon", color=FLAME, parts=[orb((0.75, 0.75, 0.4))])
-    for z, face in ((2.45, 180),):
-        with p.group(at=(0, 16.2, z), rot=(0, face, 0)):
-            p.cylinder(4.0, 0.6, axis="z", bevel=0.18, segments=36, **GOLD)
-            p.cylinder(3.5, 0.7, at=(0, 0, -0.05), axis="z", bevel=0.08, segments=36, color="FFF3D0", look="neon")
-            for i in range(12):
-                a = math.radians(30 * i)
-                p.box((0.3, 0.75 if i % 3 == 0 else 0.42, 0.2), at=(2.95 * math.sin(a), 2.95 * math.cos(a), -0.42), rot=(0, 0, -30 * i), color=INK, bevel=0.05, **({} if i % 3 == 0 else {"parts": False}))
-            for x in (-1.15, 1.15):
-                p.ball((0.36, 0.5, 0.16), at=(x, 0.75, -0.44), color=INK, detail=3)
-                p.ball((0.13, 0.17, 0.1), at=(x + 0.1, 0.95, -0.6), color="FFFFFF", detail=1, parts=False)
-            for m in p.mirror("x"):
-                p.tube([(0.05, -0.75, -0.5), (0.7, -1.05, -0.55), (1.5, -0.95, -0.5), (1.85, -0.5, -0.45)], [0.32, 0.36, 0.24, 0.1], color=wood, parts=[block((1.7, 0.5, 0.25), (0.85, -0.95, -0.45), (0, 0, 6))])
-            for length, wide, period in ((2.5, 0.26, -24), (1.7, 0.36, -96)):
-                hand = p.decor("Spin", (0, 0, 0), (0, 0, 1), period=period)
-                p.box((wide, length, 0.16), at=(0, length / 2 - 0.2, -0.7), color=BERRY, bevel=0.05, decor=hand)
-            p.ball(0.34, at=(0, 0, -0.75), detail=2, **GOLD)
+    p.prism(star(0.95), 0.6, at=(0, 23.2, -1.8), look="neon", color=FLAME, parts=[orb((0.75, 0.75, 0.4))])
+    with p.group(at=(0, 16.2, -2.45)):
+        p.cylinder(4.0, 0.6, axis="z", bevel=0.18, segments=36, **GOLD)
+        p.cylinder(3.5, 0.7, at=(0, 0, -0.05), axis="z", bevel=0.08, segments=36, color="FFF3D0", look="neon")
+        for i in range(12):
+            a = math.radians(30 * i)
+            p.box((0.3, 0.75 if i % 3 == 0 else 0.42, 0.2), at=(2.95 * math.sin(a), 2.95 * math.cos(a), -0.42), rot=(0, 0, -30 * i), color=INK, bevel=0.05, **({} if i % 3 == 0 else {"parts": False}))
+        for x in (-1.15, 1.15):
+            p.ball((0.36, 0.5, 0.16), at=(x, 0.75, -0.44), color=INK, detail=3)
+            p.ball((0.13, 0.17, 0.1), at=(x + 0.1, 0.95, -0.6), color="FFFFFF", detail=1, parts=False)
+        for m in p.mirror("x"):
+            p.tube([(0.05, -0.75, -0.5), (0.7, -1.05, -0.55), (1.5, -0.95, -0.5), (1.85, -0.5, -0.45)], [0.32, 0.36, 0.24, 0.1], color=wood, parts=[block((1.7, 0.5, 0.25), (0.85, -0.95, -0.45), (0, 0, 6))])
+        for length, wide, period in ((2.5, 0.26, -24), (1.7, 0.36, -96)):
+            hand = p.decor("Spin", (0, 0, 0), (0, 0, 1), period=period)
+            p.box((wide, length, 0.16), at=(0, length / 2 - 0.2, -0.7), color=BERRY, bevel=0.05, decor=hand)
+        p.ball(0.34, at=(0, 0, -0.75), detail=2, **GOLD)
     p.light((0, 9.0, 3.2), color="FFD08A", range=18, brightness=1)
 
 
@@ -438,7 +437,7 @@ def _wall(name, lit):
         if lit:
             for x in (-3.6, 3.6):
                 p.box((3.2, 4.8, 1.0), at=(x, 6.1, 0), bevel=0.1, color=PAGE)
-                p.box((2.6, 4.2, 1.1), at=(x, 6.1, 0), bevel=0.04, look="neon", color="BFE8FF")
+                p.box((2.6, 4.2, 1.1), at=(x, 6.1, 0), bevel=0.04, look="neon", color="FFC95C")
                 p.box((0.2, 4.3, 1.2), at=(x, 6.1, 0), bevel=0.04, color=PAGE)
                 p.box((2.7, 0.2, 1.2), at=(x, 6.3, 0), bevel=0.04, color=PAGE, parts=False)
 

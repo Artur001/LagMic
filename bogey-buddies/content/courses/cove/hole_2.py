@@ -19,7 +19,7 @@ def message_in_a_bottle(h):
     deck.patch(outline.ellipse(14.5, -39, 6, 3), "Sand")
     deck.circle(0, -52, 9)
     deck.rail(outline.rect(8, -34, 40, 60) - outline.rect(0, -25, 14, 38), 1.7)
-    deck.cup(2.4, -53)
+    deck.cup(3.3, -53.5)
     h.path = [(0, 0, -4), (0, 0, -16), (1.6, 0, -24), (2.3, 0, -30), (1.2, 0, -40), (2.4, 0, -53)]
     h.island(margin=17)
 

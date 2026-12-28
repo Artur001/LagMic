@@ -3,7 +3,15 @@ from golfkit.course import hole, tune
 
 from .machines import afloat
 
-tune("cove", name="Cannonball Cove", tagline="Somebody left the tap running")
+# Golden, but clear: less haze than the first draft, so that the sea keeps its colour up to the horizon.
+tune(
+    "cove",
+    name="Cannonball Cove",
+    tagline="Somebody left the tap running",
+    Lighting={"ClockTime": 16.4, "Brightness": 3.0},
+    Atmosphere={"Density": 0.2, "Haze": 0.7, "Color": "FFE2C4", "Glare": 0.4},
+    Terrain={"WaterColor": "0894A0", "WaterTransparency": 0.12, "WaterReflectance": 0.06},
+)
 
 
 @hole("cove_1", "Land Ahoy", par=2, hint="Follow the pier onto the sand!")

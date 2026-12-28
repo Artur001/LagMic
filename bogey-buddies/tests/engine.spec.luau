@@ -333,6 +333,23 @@ test("properties: types are checked, some are converted", function()
 	end)
 end)
 
+test("every class that scripts may create has readable defaults", function()
+	local names = {}
+	for name, class in host.jsonDecode(host.readFile("sim/data/api.json")).classes do
+		if not string.find(class.t or "", "N", 1, true) then
+			table.insert(names, name)
+		end
+	end
+	check(#names > 100, "the list of classes looks too short")
+	on(server, function()
+		for _, name in names do
+			local ok, message = pcall(Instance.new, name)
+			check(ok, `{name}: {message}`)
+		end
+		equal(Instance.new("UISizeConstraint").MaxSize, Vector2.new(math.huge, math.huge), "no limit")
+	end)
+end)
+
 test("the tree: finding, order, names, cycles", function()
 	on(server, function()
 		local root = Instance.new("Folder")

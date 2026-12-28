@@ -26,26 +26,34 @@ def the_sock_kraken(h):
     ring = h.deck()
     # Coming from the left: a ball hit straight along the lane meets the ring, one aimed at the kraken meets the golden cannon.
     ring.lane((-5.5, 0, 4.5), heading=-22, width=9).straight(20).tee(4)
-    ring.rect(-2.6, -13.5, 6.4, 6.5)
+    ring.rect(-3.6, -13.2, 9.5, 7)
     ring.cut(outline.circle(-3.3, -5.2, 1.15))
-    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(212, RING).left(115, 7, width=6.5).widen(4.6, over=1.5).straight(1.5)
+    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(215, RING)
     mouth = (MIDDLE[0], 8.6, MIDDLE[1])
-    end = lane.at(-1.2)
+    # The way ends on a round plaza; its cannon looks at the kraken and can be hit from everywhere on it.
+    away = math.radians(234)
+    out = (math.sin(away), math.cos(away))
+    plaza = (MIDDLE[0] + RING * out[0], MIDDLE[1] + RING * out[1])
+    ring.circle(*plaza, 8)
+    end = (plaza[0] - 5.6 * out[0], 0, plaza[1] - 5.6 * out[1])
     isle = h.deck()
     isle.circle(0, -96, 12)
     isle.cup(0, -98)
     turn = math.degrees(math.atan2(-(mouth[0] - end[0]), -(mouth[2] - end[2])))
-    gadgets.cannon(h, (*end[:3], 0, turn, 0), target=mouth, angle=55, mark=False, tint="FF6B5A")
+    gadgets.cannon(h, (*end, 0, turn, 0), target=mouth, angle=55, mark=False, tint="FF6B5A")
     # The kraken swallows, thinks about it, and hiccups the ball over to Treasure Island.
     gulp = h.zone("Cannon", (*mouth, 0, 0, 0), (5.4, 3.4, 5.4), power=1)
-    out = (mouth[0], 10.8, mouth[2] - 0.5)
-    speed = launch(out, (0, 0, -88), 70)
-    h.link(gulp, h.zone("PortalExit", (*out, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
+    lips = (mouth[0], 10.8, mouth[2] - 0.5)
+    speed = launch(lips, (0, 0, -88), 70)
+    h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
     # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
     gadgets.cannon(h, (-3.2, 0, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
-    for i, d in enumerate((17, 32, 47, 62)):
-        sway(h, lane.at(d), 4.4, i * 0.25)
-    h.path = [(-4, 0, 0.8), *[tuple(lane.at(d)[:3]) for d in range(2, 86, 7)], mouth, (0, 25, -60), (0, 0, -90), (0, 0, -98)]
+    for i, d in enumerate((20, 40, 60)):
+        sway(h, lane.at(d), 4.4, i * 0.33)
+    horn = (end[0] + 2.6 * out[0], 0, end[2] + 2.6 * out[1])
+    way = [tuple(lane.at(d)[:3]) for d in range(2, 72, 7)]
+    top = (horn[0], 5.5, horn[2])
+    h.path = [(-4, 0, 0.8), *way, (plaza[0], 0, plaza[1]), horn, top, mouth, (0, 17, -31), (0, 25, -31), (0, 0, -88), (0, 0, -98)]
     h.island(around=[isle], margin=15)
 
     water = h.land.water
@@ -54,9 +62,9 @@ def the_sock_kraken(h):
     for angle in (200, 245):
         a = math.radians(angle)
         afloat(h, "bay_kraken_tip", MIDDLE[0] + 11 * math.cos(a), MIDDLE[1] - 11 * math.sin(a), turn=angle, scale=0.8)
-    h.stand("bay_chest", -9, -111, turn=195, scale=1.4)
-    h.stand("bay_coins", 4, -112, turn=20, scale=1.2)
-    h.stand("bay_coins", 15.5, -101, turn=120, scale=0.8)
+    h.stand("bay_chest", -13.5, -107.5, turn=195, scale=1.4)
+    h.stand("bay_coins", -10, -109.5, turn=20, scale=1.2)
+    h.stand("bay_starfish", 15.5, -101)
     h.stand("bay_palm_a", -16, -101, turn=70, scale=1.2)
     h.stand("bay_palm_b", 12.5, -109, turn=200, scale=1.2)
     h.stand("bay_duck", -15.5, -91, turn=235)

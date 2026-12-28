@@ -6,7 +6,7 @@ from .machines import afloat, ferry
 PINK, MINT = ("FFB3C7", "FFC6D5"), ("BFE8D0", "D2F2DE")
 
 
-@hole("cove_8", "Slippery When Wet", par=4, hint="Soap is slippery. The long walk is not.")
+@hole("cove_8", "Slippery When Wet", par=3, hint="Soap is slippery. The long walk is not.")
 def slippery_when_wet(h):
     dock = h.deck()
     dock.rect(0, -7, 15, 18)

@@ -39,6 +39,7 @@ def page_one(h):
     h.stand("haunt_vine", x + 13, z - 5, 40)
     wild_paper(h, trees=5, pumpkins=4, small=8, seed=3)
     h.sound("manor", (x, 8, z - 14), 60)
+    h.flyover = [(x + 15, 14, z + 20, x, 9, z - 18), (9, 9, -12, -9, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
 @hole("manor_2", "Bookworm Bend", par=2, hint="Bounce off the big atlas. Or find the worm's own way.")
@@ -62,7 +63,7 @@ def bookworm_bend(h):
     h.stand("haunt_book_wall_b", -11.2, -20, 94)
     h.stand("haunt_books_a", 10, -3, 20, 1.2)
     h.stand("haunt_books_c", 16, -7, 200, 1.1)
-    h.stand("haunt_books_b", 28, -20, 130, 1.3)
+    h.stand("haunt_books_b", 19, -6, 130, 1.3)
     face(h, "haunt_armchair", 45, -46, (30, -30), 1.25)
     h.stand("haunt_candelabra", 37.5, -47, 180, 1.2)
     h.stand("haunt_teapot", 41, -21, 60, 1.1)
@@ -74,6 +75,7 @@ def bookworm_bend(h):
     h.scatter(["haunt_page_leaf", "haunt_pumpkin_3_plain"], 8, scale=(0.7, 1), seed=2)
     h.light((-1, 9, -30), "FFC878", 22)
     h.sound("manor", (10, 8, -40), 60)
+    h.flyover = [(22, 13, -17, 37, 0, -38), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
 
 @hole("manor_3", "Mirror, Mirror", par=2, hint="Roll into the mirror. Its twin stands on the balcony.")
@@ -99,7 +101,7 @@ def mirror_mirror(h):
     h.place("haunt_portrait_fish", (-8.0, 4.0, -19, 0, -90, 0), scale=1.05)
     h.place("haunt_portrait_egg", (-8.0, 4.2, -23.4, 0, -90, 0), scale=1.05)
     face(h, "haunt_ghost_stuck", -8.5, -37.5, (0, 2), 1.5)
-    h.stand("haunt_pages_night", x + 3, z - 21, 180, up=-3)
+    h.stand("haunt_pages_night", x + 3, z - 27, 180, up=-3)
     h.place("haunt_moon", (x + 28, 30, z - 12, 0, 180, 0))
     h.stand("haunt_candelabra", 8.5, -2, 90, 1.1)
     face(h, "haunt_armchair", 27.5, -30, (18, -20), 1.1)
@@ -107,3 +109,4 @@ def mirror_mirror(h):
     h.place("haunt_bats", (24, 20, -42, 0, 180, 0))
     wild_paper(h, trees=5, pumpkins=4, small=7, seed=8)
     h.sound("manor", (0, 8, -30), 60)
+    h.flyover = [(23, 16, -16, x - 4, 9, z - 8), (10, 12, 0, -6, 3, -24), (0, 7.6, 11, 0, 1.0, -14)]

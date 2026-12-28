@@ -35,7 +35,7 @@ def hay_turn(h):
     h.stand("hen", -10.4, -20, 240)
     h.stand("bee_hive", 40.5, -36, 150)
     h.stand("field_wheat", 27, -8, 20)
-    h.stand("sunflowers", 33, -17, 190)
+    h.stand("sunflowers", 36, -26, 190)
     farm.grow(h, 5, trees=6, bushes=4, flowers=5, pumpkins=4)
     farm.sky(h, ("a", 24, 8, -72, 15, 1.1), ("b", -34, 4, -44, 0, 1.2), ("c", 62, -6, -30, 80, 0.9))
     h.sound("meadow", (10, 3, -30), range=60)

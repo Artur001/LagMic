@@ -7,7 +7,7 @@ from golfkit.shading import CREAM, INK, WOOD
 from golfkit.shapes import block, lump, orb, rod
 
 SNOW = {"color": "F4F8FF", "gradient": ("CFE1F6", "FBFDFF"), "material": "Snow"}
-PINE, PINE_DARK, CANDY, WINDOW, NIGHT = "2F6B4F", "25573F", "E8465A", "FFC66B", "27496D"
+PINE, PINE_DARK, CANDY, WINDOW, NIGHT = "2F6B4F", "25573F", "E8465A", "FFB950", "27496D"
 CHOCOLATE, ICE = "6B4630", "A9DDF5"
 PASTEL = ("E8465A", "FFC66B", "3A93A7", "F4F8FF")
 
@@ -94,7 +94,7 @@ def snow_pile(p):
 def snow_lump(p):
     """A soft hump to strew about."""
     p.blob([lump((0, 0.1, 0), (1.5, 0.8, 1.2)), lump((0.9, 0, 0.4), (0.9, 0.5, 0.8))], melt=0.5, triangles=160, floor=0, **SNOW,
-           parts=[orb((1.5, 0.8, 1.2), (0, 0.1, 0)), orb((0.9, 0.5, 0.8), (0.9, 0, 0.4))])
+           parts=[orb((1.7, 0.8, 1.2), (0.2, 0.1, 0.1))])
 
 
 @prop("lamp_hat", file="frost")
@@ -105,7 +105,7 @@ def lamp_hat(p):
     p.torus(0.42, 0.2, at=(0, 4.9, 0), color=CANDY, material="Fabric", parts=[rod(0.55, 0.45)])
     p.box((0.5, 1.5, 0.22), at=(0.34, 4.1, -0.42), rot=(0, 0, 7), color=CANDY, material="Fabric")
     p.lathe([(0.35, 6.2), (0.62, 6.4), (0.95, 7.7), (0.8, 7.85)], bevel=0.06, segments=12, look="neon", color=WINDOW, parts=[rod(0.8, 1.5, (0, 7.05, 0))])
-    p.cylinder(0.5, 0.3, at=(0, 6.25, 0), color=NIGHT, material="Metal")
+    p.cylinder(0.5, 0.3, at=(0, 6.25, 0), color=NIGHT, material="Metal", parts=False)
     for i in p.repeat_circle(4, radius=0.78):
         p.box((0.14, 1.6, 0.14), at=(0, 7.05, 0), rot=(0, 0, 10), color=NIGHT, parts=False)
     p.torus(0.92, 0.3, at=(0, 7.95, 0), color=CREAM, material="Fabric", parts=[rod(1.1, 0.55)])

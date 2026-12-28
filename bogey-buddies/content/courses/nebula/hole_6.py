@@ -3,7 +3,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, crater_wall, glass_roof, glass_wall, octagon, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater_wall, glass_roof, glass_wall, octagon, sky
 
 CRATER = (0, -30)
 
@@ -25,8 +25,15 @@ def crater_bowl(h):
     door = way[0][2]
     side = 1 if way[0][0] > 0 else -1
     glass_wall(h, [(side * 7.1, 4, door), *way, (-side * 7.1, 4, door)], 9, neon=LIME, low=-0.2)
+    # Two posts close the corners between the rim and the glass.
+    for side in (-1, 1):
+        h.solid("Box", "Wall", (side * 6.6, 6, -9.7), (2.6, 5, 1.0))
+        bar(h, (side * 6.9, 3, -9.7), (side * 6.9, 9, -9.7), 1.5, "C9D2F0", "gloss")
+    # A little moon circles the cup, slowly.
+    orbit = h.mover("Spin", (CRATER[0], 0, CRATER[1]), (0, 1, 0), 10)
+    h.place("orbit_moon", (6, 0, CRATER[1], 0, 0, 0), mover=orbit, tint=PINK)
     h.connect(lane.at(-1), ground.at(0, -26))
-    h.gallery((-32, 8, -14), look=(0, 0, -30))
+    h.gallery = (-33, 4.5, -16, 0, -66, 0)
     h.island(shape=[outline.circle(*CRATER, 25)])
 
     # The dome: ribs of neon that meet in a lamp high above the cup.
@@ -34,7 +41,7 @@ def crater_bowl(h):
     h.place("glow_star", (0, 21.4, CRATER[1], 0, 0, 0), scale=1.4, tint="FFE27A", solid=False)
     drift = h.decor("Slide", (0, 0, 0), (-13, 2.5, -4), 26)
     h.place("sandwich", (7, 9.5, -34, 14, 30, -12), scale=0.95, solid=False, decor=drift)
-    h.stand("robot_golfer", -11.5, -3, turn=150)
+    h.stand("robot_golfer", -12, -5, turn=205)
     h.stand("control_desk", 12, -5, turn=205)
     h.scatter("crater_small", 7, scale=(0.6, 1.5))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 8, clumps=3, scale=(0.8, 1.5))

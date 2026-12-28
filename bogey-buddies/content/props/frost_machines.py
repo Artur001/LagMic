@@ -20,7 +20,7 @@ def snowball(p):
     p.ball((0.5, 0.7, 0.36), at=(-1.45, 1.0, -0.5), rot=(0, 30, 50), detail=2, color="3A93A7", material="Fabric")
     p.box((0.8, 1.3, 0.8), at=(0.9, -1.55, 0.7), rot=(20, 0, 25), bevel=0.2, color=CANDY)
     for at, turn in (((1.6, 0.9, 0.7), -60), ((-0.5, -1.1, 1.6), 150), ((0.2, 1.7, 0.9), 10)):
-        p.cylinder(0.12, 1.3, at=at, rot=(30, 0, turn), color=TWIG, material="Wood")
+        p.cylinder(0.12, 1.3, at=at, rot=(30, 0, turn), color=TWIG, material="Wood", parts=False)
 
 
 def _igloo(p, r, tall):
@@ -28,7 +28,7 @@ def _igloo(p, r, tall):
     p.ball((r, tall, r), at=(0, 0, 0), detail=5, color="F4F8FF", gradient=("BFD8F2", "FBFDFF"), material="Snow", parts=[orb((r, tall, r))])
     for k in range(9):
         a = math.radians(-100 + 25 * k)
-        p.box((0.95, 1.1, 1.5), at=(2.55 * math.sin(a), 2.0 + 2.55 * math.cos(a), -r + 0.35), rot=(0, 0, -math.degrees(a)), bevel=0.2, color="D8E8F8", material="Snow")
+        p.box((0.95, 1.1, 1.5), at=(2.55 * math.sin(a), 2.0 + 2.55 * math.cos(a), -r + 0.35), rot=(0, 0, -math.degrees(a)), bevel=0.2, color="D8E8F8", material="Snow", parts=[block((1.7, 1.1, 1.5))] if k % 2 == 0 else False)
     p.cylinder(2.3, 0.8, at=(0, 2.0, -r + 0.45), axis="z", color="152A44")
 
 
@@ -41,7 +41,7 @@ def snowball_works(p):
     for side in (-1, 1):
         p.box((0.4, 1.1, 15.5), at=(side * 2.1, 0.15, -11.6), rot=(0, 0, 0), color=WOOD, material="WoodPlanks")
         for z in (-6, -11.6, -17.2):
-            p.cylinder(0.26, 5, at=(side * 2.1, -1.9, z), color=CHOCOLATE, material="Wood", parts=[rod(0.24, 5)] if z != -11.6 else False)
+            p.cylinder(0.26, 5, at=(side * 2.1, -1.9, z), color=CHOCOLATE, material="Wood", parts=[rod(0.24, 5)] if z == -17.2 else False)
     p.box((4.0, 0.3, 15.5), at=(0, -0.25, -11.6), look="ice", color="A9DDF5", material="Ice")
     p.cylinder(0.2, 2.2, foot=(0, 5.0, 0), color=CHOCOLATE, material="Wood")
     p.ball(1.0, at=(0, 7.8, 0), detail=3, **SNOW)
@@ -57,7 +57,7 @@ def snowball_hole(p):
     _igloo(p, 4.4, 5.0)
     p.box((3.4, 0.3, 1.6), at=(0, -0.35, -5.2), color=CANDY, material="Fabric")
     for x, y, z, r in ((-3.6, 0.2, -2.6, 1.0), (3.7, 0.1, -2.4, 1.2), (3.0, 1.5, -2.9, 0.7)):
-        p.ball(r, at=(x, y, z), detail=3, **SNOW)
+        p.ball(r, at=(x, y, z), detail=3, **SNOW, parts=False)
 
 
 @prop("ice_pipes", file="frost")
@@ -67,8 +67,8 @@ def ice_pipes(p):
     for i in range(5):
         x = -2.56 + 1.28 * i
         low = 0.12 * abs(i - 2)
-        p.cylinder(0.63, 4.0 - low, foot=(x, -4, 0), look="gloss", color="BFE8FA", gradient=("6FB6DC", "DDF4FE"), material="Ice")
-        p.torus(0.52, 0.16, at=(x, -low, 0), look="metallic", color="FFCF6B", material="Metal", parts=[rod(0.67, 0.26)])
+        p.lathe([(0.63, -4), (0.63, -low), (0, -low)], at=(x, 0, 0), bevel=0.08, segments=12, look="gloss", color="BFE8FA", gradient=("6FB6DC", "DDF4FE"), material="Ice", parts=[rod(0.63, 4 - low, (0, -2 - low / 2, 0))])
+        p.lathe([(0.7, -0.45), (0.7, -0.1), (0.5, 0.02)], at=(x, -low, 0), bevel=0.05, segments=12, look="metallic", color="FFCF6B", material="Metal", parts=[rod(0.7, 0.35, (0, -0.25, 0))])
         p.box((0.56, 0.5, 0.2), at=(x, -1.2 - low, -0.6), color=NIGHT)
         p.box((0.56, 0.5, 0.2), at=(x, -1.2 - low, 0.6), color=NIGHT, parts=False)
 

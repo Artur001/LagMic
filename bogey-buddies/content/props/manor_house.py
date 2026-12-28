@@ -92,6 +92,8 @@ def mansion(p):
     """The house of the last page, 32 studs wide and 36 high, with its front at z = 0. Its door (4.4 wide) is a mirror; the
     storey from 11 to 18.6 is open behind an arcade of windows, so that everybody sees the ball slide past inside."""
     p.handmade = 0
+    # The cellar: the house stands on it where the land lies lower than the lane.
+    p.box((30.6, 5, 10.6), foot=(0, -5, 5.2), bevel=0.2, color=MIDNIGHT)
     for side in p.mirror("x"):
         p.box((12.2, SLIDE_FLOOR - 0.8, 10), foot=(8.9, 0, 5), bevel=0.14, color=WALL)
         p.box((0.9, 7.0, 1.4), foot=(2.8, 0, 0), bevel=0.18, color=PAGE, solid="Stone")
@@ -100,7 +102,7 @@ def mansion(p):
         for x in (5.0, 12.6):
             p.box((0.8, SLIDE_TOP - SLIDE_FLOOR, 0.9), at=(x, (SLIDE_FLOOR + SLIDE_TOP) / 2, 0.4), bevel=0.16, color=PAGE)
         p.box((3.4, 4.2, 0.3), at=(12.2, 14.6, 8.5), color="7A55B5", bevel=0.05, parts=False)
-        turret(p, (15.6, 0, 6.5) if side > 0 else (15.6, 0, 6.5), 4.6, 23 if side > 0 else 19, 10, -2)
+        turret(p, (15.6, 0, 6.5), 4.6, 23 if side > 0 else 19, 10, -2)
         p.solid("Box", "Wood", (12.6, 9, 1.2), (9.2, 4.5, 0.6))
     glass = [(-2.3, 0.02), (2.3, 0.02), (2.3, 4.6)] + [(2.3 * math.cos(a), 4.6 + 1.9 * math.sin(a)) for a in np.linspace(0.15, math.pi - 0.15, 9)] + [(-2.3, 4.6)]
     p.prism(glass, 0.3, at=(0, 0, 0.5), bevel=0.02, look="neon", color=MINT, parts=[block((4.7, 4.7, 0.3), (0, 2.35, 0)), rod(2.3, 0.3, (0, 4.5, 0), (90, 0, 0))])

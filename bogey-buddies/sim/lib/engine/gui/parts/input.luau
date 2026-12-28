@@ -363,6 +363,7 @@ return function(engine, parts)
 		gamepad = gamepad,
 		stick = stick,
 		setWindowFocus = setWindowFocus,
+		attach = Devices.attach,
 	})
 
 	return { settle = settle }

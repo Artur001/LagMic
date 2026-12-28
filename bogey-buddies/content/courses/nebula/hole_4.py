@@ -1,9 +1,11 @@
 """Ring Road: the lane runs around a tin planet on its own ring. Leave it at the exit or go round once more."""
 
+from shapely import Polygon
+
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, octagon, sky
 
 RING, HALF = 19.0, 4.0
 
@@ -14,9 +16,10 @@ def ring_road(h):
     lane = start.lane((RING, 36), width=8).straight(14).tee()
     ring = h.deck(**FELT)
     way_in = ring.lane(lane.end(), width=8).straight(24)
-    ring.circle(0, 0, RING + HALF)
-    ring.cut(outline.circle(0, 0, RING - HALF))
+    ring.polygon(octagon(0, 0, RING + HALF, 16))  # sixteen sides look round and cost half as many parts
+    ring.cut(Polygon(octagon(0, 0, RING - HALF, 16)))
     way_out = ring.lane((-RING, 0), 180, width=8).straight(22)
+    ring.patch(way_out.stretch(12, 18), "Rough")  # moon dust calms the ball before the exit
     ring.slope(0, 3.5, about=(0, 22))  # tilted as a whole, like the ring of a real planet
     end = h.deck(**FELT)
     last = end.lane(way_out.end(), width=8).straight(8).right(70, 11).straight(9)
@@ -39,9 +42,9 @@ def ring_road(h):
     h.connect(way_out.at(-2), last.at(2))
     h.island(around=[start, end])
 
-    h.place("sleepy_planet", (0, 1.4, 0, 0, 150, 6), solid=False)
-    h.stand("robot_golfer", 29, 27, turn=60)
-    h.stand("neon_arrow", 10.5, 27, turn=180, tint=PINK, scale=1.1)
+    h.place("sleepy_planet", (0, 1.4, 0, 0, 222, 6), solid=False)
+    h.stand("robot_golfer", 7, 30, turn=205)
+    h.stand("neon_arrow", 12, 28, turn=180, tint=PINK, scale=1.1)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 6, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 5, scale=(0.6, 1.2))
     h.scatter(["screw_big", "nut_big", "moon_rock"], 5, scale=(0.5, 0.9))

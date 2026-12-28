@@ -37,7 +37,10 @@ def _toadstool(p, radius, height, spots, power, color=RED):
         at = out * [radius * 0.985, height - brim, radius * 0.985] + [0, brim, 0]
         normal = out / [radius, height - brim, radius]
         normal /= np.linalg.norm(normal)
-        with p.group(at=tuple(at), rot=(math.degrees(math.asin(np.clip(normal[2], -1, 1))), 0, math.degrees(math.atan2(-normal[0], normal[1])))):
+        with p.group(
+            at=tuple(at),
+            rot=(math.degrees(math.asin(np.clip(normal[2], -1, 1))), 0, math.degrees(math.atan2(-normal[0], normal[1]))),
+        ):
             p.cylinder(size, 0.22, bevel=0.07, segments=14, color="FFF8E6")
 
 
@@ -63,9 +66,25 @@ def bale(p, size, at=(0, 0, 0), rot=(0, 0, 0), strings=2):
     """One bale of straw with two strings, `size` wide, high and deep, standing on `at`."""
     x, y, z = size
     with p.group(at=at, rot=rot):
-        p.box(size, foot=(0, 0, 0), bevel=0.24, look="hay", grain="x", material="Grass", wobble=0.02, parts=[block(size, color=STRAW)])
+        p.box(
+            size,
+            foot=(0, 0, 0),
+            bevel=0.24,
+            look="hay",
+            grain="x",
+            material="Grass",
+            wobble=0.02,
+            parts=[block(size, color=STRAW)],
+        )
         for side in (-0.27, 0.27):
-            p.box((0.16, y + 0.1, z + 0.1), at=(side * x, y / 2, 0), bevel=0.05, color=RED, material="Fabric", parts=side < 0 or strings == 2)
+            p.box(
+                (0.16, y + 0.1, z + 0.1),
+                at=(side * x, y / 2, 0),
+                bevel=0.05,
+                color=RED,
+                material="Fabric",
+                parts=side < 0 or strings == 2,
+            )
 
 
 @prop("hay_wall", file="clover")
@@ -91,7 +110,13 @@ def hay_backstop(p):
     for row, count in ((0, 4), (1, 3), (2, 2)):
         for i in range(count):
             wide = 3.12 if row < 2 else 3.6
-            bale(p, (wide, 2.0, 2.1 - 0.1 * row), at=((i - (count - 1) / 2) * (wide + 0.06), row * 1.98, 0.02 * row), rot=(0, (-3, 2, 4, -2)[(i + row) % 4], 0), strings=1)
+            bale(
+                p,
+                (wide, 2.0, 2.1 - 0.1 * row),
+                at=((i - (count - 1) / 2) * (wide + 0.06), row * 1.98, 0.02 * row),
+                rot=(0, (-3, 2, 4, -2)[(i + row) % 4], 0),
+                strings=1,
+            )
 
 
 @prop("hay_stack", file="clover")
@@ -99,7 +124,9 @@ def hay_stack(p):
     """The great hay stack, 14 wide and 11 high. A mouse has dug a tunnel through it (3.4 wide, 2.9 high, along Z)."""
     p.handmade = 0
     ring = shapely.Point(0, 0).buffer(5.4, quad_segs=8)
-    hole = shapely.box(-1.75, -1, 1.75, 1.5).union(shapely.affinity.scale(shapely.Point(0, 1.5).buffer(1, quad_segs=6), 1.75, 1.45))
+    hole = shapely.box(-1.75, -1, 1.75, 1.5).union(
+        shapely.affinity.scale(shapely.Point(0, 1.5).buffer(1, quad_segs=6), 1.75, 1.45)
+    )
     front = shapely.affinity.scale(ring, 1.0, 0.92).intersection(shapely.box(-9, -0.6, 9, 9)).difference(hole)
     p.prism(
         front, 7.6, look="hay", bevel=0.4, material="Grass",
@@ -118,7 +145,14 @@ def hay_stack(p):
         p.torus(radius * 0.93, 0.16, at=(0, y + high * 0.42, 0), axis="y", segments=16, color="D99A3A", parts=False)
     p.solid("Cylinder", "Rough", (6, 9.6, 9.6), at=(0, 7.2, 0), rot=(0, 0, 90))
     p.cylinder(0.2, 2.6, at=(0, 11.2, 0), color="B27C48", material="Wood")
-    p.sheet([(0, 0), (2.4, 0.25), (1.7, 0.75), (2.4, 1.3), (0, 1.3)], 0.14, at=(0.1, 11.1, 0), wave=(0.12, 1.2), color=RED, parts=[block((2.1, 1.2, 0.16), (1.1, 0.65, 0))])
+    p.sheet(
+        [(0, 0), (2.4, 0.25), (1.7, 0.75), (2.4, 1.3), (0, 1.3)],
+        0.14,
+        at=(0.1, 11.1, 0),
+        wave=(0.12, 1.2),
+        color=RED,
+        parts=[block((2.1, 1.2, 0.16), (1.1, 0.65, 0))],
+    )
     # The mouse at home: ears and a button nose above the entrance.
     for z, turn in ((-3.85, 0), (3.85, 180)):
         with p.group(at=(0, 3.75, z), rot=(0, turn, 0)):
@@ -141,12 +175,16 @@ def _shaggy(q):
 def log_tunnel(p):
     """Half a hollow log over a narrow lane: 3.6 wide inside, 2.7 high, 9 long along Z. Open at both ends."""
     p.handmade = 0
-    outer = shapely.affinity.scale(shapely.Point(0, 0).buffer(1, quad_segs=10), 2.7, 3.3).intersection(shapely.box(-4, -0.8, 4, 4))
+    outer = shapely.affinity.scale(shapely.Point(0, 0).buffer(1, quad_segs=10), 2.7, 3.3).intersection(
+        shapely.box(-4, -0.8, 4, 4)
+    )
     inner = shapely.affinity.scale(shapely.Point(0, 0).buffer(1, quad_segs=10), 1.95, 2.7).union(shapely.box(-1.9, -1, 1.9, 0.3))
     slabs = []
     for i in range(7):
         a = math.pi * (i + 0.5) / 7
-        slabs.append(block((1.3, 0.62, 9.0), (2.32 * math.cos(a), 2.95 * math.sin(a), 0), (0, 0, math.degrees(a) + 90), color="8A5C35"))
+        slabs.append(
+            block((1.3, 0.62, 9.0), (2.32 * math.cos(a), 2.95 * math.sin(a), 0), (0, 0, math.degrees(a) + 90), color="8A5C35")
+        )
     p.prism(outer.difference(inner), 9.0, look="bark", grain="z", bevel=0.18, material="Wood", parts=slabs)
     for x in (-1, 1):
         p.solid("Box", "Wood", (0.7, 2.4, 9.0), at=(x * 2.3, 0.6, 0))
@@ -157,7 +195,14 @@ def log_tunnel(p):
     for x, z, size in ((-1.9, 1.5, 0.62), (-2.3, 0.4, 0.46), (1.6, -2.4, 0.55)):
         y = 3.3 * math.sqrt(max(0.05, 1 - (x / 2.7) ** 2))
         p.cylinder(0.16, 0.6, foot=(x, y - 0.1, z), color=CREAM, parts=False)
-        p.lathe([(0, 0), (size, 0), (size * 0.8, size * 0.45), (0, size * 0.75)], smooth=True, at=(x, y + 0.4, z), segments=14, color=RED, parts=[orb((size, size * 0.6, size), (0, 0.05, 0))])
+        p.lathe(
+            [(0, 0), (size, 0), (size * 0.8, size * 0.45), (0, size * 0.75)],
+            smooth=True,
+            at=(x, y + 0.4, z),
+            segments=14,
+            color=RED,
+            parts=[orb((size, size * 0.6, size), (0, 0.05, 0))],
+        )
     p.sheet([(-0.9, 0), (0.9, 0), (0.5, 1.4), (-0.5, 1.4)], 0.2, at=(0.4, 3.3, 3), rot=(80, 0, 0), color="6DBE4F", parts=False)
 
 
@@ -171,7 +216,16 @@ def big_trampoline(p):
     for radius, color in ((2.5, SUN), (1.9, "44497A")):
         p.cylinder(radius, 0.12, at=(0, 0.27 + (2.5 - radius) * 0.03, 0), bevel=0.02, segments=36, color=color)
     p.prism(star(1.25), 0.08, at=(0, 0.35, 0), axis="y", bevel=0.02, color="FFF3D0", parts=[rod(0.85, 0.08, rot=(90, 0, 0))])
-    p.torus(3.62, 0.36, at=(0, 0.14, 0), axis="y", segments=28, tint=True, color=RED, parts=[rod(3.98, 0.42, (0, 0.02, 0)), rod(3.36, 0.43, (0, 0.03, 0), color=INK)])
+    p.torus(
+        3.62,
+        0.36,
+        at=(0, 0.14, 0),
+        axis="y",
+        segments=28,
+        tint=True,
+        color=RED,
+        parts=[rod(3.98, 0.42, (0, 0.02, 0)), rod(3.36, 0.43, (0, 0.03, 0), color=INK)],
+    )
     for i in p.repeat_circle(12, radius=3.62):
         p.box((0.62, 0.3, 0.86), at=(0, 0.33, 0), bevel=0.1, color=CREAM if i % 2 else BRASS, parts=False)
 
@@ -184,7 +238,7 @@ def hay_elevator(p):
     p.box((4.0, 0.16, 7.98), at=(0, -0.05, 0), bevel=0.04, color="5B4636", material="Fabric")
     for _ in p.mirror("x"):
         p.box((0.5, 0.42, 7.96), at=(2.22, 0.02, 0), bevel=0.12, color=RED, material="Wood")
-        for z in (-3, -1, 1, 3):
+        for z in (-2, 2):
             p.peg(0.13, at=(2.22, 0.22, z), height=0.1, color=BRASS, parts=False)
 
 
@@ -196,4 +250,12 @@ def hay_elevator_slats(p):
         z = 3.2 - 1.6 * i
         p.box((3.8, 0.14, 0.42), at=(0, 0.04, z), bevel=0.05, color="D9A766", material="Wood")
         shape = [(-0.9, -0.3), (0, 0.35), (0.9, -0.3), (0.9, 0.05), (0, 0.7), (-0.9, 0.05)]
-        p.prism(shape, 0.05, at=(0, 0.1, z - 0.5), axis="y", bevel=0.01, color=SUN, parts=[block((1.05, 0.4, 0.05), (x * 0.42, 0.2, 0), (0, 0, -x * 35)) for x in (-1, 1)] if i == 2 else False)
+        p.prism(
+            shape,
+            0.05,
+            at=(0, 0.1, z - 0.5),
+            axis="y",
+            bevel=0.01,
+            color=SUN,
+            parts=[block((1.05, 0.4, 0.05), (x * 0.42, 0.2, 0), (0, 0, -x * 35)) for x in (-1, 1)] if i == 2 else False,
+        )
