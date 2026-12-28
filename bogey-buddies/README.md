@@ -14,7 +14,7 @@ A multiplayer minigolf game for Roblox: 5 worlds, 45 holes, up to 12 players, ow
 | `audio` | the synthesizer for sounds and music, and its results in `audio/out` |
 | `sim` | *rosim*, a small stand-in for Roblox, so that whole matches run in tests without Studio |
 | `tests`, `tools` | tests, build scripts, solver, preview renderer |
-| `docs` | [ARCHITECTURE](docs/ARCHITECTURE.md), [CONTENT_FORMAT](docs/CONTENT_FORMAT.md), [ART_STYLE](docs/ART_STYLE.md), [COURSES](docs/COURSES.md), [SETUP](docs/SETUP.md) |
+| `docs` | [ARCHITECTURE](docs/ARCHITECTURE.md), [CONTENT_FORMAT](docs/CONTENT_FORMAT.md), [ART_STYLE](docs/ART_STYLE.md), [COURSES](docs/COURSES.md), [PLATFORMS](docs/PLATFORMS.md), [AGES](docs/AGES.md), [RESEARCH](docs/RESEARCH.md), [SETUP](docs/SETUP.md) |
 
 ```bash
 tools/setup.sh            # once: installs the tools
