@@ -60,6 +60,7 @@ local CUT_DISTANCE = 220 -- further than this the picture jumps instead of glidi
 local CELEBRATION = 1.2
 local AHEAD = 13 -- studs of the way the camera looks at after the ball came to rest
 local LIFTS = { math.rad(8), math.rad(16), math.rad(25), math.rad(35) }
+local WALLED = 100 -- how much worse a wall in front of what is shown is than something beside it
 local ORBIT_SPEED = math.rad(7)
 local ORBIT_PITCH = math.rad(35) -- from lower down the back of a stand or a rail fills the picture
 local CUP_RIM, CUP_NEAR = 0.4, 1.5 -- a ball lower than this above the cup, and this close to it, has dropped in
@@ -361,9 +362,26 @@ function Camera.show(shot: (number) -> (CFrame?, number?), seconds: number, star
 	become("Show", nil, 0.7)
 end
 
--- How much scenery would be in the picture on each of these ways around `star` (see SeeThrough).
-function Camera.crowds(star: Vector3, ways: { { Vector3 } }): { number }
-	return if scenery then scenery:crowds(star, ways) else table.create(#ways, 0)
+--[[
+	Returns a function that tells how much would hide `star` from a camera that goes along a way, a way being a few places of
+	the camera: scenery over the whole width of the picture, see SeeThrough, and far worse, a wall or a rail before the star.
+]]
+function Camera.crowdAround(star: Vector3): (way: { Vector3 }) -> number
+	local hole, things = Holes.current, scenery
+	if not hole or not things then
+		return function()
+			return 0
+		end
+	end
+	local crowdOn = things:crowdAround(star)
+	return function(way)
+		local count = crowdOn(way)
+		for _, eye in way do
+			local free, rail = SightLine.trace(hole.world, star - hole.origin, eye - hole.origin)
+			count += if free < 1 or rail then WALLED else 0
+		end
+		return count
+	end
 end
 
 -- Ends Camera.show early.

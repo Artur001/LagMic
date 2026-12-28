@@ -231,7 +231,45 @@ local function covered(person)
 	return hit / all
 end
 
-for _, id in { "cove_1", "cove_2", "manor_1", "manor_2", "clover_1" } do
+-- Is the cup in sight of the camera, past land, walls, rails and everything of the scenery that is not see-through?
+local function seesCup(person)
+	local eye = person.client.workspace.CurrentCamera.CFrame.Position
+	local hole = person:hole()
+	local low = hole.data.cupPos + Vector3.new(0, 0.15, 0)
+	local free, rail = person:act(function(env)
+		local client = env.game:GetService("Players").LocalPlayer.PlayerScripts.Client
+		return env.require(client.Aim.SightLine).trace(hole.world, low, eye - hole.origin)
+	end)
+	if free < 1 or rail then
+		return false, "a wall"
+	end
+	for _, marker in hole.built.props do
+		for _, part in marker.model:GetDescendants() do
+			if
+				part:IsA("BasePart")
+				and part.Size.Magnitude > 2
+				and part.Size.X < 100
+				and part.Transparency < 0.5
+				and part.LocalTransparencyModifier < 0.3
+			then
+				local a = part.CFrame:PointToObjectSpace(eye)
+				local b = part.CFrame:PointToObjectSpace(hole.origin + low)
+				local half = part.Size * 0.4
+				for step = 0, 1, 0.01 do
+					local at = a:Lerp(b, step)
+					if math.abs(at.X) < half.X and math.abs(at.Y) < half.Y and math.abs(at.Z) < half.Z then
+						return false, marker.prop
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
+for _, id in
+	{ "cove_1", "cove_2", "manor_1", "manor_2", "clover_1", "clover_6", "manor_3", "manor_8", "frost_1" }
+do
 	test(`{id}: nothing stands in front of the camera after a hole in one`, function()
 		local game, ana = open(id, true)
 		local data = ana:hole().data
@@ -254,16 +292,87 @@ for _, id in { "cove_1", "cove_2", "manor_1", "manor_2", "clover_1" } do
 			"the camera shows it"
 		)
 		local worst = 0
-		for _ = 1, 9 do
+		for quarter = 1, 9 do
 			game:run(0.25)
 			if Camera.mode == "Show" then
 				worst = math.max(worst, covered(ana))
+				-- The camera glides there first.
+				if quarter > 4 then
+					local isSeen, before = seesCup(ana)
+					check(isSeen, `after {quarter * 0.25} s {before} hides the cup`)
+				end
 			end
 		end
 		check(worst < 0.2, `{math.round(worst * 100)} % of the picture is covered`)
 		game:finish()
 	end)
 end
+
+test("manor_9: rails and doors do not blink while a ball rolls along them", function()
+	local game, ana = open("manor_9", true)
+	local hole = ana:hole()
+	local way, long = {}, { 0 }
+	for index, point in hole.doc.path do
+		way[index] = Vector3.new(point[1], point[2], point[3])
+		if index > 1 then
+			long[index] = long[index - 1] + (way[index] - way[index - 1]).Magnitude
+		end
+	end
+	local function along(distance)
+		for index = 2, #way do
+			if long[index] >= distance then
+				local share = (distance - long[index - 1]) / math.max(long[index] - long[index - 1], 1e-3)
+				return way[index - 1]:Lerp(way[index], share)
+			end
+		end
+		return way[#way]
+	end
+	local watched = {}
+	for _, batch in hole.built.model:GetChildren() do
+		for _, part in batch:GetChildren() do
+			if part:IsA("BasePart") then
+				table.insert(watched, { part = part, name = part.Name, last = 0, way = 0, turns = {} })
+			end
+		end
+	end
+	local clock, rolled, faded = 0, 0, 0
+	for distance = 2, long[#long] - 2, 14 do
+		place(game, ana, along(distance) + Vector3.new(0, 0.55, 0))
+		game:run(0.5)
+		game:runUntil(function()
+			return ana:canShoot()
+		end, 5)
+		game:run(0.8)
+		if ana:canShoot() then
+			rolled += 1
+			local aim = (along(distance + 6) - ana:ball().pos) * Vector3.new(1, 0, 1)
+			ana:shoot(aim.Unit, 0.3)
+			for _ = 1, 150 do
+				game:run(1 / 60)
+				clock += 1 / 60
+				for _, thing in watched do
+					local now = thing.part.LocalTransparencyModifier
+					if math.abs(now - thing.last) > 1e-4 then
+						local turn = if now > thing.last then 1 else -1
+						if turn ~= thing.way then
+							thing.way = turn
+							faded += 1
+							table.insert(thing.turns, clock)
+							local count = 0
+							for _, at in thing.turns do
+								count += if clock - at < 1 then 1 else 0
+							end
+							check(count < 5, `{thing.name} blinks: {count} turns within a second`)
+						end
+						thing.last = now
+					end
+				end
+			end
+		end
+	end
+	check(rolled >= 6 and faded >= 6, `{rolled} balls, {faded} fades`)
+	game:finish()
+end)
 
 test("the sentence that explains the shot is never behind the notch", function()
 	local notch = { left = 59, right = 59, bottom = 21 }

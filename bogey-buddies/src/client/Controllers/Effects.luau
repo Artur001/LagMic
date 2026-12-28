@@ -55,7 +55,27 @@ local CHEER = 0.16 -- seconds between the drop and the celebration
 local DUO_SECONDS = 3 -- two friends finish within this time
 local ACE_SECONDS = 2.8
 local ACE_TURN = 0.5 -- radians around the cup in this time
-local ACE_STARTS = { 0, 0.6, -0.6, 1.2, -1.2 } -- how far from where the camera is now
+local ACE_ASKS = 3 -- ways the camera looks at in one frame, so that the picture never stops
+-- Where the way can begin: how far around the cup from where the camera is now, and how many studs higher up. The smaller
+-- changes come first.
+local ACE_STARTS = {
+	{ 0, 0 },
+	{ 0.6, 0 },
+	{ -0.6, 0 },
+	{ 0, 4 },
+	{ 1.2, 0 },
+	{ -1.2, 0 },
+	{ 0.6, 4 },
+	{ -0.6, 4 },
+	{ 1.2, 4 },
+	{ -1.2, 4 },
+	{ 2.2, 0 },
+	{ -2.2, 0 },
+	{ 3.1, 0 },
+	{ 2.2, 4 },
+	{ -2.2, 4 },
+	{ 3.1, 4 },
+}
 local ALWAYS = { "putt", "bounce", "land", "kick", "sparks", "splash", "drop", "poof", "back", "confetti" }
 
 -- What the engineer of a course may call things that throw a ball back.
@@ -182,31 +202,45 @@ end
 -- A hole in one ------------------------------------------------------------------------------------------------------------
 
 -- Time seems to stop: the camera glides around the cup and the world steps back a little behind the gold.
-local function aceMoment(cup: Vector3)
+local function aceMoment(cup: Vector3, hole: Holes.Hole)
 	if Bursts.calm or Device.vr then
 		return
 	end
 	local start = workspace.CurrentCamera.CFrame
 	local away = (start.Position - cup) * Vector3.new(1, 0, 1)
 	local angle = if away.Magnitude > 0.5 then math.atan2(away.Z, away.X) else 0
-	local function eyeAt(from: number, turn: number, eased: number): Vector3
+	local function eyeAt(from: number, rise: number, turn: number, eased: number): Vector3
 		local around = angle + from + turn * eased
 		local far = 16 + 5 * eased
-		return cup + Vector3.new(math.cos(around) * far, 6.5 + 1.5 * eased, math.sin(around) * far)
+		return cup + Vector3.new(math.cos(around) * far, 6.5 + rise + 1.5 * eased, math.sin(around) * far)
 	end
-	-- A palm or the spectators may stand here, and nothing a little further round.
-	local choices, ways = {}, {}
-	for _, from in ACE_STARTS do
-		for _, turn in { ACE_TURN, -ACE_TURN } do
-			table.insert(choices, { from = from, turn = turn })
-			table.insert(ways, { eyeAt(from, turn, 0), eyeAt(from, turn, 0.5), eyeAt(from, turn, 1) })
+	-- A palm, a wall or the spectators may stand here, and nothing a little further round or higher up.
+	local star = cup + Vector3.new(0, 0.4, 0)
+	local crowdOn = Camera.crowdAround(star)
+	local from, rise, turn = 0, 0, ACE_TURN
+	local least, asked = math.huge, 0
+	for _, begin in ACE_STARTS do
+		local change = math.abs(begin[1]) + begin[2] / 4
+		if change >= least then
+			break
 		end
-	end
-	local best, least = choices[1], math.huge
-	for number, crowd in Camera.crowds(cup + Vector3.new(0, 2, 0), ways) do
-		local cost = crowd + math.abs(choices[number].from)
-		if cost < least then
-			best, least = choices[number], cost
+		for _, way in { ACE_TURN, -ACE_TURN } do
+			if asked == ACE_ASKS then
+				asked = 0
+				task.wait()
+				if Holes.current ~= hole then
+					return
+				end
+			end
+			asked += 1
+			local places = {}
+			for step = 0, 2 do
+				places[step + 1] = eyeAt(begin[1], begin[2], way, step / 2)
+			end
+			local cost = change + crowdOn(places)
+			if cost < least then
+				from, rise, turn, least = begin[1], begin[2], way, cost
+			end
 		end
 	end
 	showing = true
@@ -215,9 +249,9 @@ local function aceMoment(cup: Vector3)
 		if t >= ACE_SECONDS - 0.02 then
 			showing = false
 		end
-		return CFrame.lookAt(eyeAt(best.from, best.turn, eased), cup + Vector3.new(0, 3 + 2.5 * eased, 0)),
+		return CFrame.lookAt(eyeAt(from, rise, turn, eased), cup + Vector3.new(0, 3 + 2.5 * eased, 0)),
 			66 - 6 * eased
-	end, ACE_SECONDS, cup + Vector3.yAxis)
+	end, ACE_SECONDS, star)
 
 	local effect = dim or Instance.new("ColorCorrectionEffect")
 	effect.Name = "Ace"
@@ -491,7 +525,7 @@ local ANSWERS: { [string]: (Moment) -> () } = {
 			ace = ace,
 		})
 		if ace and moment.own then
-			aceMoment(cup)
+			aceMoment(cup, hole)
 		end
 	end,
 }

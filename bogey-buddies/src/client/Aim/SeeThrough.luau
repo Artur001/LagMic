@@ -21,6 +21,7 @@ type Group = {
 	small: boolean, -- a prop: fades even while the ball is inside its box, for example in a tunnel
 	cave: Cave?,
 	hit: boolean,
+	seen: number, -- when it was in the way last
 	target: number,
 	amount: number,
 	written: number,
@@ -46,7 +47,9 @@ SeeThrough.__index = SeeThrough
 export type SeeThrough = typeof(setmetatable({} :: Data, SeeThrough))
 
 local FADE, RAIL_FADE = 0.78, 0.6
-local SPEED = 9
+-- Out of the way at once, and back without haste: along a row of posts, or a rail that winds, nothing must blink.
+local AWAY, BACK = 9, 5
+local LINGER = 0.5 -- seconds that something stays see-through after it was in the way
 -- Only things at least this big hide a ball.
 local LARGE, WIDE = 2, 0.9
 -- Wider things stand around the whole hole, like the rim of the bath tub: camera and ball are always in their box.
@@ -56,11 +59,22 @@ local MESH_SHARE, ROUND_SHARE = 0.8, 0.85
 local CAVE_EDGE = -0.2 -- the wall of a cave reaches a little further to the front than half way round
 local SEARCH_EVERY = 1
 local CROWD_REACH, CROWD_STEP = 26, 6 -- studs around the place, and between the lines to it
+-- Something this close to the camera, up to about 55 degrees beside the middle, fills much of the picture.
+local CROWD_CLOSE, CROWD_ASIDE, CROWD_LOOM = 8, 0.57, 5
 
 local dot, magnitude, abs = vector.dot, vector.magnitude, vector.abs
 
 local function newGroup(small: boolean, cave: Cave?): Group
-	return { parts = {}, small = small, cave = cave, hit = false, target = 0, amount = 0, written = 0 }
+	return {
+		parts = {},
+		small = small,
+		cave = cave,
+		hit = false,
+		seen = -math.huge,
+		target = 0,
+		amount = 0,
+		written = 0,
+	}
 end
 
 local function caveOf(marker: HoleBuilder.PropMarker): Cave?
@@ -220,7 +234,8 @@ local function show(group: Group, dt: number)
 	if group.written == target then
 		return
 	end
-	local amount = group.amount + (target - group.amount) * (1 - math.exp(-SPEED * dt))
+	local speed = if target > group.amount then AWAY else BACK
+	local amount = group.amount + (target - group.amount) * (1 - math.exp(-speed * dt))
 	if math.abs(target - amount) < 0.02 then
 		amount = target
 	end
@@ -233,11 +248,27 @@ local function show(group: Group, dt: number)
 	end
 end
 
+-- How much a thing right in front of the lens fills the picture of a camera that looks this way, up to CROWD_LOOM.
+local function looms(entry: Entry, frame: CFrame, eye: Vector3, look: Vector3): number
+	if entry.group.cave or magnitude(frame.Position - eye) > CROWD_CLOSE + entry.radius then
+		return 0
+	end
+	local at = frame:PointToObjectSpace(eye)
+	local way = at:Max(-entry.half):Min(entry.half) - at -- to its closest point
+	local distance = magnitude(way)
+	if distance >= CROWD_CLOSE then
+		return 0
+	elseif distance > 0.01 and dot(frame:VectorToWorldSpace(way), look) < CROWD_ASIDE * distance then
+		return 0
+	end
+	return CROWD_LOOM * (1 - distance / CROWD_CLOSE)
+end
+
 --[[
-	How much stands between a place and a camera that shows it, over the whole width of the picture: one number for each of
-	these ways, a way being a few places of the camera. It takes a moment, so ask once and not every frame.
+	Returns a function that tells how much is in the picture before `star`, over its whole width, while a camera that shows it
+	goes along a way, a way being a few places of the camera. That takes a moment: ask for a few ways in a frame, not for all.
 ]]
-function SeeThrough.crowds(self: SeeThrough, star: Vector3, ways: { { Vector3 } }): { number }
+function SeeThrough.crowdAround(self: SeeThrough, star: Vector3): (way: { Vector3 }) -> number
 	local near: { { entry: Entry, frame: CFrame } } = {}
 	for _, entry in self.entries do
 		local frame = entry.part.CFrame
@@ -245,21 +276,25 @@ function SeeThrough.crowds(self: SeeThrough, star: Vector3, ways: { { Vector3 } 
 			table.insert(near, { entry = entry, frame = frame })
 		end
 	end
-	local counts = table.create(#ways, 0)
-	for number, way in ways do
+	return function(way)
+		local count = 0
 		for _, eye in way do
-			local side = (star - eye):Cross(Vector3.yAxis).Unit * CROWD_STEP
+			local look = (star - eye).Unit
+			local side = look:Cross(Vector3.yAxis).Unit * CROWD_STEP
+			for _, thing in near do
+				count += looms(thing.entry, thing.frame, eye, look)
+			end
 			for across = -2, 2 do
 				local to = star + side * across
 				for _, thing in near do
 					if between(thing.entry, thing.frame, eye, to, true) then
-						counts[number] += 1
+						count += 1
 					end
 				end
 			end
 		end
+		return count
 	end
-	return counts
 end
 
 --[[
@@ -288,8 +323,11 @@ function SeeThrough.update(self: SeeThrough, dt: number, ball: Vector3?, camera:
 			self.cursor = 0
 			self.hidden = false
 			for _, group in groups do
-				self.hidden = self.hidden or group.hit
-				group.target = if group.hit then FADE else 0
+				if group.hit then
+					self.hidden = true
+					group.seen = time
+				end
+				group.target = if time - group.seen < LINGER then FADE else 0
 				group.hit = false
 			end
 		end
@@ -302,8 +340,12 @@ function SeeThrough.update(self: SeeThrough, dt: number, ball: Vector3?, camera:
 	for _, group in groups do
 		show(group, dt)
 	end
-	self.rails.target = if rail and ball then RAIL_FADE else 0
-	show(self.rails, dt)
+	local rails = self.rails
+	if rail and ball then
+		rails.seen = time
+	end
+	rails.target = if ball and time - rails.seen < LINGER then RAIL_FADE else 0
+	show(rails, dt)
 end
 
 return SeeThrough
