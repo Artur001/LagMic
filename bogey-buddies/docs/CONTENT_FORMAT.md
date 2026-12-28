@@ -47,7 +47,7 @@ The game decides piece by piece, so a failed upload never leaves a hole in the s
   "physics": { },                                // everything the ball can touch, see below
   "terrain": { },                                // opt., the land around the hole
   "path": [[x, y, z], ...],                      // best route on the floor, tee to cup, a point every 3 to 5 studs
-  "gallery": [x, y, z, rx, ry, rz, width, depth],// platform where avatars stand; floor centre, front (−Z) faces the hole
+  "gallery": [x, y, z, rx, ry, rz, width, depth],// the stand for the avatars; floor centre, front (−Z) faces the hole. The prop is `gallery_<course>`
   "flyover": [[ex, ey, ez, tx, ty, tz], ...],    // 3 to 6 camera eye/target pairs, cup first, behind the tee last
   "art": { "paints": [], "movers": [], "pieces": [], "props": [], "lights": [], "effects": [], "sounds": [] },
   "solver": { }                                  // opt., what the solver found out, see below
@@ -230,12 +230,17 @@ Vertex colours are linear in glTF; the exporter converts from the sRGB colours u
   "music": "music_clover", "ambience": "meadow", "air": "pollen", "cover": "cover_clover",
   "flag": "FF6B6B", "accent": "FFCA3A", "titleFont": "LuckiestGuy",
   "lighting": { "Lighting": { }, "Atmosphere": { }, "Clouds": { }, "Bloom": { }, "ColorCorrection": { }, "SunRays": { }, "Sky": { }, "Terrain": { }, "Workspace": { } },
-  "terrainColors": { "Grass": "6FA84F" }
+  "terrainColors": { "Grass": "6FA84F" },
+  "painted": { "sky": "clover", "Clouds": { "Enabled": false } }
 }
 ```
 
 Lighting values are property names with plain JSON values; colours as `"RRGGBB"`, vectors as `[x, y, z]`.
 `air` names what drifts through the air: `pollen`, `snow`, `spray`, `fireflies` or `stardust`.
+
+`painted` is the sky we have drawn ourselves: six pictures called `sky_clover_ft`, `_bk`, `_lf`, `_rt`, `_up` and `_dn` (`python -m textures.build sky_clover`
+in `content`). As soon as all six are imported they are shown, and the other tables in `painted` take the place of the same values in `lighting`, because
+clouds and haze are in the picture already. Until then the course has Roblox's own sky.
 
 The clubhouse (`assets/holes/clubhouse.json`) is a hole without `physics`, `path` and `flyover`. Instead it has
 `"walk": [["B", x, y, z, rx, ry, rz, sx, sy, sz], ...]` (invisible parts avatars stand on) and `"spots": { "spawn": [frame, ...], "podium": [frame × 3], "board": frame }`.

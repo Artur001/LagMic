@@ -719,26 +719,28 @@ test("another window, larger letters, another device while the menu is open", fu
 	finish(game)
 end)
 
-test("the largest letters still fit", function()
-	local game = start()
-	local options = table.clone(SCREENS.phone)
-	options.friends = FRIENDS
-	options.preferredTextSize = "Largest"
-	local ana = Kit.join(game, "Ana", options)
-	game:run(3)
-	richer(ana)
-	for _, page in PAGES do
-		open(ana, page)
-		layoutIsFine(ana, `large letters, {page}`)
-	end
-	open(ana, "Room")
-	local about, button = need(ana, "About"), need(ana, "OpenButton")
-	check(
-		about.AbsolutePosition.Y + about.AbsoluteSize.Y <= button.AbsolutePosition.Y,
-		"a button lies on the words"
-	)
-	check(about.TextFits, "the words about private rooms are cut off")
-	finish(game)
-end)
+for _, device in { "phone", "mini", "tablet" } do
+	test(`the largest letters still fit: {device}`, function()
+		local game = start()
+		local options = table.clone(SCREENS[device])
+		options.friends = FRIENDS
+		options.preferredTextSize = "Largest"
+		local ana = Kit.join(game, "Ana", options)
+		game:run(3)
+		richer(ana)
+		for _, page in PAGES do
+			open(ana, page)
+			layoutIsFine(ana, `large letters, {page}`)
+		end
+		open(ana, "Room")
+		local about, button = need(ana, "About"), need(ana, "OpenButton")
+		check(
+			about.AbsolutePosition.Y + about.AbsoluteSize.Y <= button.AbsolutePosition.Y,
+			"a button lies on the words"
+		)
+		check(about.TextFits, "the words about private rooms are cut off")
+		finish(game)
+	end)
+end
 
 T.finish()

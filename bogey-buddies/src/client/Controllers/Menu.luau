@@ -173,8 +173,8 @@ local function newTab(rail: Frame, entry: Entry, index: number, height: number, 
 		Kit.text("strong", entry.id, {
 			Name = "Label",
 			TextSize = 13,
-			Position = UDim2.fromOffset(-4, index * height - 23),
-			Size = UDim2.fromOffset(width + 8, 16),
+			Position = UDim2.fromOffset(-4, index * height - 25),
+			Size = UDim2.fromOffset(width + 8, 20), -- enough for the largest letters
 			Parent = rail,
 		})
 	end
@@ -236,7 +236,7 @@ local function build(): Window
 	end
 	local badge = Kit.badge("1", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 5, 0, -5),
+		Position = UDim2.new(1, 5, 0, if narrow then 0 else -5), -- there is little room between the buttons
 		Visible = false,
 		Parent = tabs.Progress.gui,
 	})

@@ -246,6 +246,55 @@ local function describeMood(client: any): { any }
 	return found
 end
 
+-- What a head gets: name, size, place from the middle of the head (the face looks to -Z), turn in degrees, colour.
+local INK = "1C1C22"
+local FACE = {
+	{ "Eye", { 0.13, 0.3, 0.06 }, { -0.24, 0.08, -0.7 }, { 0, 19, 0 }, INK },
+	{ "Eye", { 0.13, 0.3, 0.06 }, { 0.24, 0.08, -0.7 }, { 0, -19, 0 }, INK },
+	{ "Smile", { 0.3, 0.08, 0.06 }, { 0, -0.32, -0.725 }, { 0, 0, 0 }, INK },
+	{ "Smile", { 0.17, 0.08, 0.06 }, { -0.2, -0.275, -0.7 }, { 0, 16, -35 }, INK },
+	{ "Smile", { 0.17, 0.08, 0.06 }, { 0.2, -0.275, -0.7 }, { 0, -16, 35 }, INK },
+	{ "Hair", { 0.5, 1.64, 1.64 }, { 0, 0.62, 0.03 }, { 0, 0, 90 }, "" },
+	{ "Hair", { 1.1, 0.8, 0.4 }, { 0, 0.15, 0.6 }, { 0, 0, 0 }, "" },
+}
+local HAIR = { "3B2417", "F2B233", "1C1C22", "B5512E", "7A4A2A", "E8D9B8" }
+
+-- On Roblox everybody brings an avatar with a face. The simulator's stand-ins have none, so the pictures give them one.
+local function giveFaces(client: any, scene: any)
+	local owners = {}
+	for _, player in client.game:GetService("Players"):GetPlayers() do
+		local head = player.Character and player.Character:FindFirstChild("Head")
+		if head then
+			owners[string.format("%.2f %.2f %.2f", head.Position.X, head.Position.Y, head.Position.Z)] =
+				player.UserId
+		end
+	end
+	local CFrame = host.datatypes.CFrame
+	for index = 1, #scene.parts do
+		local head = scene.parts[index]
+		local owner = head.name == "Head"
+			and owners[string.format("%.2f %.2f %.2f", head.cframe[1], head.cframe[2], head.cframe[3])]
+		if owner then
+			local middle = CFrame.new(table.unpack(head.cframe))
+			for _, piece in FACE do
+				local at, turn = piece[3], piece[4]
+				local place = middle
+					* CFrame.new(at[1], at[2], at[3])
+					* CFrame.fromOrientation(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))
+				local part = table.clone(head)
+				part.name, part.size = piece[1], piece[2]
+				part.shape = if piece[4][3] == 90 then "Cylinder" else "Block"
+				part.color = if piece[5] == "" then HAIR[owner % #HAIR + 1] else piece[5]
+				part.cframe = { place:GetComponents() }
+				table.insert(scene.parts, part)
+			end
+			-- An upright cylinder, not a roll that lies on the shoulders.
+			head.cframe = { (middle * CFrame.fromOrientation(0, 0, math.rad(90))):GetComponents() }
+			head.size = { 1.3, 1.45, 1.45 }
+		end
+	end
+end
+
 -- Everything that dumpScene() leaves out but a picture needs.
 function Shot.scene(client: any, seconds: number?): any
 	local trails = recordTrails(client, seconds or 0)
@@ -257,6 +306,7 @@ function Shot.scene(client: any, seconds: number?): any
 	scene.lights = {}
 	scene.effects = describeMood(client)
 	scene.time = client.session.now
+	giveFaces(client, scene)
 	for _, item in client.workspace:GetDescendants() do
 		if item:IsA("Beam") and item.Enabled and item.Attachment0 and item.Attachment1 then
 			table.insert(scene.beams, describeBeam(item))

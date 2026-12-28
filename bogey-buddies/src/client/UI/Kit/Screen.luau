@@ -34,7 +34,9 @@ local entries: { Entry } = {}
 -- How far down our own things in the top bar reach, in units (UI/Hud/Strip.luau).
 local STRIP = 62
 
--- Somebody who reads better with large text gets a slightly larger interface as well.
+-- Somebody who reads better with large text gets a slightly larger interface as well, as long as this many units of height
+-- are left: on a small phone the buttons of the menu need them.
+local LOWEST = 360
 local TEXT_FACTORS: { [Enum.PreferredTextSize]: number } = {
 	[Enum.PreferredTextSize.Large] = 1.04,
 	[Enum.PreferredTextSize.Larger] = 1.08,
@@ -58,7 +60,8 @@ local function choose(viewport: Vector2): number
 		height, smallest, largest = 768, 0.9, 2.4
 	end
 	local factor = math.clamp(math.min(side / height, viewport.X / NARROWEST), smallest, largest)
-	return factor * (TEXT_FACTORS[GuiService.PreferredTextSize] or 1)
+	local larger = TEXT_FACTORS[GuiService.PreferredTextSize] or 1
+	return factor * math.min(larger, math.max(side / factor / LOWEST, 1))
 end
 
 local function apply(entry: Entry)
