@@ -7,12 +7,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local ArtLibrary = require(script.Parent.Parent.World.ArtLibrary)
+local Art = require(script.Parent.Parent.Art)
+local Codec = require(Shared.Netcode.Codec)
 local Content = require(Shared.Content)
 local Frame = require(script.Parent.Parent.Frame)
 local HoleBuilder = require(script.Parent.Parent.World.HoleBuilder)
 local HoleData = require(Shared.Physics.HoleData)
+local HoleSim = require(Shared.Netcode.HoleSim)
 local PhysicsConfig = require(Shared.Physics.PhysicsConfig)
+local Quality = require(script.Parent.Parent.Quality)
 local Remotes = require(Shared.Remotes)
 local Signal = require(Shared.Signal)
 local SimClient = require(Shared.Netcode.SimClient)
@@ -45,16 +48,20 @@ type Prepared = {
 
 local Holes = {
 	opened = Signal.new(), -- (hole): can be played, the scenery may still be growing
+	shot = Signal.new(), -- (power, hole): the own ball was hit just now
 	closed = Signal.new(), -- (hole)
 	happened = Signal.new(), -- (ball id, event, hole): bounces, splashes, the cup ... when they are seen
 	current = nil :: Hole?,
 }
 
--- Milliseconds per frame spent on building. The first hole has nothing to hide behind.
-local BUDGET_NOW, BUDGET_AHEAD = 12, 2
+-- Milliseconds per frame spent on building: when everybody is waiting for it, between holes, while somebody plays.
+local BUDGET_NOW, BUDGET_PAUSE, BUDGET_AHEAD = 12, 6, 2
+-- Other players see where somebody aims, a few times per second.
+local AIM_INTERVAL = 0.125
 
 local prepared: Prepared? = nil
 local lastRequest = 0
+local lastAim, aiming = 0, false
 
 function Holes.clock(hole: Hole): number
 	return math.max((State.now() - hole.epoch) * PhysicsConfig.TICK_RATE, 0)
@@ -63,18 +70,18 @@ end
 local function prepare(id: string, slot: number, budget: number): Prepared
 	local doc = Content.hole(id)
 	local data = HoleData.parse(doc)
+	local options: HoleBuilder.Options = {
+		course = Content.course(doc.course),
+		weak = Quality.level == 1,
+		budgetMs = budget,
+	}
 	return {
 		id = id,
 		slot = slot,
 		doc = doc,
 		data = data,
 		world = World.new(data),
-		built = HoleBuilder.build(
-			doc,
-			CFrame.new(Content.origin(slot)),
-			ArtLibrary.get(),
-			{ budgetMs = budget }
-		),
+		built = HoleBuilder.build(doc, CFrame.new(Content.origin(slot)), Art.get(), options),
 	}
 end
 
@@ -91,7 +98,7 @@ local function open(serial: number)
 		ready = nil
 	end
 	local loaded = ready or prepare(id, slot, BUDGET_NOW)
-	loaded.built:setBudget(BUDGET_NOW)
+	loaded.built.options.budgetMs = BUDGET_NOW
 
 	local course = Content.course(loaded.doc.course)
 	local hole: Hole = {
@@ -122,12 +129,55 @@ end
 local function lookAhead()
 	local hole = Holes.current
 	local id = State.get("NextHoleId")
-	if hole and not prepared and type(id) == "string" and id ~= "" and hole.built.finished then
-		prepared = prepare(id, 1 - State.get("Slot"), BUDGET_AHEAD)
+	if hole and not prepared and type(id) == "string" and id ~= "" and id ~= hole.id and hole.built.done then
+		local budget = if State.get("Phase") == "Play" then BUDGET_AHEAD else BUDGET_PAUSE
+		prepared = prepare(id, 1 - State.get("Slot"), budget)
 	end
 end
 
+-- Whether the own ball may be hit right now.
+function Holes.canShoot(): boolean
+	local hole = Holes.current
+	return hole ~= nil
+		and State.get("Phase") == "Play"
+		and State.mine("Status") == "Playing"
+		and SimClient.canShoot(hole.sim)
+end
+
+-- Hits the own ball. `direction` is level, `power` goes from 0 to 1. Returns false when that is not possible now.
+function Holes.shoot(direction: Vector3, power: number): boolean
+	local hole = Holes.current
+	if not hole or not Holes.canShoot() then
+		return false
+	end
+	local message = SimClient.shoot(hole.sim, direction, power)
+	if not message then
+		return false
+	end
+	Remotes.Shot:FireServer(message)
+	aiming = false
+	Holes.shot:fire(power, hole)
+	return true
+end
+
+-- Shows the others where the player aims. Call it as often as you like; power 0 ends it.
+function Holes.aim(direction: Vector3, power: number)
+	local hole = Holes.current
+	local time = os.clock()
+	if not hole or (power <= 0 and not aiming) or (power > 0 and time - lastAim < AIM_INTERVAL) then
+		return
+	end
+	lastAim, aiming = time, power > 0
+	local strength = if power > 0 then math.clamp(math.round(power * 255), 1, 255) else 0
+	Remotes.Snapshot:FireServer(Codec.aim(hole.serial, HoleSim.packYaw(direction), strength))
+end
+
 function Holes.start()
+	Theme.configure(Art.get(), Quality.level == 1)
+	Quality.changed:connect(function(level: number)
+		Theme.configure(Art.get(), level == 1)
+	end)
+
 	Remotes.Ball.OnClientEvent:Connect(function(data: buffer)
 		if Holes.current then
 			SimClient.receive(Holes.current.sim, data)
@@ -141,7 +191,13 @@ function Holes.start()
 
 	Frame.on("Simulate", function(dt)
 		local hole = Holes.current
-		if hole and not SimClient.update(hole.sim, Holes.clock(hole), dt) then
+		if not hole then
+			return
+		end
+		if not hole.sim.me then
+			hole.sim.me = State.myId() -- our record may arrive after the hole
+		end
+		if not SimClient.update(hole.sim, Holes.clock(hole), dt) then
 			-- The device slept for a while: ask where everything is now.
 			local time = os.clock()
 			if time - lastRequest > 1 then
@@ -150,14 +206,17 @@ function Holes.start()
 			end
 		end
 	end)
+	local ball = 0
+	local function pass(event)
+		Holes.happened:fire(ball, event, Holes.current)
+	end
 	Frame.on("World", function()
 		local hole = Holes.current
 		if hole then
 			hole.built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
 			for id in hole.sim.tracks do
-				SimClient.drain(hole.sim, id, function(event)
-					Holes.happened:fire(id, event, hole)
-				end)
+				ball = id
+				SimClient.drain(hole.sim, id, pass)
 			end
 		end
 	end)

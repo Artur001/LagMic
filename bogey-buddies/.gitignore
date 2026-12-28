@@ -3,3 +3,5 @@
 *.rbxlx.lock
 node_modules/
 __pycache__/
+# selene fetches this itself
+roblox.yml

@@ -29,8 +29,8 @@ local Config = {
 	DATA_STORE = "Players_v1",
 	LEADERBOARD_STORE = "Board_v1",
 
-	-- Your own sounds and music: ids after uploading the files in audio/out (see docs/SETUP.md).
-	-- Without them the game uses sounds from Roblox's free library.
+	-- Our own sounds and music. Insert the uploaded files into the place (docs/SETUP.md, step 4) and the game finds
+	-- them by their names. Or write their ids here. Without them it plays sounds from Roblox's free library.
 	OWN_SOUNDS = {
 		main = "",
 		loops = "",

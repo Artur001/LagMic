@@ -1,0 +1,1327 @@
+{
+ "Accoutrement": {
+  "AttachmentForward": "Rojo does not write it",
+  "AttachmentPos": "Rojo does not write it",
+  "AttachmentRight": "Rojo does not write it",
+  "AttachmentUp": "Rojo does not write it",
+  "BackendAccoutrementState": "Rojo does not write it"
+ },
+ "AdPortal": {
+  "PortalInvalidReason": "Rojo does not write it",
+  "PortalVersion": "Rojo does not write it"
+ },
+ "AirController": {
+  "LinearImpulse": "Rojo does not write it"
+ },
+ "AlignOrientation": {
+  "LookAtPosition": "Rojo does not write it",
+  "PrimaryAxis": "Rojo does not write it",
+  "SecondaryAxis": "Rojo does not write it"
+ },
+ "AnimationClip": {
+  "Guid": "Rojo does not write it"
+ },
+ "AnimationConstraint": {
+  "EnableSkinning": "Rojo does not write it"
+ },
+ "AnimationPlayer": {
+  "CurrentFrame": "Rojo does not write it",
+  "IsActive": "Rojo does not write it",
+  "Parameters": "Rojo does not write it",
+  "TimePosition": "Rojo does not write it"
+ },
+ "AnimationStreamTrack": {
+  "Priority": "Rojo does not write it"
+ },
+ "AnimationTrack": {
+  "Looped": "Rojo does not write it",
+  "TimePosition": "Rojo does not write it"
+ },
+ "Animator": {
+  "AnimationId0": "Rojo does not write it",
+  "AnimationId1": "Rojo does not write it",
+  "AnimationId10": "Rojo does not write it",
+  "AnimationId11": "Rojo does not write it",
+  "AnimationId12": "Rojo does not write it",
+  "AnimationId13": "Rojo does not write it",
+  "AnimationId14": "Rojo does not write it",
+  "AnimationId15": "Rojo does not write it",
+  "AnimationId2": "Rojo does not write it",
+  "AnimationId3": "Rojo does not write it",
+  "AnimationId4": "Rojo does not write it",
+  "AnimationId5": "Rojo does not write it",
+  "AnimationId6": "Rojo does not write it",
+  "AnimationId7": "Rojo does not write it",
+  "AnimationId8": "Rojo does not write it",
+  "AnimationId9": "Rojo does not write it"
+ },
+ "Annotation": {
+  "AuthorColor3": "Rojo does not write it",
+  "AuthorId": "Rojo does not write it",
+  "ChannelId": "Rojo does not write it",
+  "Contents": "Rojo does not write it",
+  "CreationTimeUnix": "Rojo does not write it",
+  "LastModifiedTimeUnix": "Rojo does not write it",
+  "LoadingReplies": "Rojo does not write it",
+  "MessageId": "Rojo does not write it",
+  "ReplyCount": "Rojo does not write it",
+  "Resolved": "Rojo does not write it",
+  "TaggedUsers": "Rojo does not write it"
+ },
+ "AnnotationsService": {
+  "AnnotationsLoadingStatus": "Rojo does not write it",
+  "AnnotationsVisible": "Rojo does not write it",
+  "Hovered": "Rojo does not write it",
+  "Mode": "Rojo does not write it",
+  "ResolvedLoadingStatus": "Rojo does not write it",
+  "Selected": "Rojo does not write it"
+ },
+ "ArcHandles": {
+  "MouseButton1DownConnectionCount": "Rojo does not write it",
+  "MouseButton1UpConnectionCount": "Rojo does not write it",
+  "MouseDragConnectionCount": "Rojo does not write it",
+  "MouseEnterConnectionCount": "Rojo does not write it",
+  "MouseLeaveConnectionCount": "Rojo does not write it"
+ },
+ "Attachment": {
+  "Axis": "Rojo does not write it",
+  "Orientation": "Rojo does not write it",
+  "Position": "Rojo does not write it",
+  "Rotation": "Rojo does not write it",
+  "SecondaryAxis": "Rojo does not write it",
+  "WorldAxis": "Rojo does not write it",
+  "WorldCFrame": "Rojo does not write it",
+  "WorldOrientation": "Rojo does not write it",
+  "WorldPosition": "Rojo does not write it",
+  "WorldSecondaryAxis": "Rojo does not write it"
+ },
+ "AudioCompressor": {
+  "Editor": "Rojo does not write it"
+ },
+ "AudioDeviceInput": {
+  "AccessList": "Rojo does not write it",
+  "DictationEnabled": "Rojo does not write it",
+  "EchoCancellation": "Rojo does not write it",
+  "GainControl": "Rojo does not write it",
+  "IsReady": "Rojo does not write it",
+  "MutedByLocalUser": "Rojo does not write it",
+  "NoiseSuppression": "Rojo does not write it",
+  "Streaming": "Rojo does not write it"
+ },
+ "AudioEqualizer": {
+  "Editor": "Rojo does not write it"
+ },
+ "AudioFilter": {
+  "Editor": "Rojo does not write it"
+ },
+ "AudioLimiter": {
+  "Editor": "Rojo does not write it"
+ },
+ "AudioPlayer": {
+  "AssetId": "Rojo does not write it",
+  "AssetRepresentation": "Rojo does not write it"
+ },
+ "AudioSearchParams": {
+  "AudioSubtype": "Rojo does not write it"
+ },
+ "AudioSpeechToText": {
+  "DictationEnabled": "Rojo does not write it",
+  "DisableVoiceDetection": "Rojo does not write it",
+  "EnableVolumeCheck": "Rojo does not write it",
+  "Locale": "Rojo does not write it",
+  "Streaming": "Rojo does not write it",
+  "UsageType": "Rojo does not write it",
+  "VoiceDetectedOverride": "Rojo does not write it"
+ },
+ "AuroraScriptObject": {
+  "MaxFrequency": "Rojo does not write it"
+ },
+ "AuroraService": {
+  "BufferFullInputCount": "Rojo does not write it",
+  "InputDropRate": "Rojo does not write it",
+  "OutOfOrderInputCount": "Rojo does not write it",
+  "RCCHeartbeatFPS": "Rojo does not write it",
+  "TooOldInputCount": "Rojo does not write it"
+ },
+ "AvatarChatService": {
+  "ClientFeatures": "Rojo does not write it",
+  "ClientFeaturesInitialized": "Rojo does not write it",
+  "ServerFeatures": "Rojo does not write it"
+ },
+ "AvatarCollisionRules": {
+  "HitAndTouchDetectionMode": "Rojo does not write it"
+ },
+ "AvatarSettings": {
+  "Loaded": "Rojo does not write it"
+ },
+ "BallSocketConstraint": {
+  "EnableSkinning": "Rojo does not write it",
+  "MaxFrictionTorque": "Rojo does not write it"
+ },
+ "BasePart": {
+  "AssemblyAngularVelocity": "Rojo does not write it",
+  "AssemblyLinearVelocity": "Rojo does not write it",
+  "CollisionGroupReplicate": "Rojo does not write it",
+  "DraggingV1": "Rojo does not write it",
+  "Elasticity": "Rojo does not write it",
+  "Friction": "Rojo does not write it",
+  "LocalTransparencyModifier": "Rojo does not write it",
+  "NetworkIsSleeping": "Rojo does not write it",
+  "NetworkOwnershipRule": "Rojo does not write it",
+  "Orientation": "Rojo does not write it",
+  "PhysicsRepRootPart": "Rojo does not write it",
+  "Position": "Rojo does not write it",
+  "Rotation": "Rojo does not write it"
+ },
+ "BaseScript": {
+  "Enabled": "Rojo does not write it"
+ },
+ "BaseWrap": {
+  "ImportInProcess": "Rojo does not write it"
+ },
+ "Beam": {
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "BillboardGui": {
+  "DistanceStep": "Rojo does not write it"
+ },
+ "BodyColors": {
+  "HeadColor": "Rojo does not write it",
+  "LeftArmColor": "Rojo does not write it",
+  "LeftLegColor": "Rojo does not write it",
+  "RightArmColor": "Rojo does not write it",
+  "RightLegColor": "Rojo does not write it",
+  "TorsoColor": "Rojo does not write it"
+ },
+ "Bone": {
+  "Transform": "Rojo does not write it"
+ },
+ "BranchService": {
+  "MergeIndex": "Rojo does not write it",
+  "MergeProtocolVersion": "Rojo does not write it"
+ },
+ "Breakpoint": {
+  "Condition": "Rojo does not write it",
+  "ContinueExecution": "Rojo does not write it",
+  "Enabled": "Rojo does not write it",
+  "Id": "Rojo does not write it",
+  "Line": "Rojo does not write it",
+  "LogMessage": "Rojo does not write it",
+  "MetaBreakpointId": "Rojo does not write it",
+  "RemoveOnHit": "Rojo does not write it",
+  "Script": "Rojo does not write it",
+  "Valid": "Rojo does not write it",
+  "Verified": "Rojo does not write it"
+ },
+ "BubbleChatMessageProperties": {
+  "BackgroundColor3": "Rojo does not write it",
+  "BackgroundTransparency": "Rojo does not write it",
+  "FontFace": "Rojo does not write it",
+  "TailVisible": "Rojo does not write it",
+  "TextColor3": "Rojo does not write it",
+  "TextSize": "Rojo does not write it"
+ },
+ "Camera": {
+  "DiagonalFieldOfView": "Rojo does not write it",
+  "MaxAxisFieldOfView": "Rojo does not write it"
+ },
+ "CanvasGroup": {
+  "ResolutionScale": "Rojo does not write it"
+ },
+ "Capture": {
+  "FilePathString": "Rojo does not write it"
+ },
+ "Chat": {
+  "ModerationMode": "Rojo does not write it"
+ },
+ "ChatInputBarConfiguration": {
+  "AbsolutePositionWrite": "Rojo does not write it",
+  "AbsoluteSizeWrite": "Rojo does not write it",
+  "IsFocusedWrite": "Rojo does not write it",
+  "TextBox": "Rojo does not write it"
+ },
+ "ChatWindowConfiguration": {
+  "AbsolutePositionWrite": "Rojo does not write it",
+  "AbsoluteSizeWrite": "Rojo does not write it"
+ },
+ "ChatWindowMessageProperties": {
+  "FontFace": "Rojo does not write it",
+  "PrefixTextProperties": "Rojo does not write it",
+  "TextColor3": "Rojo does not write it",
+  "TextSize": "Rojo does not write it",
+  "TextStrokeColor3": "Rojo does not write it",
+  "TextStrokeTransparency": "Rojo does not write it"
+ },
+ "Clothing": {
+  "Outfit1": "Rojo does not write it",
+  "Outfit1Content": "Rojo does not write it",
+  "Outfit2": "Rojo does not write it",
+  "Outfit2Content": "Rojo does not write it"
+ },
+ "CloudClientService": {
+  "IsCloudClient": "Rojo does not write it",
+  "IsRobloxRealityEnvironment": "Rojo does not write it",
+  "SessionTimeLimit": "Rojo does not write it"
+ },
+ "Collaborator": {
+  "CFrame": "Rojo does not write it",
+  "CollaboratorColor": "Rojo does not write it",
+  "CollaboratorColor3": "Rojo does not write it",
+  "CurDocGUID": "Rojo does not write it",
+  "CurScriptLineNumber": "Rojo does not write it",
+  "IsIdle": "Rojo does not write it",
+  "Status": "Rojo does not write it",
+  "UserId": "Rojo does not write it",
+  "Username": "Rojo does not write it"
+ },
+ "ConnectivityService": {
+  "NetworkStatus": "Rojo does not write it"
+ },
+ "DataModel": {
+  "Environment": "Rojo does not write it",
+  "ForceR15": "Rojo does not write it",
+  "GameAvatarType": "Rojo does not write it",
+  "IsPioneerBuild": "Rojo does not write it",
+  "IsSFFlagsLoaded": "Rojo does not write it",
+  "PioneerSource": "Rojo does not write it",
+  "R15CollisionType": "Rojo does not write it"
+ },
+ "DataModelSession": {
+  "CurrentDataModelType": "Rojo does not write it",
+  "SessionId": "Rojo does not write it"
+ },
+ "DebuggerConnection": {
+  "ErrorMessage": "Rojo does not write it",
+  "HasError": "Rojo does not write it",
+  "Id": "Rojo does not write it",
+  "IsPaused": "Rojo does not write it"
+ },
+ "DebuggerLuaResponse": {
+  "IsError": "Rojo does not write it",
+  "IsSuccess": "Rojo does not write it",
+  "Message": "Rojo does not write it",
+  "RequestId": "Rojo does not write it",
+  "Status": "Rojo does not write it"
+ },
+ "DebuggerVariable": {
+  "Name": "Rojo does not write it",
+  "Populated": "Rojo does not write it",
+  "Type": "Rojo does not write it",
+  "Value": "Rojo does not write it",
+  "VariableId": "Rojo does not write it",
+  "VariablesCount": "Rojo does not write it"
+ },
+ "Decal": {
+  "ColorMapContent": "Rojo does not write it",
+  "LocalTransparencyModifier": "Rojo does not write it",
+  "LocalizedTextureContent": "Rojo does not write it",
+  "Shiny": "Rojo does not write it",
+  "Specular": "Rojo does not write it"
+ },
+ "Dialog": {
+  "InUse": "Rojo does not write it"
+ },
+ "DoubleConstrainedValue": {
+  "ConstrainedValue": "Rojo does not write it",
+  "Value": "Rojo does not write it"
+ },
+ "DragDetector": {
+  "Axis": "Rojo does not write it",
+  "PhysicalDragClickedPart": "Rojo does not write it",
+  "PhysicalDragHitPoint": "Rojo does not write it",
+  "PhysicalDragIsInVR": "Rojo does not write it",
+  "PhysicalDragTargetFrame": "Rojo does not write it",
+  "SecondaryAxis": "Rojo does not write it",
+  "WorldAxis": "Rojo does not write it",
+  "WorldSecondaryAxis": "Rojo does not write it"
+ },
+ "DraggerService": {
+  "AlignDraggedObjects": "Rojo does not write it",
+  "AngleSnapEnabled": "Rojo does not write it",
+  "AngleSnapIncrement": "Rojo does not write it",
+  "AnimateHover": "Rojo does not write it",
+  "CollisionsEnabled": "Rojo does not write it",
+  "DraggerCoordinateSpace": "Rojo does not write it",
+  "DraggerMovementMode": "Rojo does not write it",
+  "GeometrySnapColor": "Rojo does not write it",
+  "HoverAnimateFrequency": "Rojo does not write it",
+  "HoverLineThickness": "Rojo does not write it",
+  "HoverThickness": "Rojo does not write it",
+  "JointsEnabled": "Rojo does not write it",
+  "LinearSnapEnabled": "Rojo does not write it",
+  "LinearSnapIncrement": "Rojo does not write it",
+  "PartSnapEnabled": "Rojo does not write it",
+  "PivotSnapToGeometry": "Rojo does not write it",
+  "ShowHover": "Rojo does not write it",
+  "ShowPivotIndicator": "Rojo does not write it",
+  "UseBoundingBoxes": "Rojo does not write it"
+ },
+ "EditableImage": {
+  "ImageHolder": "Rojo does not write it",
+  "IsReplicatedCopy": "Rojo does not write it"
+ },
+ "EditableMesh": {
+  "EditableMeshDataHolder": "Rojo does not write it",
+  "IsReplicatedCopy": "Rojo does not write it"
+ },
+ "EditableService": {
+  "EditableStatus": "Rojo does not write it"
+ },
+ "ExperienceStateCaptureService": {
+  "AnimatedImageLabelSelectionEnabled": "Rojo does not write it",
+  "HiddenSelectionEnabled": "Rojo does not write it",
+  "IsInBackground": "Rojo does not write it",
+  "IsInCaptureMode": "Rojo does not write it",
+  "SelectionMode": "Rojo does not write it"
+ },
+ "ExperienceStateRecordingService": {
+  "IsServerDataModelRecorderActive": "Rojo does not write it"
+ },
+ "ExplorerFilterAutocompleter": {
+  "ReplaceRange": "Rojo does not write it",
+  "RequiresOutsideContext": "Rojo does not write it"
+ },
+ "Explosion": {
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "FaceAnimatorService": {
+  "AudioAnimationEnabled": "Rojo does not write it",
+  "FaceTrackingStatusEnum": "Rojo does not write it",
+  "FlipHeadOrientation": "Rojo does not write it",
+  "VideoAnimationEnabled": "Rojo does not write it"
+ },
+ "FaceControls": {
+  "ChinRaiser": "Rojo does not write it",
+  "ChinRaiserUpperLip": "Rojo does not write it",
+  "Corrugator": "Rojo does not write it",
+  "EyesLookDown": "Rojo does not write it",
+  "EyesLookLeft": "Rojo does not write it",
+  "EyesLookRight": "Rojo does not write it",
+  "EyesLookUp": "Rojo does not write it",
+  "FlatPucker": "Rojo does not write it",
+  "Funneler": "Rojo does not write it",
+  "JawDrop": "Rojo does not write it",
+  "JawLeft": "Rojo does not write it",
+  "JawRight": "Rojo does not write it",
+  "LeftBrowLowerer": "Rojo does not write it",
+  "LeftCheekPuff": "Rojo does not write it",
+  "LeftCheekRaiser": "Rojo does not write it",
+  "LeftDimpler": "Rojo does not write it",
+  "LeftEyeClosed": "Rojo does not write it",
+  "LeftEyeUpperLidRaiser": "Rojo does not write it",
+  "LeftInnerBrowRaiser": "Rojo does not write it",
+  "LeftLipCornerDown": "Rojo does not write it",
+  "LeftLipCornerPuller": "Rojo does not write it",
+  "LeftLipStretcher": "Rojo does not write it",
+  "LeftLowerLipDepressor": "Rojo does not write it",
+  "LeftNoseWrinkler": "Rojo does not write it",
+  "LeftOuterBrowRaiser": "Rojo does not write it",
+  "LeftUpperLipRaiser": "Rojo does not write it",
+  "LipPresser": "Rojo does not write it",
+  "LipsTogether": "Rojo does not write it",
+  "LowerLipSuck": "Rojo does not write it",
+  "MouthLeft": "Rojo does not write it",
+  "MouthRight": "Rojo does not write it",
+  "Pucker": "Rojo does not write it",
+  "RightBrowLowerer": "Rojo does not write it",
+  "RightCheekPuff": "Rojo does not write it",
+  "RightCheekRaiser": "Rojo does not write it",
+  "RightDimpler": "Rojo does not write it",
+  "RightEyeClosed": "Rojo does not write it",
+  "RightEyeUpperLidRaiser": "Rojo does not write it",
+  "RightInnerBrowRaiser": "Rojo does not write it",
+  "RightLipCornerDown": "Rojo does not write it",
+  "RightLipCornerPuller": "Rojo does not write it",
+  "RightLipStretcher": "Rojo does not write it",
+  "RightLowerLipDepressor": "Rojo does not write it",
+  "RightNoseWrinkler": "Rojo does not write it",
+  "RightOuterBrowRaiser": "Rojo does not write it",
+  "RightUpperLipRaiser": "Rojo does not write it",
+  "TongueDown": "Rojo does not write it",
+  "TongueOut": "Rojo does not write it",
+  "TongueUp": "Rojo does not write it",
+  "UpperLipSuck": "Rojo does not write it"
+ },
+ "FacialAnimationRecordingService": {
+  "BiometricDataConsent": "Rojo does not write it"
+ },
+ "Fire": {
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "Folder": {
+  "ReplicatedGuiInsertionOrder": "Rojo does not write it"
+ },
+ "FriendsCallingInstance": {
+  "CallId": "Rojo does not write it",
+  "ConversationId": "Rojo does not write it",
+  "EndReason": "Rojo does not write it",
+  "InitiatorUserId": "Rojo does not write it",
+  "IsDeafened": "Rojo does not write it",
+  "Phase": "Rojo does not write it",
+  "Volume": "Rojo does not write it"
+ },
+ "FriendsCallingParticipant": {
+  "Error": "Rojo does not write it",
+  "IsLocalMuted": "Rojo does not write it",
+  "IsSpeaking": "Rojo does not write it",
+  "LeaveReason": "Rojo does not write it",
+  "Status": "Rojo does not write it",
+  "UserId": "Rojo does not write it",
+  "Volume": "Rojo does not write it"
+ },
+ "FunctionalTest": {
+  "AllowSleep": "Rojo does not write it",
+  "Is30FpsThrottleEnabled": "Rojo does not write it",
+  "PhysicsEnvironmentalThrottle": "Rojo does not write it",
+  "Timeout": "Rojo does not write it"
+ },
+ "GuiBase2d": {
+  "ActiveQueryNames": "Rojo does not write it",
+  "ClippedRect": "Rojo does not write it",
+  "IsNotOccluded": "Rojo does not write it",
+  "Localize": "Rojo does not write it",
+  "RawRect2D": "Rojo does not write it",
+  "ReplicatedInsertionOrder": "Rojo does not write it",
+  "TotalGroupScale": "Rojo does not write it"
+ },
+ "GuiBase3d": {
+  "Color": "Rojo does not write it"
+ },
+ "GuiButton": {
+  "MouseButton1ClickConnectionCount": "Rojo does not write it",
+  "MouseButton1DownConnectionCount": "Rojo does not write it",
+  "MouseButton1UpConnectionCount": "Rojo does not write it",
+  "MouseButton2ClickConnectionCount": "Rojo does not write it",
+  "MouseButton2DownConnectionCount": "Rojo does not write it",
+  "MouseButton2UpConnectionCount": "Rojo does not write it"
+ },
+ "GuiObject": {
+  "BackgroundColor": "Rojo does not write it",
+  "BorderColor": "Rojo does not write it",
+  "DragBeginConnectionCount": "Rojo does not write it",
+  "DragStoppedConnectionCount": "Rojo does not write it",
+  "InputSink": "Rojo does not write it",
+  "MouseEnterConnectionCount": "Rojo does not write it",
+  "MouseLeaveConnectionCount": "Rojo does not write it",
+  "MouseMovedConnectionCount": "Rojo does not write it",
+  "MouseWheelBackwardConnectionCount": "Rojo does not write it",
+  "MouseWheelForwardConnectionCount": "Rojo does not write it",
+  "SelectionRect2D": "Rojo does not write it",
+  "Transparency": "Rojo does not write it"
+ },
+ "GuiService": {
+  "CoreEffectFolder": "Rojo does not write it",
+  "CoreGuiFolder": "Rojo does not write it",
+  "CoreGuiNavigationEnabled": "Rojo does not write it",
+  "CoreUISafeAreaInsetBottomRight": "Rojo does not write it",
+  "CoreUISafeAreaInsetTopLeft": "Rojo does not write it",
+  "FullscreenViewport": "Rojo does not write it",
+  "HardwareSafeAreaInsetBottomRight": "Rojo does not write it",
+  "HardwareSafeAreaInsetTopLeft": "Rojo does not write it",
+  "ScreenContextRawScreenScale": "Rojo does not write it",
+  "ScreenContextTopbarInset": "Rojo does not write it",
+  "SelectedCoreObject": "Rojo does not write it",
+  "TouchControlsEnabled": "Rojo does not write it",
+  "ViewportSizeInMM": "Rojo does not write it"
+ },
+ "HandleAdornment": {
+  "GizmoReference": "Rojo does not write it"
+ },
+ "Handles": {
+  "MouseButton1DownConnectionCount": "Rojo does not write it",
+  "MouseButton1UpConnectionCount": "Rojo does not write it",
+  "MouseDragConnectionCount": "Rojo does not write it",
+  "MouseEnterConnectionCount": "Rojo does not write it",
+  "MouseLeaveConnectionCount": "Rojo does not write it"
+ },
+ "HiddenPlayerService": {
+  "LocalHiddenPlayer": "Rojo does not write it"
+ },
+ "Highlight": {
+  "LineThickness": "Rojo does not write it",
+  "ReservedId": "Rojo does not write it"
+ },
+ "HopperBin": {
+  "Command": "Rojo does not write it",
+  "TextureName": "Rojo does not write it"
+ },
+ "Humanoid": {
+  "BodyPartsCollidableOnDeath": "Rojo does not write it",
+  "CameraMaxDistance": "Rojo does not write it",
+  "CameraMinDistance": "Rojo does not write it",
+  "CameraMode": "Rojo does not write it",
+  "CameraOffset": "Rojo does not write it",
+  "FinishedState": "Rojo does not write it",
+  "Health": "Rojo does not write it",
+  "InternalAnimationHipHeight": "Rojo does not write it",
+  "InternalAvatarRulesRootPartSize": "Rojo does not write it",
+  "InternalAvatarRulesRootPartSizeScalesWithBody": "Rojo does not write it",
+  "InternalDisplayName": "Rojo does not write it",
+  "InternalOriginalHipHeight": "Rojo does not write it",
+  "Jump": "Rojo does not write it",
+  "JumpReplicate": "Rojo does not write it",
+  "LeftLeg": "Rojo does not write it",
+  "MoveDirectionInternal": "Rojo does not write it",
+  "NetworkHumanoidState": "Rojo does not write it",
+  "NoFloorTimerState": "Rojo does not write it",
+  "OverrideDefaultCollisions": "Rojo does not write it",
+  "PlatformStand": "Rojo does not write it",
+  "RightLeg": "Rojo does not write it",
+  "RotationType": "Rojo does not write it",
+  "Sit": "Rojo does not write it",
+  "Strafe": "Rojo does not write it",
+  "TargetPoint": "Rojo does not write it",
+  "TimerState": "Rojo does not write it",
+  "Torso": "Rojo does not write it",
+  "WalkAngleError": "Rojo does not write it",
+  "WalkDirection": "Rojo does not write it",
+  "WalkToPart": "Rojo does not write it",
+  "WalkToPoint": "Rojo does not write it",
+  "maxHealth": "Rojo does not write it"
+ },
+ "HumanoidDescription": {
+  "AccessoryBlob": "Rojo does not write it",
+  "BackAccessory": "Rojo does not write it",
+  "FaceAccessory": "Rojo does not write it",
+  "FrontAccessory": "Rojo does not write it",
+  "HairAccessory": "Rojo does not write it",
+  "HatAccessory": "Rojo does not write it",
+  "Head": "Rojo does not write it",
+  "HeadColor": "Rojo does not write it",
+  "LeftArm": "Rojo does not write it",
+  "LeftArmColor": "Rojo does not write it",
+  "LeftLeg": "Rojo does not write it",
+  "LeftLegColor": "Rojo does not write it",
+  "NeckAccessory": "Rojo does not write it",
+  "NumberEmotesLoaded": "Rojo does not write it",
+  "ResetIncludesBodyParts": "Rojo does not write it",
+  "RightArm": "Rojo does not write it",
+  "RightArmColor": "Rojo does not write it",
+  "RightLeg": "Rojo does not write it",
+  "RightLegColor": "Rojo does not write it",
+  "ShouldersAccessory": "Rojo does not write it",
+  "Torso": "Rojo does not write it",
+  "TorsoColor": "Rojo does not write it",
+  "WaistAccessory": "Rojo does not write it"
+ },
+ "ImageButton": {
+  "ContentImageSize": "Rojo does not write it",
+  "LocalizedImageContent": "Rojo does not write it"
+ },
+ "ImageLabel": {
+  "ContentImageSize": "Rojo does not write it",
+  "LocalizedImageContent": "Rojo does not write it"
+ },
+ "ImportSession": {
+  "UploadSource": "Rojo does not write it"
+ },
+ "InputAction": {
+  "BoolState": "Rojo does not write it",
+  "Direction1DState": "Rojo does not write it",
+  "Direction2DState": "Rojo does not write it",
+  "Direction3DState": "Rojo does not write it",
+  "Editor": "Rojo does not write it",
+  "ViewportPositionState": "Rojo does not write it"
+ },
+ "InputBinding": {
+  "Editor": "Rojo does not write it",
+  "ReleasedThresholdStorage": "Rojo does not write it"
+ },
+ "InputContext": {
+  "Editor": "Rojo does not write it"
+ },
+ "InputObject": {
+  "Delta": "Rojo does not write it",
+  "KeyCode": "Rojo does not write it",
+  "Position": "Rojo does not write it",
+  "UserInputState": "Rojo does not write it",
+  "UserInputType": "Rojo does not write it"
+ },
+ "Instance": {
+  "AttributesReplicate": "Rojo does not write it",
+  "DataCost": "Rojo does not write it",
+  "IsInSandbox": "Rojo does not write it",
+  "Parent": "Rojo does not write it",
+  "PredictionMode": "Rojo does not write it",
+  "PropertyStatusStudio": "Rojo does not write it",
+  "RobloxLocked": "Rojo does not write it",
+  "numExpectedDirectChildren": "Rojo does not write it"
+ },
+ "IntConstrainedValue": {
+  "ConstrainedValue": "Rojo does not write it",
+  "Value": "Rojo does not write it"
+ },
+ "InternalSyncItem": {
+  "Target": "Rojo does not write it"
+ },
+ "LayerCollector": {
+  "TabKeyboardNavigation": "Rojo does not write it"
+ },
+ "Lighting": {
+  "ShadowColor": "Rojo does not write it"
+ },
+ "LiveScriptingService": {
+  "ServerLiveEditingMode": "Rojo does not write it"
+ },
+ "LocalizationService": {
+  "ForcePlayModeGameLocaleId": "Rojo does not write it",
+  "ForcePlayModeRobloxLocaleId": "Rojo does not write it",
+  "GameSourceLanguageId": "Rojo does not write it",
+  "IsImageCaptureEnabled": "Rojo does not write it",
+  "IsTextScraperRunning": "Rojo does not write it",
+  "LocaleManifest": "Rojo does not write it",
+  "RobloxForcePlayModeGameLocaleId": "Rojo does not write it",
+  "RobloxForcePlayModeRobloxLocaleId": "Rojo does not write it",
+  "ShouldUseCloudTable": "Rojo does not write it",
+  "ShouldUseImageLocalizationTable": "Rojo does not write it"
+ },
+ "LocalizationTable": {
+  "DevelopmentLanguage": "Rojo does not write it",
+  "IsExemptFromUGCAnalytics": "Rojo does not write it",
+  "Root": "Rojo does not write it"
+ },
+ "LodDataEntity": {
+  "EntityData": "Rojo does not write it",
+  "EntityLodEnabled": "Rojo does not write it",
+  "EntityModelSize": "Rojo does not write it",
+  "EntityPosition": "Rojo does not write it",
+  "EntityScale": "Rojo does not write it",
+  "EntitySource": "Rojo does not write it",
+  "EntityVisible": "Rojo does not write it",
+  "IsSlimEnabled": "Rojo does not write it",
+  "NormalizationScale": "Rojo does not write it",
+  "SlimAnimationSource": "Rojo does not write it",
+  "SlimReplicationTimestampSec": "Rojo does not write it",
+  "TranscoderFailureReason": "Rojo does not write it",
+  "TranscoderStatus": "Rojo does not write it"
+ },
+ "LuaSourceContainer": {
+  "CachedRemoteSource": "Rojo does not write it",
+  "CachedRemoteSourceLoadState": "Rojo does not write it",
+  "HasAssociatedDrafts": "Rojo does not write it",
+  "IsDifferentFromFileSystem": "Rojo does not write it",
+  "SandboxedSource": "Rojo does not write it",
+  "ScriptFlags": "Rojo does not write it",
+  "isPlayerScript": "Rojo does not write it"
+ },
+ "MaterialVariant": {
+  "AvgMetalness": "Rojo does not write it",
+  "AvgRoughness": "Rojo does not write it"
+ },
+ "MeshPart": {
+  "AlternateMeshHash": "Rojo does not write it",
+  "MeshID": "Rojo does not write it",
+  "RenderFidelityReplicate": "Rojo does not write it",
+  "SolidMeshHolder": "Rojo does not write it"
+ },
+ "MetaBreakpoint": {
+  "Id": "Rojo does not write it",
+  "IsLogpoint": "Rojo does not write it",
+  "Valid": "Rojo does not write it"
+ },
+ "Model": {
+  "LodEntity": "Rojo does not write it",
+  "SlimAnimationTarget": "Rojo does not write it",
+  "WorldPivot": "Rojo does not write it"
+ },
+ "ModuleScript": {
+  "Confidential": "Rojo does not write it",
+  "UnrestrictedRequireAllowed": "Rojo does not write it"
+ },
+ "Motor": {
+  "CurrentAngle": "Rojo does not write it",
+  "ReplicateCurrentAngle": "Rojo does not write it"
+ },
+ "Motor6D": {
+  "ChildName": "Rojo does not write it",
+  "EnableSkinning": "Rojo does not write it",
+  "ParentName": "Rojo does not write it",
+  "ReplicateCurrentAngle6D": "Rojo does not write it",
+  "ReplicateCurrentOffset6D": "Rojo does not write it",
+  "Transform": "Rojo does not write it"
+ },
+ "MultipleDocumentInterfaceInstance": {
+  "FocusedDataModelSession": "Rojo does not write it"
+ },
+ "NavigationGenerator": {
+  "Position": "Rojo does not write it",
+  "WorldCFrame": "Rojo does not write it",
+  "WorldPosition": "Rojo does not write it"
+ },
+ "NetworkSettings": {
+  "EmulatedTotalMemoryInMB": "Rojo does not write it",
+  "OpenCertManagerDialog": "Rojo does not write it"
+ },
+ "NotificationService": {
+  "IsConnected": "Rojo does not write it",
+  "IsLuaChatEnabled": "Rojo does not write it",
+  "IsLuaGameDetailsEnabled": "Rojo does not write it",
+  "SelectedTheme": "Rojo does not write it"
+ },
+ "PVInstance": {
+  "Origin": "Rojo does not write it",
+  "Pivot Offset": "Rojo does not write it"
+ },
+ "PackageLink": {
+  "CanAutoUpdate": "Rojo does not write it",
+  "Creator": "Rojo does not write it",
+  "HasNewVersion": "Rojo does not write it",
+  "PackageAssetName": "Rojo does not write it",
+  "PackageGuid": "Rojo does not write it",
+  "PermissionLevel": "Rojo does not write it",
+  "Status": "Rojo does not write it"
+ },
+ "ParabolaAdornment": {
+  "A": "Rojo does not write it",
+  "B": "Rojo does not write it",
+  "C": "Rojo does not write it",
+  "Range": "Rojo does not write it",
+  "Thickness": "Rojo does not write it"
+ },
+ "PartOperation": {
+  "ManifoldMesh_DEPRECATED": "Rojo does not write it"
+ },
+ "ParticleEmitter": {
+  "LocalTransparencyModifier": "Rojo does not write it",
+  "VelocitySpread": "Rojo does not write it"
+ },
+ "Path2D": {
+  "SelectedControlPoint": "Rojo does not write it"
+ },
+ "PathfindingService": {
+  "EmptyCutoff": "Rojo does not write it"
+ },
+ "PausedState": {
+  "AllThreadsPaused": "Rojo does not write it",
+  "Reason": "Rojo does not write it",
+  "ThreadId": "Rojo does not write it"
+ },
+ "PausedStateBreakpoint": {
+  "Breakpoint": "Rojo does not write it"
+ },
+ "PausedStateException": {
+  "ExceptionText": "Rojo does not write it"
+ },
+ "PhysicsActivitySensor": {
+  "Position": "Rojo does not write it",
+  "Size": "Rojo does not write it"
+ },
+ "Player": {
+  "AccountAgeReplicate": "Rojo does not write it",
+  "AppearanceDidLoad": "Rojo does not write it",
+  "CameraFieldOfView": "Rojo does not write it",
+  "CameraFrustumRequested": "Rojo does not write it",
+  "CameraViewportSize": "Rojo does not write it",
+  "CanLoadCharacterAppearance": "Rojo does not write it",
+  "ChararacterRegionId": "Rojo does not write it",
+  "ChatAvailabilityStatus": "Rojo does not write it",
+  "ChatMode": "Rojo does not write it",
+  "ChatPrivacyMode": "Rojo does not write it",
+  "CloudEditCameraCoordinateFrame": "Rojo does not write it",
+  "CloudEditPlayerActive": "Rojo does not write it",
+  "CountryRegionCodeReplicate": "Rojo does not write it",
+  "DataComplexityLimit": "Rojo does not write it",
+  "DisplayName": "Rojo does not write it",
+  "FollowUserIdReplicated": "Rojo does not write it",
+  "FrustumStreaming": "Rojo does not write it",
+  "Guest": "Rojo does not write it",
+  "HasVerifiedBadge": "Rojo does not write it",
+  "InternalCharacterAppearanceLoaded": "Rojo does not write it",
+  "InternalSpawnEffectPlayed": "Rojo does not write it",
+  "MaxSimulationRadius": "Rojo does not write it",
+  "MaximumSimulationRadius": "Rojo does not write it",
+  "MembershipTypeReplicate": "Rojo does not write it",
+  "NeedRegionalFallback": "Rojo does not write it",
+  "OsPlatform": "Rojo does not write it",
+  "PendingRequestedTool": "Rojo does not write it",
+  "PlatformName": "Rojo does not write it",
+  "SimulationRadius": "Rojo does not write it",
+  "SuperSafeChatReplicate": "Rojo does not write it",
+  "Teleported": "Rojo does not write it",
+  "ThirdPartyTextChatRestrictionStatus": "Rojo does not write it",
+  "UnfilteredChat": "Rojo does not write it",
+  "UserId": "Rojo does not write it",
+  "UserIdModeReplicate": "Rojo does not write it",
+  "VRDevice": "Rojo does not write it",
+  "VREnabled": "Rojo does not write it",
+  "VoiceChatVolume": "Rojo does not write it",
+  "userId": "Rojo does not write it"
+ },
+ "PlayerGui": {
+  "InputBindingMappingsRaw": "Rojo does not write it"
+ },
+ "Players": {
+  "ServerGitHash": "Rojo does not write it",
+  "ServerLogPrefix": "Rojo does not write it"
+ },
+ "Plugin": {
+  "HostDataModelType": "Rojo does not write it",
+  "HostDataModelTypeIsCurrent": "Rojo does not write it",
+  "MultipleDocumentInterfaceInstance": "Rojo does not write it",
+  "UsesAssetInsertionDrag": "Rojo does not write it"
+ },
+ "PluginAction": {
+  "Checked": "Rojo does not write it",
+  "DefaultShortcut": "Rojo does not write it",
+  "Enabled": "Rojo does not write it",
+  "Visible": "Rojo does not write it"
+ },
+ "PluginConnection": {
+  "GroupId": "Rojo does not write it"
+ },
+ "PluginGui": {
+  "Plugin": "Rojo does not write it"
+ },
+ "PluginMenu": {
+  "Icon": "Rojo does not write it",
+  "Title": "Rojo does not write it"
+ },
+ "PluginToolbarButton": {
+  "ClickableWhenViewportHidden": "Rojo does not write it",
+  "Enabled": "Rojo does not write it",
+  "Icon": "Rojo does not write it",
+  "IconContent": "Rojo does not write it"
+ },
+ "Pose": {
+  "MaskWeight": "Rojo does not write it"
+ },
+ "QWidgetPluginGui": {
+  "CloseButtonEnabled": "Rojo does not write it"
+ },
+ "RTAnimationTracker": {
+  "Active": "Rojo does not write it",
+  "EnableFallbackAudioInput": "Rojo does not write it",
+  "SessionName": "Rojo does not write it",
+  "TrackerType": "Rojo does not write it"
+ },
+ "RenderSettings": {
+  "EnableFRM": "Rojo does not write it"
+ },
+ "RenderingTest": {
+  "Orientation": "Rojo does not write it",
+  "Position": "Rojo does not write it"
+ },
+ "RigidConstraint": {
+  "EnableSkinning": "Rojo does not write it"
+ },
+ "RocketPropulsion": {
+  "Active": "Rojo does not write it"
+ },
+ "RunService": {
+  "ClientGitHash": "Rojo does not write it",
+  "RunState": "Rojo does not write it"
+ },
+ "ScreenGui": {
+  "IgnoresTitleBarReservation": "Rojo does not write it",
+  "OnTopOfCoreBlur": "Rojo does not write it"
+ },
+ "ScriptContext": {
+  "ScriptsDisabled": "Rojo does not write it"
+ },
+ "ScrollingFrame": {
+  "DraggingScrollBar": "Rojo does not write it",
+  "HorizontalBarRect": "Rojo does not write it",
+  "MaxCanvasPosition": "Rojo does not write it",
+  "ScrollRate": "Rojo does not write it",
+  "ScrollVelocity": "Rojo does not write it",
+  "SmoothScroll": "Rojo does not write it",
+  "VerticalBarRect": "Rojo does not write it"
+ },
+ "Selection": {
+  "ActiveInstance": "Rojo does not write it",
+  "RenderMode": "Rojo does not write it",
+  "SelectionBoxThickness": "Rojo does not write it",
+  "SelectionLineThickness": "Rojo does not write it",
+  "ShowActiveInstanceHighlight": "Rojo does not write it"
+ },
+ "SelectionBox": {
+  "SurfaceColor": "Rojo does not write it"
+ },
+ "SelectionSphere": {
+  "SurfaceColor": "Rojo does not write it"
+ },
+ "SkateboardPlatform": {
+  "MoveState": "Rojo does not write it"
+ },
+ "SlimAnimationDataEntity": {
+  "BoneParentIndices": "Rojo does not write it",
+  "EntityScale": "Rojo does not write it",
+  "EntitySource": "Rojo does not write it",
+  "Handle": "Rojo does not write it",
+  "IsSlimEnabled": "Rojo does not write it",
+  "NumBones": "Rojo does not write it",
+  "RootIndex": "Rojo does not write it",
+  "SlimInstanceHashes": "Rojo does not write it",
+  "SlimReplicationTimestampSec": "Rojo does not write it"
+ },
+ "Smoke": {
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "Sound": {
+  "AssetRepresentation": "Rojo does not write it",
+  "ChannelCount": "Rojo does not write it",
+  "IsSpatial": "Rojo does not write it",
+  "MinDistance": "Rojo does not write it",
+  "Pitch": "Rojo does not write it",
+  "PlayingReplicator": "Rojo does not write it",
+  "RollOffGain": "Rojo does not write it",
+  "TimePositionReplicator": "Rojo does not write it",
+  "UsageContextPermission": "Rojo does not write it",
+  "xmlRead_MinDistance_3": "Rojo does not write it"
+ },
+ "Sparkles": {
+  "Color": "Rojo does not write it",
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "StackFrame": {
+  "FrameId": "Rojo does not write it",
+  "FrameName": "Rojo does not write it",
+  "FrameType": "Rojo does not write it",
+  "Globals": "Rojo does not write it",
+  "Line": "Rojo does not write it",
+  "Locals": "Rojo does not write it",
+  "Populated": "Rojo does not write it",
+  "Script": "Rojo does not write it",
+  "Upvalues": "Rojo does not write it"
+ },
+ "StarterGui": {
+  "ProcessUserInput": "Rojo does not write it"
+ },
+ "StarterPlayer": {
+  "LoadCharacterLayeredClothing ": "Rojo does not write it"
+ },
+ "Studio": {
+  "\"TODO\" Color": "Rojo does not write it",
+  "\"function\" Color": "Rojo does not write it",
+  "\"local\" Color": "Rojo does not write it",
+  "\"nil\" Color": "Rojo does not write it",
+  "\"self\" Color": "Rojo does not write it",
+  "Background Color": "Rojo does not write it",
+  "Bool Color": "Rojo does not write it",
+  "Bracket Color": "Rojo does not write it",
+  "Built-in Function Color": "Rojo does not write it",
+  "CameraMode": "Rojo does not write it",
+  "Comment Color": "Rojo does not write it",
+  "Current Line Highlight Color": "Rojo does not write it",
+  "Debugger Current Line Color": "Rojo does not write it",
+  "Debugger Error Line Color": "Rojo does not write it",
+  "Doc View Code Background Color": "Rojo does not write it",
+  "Error Color": "Rojo does not write it",
+  "Find Selection Background Color": "Rojo does not write it",
+  "Function Name Color": "Rojo does not write it",
+  "HintColor": "Rojo does not write it",
+  "IndentationRulerColor": "Rojo does not write it",
+  "InformationColor": "Rojo does not write it",
+  "Keyword Color": "Rojo does not write it",
+  "Luau Keyword Color": "Rojo does not write it",
+  "Matching Word Background Color": "Rojo does not write it",
+  "Menu Item Background Color": "Rojo does not write it",
+  "Method Color": "Rojo does not write it",
+  "Number Color": "Rojo does not write it",
+  "Operator Color": "Rojo does not write it",
+  "Primary Text Color": "Rojo does not write it",
+  "Property Color": "Rojo does not write it",
+  "ReviewableChangeAddedTextColor": "Rojo does not write it",
+  "ReviewableChangeRemovedTextColor": "Rojo does not write it",
+  "Ruler Color": "Rojo does not write it",
+  "Script Editor Scrollbar Background Color": "Rojo does not write it",
+  "Script Editor Scrollbar Handle Color": "Rojo does not write it",
+  "ScriptEditorMenuBorderColor": "Rojo does not write it",
+  "Secondary Text Color": "Rojo does not write it",
+  "Selected Menu Item Background Color": "Rojo does not write it",
+  "Selected Text Color": "Rojo does not write it",
+  "Selection Background Color": "Rojo does not write it",
+  "Selection Color": "Rojo does not write it",
+  "String Color": "Rojo does not write it",
+  "Text Color": "Rojo does not write it",
+  "Theme": "Rojo does not write it",
+  "TypeColor": "Rojo does not write it",
+  "Warning Color": "Rojo does not write it",
+  "Whitespace Color": "Rojo does not write it"
+ },
+ "StudioActionOverride": {
+  "Released": "Rojo does not write it",
+  "StudioAction": "Rojo does not write it"
+ },
+ "StudioCallout": {
+  "AnchorPoint": "Rojo does not write it",
+  "IsArrowVisible": "Rojo does not write it",
+  "IsNextVisible": "Rojo does not write it",
+  "RowName": "Rojo does not write it",
+  "Text": "Rojo does not write it",
+  "Title": "Rojo does not write it"
+ },
+ "StudioCameraService": {
+  "LockCameraSpeed": "Rojo does not write it"
+ },
+ "StudioService": {
+  "AlignDraggedObjects": "Rojo does not write it",
+  "HoverInstance": "Rojo does not write it",
+  "InstalledPluginData": "Rojo does not write it",
+  "PivotSnapToGeometry": "Rojo does not write it",
+  "ShowWeldDetails": "Rojo does not write it",
+  "UseLocalSpace": "Rojo does not write it"
+ },
+ "StudioUserService": {
+  "IsLoggedIn": "Rojo does not write it"
+ },
+ "StyleDerive": {
+  "Index": "Rojo does not write it"
+ },
+ "StyleQuery": {
+  "AspectRatioRange": "Rojo does not write it",
+  "MaxSize": "Rojo does not write it",
+  "MinSize": "Rojo does not write it",
+  "PreferredInput": "Rojo does not write it",
+  "PreferredTextSize": "Rojo does not write it",
+  "ReducedMotionEnabled": "Rojo does not write it",
+  "ViewportDisplaySize": "Rojo does not write it"
+ },
+ "StyleRule": {
+  "Index": "Rojo does not write it"
+ },
+ "SurfaceGui": {
+  "HorizontalCurvature": "Rojo does not write it",
+  "Shape": "Rojo does not write it"
+ },
+ "Team": {
+  "AutoColorCharacters": "Rojo does not write it",
+  "ChildOrder": "Rojo does not write it",
+  "Score": "Rojo does not write it"
+ },
+ "TeamCreateData": {
+  "InitialCameraCFrame": "Rojo does not write it"
+ },
+ "TeleportService": {
+  "CustomizedTeleportUI": "Rojo does not write it"
+ },
+ "Terrain": {
+  "ClusterGrid": "Rojo does not write it",
+  "ClusterGridV2": "Rojo does not write it",
+  "ClusterGridV3": "Rojo does not write it",
+  "ExpandedTerrainResolved": "Rojo does not write it",
+  "LastUsedModificationMethod": "Rojo does not write it",
+  "TerrainDelta": "Rojo does not write it"
+ },
+ "TerrainRegion": {
+  "GridV3": "Rojo does not write it"
+ },
+ "TestService": {
+  "Is30FpsThrottleEnabled": "Rojo does not write it"
+ },
+ "TextBox": {
+  "Confidential": "Rojo does not write it",
+  "CursorPosition": "Rojo does not write it",
+  "FontSize": "Rojo does not write it",
+  "HasFocus": "Rojo does not write it",
+  "LocalizedPlaceholderText": "Rojo does not write it",
+  "ManualFocusRelease": "Rojo does not write it",
+  "OverlayNativeInput": "Rojo does not write it",
+  "ReturnKeyType": "Rojo does not write it",
+  "SelectionStart": "Rojo does not write it",
+  "ShouldEmitReturnEvents": "Rojo does not write it",
+  "ShouldEmitTabEvents": "Rojo does not write it",
+  "ShouldEmitUpAndDownArrowEvents": "Rojo does not write it",
+  "TextColor": "Rojo does not write it",
+  "TextInputType": "Rojo does not write it",
+  "TextWrap": "Rojo does not write it"
+ },
+ "TextButton": {
+  "Confidential": "Rojo does not write it",
+  "FontSize": "Rojo does not write it",
+  "TextColor": "Rojo does not write it",
+  "TextWrap": "Rojo does not write it"
+ },
+ "TextChannel": {
+  "IsDefaultTextChannel": "Rojo does not write it"
+ },
+ "TextChannelWindow": {
+  "IsRendering": "Rojo does not write it"
+ },
+ "TextChatMessage": {
+  "ChatActionType": "Rojo does not write it",
+  "ForModeration": "Rojo does not write it",
+  "IsHiddenMessage": "Rojo does not write it",
+  "IsHistorical": "Rojo does not write it",
+  "MessageId": "Rojo does not write it",
+  "Metadata": "Rojo does not write it",
+  "OriginalText": "Rojo does not write it",
+  "PrefixText": "Rojo does not write it",
+  "PrefixTextInternal": "Rojo does not write it",
+  "PresetChatVersion": "Rojo does not write it",
+  "PresetId": "Rojo does not write it",
+  "RewrittenText": "Rojo does not write it",
+  "RewrittenTranslation": "Rojo does not write it",
+  "Status": "Rojo does not write it",
+  "Text": "Rojo does not write it",
+  "TextInternal": "Rojo does not write it",
+  "Translation": "Rojo does not write it",
+  "TranslationInternal": "Rojo does not write it",
+  "Verified": "Rojo does not write it",
+  "WasRewritten": "Rojo does not write it"
+ },
+ "TextChatMessageProperties": {
+  "PrefixText": "Rojo does not write it",
+  "Text": "Rojo does not write it",
+  "Translation": "Rojo does not write it"
+ },
+ "TextChatService": {
+  "ChatTranslationEnabled": "Rojo does not write it"
+ },
+ "TextLabel": {
+  "Confidential": "Rojo does not write it",
+  "FontSize": "Rojo does not write it",
+  "TextColor": "Rojo does not write it",
+  "TextWrap": "Rojo does not write it"
+ },
+ "TextSource": {
+  "DisplayName": "Rojo does not write it",
+  "UserIdReplicated": "Rojo does not write it",
+  "Username": "Rojo does not write it"
+ },
+ "ThirdPartyUserService": {
+  "FriendCommunicationRestrictionStatus": "Rojo does not write it",
+  "HasActiveUser": "Rojo does not write it",
+  "VoiceChatRestrictionStatus": "Rojo does not write it"
+ },
+ "ThreadState": {
+  "FrameCount": "Rojo does not write it",
+  "Populated": "Rojo does not write it",
+  "ThreadId": "Rojo does not write it",
+  "ThreadName": "Rojo does not write it"
+ },
+ "Tool": {
+  "GripForward": "Rojo does not write it",
+  "GripPos": "Rojo does not write it",
+  "GripRight": "Rojo does not write it",
+  "GripUp": "Rojo does not write it"
+ },
+ "Trail": {
+  "LocalTransparencyModifier": "Rojo does not write it"
+ },
+ "TriangleMeshPart": {
+  "CollisionFidelity": "Rojo does not write it",
+  "CollisionPrecision": "Rojo does not write it",
+  "ConvexDecompHolder": "Rojo does not write it",
+  "FluidFidelity": "Rojo does not write it",
+  "PCDRequestId": "Rojo does not write it"
+ },
+ "TrussPart": {
+  "Style": "Rojo does not write it"
+ },
+ "UIListLayout": {
+  "HorizontalPadding": "Rojo does not write it",
+  "VerticalPadding": "Rojo does not write it"
+ },
+ "UserGameSettings": {
+  "IsUsingCameraYInverted": "Rojo does not write it",
+  "IsUsingGamepadCameraSensitivity": "Rojo does not write it",
+  "MicroProfilerWebServerIP": "Rojo does not write it",
+  "MicroProfilerWebServerPort": "Rojo does not write it",
+  "OnboardingsCompleted": "Rojo does not write it",
+  "RotationType": "Rojo does not write it",
+  "StudioPreferredTextSize": "Rojo does not write it"
+ },
+ "UserInputService": {
+  "BottomBarSize": "Rojo does not write it",
+  "ModalEnabled": "Rojo does not write it",
+  "MouseDeltaSensitivity": "Rojo does not write it",
+  "NavBarSize": "Rojo does not write it",
+  "OnScreenKeyboardAnimationDuration": "Rojo does not write it",
+  "OverrideMouseIconBehavior": "Rojo does not write it",
+  "RightBarSize": "Rojo does not write it",
+  "StatusBarSize": "Rojo does not write it",
+  "TouchScreenEnabled": "Rojo does not write it"
+ },
+ "VRService": {
+  "DidPointerHit": "Rojo does not write it",
+  "GuiInputUserCFrame": "Rojo does not write it",
+  "LaserDistance": "Rojo does not write it",
+  "PointerHitCFrame": "Rojo does not write it",
+  "PresentationMode": "Rojo does not write it",
+  "QuestASWState": "Rojo does not write it",
+  "QuestDisplayRefreshRate": "Rojo does not write it",
+  "VRDeviceAvailable": "Rojo does not write it",
+  "VRDeviceName": "Rojo does not write it",
+  "VRSessionActive": "Rojo does not write it",
+  "VRSessionState": "Rojo does not write it"
+ },
+ "VersionControlService": {
+  "ScriptCollabEnabled": "Rojo does not write it",
+  "ScriptCollabVersionHistoryEnabled": "Rojo does not write it"
+ },
+ "VideoCapture": {
+  "FilePath": "Rojo does not write it"
+ },
+ "VideoCaptureService": {
+  "Active": "Rojo does not write it",
+  "CameraID": "Rojo does not write it"
+ },
+ "VideoFrame": {
+  "PlayingReplicating": "Rojo does not write it",
+  "TimePositionReplicating": "Rojo does not write it"
+ },
+ "VideoPlayer": {
+  "AutoLoadInStudio": "Rojo does not write it",
+  "AutoPlayInStudio": "Rojo does not write it",
+  "PlayingReplicating": "Rojo does not write it"
+ },
+ "ViewportFrame": {
+  "CurrentCamera": "Rojo does not write it",
+  "IsMirrored": "Rojo does not write it"
+ },
+ "VirtualInputManager": {
+  "AdditionalLuaState": "Rojo does not write it"
+ },
+ "VoiceChatService": {
+  "UseNewAudioApi": "Rojo does not write it",
+  "UseNewControlPaths": "Rojo does not write it",
+  "UseNewJoinFlow": "Rojo does not write it",
+  "UseStreamSwitching": "Rojo does not write it",
+  "VoiceChatEnabledForPlaceOnRcc": "Rojo does not write it",
+  "VoiceChatEnabledForUniverseOnRcc": "Rojo does not write it"
+ },
+ "Weld": {
+  "EnableSkinning": "Rojo does not write it"
+ },
+ "WeldConstraint": {
+  "CFrame1": "Rojo does not write it",
+  "Enabled": "Rojo does not write it"
+ },
+ "Workspace": {
+  "DataModelPlaceVersion": "Rojo does not write it",
+  "FilteringEnabled": "Rojo does not write it",
+  "InsertPoint": "Rojo does not write it",
+  "InterpolationThrottling": "Rojo does not write it",
+  "NextGenerationReplicationAlias": "Rojo does not write it",
+  "NextGenerationReplicationStorage": "Rojo does not write it",
+  "PlayerScriptsUseInputActionSystemAlias": "Rojo does not write it",
+  "PlayerScriptsUseInputActionSystemStorage": "Rojo does not write it",
+  "SignalBehaviorAlias": "Rojo does not write it",
+  "SignalBehaviorStorage": "Rojo does not write it",
+  "StreamingEnabledAlias": "Rojo does not write it",
+  "StreamingEnabledStorage": "Rojo does not write it",
+  "StreamingPauseMode": "Rojo does not write it",
+  "ThrottleLevel": "Rojo does not write it",
+  "UseFixedSimulationAlias": "Rojo does not write it",
+  "UseFixedSimulationStorage": "Rojo does not write it",
+  "WatermarkHash": "Rojo does not write it"
+ },
+ "WorkspaceAnnotation": {
+  "Adornee": "Rojo does not write it",
+  "AdorneeOffset": "Rojo does not write it"
+ },
+ "WorldRoot": {
+  "PhysicsStepTime": "Rojo does not write it"
+ },
+ "WrapLayer": {
+  "Color": "Rojo does not write it",
+  "DebugMode": "Rojo does not write it",
+  "MaxSize": "Rojo does not write it",
+  "Offset": "Rojo does not write it"
+ },
+ "WrapTarget": {
+  "Color": "Rojo does not write it",
+  "DebugMode": "Rojo does not write it"
+ }
+}

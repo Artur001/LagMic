@@ -1,0 +1,295 @@
+-- Whole matches with several players in the simulated engine. Run from the project root:
+--   tools/test_place.sh && rosim tests/match.spec.luau
+local function load(path)
+	return assert(host.compile(host.readFile(path), `={path}`))()
+end
+local T = load("sim/lib/testkit.luau")
+local Game = load("sim/lib/game.luau")
+local Vector3 = Game.Vector3
+local test, check, equal = T.test, T.check, T.equal
+
+local FORWARD, BACK = Vector3.new(0, 0, -1), Vector3.new(0, 0, 1)
+
+-- Everybody who is awake plays until the condition holds.
+local function playUntil(game, condition, timeout, care)
+	local finish = game.session.now + timeout
+	while not condition() do
+		if game.session.now > finish then
+			return false
+		end
+		game:run(0.25)
+		for _, person in game.people do
+			if not person.asleep then
+				person:putt(care)
+			end
+		end
+	end
+	return true
+end
+
+local function phaseIs(game, phase)
+	return function()
+		return game:state("Phase") == phase
+	end
+end
+
+-- What everybody knows about a racer must be what the server knows.
+local function checkRecords(game)
+	for _, record in game.server.game.ReplicatedStorage.Match.Racers:GetChildren() do
+		for _, person in game.people do
+			local copy = person.client.game.ReplicatedStorage.Match.Racers:FindFirstChild(record.Name)
+			check(copy, `{person.name} does not know racer {record.Name}`)
+			for name, value in record:GetAttributes() do
+				equal(copy:GetAttribute(name), value, `{person.name} sees {name} of {record.Name}`)
+			end
+		end
+	end
+end
+
+test("a newcomer gets a ball at once", function()
+	local game = Game.launch()
+	local ana = game:join("Ana")
+	check(
+		game:runUntil(function()
+			return ana:canShoot()
+		end, 5),
+		"cannot shoot after 5 s"
+	)
+	equal(game:state("HoleId"), "clover_1", "first hole")
+	equal(game:state("PhaseEnds"), 0, "no clock when alone")
+	check(ana:shoot(FORWARD, 0.2), "the ball was not hit")
+	game:run(1 / 60)
+	check(ana:ball().vel.Z < -5, "the own ball reacts in the next frame")
+	game:run(0.5)
+	equal(ana:mine("Strokes"), 1, "strokes")
+	game:run(4)
+	local mine, server = ana:ball(), game:service("Balls").of(game:service("Racers").byId(1))
+	check((mine.pos - server.pos).Magnitude < 0.05, "server and client disagree about the ball")
+	game:finish()
+end)
+
+test("a whole match with three players, results, a vote and the next match", function()
+	local game = Game.launch({ seed = 2 })
+	local ana = game:join("Ana", { latency = 0.02 })
+	local ben = game:join("Ben", { latency = 0.09, fps = 30 })
+	local cem = game:join("Cem", { latency = 0.16, clockSkew = 0.03, fps = 144 })
+	local results
+	game:service("Match").matchEnded:connect(function(list)
+		results = list
+	end)
+	for number = 1, 9 do
+		check(
+			playUntil(game, function()
+				return game:state("HoleNumber") == number and game:state("Phase") == "Play"
+			end, 15),
+			`hole {number} did not start`
+		)
+		check(playUntil(game, phaseIs(game, "HoleResult"), 90, 0.97), `hole {number} did not end`)
+		game:run(0.6)
+		checkRecords(game)
+	end
+	check(game:reach("Podium", 10), "no podium")
+	game:run(0.5)
+	equal(#results, 3, "results")
+	equal(results[1].place, 1, "somebody won")
+	equal(results[1].holesPlayed, 9, "holes played")
+	equal(
+		ana:mine("Place"),
+		results[table.find(
+			{ results[1].racer.userId, results[2].racer.userId, results[3].racer.userId },
+			ana.userId
+		)].place,
+		"own place"
+	)
+
+	local wanted = game:state("Card2Course")
+	check(wanted ~= "clover", "the last course is not offered again")
+	for _, person in game.people do
+		person:controller("State").act("Vote", 2)
+	end
+	check(game:reach("Play", 8), "voting early did not shorten the podium")
+	equal(game:state("Course"), wanted, "the course everybody wanted")
+	equal(game:state("HoleNumber"), 1, "starts from the beginning")
+	game:run(1)
+	equal(ana:mine("Total"), 0, "a fresh card")
+	check(ana:canShoot() and ben:canShoot() and cem:canShoot(), "everybody can play on the new course")
+	game:finish()
+end)
+
+test("joining late, leaving and coming back", function()
+	local game = Game.launch({ seed = 3 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(
+		playUntil(game, function()
+			return game:state("HoleNumber") == 3 and game:state("Phase") == "Play"
+		end, 200),
+		"hole 3 was not reached"
+	)
+	local total = ben:mine("Total")
+	check(total > 0, "Ben has a score")
+	ben:leave()
+	game:run(2)
+	local cem = game:join("Cem")
+	check(
+		game:runUntil(function()
+			return cem:canShoot()
+		end, 6),
+		"the late player cannot play"
+	)
+	equal(cem:mine("Card"), "J0:3,J0:3,-,-,-,-,-,-,-", "par + 1 for missed holes")
+	local again = game:join("Ben", { userId = ben.userId })
+	game:run(2)
+	equal(again:mine("Total"), total, "the card was kept")
+	check(again:canShoot(), "back in the game")
+	checkRecords(game)
+	local _ = ana
+	game:finish()
+end)
+
+test("alone: restart, skip, and the server waits when everybody has left", function()
+	local game = Game.launch({ seed = 4 })
+	local ana = game:join("Ana")
+	game:run(3)
+	local State = ana:controller("State")
+	ana:shoot(BACK, 0.3)
+	game:run(5)
+	equal(ana:mine("Strokes"), 1, "one stroke")
+	State.act("Restart")
+	game:run(1)
+	equal(ana:mine("Strokes"), 0, "restarted")
+	check((ana:ball().pos - ana:hole().data.tee).Magnitude < 1, "back on the tee")
+	State.act("Skip")
+	game:run(0.5)
+	equal(ana:mine("Status"), "Skipped", "skipped")
+	check(
+		game:runUntil(function()
+			return game:state("HoleNumber") == 2
+		end, 12),
+		"the next hole did not start"
+	)
+	ana:leave()
+	game:run(20)
+	local serial = game:state("HoleSerial")
+	game:run(30)
+	equal(game:state("HoleSerial"), serial, "nothing is played for nobody")
+	local ben = game:join("Ben")
+	check(
+		game:runUntil(function()
+			return ben:canShoot()
+		end, 10),
+		"the server did not wake up"
+	)
+	equal(game:state("HoleNumber"), 1, "a new match")
+	game:finish()
+end)
+
+test("the clock, the stroke limit and somebody who sleeps", function()
+	local game = Game.launch({ seed = 5 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	local sleepy = game:join("Sleepy")
+	sleepy.asleep = true
+	game:run(3)
+	check(game:state("PhaseEnds") > 0, "a clock with several people")
+	-- Ana never aims at the cup.
+	local strokes = 0
+	while ana:mine("Status") == "Playing" and strokes < 14 do
+		if ana:canShoot() and ana:shoot(BACK, 0.02) then
+			strokes += 1
+		end
+		game:run(0.5)
+	end
+	equal(ana:mine("Status"), "Limit", "stroke limit")
+	equal(strokes, 10, "strokes until the limit")
+	check(
+		playUntil(game, function()
+			return ben:mine("Status") == "Holed"
+		end, 30),
+		"Ben did not finish"
+	)
+	local left = game:state("PhaseEnds") - game.server.workspace:GetServerTimeNow()
+	check(left <= 20.1, `two thirds are done, but {left} s are left`)
+	check(game:reach("HoleResult", 25), "the hole did not end")
+	game:run(0.5)
+	equal(sleepy:mine("Status"), "TimeUp", "out of time")
+	check(string.find(sleepy:mine("Card"), "^T0:10"), "out of time costs the maximum")
+	game:run(20)
+	equal(sleepy:mine("Idle"), true, "asleep")
+	check(
+		playUntil(game, function()
+			return game:state("HoleNumber") == 3 and game:state("Phase") == "Play"
+		end, 60),
+		"the game waits for somebody who sleeps"
+	)
+	game:finish()
+end)
+
+test("nonsense from a client changes nothing", function()
+	local game = Game.launch({ seed = 6 })
+	local eve, ana = game:join("Eve"), game:join("Ana")
+	game:run(3)
+	eve:act(function(env)
+		local remotes = env.game.ReplicatedStorage.Remotes
+		local junk = {
+			0,
+			-1,
+			1e308,
+			"Vote",
+			"",
+			true,
+			{},
+			{ { {} } },
+			Vector3.zero,
+			buffer.create(0),
+			buffer.create(7),
+			buffer.fromstring(string.rep("\7", 11)),
+		}
+		for _, name in
+			{
+				"Ready",
+				"Vote",
+				"React",
+				"UseItem",
+				"Settings",
+				"Restart",
+				"Reset",
+				"Skip",
+				"Active",
+				"Nothing",
+			}
+		do
+			for _, value in junk do
+				remotes.Action:FireServer(name, value)
+				env.task.wait(0.05)
+			end
+			remotes.Action:FireServer(name)
+		end
+		for _, value in junk do
+			remotes.Shot:FireServer(value)
+			remotes.Snapshot:FireServer(value)
+			remotes.Action:FireServer(value)
+			env.task.wait(0.2)
+			remotes.Request:InvokeServer(value)
+		end
+	end)
+	game:run(1)
+	equal(eve:mine("Strokes"), 0, "no stroke counted")
+	check(ana:canShoot(), "Ana plays on")
+	-- Several hits in the same moment count once.
+	local message = buffer.create(11)
+	local tick = ana:hole().sim.sim.clock
+	buffer.writeu8(message, 0, 7)
+	buffer.writeu8(message, 1, game:state("HoleSerial"))
+	buffer.writeu32(message, 2, tick)
+	buffer.writeu8(message, 6, 1)
+	buffer.writeu16(message, 9, 20000)
+	eve:act(function(env)
+		for _ = 1, 5 do
+			env.game.ReplicatedStorage.Remotes.Shot:FireServer(message)
+		end
+	end)
+	game:run(1)
+	equal(eve:mine("Strokes"), 1, "five copies of a shot are one stroke")
+	game:finish()
+end)
+
+T.finish()

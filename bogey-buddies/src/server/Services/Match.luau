@@ -446,19 +446,21 @@ local function podium(): Card
 
 	local chosen = Match.chosen
 	Match.chosen = nil
-	if chosen then
-		return chosen
-	end
-	local counts = { 0, 0, 0 }
-	for _, racer in Racers.list do
-		if counts[racer.vote] then
-			counts[racer.vote] += 1
+	if not chosen then
+		local counts = { 0, 0, 0 }
+		for _, racer in Racers.list do
+			if counts[racer.vote] then
+				counts[racer.vote] += 1
+			end
 		end
+		local winner = Rules.winner(counts, math.random())
+		set("Winner", winner)
+		chosen = cards[winner]
 	end
-	local winner = Rules.winner(counts, math.random())
-	set("Winner", winner)
-	task.wait(1.5)
-	return cards[winner]
+	-- Clients start to build the first hole now, while the winning card is celebrated.
+	set("NextHoleId", Content.course((chosen :: Card).course).holes[1])
+	task.wait(2)
+	return chosen :: Card
 end
 
 local function holesOf(course: string): { string }
@@ -600,9 +602,18 @@ function Match.start()
 		while Racers.people() == 0 do
 			task.wait(0.1)
 		end
-		playMatch(card)
-		if Racers.people() > 0 then
-			card = podium()
+		-- Whatever goes wrong on one course, the evening goes on with another one.
+		local ok, problem = xpcall(function(): any
+			playMatch(card)
+			if Racers.people() > 0 then
+				card = podium()
+			end
+			return nil
+		end, debug.traceback)
+		if not ok then
+			warn(`[Match] {setup.course} hole {number} was given up: {problem}`)
+			task.wait(2)
+			card = deal()[1]
 		end
 	end
 end

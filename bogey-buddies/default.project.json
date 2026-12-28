@@ -82,6 +82,123 @@
 				"Client": {
 					"$path": "src/client"
 				}
+			},
+			"$properties": {
+				"CharacterUseJumpPower": false,
+				"CharacterJumpHeight": 7.2,
+				"CharacterWalkSpeed": 16,
+				"CameraMinZoomDistance": 4,
+				"CameraMaxZoomDistance": 40,
+				"EnableMouseLockOption": false,
+				"UserEmotesEnabled": true,
+				"DevCameraOcclusionMode": "Zoom"
+			}
+		},
+		"StarterGui": {
+			"$className": "StarterGui",
+			"$properties": {
+				"ScreenOrientation": "LandscapeSensor",
+				"VirtualCursorMode": "Disabled"
+			}
+		},
+		"Players": {
+			"$className": "Players",
+			"$properties": {
+				"CharacterAutoLoads": false,
+				"RespawnTime": 1
+			}
+		},
+		"Workspace": {
+			"$className": "Workspace",
+			"$properties": {
+				"SignalBehavior": "Deferred",
+				"StreamingEnabled": false,
+				"PlayerScriptsUseInputActionSystem": "Enabled",
+				"Gravity": 196.2,
+				"FallenPartsDestroyHeight": -500,
+				"RejectCharacterDeletions": "Enabled"
+			},
+			"ClubhouseSpawn": {
+				"$className": "SpawnLocation",
+				"$properties": {
+					"Anchored": true,
+					"Neutral": true,
+					"Duration": 0,
+					"Transparency": 1,
+					"CanCollide": false,
+					"CanQuery": false,
+					"Size": [
+						12,
+						1,
+						12
+					],
+					"CFrame": [
+						0,
+						100.5,
+						3012,
+						1,
+						0,
+						0,
+						0,
+						1,
+						0,
+						0,
+						0,
+						1
+					]
+				}
+			}
+		},
+		"Lighting": {
+			"$className": "Lighting",
+			"$properties": {
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"GlobalShadows": true,
+				"ShadowSoftness": 0.2,
+				"Ambient": [
+					0.27,
+					0.27,
+					0.27
+				],
+				"OutdoorAmbient": [
+					0.33,
+					0.36,
+					0.41
+				],
+				"Brightness": 3,
+				"ClockTime": 14.5,
+				"GeographicLatitude": 0,
+				"EnvironmentDiffuseScale": 1,
+				"EnvironmentSpecularScale": 0.6,
+				"ExposureCompensation": 0
+			}
+		},
+		"MaterialService": {
+			"$className": "MaterialService",
+			"$properties": {
+				"Use2022MaterialsXml": true
+			}
+		},
+		"SoundService": {
+			"$className": "SoundService",
+			"$properties": {
+				"RespectFilteringEnabled": true,
+				"AmbientReverb": "NoReverb"
+			}
+		},
+		"TextChatService": {
+			"$className": "TextChatService",
+			"$properties": {
+				"ChatVersion": "TextChatService",
+				"CreateDefaultTextChannels": true,
+				"CreateDefaultCommands": true
+			}
+		},
+		"HttpService": {
+			"$className": "HttpService",
+			"$properties": {
+				"HttpEnabled": false
 			}
 		}
 	}

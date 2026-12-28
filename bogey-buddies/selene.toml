@@ -1,0 +1,5 @@
+std = "roblox"
+
+[rules]
+# Records of the simulation are filled field by field on purpose.
+mixed_table = "allow"
