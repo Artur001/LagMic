@@ -16,7 +16,7 @@ def first_frost(h):
     deck.patch(outline.ellipse(*lane.xz(15), 3.1, 6.5), "Ice")
     h.island(shape=outline.ellipse(2, -18, 26, 30))
 
-    h.stand("cottage_a", -13, -14, turn=-90)
+    h.stand("cottage_a", -17, -14, turn=-90)  # closer to the lane its roof fills the picture of a phone
     h.stand("cottage_b", 13.5, -15, turn=90)
     h.place("string_lights", (0, 11.2, -14, 0, 0, 0), scale=1.1)
     x, z = lane.xz(-1)
@@ -27,7 +27,7 @@ def first_frost(h):
     h.stand("snow_pile", 8.5, -5, turn=30)
     h.stand("washing_line", 21, -26, turn=20)
     h.stand("birch_a", -20, -8)
-    h.light((-8.5, 3, -14), "FFB35C", range=14)
+    h.light((-12.5, 3, -14), "FFB35C", range=14)
     h.light((8.5, 4, -15), "FFB35C", range=14)
     horizon(h)
     forest(h, 9)

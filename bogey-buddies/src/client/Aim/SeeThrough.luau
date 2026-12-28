@@ -3,7 +3,8 @@
 	Scenery that stands between the camera and the ball becomes see-through, gently, and comes back afterwards.
 
 	Scenery takes no part in raycasts, so this looks at the boxes of everything big enough to hide a ball, a third of
-	them each frame. A prop always fades as a whole; half a windmill looks broken.
+	them each frame. A prop always fades as a whole; half a windmill looks broken. The lane never does: the camera stays
+	above it (SightLine), and a ball on nothing cannot be aimed.
 ]]
 
 local HoleBuilder = require(script.Parent.Parent.World.HoleBuilder)
@@ -41,6 +42,8 @@ local FADE, RAIL_FADE = 0.78, 0.6
 local SPEED = 9
 -- Only things at least this big hide a ball.
 local LARGE, WIDE = 2, 0.9
+-- Wider things stand around the whole hole, like the rim of the bath tub: camera and ball are always in their box.
+local AROUND = 120
 -- Boxes are bigger than what is in them.
 local MESH_SHARE, ROUND_SHARE = 0.8, 0.85
 local SEARCH_EVERY = 1
@@ -77,7 +80,7 @@ function SeeThrough._add(self: SeeThrough, part: BasePart, group: Group)
 	local size = part.Size
 	local largest = math.max(size.X, size.Y, size.Z)
 	local middle = size.X + size.Y + size.Z - largest - math.min(size.X, size.Y, size.Z)
-	if largest < LARGE or middle < WIDE then
+	if largest < LARGE or middle < WIDE or middle > AROUND then
 		return -- fades with its prop, but hides nothing
 	end
 	local share = 1
@@ -112,6 +115,8 @@ function SeeThrough._search(self: SeeThrough)
 				if part:IsA("MeshPart") and string.find(part.Name, "rail") then
 					self.known[part] = true
 					table.insert(self.rails.parts, part)
+				elseif string.find(part.Name, "deck%d") or string.find(part.Name, "inlay") then
+					self.known[part] = true
 				else
 					local group = newGroup(false)
 					self:_add(part, group)

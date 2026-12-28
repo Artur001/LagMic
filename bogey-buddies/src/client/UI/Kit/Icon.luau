@@ -125,6 +125,9 @@ function Icon.new(name: string, look: Look?, props: make.Props?): Icon
 	local current = name
 	local function redraw()
 		local own = if look and look.plain then nil else COLOURS[current]
+		if own == cut then
+			own = nil -- gold on gold would not be seen
+		end
 		draw(field, current, own or colour or Theme.ink, cut)
 	end
 	redraw()

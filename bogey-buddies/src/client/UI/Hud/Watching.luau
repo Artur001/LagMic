@@ -6,6 +6,7 @@
 	rolls the line says that it is just for fun and for whom we wait, and has the way back to watching.
 ]]
 
+local Device = require(script.Parent.Parent.Parent.Device)
 local Kit = require(script.Parent.Parent.Kit)
 local Racer = require(script.Parent.Parent.Racer)
 local State = require(script.Parent.Parent.Parent.Controllers.State)
@@ -15,6 +16,7 @@ local make = Kit.make
 local BUTTON = 48
 local WIDTH = 280
 local ASIDE = 28 -- on a phone there are three buttons on the right while a ball is played
+local VR_ASIDE = 60 -- the picture in a headset is narrow, and the buttons on the right need their place
 local EDGE, ABOVE = 20, 76 -- from the lower edge of the screen, without and with the line below it
 
 export type Shown = {
@@ -188,6 +190,9 @@ function Watching.new(
 	end
 	Kit.display.changed:connect(dodge)
 	dodge()
+	if Device.vr then
+		gui.Position -= UDim2.fromOffset(VR_ASIDE, 0)
+	end
 
 	return {
 		mirror = function(left)

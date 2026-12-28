@@ -6,7 +6,7 @@ local function load(path)
 end
 local T = load("sim/lib/testkit.luau")
 local Game = load("sim/lib/game.luau")
-local test, check, equal = T.test, T.check, T.equal
+local test, check, equal, Vector3 = T.test, T.check, T.equal, Game.Vector3
 
 local function screen(person)
 	local gui = person.client.player and person.client.player:FindFirstChild("PlayerGui")
@@ -150,63 +150,166 @@ local function realPlace()
 	return load("sim/lib/shot.luau").placeWithArt(host.getenv("REAL_PLACE") or "build/real_place.json")
 end
 
--- Our own meshes in the hole that this person sees: { [name] = id }, and the number of plain parts.
-local function meshesOf(person)
-	return person.client:exec(function()
-		local names, parts = {}, 0
-		for _, part in person:hole().built.model:GetDescendants() do
-			if part:IsA("MeshPart") then
-				names[part.Name] = part.MeshId
-			elseif part:IsA("Part") then
-				parts += 1
+-- Everything on this device that shows one of these files, and would therefore be invisible: "Workspace.Ball101.Ball.x".
+local function shows(person, files)
+	return person.client:exec(function(env)
+		local found = {}
+		local function look(root)
+			for _, item in root:GetDescendants() do
+				local content = nil
+				if item:IsA("MeshPart") then
+					content = item.MeshId
+				elseif item:IsA("ImageLabel") or item:IsA("ImageButton") then
+					content = item.Image
+				elseif item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
+					content = item.Texture
+				end
+				if content and files[content] then
+					table.insert(found, item:GetFullName())
+				end
 			end
 		end
-		return names, parts
+		look(env.workspace)
+		look(person.client.player.PlayerGui)
+		return found
 	end)
 end
 
--- Files that Roblox is still checking, or has refused, do not load for anybody. Without them there must still be a hole.
-test("meshes that Roblox does not hand out are replaced by plain parts", function()
-	local place = realPlace()
-	-- Which two holes come first with this seed?
-	local look = Game.launch({ seed = 7, place = place })
-	look:join("Ana")
-	look:reach("Play")
-	local first, second = look:state("HoleId"), look:state("NextHoleId")
+local function plainParts(person)
+	local count = 0
+	for _, part in person:hole().built.model:GetDescendants() do
+		if part:IsA("Part") then
+			count += 1
+		end
+	end
+	return count
+end
 
-	local bad = {}
-	for name in load("sim/lib/shot.luau").artIndex().meshes do
-		for _, start in { `^{first}_land`, `^{first}_deck1`, `^{second}_land` } do
-			if string.find(name, start) then
-				table.insert(bad, `bogey://mesh/{name}`)
+-- The files whose name begins with one of these, as { [content] = true } and as a list. Nothing given: all of them.
+local function files(starts)
+	local set, list = {}, {}
+	local index = load("sim/lib/shot.luau").artIndex()
+	for kind, names in { mesh = index.meshes, image = index.images, look = index.looks } do
+		for name in names do
+			local isWanted = starts == nil
+			for _, start in starts or {} do
+				isWanted = isWanted or string.sub(name, 1, #start) == start
+			end
+			if isWanted then
+				set[`bogey://{kind}/{name}`] = true
+				table.insert(list, `bogey://{kind}/{name}`)
 			end
 		end
 	end
-	check(#bad >= 3, `there is something to take away on {first} and {second}`)
+	return set, list
+end
 
-	local game = Game.launch({ seed = 7, place = place, badAssets = bad })
+local function nothingMissing(person, set, when)
+	local found = shows(person, set)
+	check(#found == 0, `{when}: {#found} things are invisible, such as {found[1]}`)
+end
+
+-- Roblox checks uploads for hours, and until then other players do not get them. Without them there must still be a game.
+local SEED = 7
+local function firstHoles(place)
+	local game = Game.launch({ seed = SEED, place = place })
+	game:join("Ana")
+	game:reach("Play")
+	return game:state("HoleId"), game:state("NextHoleId")
+end
+
+local function playOn(game, person, id)
+	check(
+		game:runUntil(function()
+			person:putt()
+			return person:hole() ~= nil and person:hole().id == id
+		end, 120),
+		`{person.name} gets to {id}`
+	)
+end
+
+test("what Roblox does not hand out is replaced by its simple version", function()
+	local place = realPlace()
+	local first, second = firstHoles(place)
+	local props = {}
+	for _, id in { first, second } do
+		for _, entry in host.jsonDecode(host.readFile(`assets/holes/{id}.json`)).art.props do
+			props[entry.prop] = true
+		end
+	end
+	local starts = { `{first}_land`, `{first}_deck1`, `{second}_land`, "ball_classic", "icons", "sprite_dot" }
+	for name in props do
+		table.insert(starts, `{name}_`)
+	end
+	local set, list = files(starts)
+	local game = Game.launch({ seed = SEED, place = place, badAssets = list })
 	local ana = game:join("Ana")
 	local took = arrive(game, ana, 30)
 	check(took < 12, `it does not take much longer: {took} s`)
-	local function checkHole(id)
-		equal(ana:hole().id, id)
-		check(ana:hole().built.done, `{id} is not finished`)
-		local names, parts = meshesOf(ana)
-		for name, content in names do
-			check(not table.find(bad, content), `{id}: nobody would see {name}`)
-		end
-		check(parts > 20, `{id}: plain parts stand in for them`)
-	end
-	checkHole(first)
+	game:run(1)
+	equal(ana:hole().id, first)
+	check(ana:hole().built.done, "the hole is finished")
+	check(plainParts(ana) > 20, "plain parts stand in")
+	nothingMissing(ana, set, "first hole")
+	playOn(game, ana, second)
+	game:run(1)
+	nothingMissing(ana, set, "second hole")
+	check(plainParts(ana) > 20, "plain parts stand in on the second hole, too")
+end)
+
+test("a match can be played when nothing at all is handed out yet", function()
+	local place = realPlace()
+	local set, list = files()
+	local game = Game.launch({ seed = SEED, place = place, badAssets = list })
+	game:service("Match").house.holes = 2
+	local ana = game:join("Ana")
+	local ben = game:join("Ben", { input = "Touch", viewport = { 844, 390 } })
+	arrive(game, ana, 30)
+	arrive(game, ben, 30)
 	check(
 		game:runUntil(function()
 			ana:putt()
-			return ana:hole() ~= nil and ana:hole().id == second
-		end, 120),
-		"on to the next hole"
+			ben:putt()
+			return game:state("Phase") == "Podium"
+		end, 240),
+		"the match ends"
 	)
+	game:run(6)
+	nothingMissing(ana, set, "podium")
+	nothingMissing(ben, set, "podium on a phone")
+	check(
+		game:runUntil(function()
+			return game:state("Phase") == "Play" and ana:canShoot() and ben:canShoot()
+		end, 60),
+		"the next match begins"
+	)
+end)
+
+test("the ground comes back when the answer arrives after the game has begun", function()
+	local place = realPlace()
+	local first = firstHoles(place)
+	local set, list = files({ `{first}_`, "ball_classic" })
+	local game = Game.launch({ seed = SEED, place = place, badAssets = list, assetLatency = 1.6 })
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	local before = ana:hole()
+	check(#shows(ana, set) > 0, "nobody waits for the answer")
+	local serial = before.serial
+	check(
+		game:runUntil(function()
+			return #shows(ana, set) == 0
+		end, 60),
+		"then they are replaced"
+	)
+	equal(ana:hole().serial, serial)
+	game:runUntil(function()
+		return ana:canShoot()
+	end, 20)
+	equal(ana:hole().sim, before.sim)
+	ana:shoot(Vector3.new(0, 0, -1), 0.4)
 	game:run(1)
-	checkHole(second)
+	equal(ana:mine("Strokes"), 1)
+	equal(camera(ana), "Play")
 end)
 
 test("a slow connection waits a while and not longer", function()

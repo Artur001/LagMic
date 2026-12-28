@@ -777,34 +777,24 @@ local function fit(current: Show)
 	)
 	current.scale.Scale = size
 	current.sheet.Size = UDim2.fromScale(1 / size, 1 / size)
-	-- A phone has nothing to spare in the middle, there the winners stand: the title goes into the top bar. On a television,
-	-- where everything is larger, too.
+	-- The title lies in the top bar, the only place where it covers neither the winners nor a message. In the middle of the
+	-- screen, on a phone in the middle of what is free there.
 	local compact = Kit.display.isCompact()
-	local inBar = compact or Device.screen == "TV"
-	current.title.Parent = if inBar then current.head.root else current.sheet
-	-- Where the panel with the own result takes much of the width, the title goes beside it.
-	local width = free.X / size
-	local middle = if width < 1000 and not current.walking
-		then (EDGE + RESULT_WIDTH + width) / 2
-		else width / 2
-	Kit.spring(current.title, {
-		Position = if inBar
-			then UDim2.new(
-				0.5,
-				if compact then -MENU / 2 else 0,
-				0,
-				if current.titleHidden or current.walking then -90 else 4
-			)
-			else UDim2.fromOffset(middle, top / size - 2),
-	}, 0.5)
+	local aside = -MENU / 2
+	if not compact then
+		local bar, whole = current.head.root, GuiService:GetInsetArea(Enum.ScreenInsets.None)
+		local middle = bar.AbsolutePosition.X + bar.AbsoluteSize.X / 2
+		aside = ((whole.Min.X + whole.Max.X) / 2 - middle) / Kit.display.factor
+	end
+	local hidden = compact and (current.titleHidden or current.walking)
+	Kit.spring(current.title, { Position = UDim2.new(0.5, aside, 0, if hidden then -90 else 4) }, 0.5)
 	-- What a finger has to hit does not get smaller.
 	local finger = math.max(FINGER / size, FINGER)
 	current.scoreCard.gui.Size = UDim2.fromOffset(finger, finger)
 	if current.walk then
-		current.walk.gui.AnchorPoint = Vector2.new(if compact then 1 else 0.5, 0)
-		current.walk.gui.Position = if compact
-			then UDim2.new(1, -EDGE, 0, top / size)
-			else UDim2.fromOffset(middle, top / size + 56)
+		-- In the corner, below the button of the menu: in the middle it would lie on the winners and their names.
+		current.walk.gui.AnchorPoint = Vector2.new(1, 0)
+		current.walk.gui.Position = UDim2.new(1, -EDGE, 0, top / size)
 		current.walk.gui.Size = UDim2.fromOffset(0, finger)
 	end
 	if compact and current.out and not Device.vr then
@@ -854,7 +844,7 @@ local function open()
 		Size = UDim2.fromScale(1, 1),
 		Parent = screen.root,
 	}, { scale })
-	local title = newTitle(sheet)
+	local title = newTitle(head.root)
 	title.Position = UDim2.new(0.5, 0, 0, -120)
 
 	local result, parts = newResult(sheet)

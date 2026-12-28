@@ -62,6 +62,7 @@ local AHEAD = 13 -- studs of the way the camera looks at after the ball came to 
 local LIFTS = { math.rad(8), math.rad(16), math.rad(25), math.rad(35) }
 local ORBIT_SPEED = math.rad(7)
 local ORBIT_PITCH = math.rad(35) -- from lower down the back of a stand or a rail fills the picture
+local CUP_RIM, CUP_NEAR = 0.4, 1.5 -- a ball lower than this above the cup, and this close to it, has dropped in
 local FLY_SPEED = 26 -- studs/s of the free camera
 local TURN_SPEED = 5
 
@@ -149,6 +150,20 @@ end
 local function cupPlace(): Vector3?
 	local hole = Holes.current
 	return if hole then hole.origin + hole.data.cupPos else nil
+end
+
+-- What has to be seen of a ball. One that dropped into the cup is seen from above the rim, or the lane itself would be in
+-- the way and fade.
+local function visible(ball: Vector3): Vector3
+	local cup = cupPlace()
+	if
+		cup
+		and ball.Y < cup.Y + CUP_RIM
+		and vector.magnitude((ball - cup) * Vector3.new(1, 0, 1)) < CUP_NEAR
+	then
+		return cup + Vector3.yAxis
+	end
+	return ball
 end
 
 -- Changing modes -----------------------------------------------------------------------------------------------------------
@@ -434,7 +449,7 @@ end
 
 -- Looks for a place from which the ball can be seen: from higher up if possible, otherwise closer.
 local function findRoom(hole: Holes.Hole, dt: number)
-	local ball = focus - hole.origin
+	local ball = visible(focus) - hole.origin
 	local rail = false
 	local function free(extra: number): number
 		local steep = math.clamp(pitch + extra, FLATTEST, STEEPEST)
@@ -630,7 +645,7 @@ local function seated(sitting: Seat.Seat, hole: Holes.Hole?, dt: number)
 	frame = straight
 	Camera.hidden = false
 	if scenery then
-		scenery:update(dt, ball or wish.at, frame.Position, false)
+		scenery:update(dt, visible(ball or wish.at), frame.Position, false)
 		Camera.hidden = ball ~= nil and scenery.hidden
 	end
 	if object.CameraType ~= Enum.CameraType.Scriptable then
@@ -696,7 +711,7 @@ local function update(dt: number)
 	if hole and scenery then
 		Camera.hidden = false
 		if mode == "Play" or mode == "Watch" then
-			ball = focus
+			ball = visible(focus)
 			rail, Camera.hidden = findRoom(hole, dt)
 		elseif mode == "Cup" then
 			local cup = cupPlace()

@@ -522,6 +522,40 @@ test("podium on a phone: the winners alone, then the cards beside them", functio
 	game:finish()
 end)
 
+test("podium: who has won can be read on every screen, also while a message is shown", function()
+	local game = Game.launch({ seed = 8 })
+	local people = {
+		{ game:join("Bartholomew the Brave", SCREENS.desk) },
+		{ game:join("Ana", SCREENS.tablet), true },
+		{ game:join("Ben", { viewport = { 884, 780 }, input = "Touch" }), true }, -- a phone, unfolded
+		{ game:join("Cem", SCREENS.tv) },
+	}
+	game:run(4)
+	fillCards(game, 9, 9)
+	openPodium(game, true)
+	game:run(1.5)
+	tell(game, "Toast", { text = "You earned a new hat: Traffic Cone!", tone = "info" })
+	game:run(1.5)
+	for _, entry in people do
+		local person, isTouch = entry[1], entry[2] == true
+		local title, message = find(person, "PodiumTitle", "Title"), find(person, "Toasts", "Toast")
+		check(title and message, `{person.name}: both are there`)
+		local seen = winnersOn(person)
+		check(seen.title.top >= seen.screen.top, `{person.name}: the title is cut off`)
+		check(seen.title.left >= seen.screen.left + 100, `{person.name}: the title lies on the chat`)
+		check(
+			seen.title.bottom <= message.AbsolutePosition.Y + 6,
+			`{person.name}: the message lies on the title`
+		)
+		for index, body in seen.bodies do
+			check(body.y > seen.title.bottom, `{person.name}: point {index} is behind the title`)
+		end
+		equal(person.client:findText("Walk around") ~= nil, isTouch, `{person.name}: walk around`)
+		layoutIsFine(person, "the winner and a message")
+	end
+	game:finish()
+end)
+
 test("podium on a phone: a touch brings the cards at once, and messages come after them", function()
 	local game = Game.launch({ seed = 9 })
 	local ana = game:join("Ana", SCREENS.phone)
