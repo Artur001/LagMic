@@ -105,8 +105,11 @@ return function(engine, Instances)
 
 	local EPSILON = 1e-3
 
+	-- Whether `outer` fills every voxel that `inner` touches. A box that ends inside a voxel leaves a rest of it.
 	local function covers(outer, inner)
-		local a, b, c, d = outer.low - inner.low, inner.high - outer.high, vector.zero, vector.one * EPSILON
+		local low = vector.floor(inner.low / CELL + vector.one * EPSILON) * CELL
+		local high = vector.ceil(inner.high / CELL - vector.one * EPSILON) * CELL
+		local a, b, c, d = outer.low - low, high - outer.high, vector.zero, vector.one * EPSILON
 		return vector.max(a, c) == vector.min(vector.max(a, c), d)
 			and vector.max(b, c) == vector.min(vector.max(b, c), d)
 	end

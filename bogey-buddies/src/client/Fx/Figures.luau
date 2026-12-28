@@ -16,13 +16,15 @@ export type Figure = {
 	colours: { Color3 },
 }
 
-local Figures = {}
+local Figures = {
+	-- Out of sight. Roblox takes parts away that are lower than Workspace.FallenPartsDestroyHeight.
+	AWAY = CFrame.new(3000, -400, 3000),
+}
 
 local folder = Instance.new("Folder")
 folder.Name = "Fx"
 
 local LIGHT = Color3.new(1, 1, 1) -- small things in the air are mostly seen from their shady side
-local AWAY = CFrame.new(0, -900, 0)
 
 local spare: { [string]: { Figure } } = {}
 local parts: { BasePart } = {}
@@ -151,7 +153,7 @@ local function build(kind: string): Figure
 	model.Name = kind
 	local entries = BUILD[kind]()
 	for _, entry in entries do
-		entry.part.CFrame = AWAY
+		entry.part.CFrame = Figures.AWAY
 		entry.part.Parent = model
 	end
 	return { kind = kind, entries = entries, model = model, scale = 1, colours = {} }
@@ -167,7 +169,7 @@ function Figures.take(kind: string, colours: { Color3 }): Figure
 			entry.part.Color = colour
 		end
 	end
-	Figures.place(figure, AWAY, 0.05)
+	Figures.place(figure, Figures.AWAY, 0.05)
 	figure.model.Parent = folder
 	return figure
 end

@@ -22,6 +22,7 @@ ASSETS = ROOT / "assets"
 sys.path.insert(0, str(ROOT / "content"))
 
 from golfkit import frames  # noqa: E402  (needs the path above)
+from textures.skies import SIDES  # noqa: E402
 
 THREADS = 2
 TO_BLENDER = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)
@@ -518,6 +519,7 @@ class Stage:
         cycles.caustics_reflective = cycles.caustics_refractive = False
         scene.render.threads_mode, scene.render.threads = "FIXED", THREADS
         scene.render.resolution_x, scene.render.resolution_y = size
+        scene.render.use_persistent_data = True  # a second camera costs only its own rays
         scene.render.resolution_percentage = 100
         scene.render.film_transparent = transparent
         scene.view_settings.view_transform = "Khronos PBR Neutral"
@@ -590,23 +592,24 @@ def _around(name, width=2048):
     high = width // 2
     longitude = (np.arange(width) + 0.5) / width * math.tau - math.pi
     latitude = (np.arange(high) + 0.5) / high * math.pi - math.pi / 2
-    # Blender: the middle of the picture looks along -Y (our +Z is Blender's -Y), its left half towards -X ... -> our axes
+    # Blender: the middle of the picture looks along its +X, the right half shows its -Y, which is our +Z
     a, b = np.meshgrid(longitude, latitude)
-    bx, by, bz = np.sin(a + math.pi / 2) * np.cos(b), -np.cos(a + math.pi / 2) * np.cos(b), np.sin(b)
-    x, y, z = bx, bz, -by
-    size = np.maximum(np.maximum(abs(x), abs(y)), abs(z))
+    bx, by, bz = np.cos(a) * np.cos(b), -np.sin(a) * np.cos(b), np.sin(b)
     out = np.zeros((high, width, 3))
-    # Which side a direction falls on, and where on it (right, down); fits textures/skies.py
-    sides = {
-        "ft": (z <= -size, x, -y), "bk": (z >= size, -x, -y), "lf": (x <= -size, -z, -y),
-        "rt": (x >= size, z, -y), "up": (y >= size, x, -z), "dn": (y <= -size, x, z),
-    }
-    for side, (here, right, down) in sides.items():
+    towards = np.stack([bx, bz, -by], axis=-1)
+    for side, vectors in SIDES.items():
+        middle, right, down = (np.array(v, float) for v in vectors)
+        ahead = towards @ middle
+        here = ahead >= abs(towards).max(axis=-1) - 1e-9
         picture = np.asarray(Image.open(ASSETS / "images" / f"{name}_{side}.jpg").convert("RGB"), float) / 255
+        # Between two pixels of the picture, so that enlarged stars stay round
         n = len(picture)
-        column = np.clip(((right / size + 1) / 2 * n).astype(int), 0, n - 1)
-        row = np.clip(((down / size + 1) / 2 * n).astype(int), 0, n - 1)
-        out[here] = picture[row[here], column[here]]
+        column, row = (np.clip((towards[here] @ v / ahead[here] + 1) / 2 * n - 0.5, 0, n - 1.001) for v in (right, down))
+        i, j = column.astype(int), row.astype(int)
+        s, t = (column - i)[:, None], (row - j)[:, None]
+        upper = picture[j, i] * (1 - s) + picture[j, i + 1] * s
+        lower = picture[j + 1, i] * (1 - s) + picture[j + 1, i + 1] * s
+        out[here] = upper * (1 - t) + lower * t
     return np.where(out <= 0.04045, out / 12.92, ((out + 0.055) / 1.055) ** 2.4)
 
 

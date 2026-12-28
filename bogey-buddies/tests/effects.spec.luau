@@ -148,6 +148,13 @@ test("all celebrations, big and small, on every quality level", function()
 	game:run(5)
 	equal(fx(ana, "Figures").shown(), 0, "figures left")
 	equal(fx(ana, "Ribbons").used(), 0, "ribbons left")
+	local world = ana.client.game.Workspace
+	for _, part in world:GetDescendants() do
+		check(
+			not part:IsA("BasePart") or part.Position.Y > world.FallenPartsDestroyHeight,
+			`{part:GetFullName()} waits where Roblox takes parts away`
+		)
+	end
 	game:finish()
 end)
 

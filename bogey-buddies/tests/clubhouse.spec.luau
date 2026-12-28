@@ -170,12 +170,49 @@ end
 test("a match: platform, podium, clubhouse and back again", function()
 	local game = launch(11)
 	holes(game, 2)
+	-- Roblox's player scripts listen to Space and the sticks with input actions of their own. One of them comes late.
+	local function keysOfRoblox(home)
+		game.server:exec(function(env)
+			local parent = home(env)
+			for _, step in { { "Folder", "InputContexts" }, { "InputContext", "CharacterContext" } } do
+				local made = env.Instance.new(step[1])
+				made.Name = step[2]
+				made.Parent = parent
+				parent = made
+			end
+		end)
+	end
+	local function checkKeys(when, on)
+		for _, person in game.people do
+			local player = person.client.player
+			for _, home in { person.client.game.StarterPlayer:FindFirstChild("PlayerModule"), player } do
+				local contexts = home:FindFirstChild("InputContexts")
+				if contexts then
+					equal(
+						contexts.CharacterContext.Enabled,
+						on,
+						`{when}: Roblox listens to the keys of {person.name}`
+					)
+				end
+			end
+		end
+	end
+	keysOfRoblox(function(env)
+		local module = env.Instance.new("Folder")
+		module.Name = "PlayerModule"
+		module.Parent = env.game.StarterPlayer
+		return module
+	end)
 	local ana = game:join("Ana", { viewport = { 844, 390 }, input = "Touch" })
 	local ben = game:join("Ben", { latency = 0.12 })
 	local cem = game:join("Cem")
 	local dora = game:join("Dora")
 	game:run(4)
 	checkGallery(game, "first hole")
+	checkKeys("first hole", false)
+	keysOfRoblox(function(env)
+		return env.game.Players.Ana
+	end)
 	check(
 		playUntil(game, function()
 			return game:state("HoleNumber") == 2
@@ -184,6 +221,7 @@ test("a match: platform, podium, clubhouse and back again", function()
 	)
 	game:run(SETTLED)
 	checkGallery(game, "second hole")
+	checkKeys("second hole", false)
 
 	check(playUntil(game, phaseIs(game, "Podium"), 90), "no podium")
 	game:run(0.5)
@@ -216,6 +254,7 @@ test("a match: platform, podium, clubhouse and back again", function()
 	for _, person in game.people do
 		equal(person:controller("Camera").mode, "Avatar", `{person.name}: then walking around`)
 	end
+	checkKeys("clubhouse", true)
 	-- Walking works and reaches the server.
 	local before = avatar(game, "Ben").Position
 	ben:act(function(env)
@@ -237,6 +276,7 @@ test("a match: platform, podium, clubhouse and back again", function()
 	check(game:reach("Play", 30), "no next match")
 	game:run(SETTLED)
 	checkGallery(game, "next match")
+	checkKeys("next match", false)
 	for _, person in game.people do
 		check(not person:controller("Clubhouse").built, `{person.name}: the old clubhouse is still there`)
 		check(person:canShoot(), `{person.name} cannot play`)

@@ -249,7 +249,11 @@ end
 function TerrainBuilder.clear(self: TerrainBuilder)
 	workspace.Terrain:FillBlock(CFrame.new(self.corner + self.size / 2), self.size, AIR)
 	for _, box in self:_seaBoxes() do
-		workspace.Terrain:FillBlock(CFrame.new(box.center), box.size, AIR)
+		-- Up to the top of the highest cells: one that is only partly filled with air could keep a film of water.
+		local bottom = box.center.Y - box.size.Y / 2
+		local height = ceilToGrid(box.size.Y)
+		local center = Vector3.new(box.center.X, bottom + height / 2, box.center.Z)
+		workspace.Terrain:FillBlock(CFrame.new(center), Vector3.new(box.size.X, height, box.size.Z), AIR)
 	end
 end
 

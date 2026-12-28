@@ -18,7 +18,9 @@ local Quality = {
 }
 
 local automatic = true
-local ENOUGH = if Device.vr then 62 else 34 -- frames per second
+local ENOUGH = if Device.vr then 62 else 27 -- frames per second; phones that save their battery stop at 30
+local looking = true -- nobody plays in a window without focus, and Roblox gives it fewer frames
+local lookedAway = false
 
 local function set(level: number)
 	if level ~= Quality.level then
@@ -43,17 +45,25 @@ if Device.vr or (UserInputService.TouchEnabled and not UserInputService.Keyboard
 	Quality.level = 2
 end
 
+UserInputService.WindowFocusReleased:Connect(function()
+	looking, lookedAway = false, true
+end)
+UserInputService.WindowFocused:Connect(function()
+	looking = true
+end)
+
 -- Watches the average frame time. Loading a hole causes short hiccups, those do not count.
 task.spawn(function()
 	local slow = 0
 	while true do
 		local frames = 0
+		lookedAway = not looking
 		local connection = RunService.Heartbeat:Connect(function()
 			frames += 1
 		end)
 		task.wait(3)
 		connection:Disconnect()
-		slow = if frames / 3 < ENOUGH then slow + 1 else 0
+		slow = if frames / 3 < ENOUGH and not lookedAway then slow + 1 else 0
 		if automatic and slow >= 3 and Quality.level > 1 then
 			slow = 0
 			set(Quality.level - 1)

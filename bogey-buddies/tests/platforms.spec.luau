@@ -430,6 +430,41 @@ test("weak phone: at most two holes stand, and nothing piles up", function()
 	game:finish()
 end)
 
+-- From now on the device draws so many frames.
+local function framesPerSecond(game, person, rate)
+	local client = person.client
+	client.firstFrame = game.session.now - client.frames / rate
+	client.frameRate = rate
+end
+
+test(
+	"the picture gets simpler when frames take too long, but not while the window is in the background",
+	function()
+		local game, ana = alone(COMPUTER)
+		local function level()
+			return ana.client:exec(function(env)
+				return env.require(env.game:GetService("Players").LocalPlayer.PlayerScripts.Client.Quality).level
+			end)
+		end
+		equal(level(), 3, "at first")
+		ana.client:setWindowFocus(false)
+		framesPerSecond(game, ana, 15)
+		game:run(40)
+		equal(level(), 3, "after 40 seconds in another window")
+		framesPerSecond(game, ana, 60)
+		ana.client:setWindowFocus(true)
+		game:run(15)
+		equal(level(), 3, "back again")
+		framesPerSecond(game, ana, 30)
+		game:run(15)
+		equal(level(), 3, "a device that saves its battery with 30 frames")
+		framesPerSecond(game, ana, 18)
+		game:run(13)
+		equal(level(), 2, "a device that struggles")
+		game:finish()
+	end
+)
+
 test("slow line: every shot counts once, and a calm sign comes and goes", function()
 	local game, ana = alone({ input = "Touch", viewport = { 851, 392 }, latency = 0.3 }, { loss = 0.08 })
 	hit(game, ana, "Touch")

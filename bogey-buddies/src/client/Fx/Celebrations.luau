@@ -71,7 +71,7 @@ end
 
 local function hide(figure: Figures.Figure)
 	if figure.scale > 0.05 then
-		Figures.place(figure, CFrame.new(0, -900, 0), 0.05)
+		Figures.place(figure, Figures.AWAY, 0.05)
 	end
 end
 
