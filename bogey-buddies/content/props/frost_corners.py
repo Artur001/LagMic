@@ -17,7 +17,7 @@ def bird(p, at, turn=0, size=1.0, color="5B7FB8", belly="F7C9A8", hat=None, asle
     with p.group(at=at, rot=(tilt, turn, 0), scale=size):
         p.ball((0.62, 0.6, 0.66), at=(0, 0.58, 0), detail=3, color=color)
         p.ball((0.46, 0.44, 0.3), at=(0, 0.46, -0.42), detail=2, color=belly, parts=[orb((0.46, 0.44, 0.3))])
-        p.cone(0.13, 0.3, at=(0, 0.72, -0.72), rot=(-90, 0, 0), segments=6, color=WINDOW, bevel=0, parts=[block((0.18, 0.16, 0.34))])
+        p.cone(0.13, 0.3, at=(0, 0.72, -0.72), rot=(-90, 0, 0), segments=6, color=WINDOW, bevel=0, parts=[block((0.18, 0.16, 0.34))] if hat else False)
         p.box((0.34, 0.12, 0.6), at=(0, 0.72, 0.72), rot=(28, 0, 0), bevel=0.04, color=color, parts=False)
         for side in (-1, 1):
             if asleep:

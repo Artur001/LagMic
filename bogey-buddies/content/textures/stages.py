@@ -116,7 +116,7 @@ def clover():
     for turn in rng.uniform(-180, 180, 90):
         hill, size = (back, 9.5) if rng.random() < 0.5 else (front, 7.0)
         stage.solid(moved(tree(("5FA845", "6DB44E", "4E9A3B")[rng.integers(3)]), hill(turn, 4), size * rng.uniform(0.7, 1.3)))
-    stage.sea_of_clouds(150, 2, gaps=0.38)
+    stage.sea_of_clouds(150, 2, gaps=0.46, color="E2EEFA")
     for i, (turn, rise, width) in enumerate(((-36, 11, 430), (-8, 21, 300), (26, 9, 420), (63, 17, 460), (98, 9, 330), (131, 25, 400),
                                              (165, 10, 470), (-158, 19, 320), (-122, 10, 440), (-93, 27, 300), (-66, 9, 330))):  # fmt: skip
         stage.cloud(place(turn, rise, 800), width * 0.68, 2 + 5 * i, facing(turn) + 5 * (-1) ** i, flat=0.95)
@@ -151,7 +151,7 @@ def frost():
 
 def cove():
     """Rows of foam on the edge of the sea, in the late light that falls through the bathroom window."""
-    stage = Stage(sun(16.4, 14), ("FFD0A0", 2.3), ("BFE4EA", 0.62), ("F6C9B4", 0.55), soft=8)
+    stage = Stage(sun(16.4, 14), ("FFCFA6", 2.3), ("DCE6F2", 0.72), ("F8C6B8", 0.6), soft=8)
     rng = np.random.default_rng(12)
     for away, rise, width, count, seed in ((2300, 1.2, 640, 30, 1), (1700, -0.3, 400, 34, 2), (1300, -1.6, 260, 38, 3)):
         for i in range(count):
@@ -177,4 +177,11 @@ def clubhouse():
     return stage
 
 
-STAGES = {"clover": clover, "frost": frost, "cove": cove, "clubhouse": clubhouse}
+def manor():
+    """A sea of clouds in the light of the moon, which hangs a little to the left of the front."""
+    stage = Stage(place(-17, 24, 1), ("E6BFEA", 1.5), ("7F74DC", 0.5), ("5A3F9A", 0.4), soft=7)
+    stage.sea_of_clouds(150, 57, gaps=0.42, color="B9A2E6", top=-3.5)
+    return stage
+
+
+STAGES = {"manor": manor, "clover": clover, "frost": frost, "cove": cove, "clubhouse": clubhouse}

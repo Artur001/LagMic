@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local UI = script.Parent.Parent.UI
 local Content = require(ReplicatedStorage.Shared.Content)
 local CoursePicture = require(UI.CoursePicture)
+local PatchPicture = require(UI.PatchPicture)
 local Device = require(script.Parent.Parent.Device)
 local Frame = require(script.Parent.Parent.Frame)
 local Kit = require(UI.Kit)
@@ -40,6 +41,7 @@ local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
 local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS = 4 -- lines about where the coins come from
+local PATCH = 74 -- size of a cloth patch that was just earned
 local FACES = 6 -- small avatars on a vote card
 
 type Card = {
@@ -58,6 +60,7 @@ type Reward = {
 	coins: number,
 	reasons: { { text: string, coins: number } },
 	medal: string?,
+	patches: { string }?, -- new ones
 }
 -- Everything that exists while the podium is on the screen.
 type Show = {
@@ -73,6 +76,7 @@ type Show = {
 	result: Frame,
 	scoreCard: Kit.Button,
 	lines: Frame,
+	patches: Frame,
 	coins: Kit.Price,
 	medal: Kit.Chip,
 	level: TextLabel,
@@ -174,6 +178,16 @@ local function showReward(current: Show)
 		current.medal.setIcon(`medal_{got.medal}`)
 		current.medal.setText(`{string.upper(string.sub(got.medal, 1, 1))}{string.sub(got.medal, 2)} medal`)
 	end
+	current.patches:ClearAllChildren()
+	for index, id in got.patches or {} do
+		local patch = PatchPicture(id, PATCH, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, (0.5 - index) * (PATCH + 4), 0.5, 0),
+			Rotation = if index % 2 == 1 then 9 else -7,
+			Parent = current.patches,
+		})
+		Kit.pop(patch.gui, 1.6)
+	end
 	current.coins.gui.Visible = true
 	Kit.sound("coin")
 	Kit.count(current.coins.label, 0, got.coins, 1.2, function(value: number)
@@ -245,6 +259,16 @@ local function newResult(parent: Instance): (Frame, any)
 		{ Name = "Coins", Position = UDim2.fromOffset(0, 178), Visible = false, Parent = body },
 		28
 	)
+	-- Sewn over the corner of the paper.
+	local patches = make("Frame", {
+		Name = "Patches",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, 8, 1, -14),
+		Size = UDim2.fromOffset(2 * PATCH, PATCH),
+		ZIndex = 6,
+		Parent = body,
+	})
 	local level = Kit.text("title", "", {
 		Name = "Level",
 		TextSize = 16,
@@ -262,7 +286,15 @@ local function newResult(parent: Instance): (Frame, any)
 		},
 	})
 	return panel.gui,
-		{ scoreCard = card, lines = lines, coins = coins, medal = medal, level = level, bar = bar }
+		{
+			scoreCard = card,
+			lines = lines,
+			patches = patches,
+			coins = coins,
+			medal = medal,
+			level = level,
+			bar = bar,
+		}
 end
 
 -- The vote -------------------------------------------------------------------------
@@ -723,6 +755,7 @@ local function open()
 		lines = parts.lines,
 		coins = parts.coins,
 		medal = parts.medal,
+		patches = parts.patches,
 		level = parts.level,
 		bar = parts.bar,
 		walk = nil,
@@ -848,6 +881,7 @@ function Podium.init()
 				table.insert(sum.reasons, reason)
 			end
 			sum.medal = payload.medal or sum.medal
+			sum.patches = payload.patches or sum.patches
 			reward = sum
 			if show and show.arrived then
 				showReward(show)

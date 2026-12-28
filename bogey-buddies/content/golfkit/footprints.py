@@ -11,7 +11,7 @@ from .shading import shade
 _ABOVE = 0.09  # the land is a mesh of its own, a little rougher than height_at() says
 
 
-def walk(h, points, kind="boots", color="B4C9E6", edge="E9F1FC", size=1.0, plain=4, name="tracks", wobble=0.0):
+def walk(h, points, kind="boots", color="9DB7DE", edge="E3ECFA", size=1.0, plain=4, name="tracks", wobble=0.0):
     """Tracks along the line through `points` [(x, z), ...]; the last one is where somebody arrived.
 
     kind: "boots", "bird" (three toes), "round" (small round feet of a robot), "runners" (two grooves of a sledge) or

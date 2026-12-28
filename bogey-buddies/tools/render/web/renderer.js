@@ -152,14 +152,19 @@ export class Renderer {
 		u.ambientLight.value.fromArray(light.ambient);
 		u.outdoorLight.value.fromArray(light.outdoorAmbient);
 		u.environment.value.set(general.EnvironmentDiffuseScale, general.EnvironmentSpecularScale, general.ShadowSoftness, fogStart);
+		this.setLamps(lamps);
+		this.light = light;
+		this.drawSky();
+	}
+
+	setLamps(lamps) {
+		const u = this.shared;
 		u.lampCount.value = Math.min(lamps.length, GLSL.MAX_LAMPS);
 		lamps.slice(0, GLSL.MAX_LAMPS).forEach((lamp, i) => {
 			u.lampPosition.value[i].set(...lamp.at, lamp.range);
 			u.lampColor.value[i].set(...lamp.color.map((c) => c * lamp.brightness * LAMP_PER_BRIGHTNESS), 0);
 			u.lampAim.value[i].set(...(lamp.aim ?? [0, 0, 0]), lamp.aim ? Math.cos((lamp.angle / 2) * (Math.PI / 180)) : -2);
 		});
-		this.light = light;
-		this.drawSky();
 	}
 
 	// The sky as a small cube picture for reflections, and as light from all sides.
@@ -226,6 +231,31 @@ export class Renderer {
 			take(this.openTarget, direction, this.open.openMatrix.value[i]);
 		});
 		this.openTarget.viewport.set(0, 0, OPEN_PIXELS * 3, OPEN_PIXELS * 3);
+	}
+
+	// For films: the shadows of everything that stands still, kept for all pictures ...
+	keepShadows(scene, sphere) {
+		this.drawShadows(scene, sphere);
+		this.keptTarget ??= depthTarget(SHADOW_PIXELS);
+		this.gl.initRenderTarget(this.keptTarget);
+		this.copyShadows(this.shadowTarget, this.keptTarget);
+	}
+
+	// ... and those of the moving things on top of them.
+	addShadows(moving, sphere) {
+		if (!this.shared.shadowSize.value.z) return;
+		this.copyShadows(this.keptTarget, this.shadowTarget);
+		this.gl.setRenderTarget(this.shadowTarget);
+		this.renderWith(moving, outsideCamera(sphere, this.shared.lightDirection.value), this.materials.shadow, (mesh) => mesh.userData.shadow);
+	}
+
+	copyShadows(from, to) {
+		const gl = this.gl.getContext();
+		const buffer = (target) => this.gl.properties.get(target).__webglFramebuffer;
+		gl.bindFramebuffer(gl.READ_FRAMEBUFFER, buffer(from));
+		gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, buffer(to));
+		gl.blitFramebuffer(0, 0, SHADOW_PIXELS, SHADOW_PIXELS, 0, 0, SHADOW_PIXELS, SHADOW_PIXELS, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+		this.gl.resetState();
 	}
 
 	renderWith(scene, camera, material, wanted) {

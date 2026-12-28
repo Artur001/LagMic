@@ -14,7 +14,7 @@ def sponge_ferry(h):
     dock.patch(reef.stretch(15, 20), "Sand")
     for d in (27, 47):
         dock.cut(outline.circle(*reef.xz(d), 1.1))
-    dock.rail(outline.circle(-22, -33, 15), 2.4)
+    dock.rail(outline.circle(-22, -33, 15), 2.7)
     far = h.deck()
     far.rect(0, -45, 12, 12)
     far.open(outline.rect(0, -39, 5.8, 3))

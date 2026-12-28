@@ -145,6 +145,14 @@ function Clean.profile(saved: unknown): Profile.Profile
 		end
 	end
 
+	left = KEYS
+	for name, earned in tableOf(raw.patches) do
+		if earned == true and isKey(name) and left > 0 then
+			left -= 1
+			profile.patches[name] = true
+		end
+	end
+
 	for _, name in { "stamps", "known" } do
 		left = KEYS
 		for course, value in tableOf(raw[name]) do

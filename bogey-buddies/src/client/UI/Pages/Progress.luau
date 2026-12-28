@@ -11,6 +11,7 @@ local Controllers = script.Parent.Parent.Parent.Controllers
 local Colours = require(ReplicatedStorage.Shared.Colours)
 local Content = require(ReplicatedStorage.Shared.Content)
 local CoursePicture = require(script.Parent.Parent.CoursePicture)
+local PatchPicture = require(script.Parent.Parent.PatchPicture)
 local Kit = require(script.Parent.Parent.Kit)
 local Mastery = require(ReplicatedStorage.Shared.Mastery)
 local Missions = require(ReplicatedStorage.Shared.Missions)
@@ -278,6 +279,11 @@ local function newMedals(parent: Frame): Section
 				Parent = card,
 			})
 		end
+		local patch = PatchPicture(course.id, 46, {
+			Position = UDim2.fromOffset(69, 27),
+			ZIndex = 4,
+			Parent = card,
+		})
 		local shades: { Frame } = {}
 		for place, medal in medals do
 			-- A medal that is still missing lies under a sheet of paper.
@@ -297,6 +303,7 @@ local function newMedals(parent: Frame): Section
 			for place, shade in shades do
 				shade.Visible = place > won
 			end
+			patch.set(profile.patches[course.id] == true)
 			local bold = Mastery.count(profile, course.id)
 			best.Text = if record
 				then `Best round: {record.strokes} hits. Bold lines: {bold} of {Mastery.HOLES}`
@@ -308,6 +315,39 @@ local function newMedals(parent: Frame): Section
 				else "All medals won. You are a master of this course!"
 		end)
 	end
+
+	-- The patch that nobody can earn alone.
+	local company = Kit.card({
+		Name = "Medals_friends",
+		LayoutOrder = #Content.courses() + 1,
+		Size = UDim2.new(1, 0, 0, 76),
+		Parent = column,
+	}, {
+		Kit.text("title", "Good company", {
+			TextSize = 17,
+			Position = UDim2.fromOffset(118, 14),
+			Size = UDim2.new(1, -126, 0, 22),
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}),
+	})
+	local friendly = PatchPicture("friends", 60, { Position = UDim2.fromOffset(28, 8), Parent = company })
+	local together = Kit.text("body", "", {
+		Name = "Next",
+		TextSize = 13,
+		TextColor3 = theme.muted,
+		Position = UDim2.fromOffset(118, 40),
+		Size = UDim2.new(1, -126, 0, 18),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = company,
+	})
+	table.insert(cards, function(profile: Profile.Profile)
+		local matches = profile.stats.friendMatches
+		friendly.set(profile.patches.friends == true)
+		together.Text = if matches == 0
+			then "Play a whole match with a friend to get this patch"
+			elseif matches == 1 then "One match with friends so far"
+			else `{matches} matches with friends so far`
+	end)
 	return {
 		gui = column :: any,
 		refresh = function(profile)

@@ -42,6 +42,8 @@ def page_one(h):
     h.sound("manor", (x, 8, z - 14), 60)
     h.effect("fireflies", (6, 3, -22))
     h.effect("mist", (x + 6, 1, z - 12))
+    h.corner("haunt_corner_sweets", 7.6, 2.6, 165, 0.8)
+    h.corner("haunt_corner_popup", -7.6, 3.6, 200, 0.8, lie=True)
     h.flyover = [(x + 15, 14, z + 20, x, 9, z - 18), (9, 9, -12, -9, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -82,6 +84,7 @@ def bookworm_bend(h):
     h.sound("manor", (10, 8, -40), 60)
     h.effect("magic_dust", (worm.at(11.5)[0], 5, worm.at(11.5)[2]), 0.8, "FFD98A")
     h.effect("fireflies", (20, 6, -46))
+    h.corner("haunt_corner_ink", 9.5, 4, 165)
     h.flyover = [(20, 12, -27, 38, 1, -32), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
 
@@ -119,4 +122,5 @@ def mirror_mirror(h):
     h.sound("manor", (0, 8, -30), 60)
     h.sound("portal_hum", (0, 3, -28), 24)
     h.effect("fireflies", (12, 3, -12))
+    h.corner("haunt_corner_popup", 10, 3.5, 150, lie=True)
     h.flyover = [(23, 16, -16, x - 4, 9, z - 8), (10, 12, 0, -6, 3, -24), (0, 7.6, 11, 0, 1.0, -14)]

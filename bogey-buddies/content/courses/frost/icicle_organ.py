@@ -26,9 +26,9 @@ def icicle_organ(h):
     h.island(shape=outline.circle(*corner, 14))
 
     x, z = 2, -49
-    h.stand("organ", x, z, turn=180)
+    h.stand("organ", x, z, turn=180, scale=1.4)
     y = h.ground(x, z)
-    h.place("organist", (x, h.ground(x, z + 5.2), z + 5.2, 0, 0, 0))
+    h.place("organist", (x, h.ground(x, z + 6.6), z + 6.6, 0, 0, 0), 1.25)
     h.sound("clockwork", (x, y + 5, z), range=45)
     h.stand("cottage_b", -14, -16, turn=-90)
     h.stand("snowman_wave", 11, -8, turn=130)
@@ -37,8 +37,8 @@ def icicle_organ(h):
     street_lamp(h, -9, -30, turn=-90)
     horizon(h, ("far_village", -24), ("far_peaks", 26))
     forest(h, 6, seed=9)
-    h.corner("corner_igloo", 11.5, 0.5, 195)
-    h.corner("corner_mitten", -11.5, 2, 160)
+    h.corner("corner_igloo", 11, -1, 158)
+    h.corner("corner_mitten", -11, 0.5, 200)
     tracks(h, ("boots", [(10, -3), (8.5, 2), (4, 8), (-4, 9), (-9, 5)]), ("bird", [(9, 5), (6, 5.5), (3, 11)]))
     snowfall(h, (0, 8, -25))
     h.sound("snow", (-10, 3, -30), range=70)

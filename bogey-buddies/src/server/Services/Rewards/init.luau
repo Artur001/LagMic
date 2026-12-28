@@ -18,6 +18,7 @@ local Feats = require(script.Feats)
 local Mastery = require(Shared.Mastery)
 local Match = require(script.Parent.Match)
 local Missions = require(Shared.Missions)
+local Patches = require(script.Patches)
 local Profile = require(Shared.Profile)
 local Purse = require(script.Purse)
 local Racers = require(script.Parent.Racers)
@@ -36,6 +37,7 @@ local FIRST_MATCH = 50 -- of a day
 local BEST_ROUND = 30
 local NO_HELP = 0.1 -- extra share of the coins of a hole for those who play without any help
 local STAMP = 25 -- for the bold line of a hole, once
+local PATCH = 50 -- for a new cloth patch
 local MEDAL_COINS: { [string]: number } = { [""] = 0, bronze = 40, silver = 80, gold = 160 }
 local KIND_WORDS = { Skin = "ball", Hat = "hat", Trail = "trail", Celebration = "celebration" }
 local KIND_ICONS = { Skin = "ball", Hat = "hat", Trail = "trail", Celebration = "celebrate" }
@@ -340,6 +342,8 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 	local friends = racer.record:GetAttribute("FriendsHere")
 	local withFriend = type(friends) == "number" and friends > 0
 	local mine = rounds(racer, setup)
+	local earned = Patches.of(racer, setup, whole and withFriend)
+	local new: { string } = {}
 	local medal: string?
 	for _, round in mine do
 		medal = medal or round.medal
@@ -376,6 +380,10 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 				medal = if better then round.medal :: string elseif best then best.medal else "",
 			}
 		end
+		new = Patches.add(profile, earned)
+		for _, id in new do
+			table.insert(reasons, { text = `New patch: {Patches.nameOf(id)}`, coins = PATCH })
+		end
 		if whole then
 			local stats = profile.stats
 			stats.matches += 1
@@ -389,6 +397,10 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 		end
 		return reasons
 	end)
+	if reward and #new > 0 then
+		reward.patches = new
+		task.spawn(Patches.badges, player, new)
+	end
 	send(player, reward, medal)
 
 	if reward then
@@ -435,6 +447,10 @@ end
 function Rewards.init()
 	Feats.start(report)
 	Data.loaded:connect(function(player: Player)
+		local profile = Data.get(player)
+		if profile then
+			task.spawn(Patches.catchUp, player, profile)
+		end
 		newMissions(player)
 		task.wait(GIFT_DELAY)
 		dailyGift(player)

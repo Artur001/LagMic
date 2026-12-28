@@ -23,7 +23,7 @@ def forest(h, count, clumps=3, seed=1, avoid=()):
     h.scatter("snow_lump", count // 2 + 2, region=region, scale=(0.7, 1.5), keep_off=2.5, seed=seed + 7)
 
 
-def tracks(h, *ways, plain=5):
+def tracks(h, *ways, plain=4):
     """Tracks in the snow, each (kind, points): see footprints.walk(). They lead to somebody, and tell what happened."""
     for kind, points in ways:
         footprints.walk(h, points, kind, plain=plain, size=1.15 if kind == "boots" else 1.0)

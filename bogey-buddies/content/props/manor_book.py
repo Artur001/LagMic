@@ -10,11 +10,74 @@ from golfkit.shapes import block, orb, rod, star, triangle
 
 from .manor_scenery import BERRY, BONE, FLAME, LILAC, MINT, PAGE, PUMPKIN, VELVET
 
-PAPER, PRINT = "C4A48E", "9A6F78"
+PAPER, PRINT, FADED = "C4A48E", "9A6F78", "A07C7C"
 GOLD = {"color": "E0A63A", "look": "gloss"}
 
 # How wide and long the double page of every hole is: its land and a margin around it.
 SPREADS = {1: (92, 124), 2: (104, 100), 3: (96, 104), 4: (96, 140), 5: (112, 130), 6: (112, 112), 7: (104, 132), 8: (104, 144), 9: (112, 140)}
+
+
+# Little drawings between the paragraphs, as strokes in a square from (-1, -1) to (1, 1); y points up the page.
+def _arc(x, y, r, start, stop, steps=8, squash=1.0):
+    return [(x + r * math.cos(math.radians(a)), y + squash * r * math.sin(math.radians(a))) for a in np.linspace(start, stop, steps)]
+
+
+DRAWINGS = (
+    # a ghost
+    [[(-0.6, -0.8), *_arc(0, 0.2, 0.6, 180, 0), (0.6, -0.8), (0.3, -0.55), (0, -0.85), (-0.3, -0.55), (-0.6, -0.8)], _arc(-0.22, 0.25, 0.09, 0, 360, 5), _arc(0.22, 0.25, 0.09, 0, 360, 5), _arc(0, -0.1, 0.18, 200, 340, 4)],
+    # a crooked house under the moon
+    [[(-0.7, -0.8), (-0.6, 0.1), (-0.85, 0.05), (-0.1, 0.75), (0.65, 0.2), (0.42, 0.2), (0.5, -0.8), (-0.7, -0.8)], [(-0.25, -0.8), (-0.25, -0.35), (0.05, -0.35), (0.05, -0.8)], [*_arc(0.72, 0.72, 0.24, 60, 300, 6), *_arc(0.86, 0.72, 0.2, 260, 100, 5)]],
+    # a pumpkin
+    [_arc(0, -0.15, 0.8, 0, 360, 13, 0.75), _arc(0, -0.15, 0.34, 0, 360, 9, 1.75), [(0, 0.45), (0.1, 0.8), (0.35, 0.85)]],
+    # a key
+    [_arc(-0.55, 0, 0.32, 0, 360, 9), [(-0.23, 0), (0.85, 0), (0.85, -0.3)], [(0.55, 0), (0.55, -0.25)]],
+    # a cup of tea with steam
+    [[(-0.55, 0.1), *_arc(0, -0.2, 0.5, 190, 350, 7), (0.55, 0.1), (-0.55, 0.1)], _arc(0.62, -0.18, 0.22, 100, -110, 6), [(-0.2, 0.35), (-0.05, 0.55), (-0.2, 0.75)], [(0.2, 0.35), (0.35, 0.55), (0.2, 0.75)]],
+)
+
+
+class _Ink:
+    """Collects what is printed on the pages: flat strips that follow the swell of the paper."""
+
+    def __init__(self, half):
+        self.half, self.points, self.faces = half, [], []
+
+    def height(self, x):
+        return -0.04 + 0.75 * math.sin(math.pi * min(1, abs(x) / self.half) ** 0.6) + 0.05
+
+    def stroke(self, a, b, wide):
+        ahead = np.subtract(b, a)
+        side = np.array([-ahead[1], ahead[0]]) / max(math.hypot(*ahead), 1e-6) * wide / 2
+        corners = [np.add(a, side), np.add(b, side), np.subtract(b, side), np.subtract(a, side)]
+        n = len(self.points)
+        self.points += [(x, self.height(x), z) for x, z in corners]
+        self.faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+
+
+def _printing(p, number, half, long):
+    """Rows of words too old to read along both outer margins, and a small drawing after every paragraph."""
+    ink, random = _Ink(half), np.random.default_rng(number)
+    rows = []
+    for side in (-1, 1):
+        left, right = sorted((side * (half - 16.5), side * (half - 5.2)))
+        z, drawing = long / 2 - 9, number + (side > 0) * 2
+        while z > -long / 2 + 14:
+            for row in range(5):
+                x, end = left, right - (4.5 if row == 4 else random.uniform(0, 0.8))
+                rows.append(((x + end) / 2, z, end - x))
+                while x < end - 0.7:
+                    word = min(random.uniform(1.2, 3.2), end - x)
+                    ink.stroke((x, z), (x + word, z), 0.42)
+                    x += word + 0.55
+                z -= 1.35
+            z -= 2.9
+            for line in DRAWINGS[drawing % len(DRAWINGS)]:
+                spots = [((left + right) / 2 + 2.6 * x, z - 2.6 * y) for x, y in line]
+                for a, b in zip(spots, spots[1:]):
+                    ink.stroke(a, b, 0.24)
+            drawing += 1
+            z -= 4.6
+    p.facets(ink.points, ink.faces, color=FADED, parts=[block((w, 0.1, 0.42), (x, ink.height(x) - 0.04, z)) for x, z, w in rows if abs(z - 8) < 16][:12])
 
 
 def _spread(number, wide, long):
@@ -36,6 +99,7 @@ def _spread(number, wide, long):
             p.box((0.5, 0.1, long - 7), at=(half - 3.2, 0.2, 0), color=PRINT)
         for z in p.mirror("z"):
             p.box((wide - 6, 0.1, 0.5), at=(0, 0.2, long / 2 - 3.2), color=PRINT)
+        _printing(p, number, half, long)
         # A ribbon marks the page and hangs out at the front.
         p.box((2.6, 0.14, 16), at=(half * 0.3, 0.5, -long / 2 + 5), color=PUMPKIN, material="Fabric")
         p.box((2.6, 9, 0.2), at=(half * 0.3, -3.6, -long / 2 - 3), rot=(4, 0, 0), color=PUMPKIN, material="Fabric")

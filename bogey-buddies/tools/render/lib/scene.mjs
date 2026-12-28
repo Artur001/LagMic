@@ -9,7 +9,7 @@ import { terrainFromCalls } from "./voxels.mjs";
 import { emptyWorld } from "./world.mjs";
 
 const SHAPES = { Block: "B", Wedge: "W", Cylinder: "C", Ball: "S", Ellipsoid: "S", CornerWedge: "K" };
-const FARTHEST = 6000; // studs from the camera; things in other corners of the world cannot be seen
+export const FARTHEST = 6000; // studs from the camera; things in other corners of the world cannot be seen
 const SHARP = 420; // shadows are worked out for what is nearer than this
 
 // Pictures that come with every Roblox client and what we draw instead.
@@ -17,7 +17,7 @@ const BUILT_IN = [[/fire/i, "sprite_flame"], [/smoke/i, "sprite_puff"], [/sparkl
 
 const ownPicture = (address, kind) => new RegExp(`^bogey://${kind}/(\\w+)$`).exec(address ?? "")?.[1];
 
-function cameraOf(scene) {
+export function cameraOf(scene) {
 	if (scene.view) {
 		const { eye, target, fov } = scene.view;
 		const forward = M.normalize(M.subtract(target, eye));
@@ -56,7 +56,7 @@ function addMeshPart(world, content, part, surfaces) {
 const surfaceKey = (mesh, place) => `${mesh} ${place.slice(0, 3).map((v) => v.toFixed(2)).join(" ")}`;
 
 // Neutral objects for everything that does not exist in the running game; the defaults of web/lighting.js are a course's.
-function lightingOf(scene) {
+export function lightingOf(scene) {
 	const lighting = {
 		Lighting: { ...scene.lighting },
 		Atmosphere: { Density: 0, Haze: 0, Glare: 0 },
@@ -73,7 +73,7 @@ function lightingOf(scene) {
 	return lighting;
 }
 
-function skyPictures(content, sky) {
+export function skyPictures(content, sky) {
 	const files = SKY_SIDES.map((side) => {
 		const name = ownPicture(sky?.[side], "image");
 		return name ? content.image(name) : null;
@@ -88,7 +88,7 @@ export function pictureFile(content, address) {
 	return { file: known ? content.image(known) : null, soft: Boolean(address) };
 }
 
-function addSceneParts(world, content, parts, surfaces) {
+export function addSceneParts(world, content, parts, surfaces) {
 	for (const part of parts) {
 		if (part.mesh && addMeshPart(world, content, part, surfaces)) continue;
 		const { cframe: at, color, material, transparency, reflectance } = part;
@@ -100,7 +100,7 @@ function addSceneParts(world, content, parts, surfaces) {
 	}
 }
 
-const surfacesOf = (looks) => new Map((looks ?? []).map((s) => [surfaceKey(s.mesh, s.at), s]));
+export const surfacesOf = (looks) => new Map((looks ?? []).map((s) => [surfaceKey(s.mesh, s.at), s]));
 const linear = (hex) => [0, 2, 4].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
 // What a ViewportFrame shows (`scene` of its element in dumpGui), on a transparent background: its own lamp and ambient light,

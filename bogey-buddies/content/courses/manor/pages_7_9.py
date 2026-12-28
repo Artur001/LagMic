@@ -50,6 +50,12 @@ def upstairs_downstairs(h):
     h.sound("portal_hum", (0, 3, -23), 26)
     h.effect("magic_dust", (0, 3, -23.2), 1.4, "9FFFD0")
     h.effect("mist", (12, 1, -36))
+    # The top floor stands on books, and under the tee is the reading corner.
+    for x, z, turn in ((-4.2, -1.6, 8), (4.2, -1.8, -14), (-4.4, -13, 80), (4.4, -13.2, 95), (17.5, -5.5, 20), (21, -26, 70), (21, -40, 110)):
+        h.stand("haunt_book_pillar", x, z, turn, solid=False)
+    h.corner("haunt_corner_tea", 9.5, 3.5, 160)
+    h.corner("haunt_corner_ink", -11, 2.5, 205)
+    h.corner("haunt_armchair", 0, 0.6, 180)
     h.flyover = [(0, 23, -44, -18, 9, -72), (14, 24, -6, 0, 3, -27), (-1.5, 17.6, 11, -1.5, 11.0, -14)]
 
 
@@ -96,6 +102,8 @@ def long_hall(h):
     h.effect("mist", (12, 1, -58))
     welcome(h, ("haunt_tuft", -7.5, 1, 1.2), ("haunt_candles", -9.5, -4, 1.1), ("haunt_tuft", 7.5, 0, 1.1))
     h.sound("conveyor", (0, 1, -66), 25)
+    h.corner("haunt_corner_tea", 10, 1, 155)
+    h.corner("haunt_corner_popup", -10.5, 0.5, 205, lie=True)
     h.flyover = [(36, 14, -66, 20, 3, -90), (-10, 13, 4, 1, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -160,4 +168,10 @@ def last_page(h):
     h.effect("fireflies", (12, level + 2, -20))
     h.effect("fireflies", (x, e.at(-1)[1] + 4, z))
     h.gallery = (x - 18, e.at(-1)[1] + 2.5, z + 2, 0, -90, 0)
+    # The last words, a bookmark and a blot of ink on the page that was so empty.
+    for prop, px, pz, turn, scale in (
+        ("haunt_letters_the", -11.6, 1.2, 196, 1), ("haunt_letters_end", 12.4, 1.2, 164, 1), ("haunt_bookmark", -13.4, -6, 28, 0.8),
+        ("haunt_corner_ink", 7.4, 4.8, 165, 0.8),
+    ):  # fmt: skip
+        h.place(prop, (px, level - 2.3, pz, 0, turn, 0), scale=scale, solid=False)
     h.flyover = [(-18, 24, -36, -46, 19, -88), (17, 25, -26, 0, 17, -75), (0, level + 7.6, 11, 0, level + 1, -14)]

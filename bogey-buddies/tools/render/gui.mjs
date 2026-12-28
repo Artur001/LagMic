@@ -565,8 +565,11 @@ function collectFonts(items, fonts) {
 	}
 }
 
-async function buildPage(dump, options) {
-	const { width, height } = dump.viewport;
+const PLAIN_CSS = `*{margin:0;padding:0}
+	text{white-space:pre;font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision}`;
+
+// The fonts of a dump, one rule each, and its elements as they stand in the body of a page.
+async function markup(dump, options) {
 	const fonts = new Map();
 	for (const layer of dump.layers) {
 		collectFonts(layer.items, fonts);
@@ -577,14 +580,54 @@ async function buildPage(dump, options) {
 			css.push(await fontFaceCss(family, weight, italic));
 		}
 	}
+	return { css, body: dump.layers.map(drawLayer).join("\n") + (options.topbar && dump.topbar ? drawTopbar(dump.topbar) : "") };
+}
+
+async function buildPage(dump, options) {
+	const { width, height } = dump.viewport;
+	const { css, body } = await markup(dump, options);
 	const backdrop = options.backdrop
 		? `<img src="${pngUrl(options.backdrop)}" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover">`
 		: "";
 	return `<!doctype html><meta charset="utf-8"><style>${css.join("\n")}
-		*{margin:0;padding:0}
+		${PLAIN_CSS}
 		body{width:${width}px;height:${height}px;overflow:hidden;position:relative;background:linear-gradient(#86bbdc,#a9cfe0 45%,#6ea763 55%,#4f8a4c)}
-		text{white-space:pre;font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision}
-	</style><body>${backdrop}${dump.layers.map(drawLayer).join("\n")}${options.topbar && dump.topbar ? drawTopbar(dump.topbar) : ""}</body>`;
+	</style><body>${backdrop}${body}</body>`;
+}
+
+// For films: one tab that stays open and draws the interface alone, everything else transparent.
+export class GuiTab {
+	static async open(browser, { width, height }, scale) {
+		const tab = new GuiTab();
+		tab.page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+		tab.known = new Set();
+		await tab.page.setContent(`<!doctype html><meta charset="utf-8"><style>${PLAIN_CSS}
+			html,body{background:transparent}body{width:${width}px;height:${height}px;overflow:hidden;position:relative}</style><body></body>`);
+		return tab;
+	}
+
+	async addFonts(rules) {
+		const css = rules.filter((rule) => !this.known.has(rule));
+		if (!css.length) return;
+		css.forEach((rule) => this.known.add(rule));
+		await this.page.addStyleTag({ content: css.join("\n") });
+	}
+
+	// Returns a PNG buffer.
+	async draw(dump, { topbar = false } = {}) {
+		const { css, body } = await markup(dump, { topbar });
+		await this.addFonts(css);
+		return this.drawBody(body);
+	}
+
+	async drawBody(body) {
+		await this.page.evaluate(async (html) => {
+			document.body.innerHTML = html;
+			await document.fonts.ready;
+			await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
+		}, body);
+		return this.page.screenshot({ omitBackground: true });
+	}
 }
 
 // Phones have two pixels or more per point.

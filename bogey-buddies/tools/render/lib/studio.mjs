@@ -67,6 +67,19 @@ export class Studio {
 		return Buffer.from(png, "base64");
 	}
 
+	// Films: see openFilm and drawFilm in web/main.js. The picture is a JPEG buffer.
+	async openFilm(job) {
+		await this.page.evaluate((j) => window.openFilm(j), { ...job, materialFolder: materialFolder() });
+	}
+
+	async drawFilm(picture, quality) {
+		this.problems.length = 0;
+		const jpeg = await this.page.evaluate(([p, q]) => window.drawFilm(p, q), [picture, quality]);
+		const serious = this.problems.filter((p) => !/GPU stall|swiftshader/i.test(p));
+		if (serious.length) console.error(serious.slice(0, 8).join("\n"));
+		return Buffer.from(jpeg, "base64");
+	}
+
 	async close() {
 		await this.browser?.close();
 		this.server?.close();

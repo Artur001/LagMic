@@ -51,9 +51,9 @@ def keep_your_head_on(h):
     street_lamp(h, -1, 31, turn=-60)
     horizon(h, ("far_village", 40), ("far_peaks", -14))
     forest(h, 5, clumps=2, seed=11)
-    h.corner("corner_skis", 11, 0, 160)
-    h.corner("corner_tray", 7.5, 5.5, 190, 0.8, lie=True)
-    tracks(h, ("boots", [(9.5, -2), (13, 4), (17, 7), (19, 9)]))
+    h.corner("corner_skis", 16.5, 16.6, 184)
+    h.corner("corner_tray", 18.5, 23.5, 186, lie=True)
+    tracks(h, ("boots", [(17, 19), (15.5, 25), (12, 31), (7, 33)]))
     h.flyover = [
         (x + 11, 8, z + 8, x, 0.5, z),
         (gx - 6, 21, gz + 58, gx, 15, gz),

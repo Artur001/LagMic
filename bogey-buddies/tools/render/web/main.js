@@ -234,7 +234,7 @@ function addWater(scene, quads, light, time) {
 		waterColor: { value: new THREE.Vector3(...linear(look.WaterColor)) },
 		waterParams: { value: new THREE.Vector4(look.WaterTransparency, look.WaterReflectance, look.WaterWaveSize, time) },
 	}, { transparent: true, depthWrite: true, side: THREE.DoubleSide });
-	addMesh(scene, geometry, material, { solid: false, shadow: false, order: 2 });
+	addMesh(scene, geometry, material, { solid: false, shadow: false, order: 2 }).userData.water = true;
 }
 
 // Particles, beams and trails, see lib/particles.mjs. Furthest first.
@@ -249,7 +249,7 @@ async function addSheets(scene, sheets, light) {
 			blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
 		});
 		const brightness = sheet.brightness * (1 - sheet.influence) + level * sheet.influence;
-		addMesh(scene, sheetGeometry(sheet, brightness), material, { solid: false, shadow: false, order: 6 + i / sheets.length });
+		addMesh(scene, sheetGeometry(sheet, brightness), material, { solid: false, shadow: false, order: 6 + i / sheets.length }).userData.own = true;
 	}));
 }
 
@@ -386,10 +386,7 @@ function drawCutout(scene, view, pen, x, y) {
 window.draw = async (job) => {
 	const start = performance.now();
 	await loadMaterials(job.finishes, job.materialFolder);
-	const light = resolve(job.lighting);
-	light.haze = { color: linear(light.Atmosphere.Color), decay: linear(light.Atmosphere.Decay) };
-	light.cloudColor = linear(light.Clouds.Color);
-	light.tint = [0, 2, 4].map((i) => parseInt(light.ColorCorrection.TintColor.slice(i, i + 2), 16) / 255);
+	const light = lightOf(job.lighting);
 	Object.assign(light, job.light); // a ViewportFrame has a lamp of its own
 
 	const views = job.stages.flatMap((stage) => stage.views);
@@ -432,11 +429,73 @@ window.draw = async (job) => {
 		scene.traverse((node) => node !== renderer.sky && node.geometry?.dispose());
 	}
 	console.log(`drawn in ${Math.round(performance.now() - start)} ms`);
-	const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+	return encoded(canvas, "image/png");
+};
+
+// Films: what stands still is built once, every picture only brings what moves (lib/take.mjs) -----------------------------
+
+let film = null;
+
+// job: as for draw(), but with `world` for what stands still and `moving`: a list of { parts, meshes } by number.
+window.openFilm = async (job) => {
+	film?.scene.traverse((node) => node !== renderer.sky && node.geometry?.dispose());
+	await loadMaterials(job.finishes, job.materialFolder);
+	const light = lightOf(job.lighting);
+	const { scene, sphere } = await buildStage({ world: job.world }, job, light);
+	const moving = new THREE.Scene(); // a scene of its own, so that its shadows can be drawn alone
+	scene.add(moving);
+	film = { job, scene, sphere, moving, sky: await loadSky(job.skyPictures), lighting: null };
+	film.water = scene.children.filter((node) => node.userData.water).map((node) => node.material);
+};
+
+// picture: { moving: numbers, sheets, lights, lighting, time, view }. Returns a JPEG.
+window.drawFilm = async (picture, quality) => {
+	const start = performance.now();
+	const { job, scene, sphere, moving } = film;
+	for (const node of [...moving.children]) {
+		node.geometry.dispose();
+		if (node.userData.own) node.material.dispose();
+		moving.remove(node);
+	}
+	const lighting = JSON.stringify(picture.lighting);
+	if (film.lighting !== lighting) {
+		const before = film.light;
+		film.light = lightOf(picture.lighting);
+		renderer.setLight(film.light, [], { fogStart: film.light.Atmosphere.StartDistance ?? 0, skyPictures: film.sky });
+		// Flashes change colours, not where the sun is.
+		if (!before || before.direction.join() !== film.light.direction.join()) renderer.keepShadows(scene, sphere);
+		film.lighting = lighting;
+	}
+	renderer.setLamps(picture.lights.map((lamp) => ({ ...lamp, color: linear(lamp.color) })));
+	for (const material of film.water) material.uniforms.waterParams.value.w = picture.time;
+
+	const things = picture.moving.map((n) => job.moving[n]);
+	addParts(moving, things.flatMap((t) => t.parts), job.finishes, new THREE.Box3());
+	await addMeshes(moving, things.flatMap((t) => t.meshes), job.looks, job.finishes, new THREE.Box3());
+	renderer.addShadows(moving, sphere);
+	await addSheets(moving, picture.sheets, film.light);
+	const built = performance.now();
+	const { view } = picture;
+	renderer.draw(scene, cameraFor(view), view.width, view.height);
+	const bytes = await encoded(renderer.gl.domElement, "image/jpeg", quality);
+	console.log(`built ${Math.round(built - start)} ms, drawn ${Math.round(performance.now() - built)} ms`);
+	return bytes;
+};
+
+function lightOf(lighting) {
+	const light = resolve(lighting);
+	light.haze = { color: linear(light.Atmosphere.Color), decay: linear(light.Atmosphere.Decay) };
+	light.cloudColor = linear(light.Clouds.Color);
+	light.tint = [0, 2, 4].map((i) => parseInt(light.ColorCorrection.TintColor.slice(i, i + 2), 16) / 255);
+	return light;
+}
+
+async function encoded(canvas, type, quality) {
+	const blob = await new Promise((done) => canvas.toBlob(done, type, quality));
 	const bytes = new Uint8Array(await blob.arrayBuffer());
 	let text = "";
 	for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
 	return btoa(text);
-};
+}
 
 window.ready = true;

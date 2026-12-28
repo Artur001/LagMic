@@ -387,6 +387,113 @@ test("a round with a hole that was cut short gets no medal, a golden hole counts
 	end
 end)
 
+-- The end of a match in which everybody hit par on every hole and hole 4 ended like this.
+local function endMatch(game, people, fourth)
+	game.server:exec(function(env)
+		local Content = env.require(env.game:GetService("ReplicatedStorage").Shared.Content)
+		local Match = game:service("Match")
+		local setup, results = Match.setup(), {}
+		for place, person in people do
+			local racer, total = racerOf(person), 0
+			for number, id in setup.holes do
+				local par = Content.hole(id).par
+				racer.holes[number] =
+					{ outcome = if number == 4 then fourth else "Holed", strokes = par, score = par }
+				total += par
+			end
+			table.insert(
+				results,
+				{ racer = racer, place = place, total = total, strokes = total, holesPlayed = 9 }
+			)
+		end
+		Match.matchEnded:fire(results, setup)
+	end)
+	game:run(1)
+end
+
+local BADGES = { clover = 101, frost = 102, friends = 106 }
+
+-- The badges on somebody's Roblox profile.
+local function badgesOf(person)
+	local owned
+	person.game.server:exec(function(env)
+		env.task.spawn(function()
+			local list = {}
+			for _, id in BADGES do
+				table.insert(list, id)
+			end
+			owned = {}
+			for _, badge in env.game:GetService("BadgeService"):GetUserBadgesAsync(person.userId, list) do
+				table.insert(owned, badge.BadgeId)
+			end
+			table.sort(owned)
+		end)
+	end)
+	person.game:run(1)
+	return table.concat(owned, " ")
+end
+
+test("cloth patches: once for every course and for company, and as badges on the Roblox profile", function()
+	local game = launch({ studio = false })
+	local known = shared(game, "Config").BADGES
+	for name, id in BADGES do
+		equal(known[name], 0, "nothing is given away before the owner made the badges")
+		known[name] = id
+	end
+	-- Ana was here before there were any badges.
+	stored(game, 551, {
+		Data = { patches = { frost = true, ["not a patch!"] = true, cove = "yes" } },
+		MetaData = { ProfileCreateTime = 1, SessionLoadCount = 1, MetaTags = {} },
+		GlobalUpdates = { 0, {} },
+	})
+	local ana = join(game, "Ana", { userId = 551 })
+	waitLoaded(ana)
+	game:run(1)
+	equal(badgesOf(ana), "102", "what somebody earned earlier")
+	equal(profileOf(ana).patches.cove, nil, "nonsense")
+
+	endMatch(game, { ana }, "Skipped")
+	equal(profileOf(ana).patches.clover, nil, "whoever skips a hole has not seen it all")
+	endMatch(game, { ana }, "Limit")
+	equal(profileOf(ana).patches.clover, true, "played to the end, however badly")
+	local reward = last(ana, "Reward")
+	equal(table.concat(reward.patches, " "), "clover", "in the message")
+	local paid, name = false, shared(game, "Content").course("clover").name
+	for _, reason in reward.reasons do
+		paid = paid or (reason.text == `New patch: {name}` and reason.coins == 50)
+	end
+	check(paid, "and coins for it")
+	equal(badgesOf(ana), "101 102", "on the profile")
+	set(ana, "FriendsHere", 1)
+	endMatch(game, { ana }, "Holed")
+	equal(table.concat(last(ana, "Reward").patches, " "), "friends", "a match with a friend")
+	equal(badgesOf(ana), "101 102 106", "that one, too")
+	endMatch(game, { ana }, "Holed")
+	equal(last(ana, "Reward").patches, nil, "once each")
+
+	-- Trouble with the badges is no trouble for the game.
+	game.session.options.badges = { fail = true }
+	local ben = join(game, "Ben", { userId = 552 })
+	waitLoaded(ben)
+	endMatch(game, { ben }, "Holed")
+	equal(profileOf(ben).patches.clover, true, "the patch counts without the badge")
+	game.session.options.badges = nil
+	game:finish({ "could not be given" })
+end)
+
+test("a race against the clock brings the patch of the course, but no medal", function()
+	local game = launch({ studio = false })
+	shared(game, "Config").FIRST_MODE = "Rush"
+	local ana = join(game, "Ana", { userId = 553 })
+	waitLoaded(ana)
+	check(game:reach("Play", 10), "no match")
+	equal(game:state("Mode"), "Rush", "mode")
+	endMatch(game, { ana }, "Holed")
+	equal(profileOf(ana).patches.clover, true, "patch")
+	equal(profileOf(ana).best.clover, nil, "seconds are not hits")
+	game:finish()
+end)
+
 test("late, asleep, gone", function()
 	local game = launch({ studio = false })
 	local ana = join(game, "Ana", { userId = 551 })

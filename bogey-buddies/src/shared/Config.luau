@@ -28,6 +28,16 @@ local Config = {
 	FRIEND_BONUS = 0.2, -- extra share of coins per friend in the match ...
 	FRIEND_BONUS_LIMIT = 0.6, -- ... up to this
 
+	-- Ids of the badges on Roblox profiles, one for every cloth patch; 0: there is none (docs/SETUP.md says how to make them).
+	BADGES = {
+		clover = 0,
+		frost = 0,
+		cove = 0,
+		manor = 0,
+		nebula = 0,
+		friends = 0,
+	} :: { [string]: number },
+
 	-- Saved data. Raise the version only to wipe everybody's progress.
 	DATA_STORE = "Players_v1",
 	LEADERBOARD_STORE = "Board_v1",

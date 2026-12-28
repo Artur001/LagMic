@@ -156,7 +156,7 @@ class Stage:
             self.materials[key] = material
         return self.materials[key]
 
-    def solid(self, shape, glow=None, smooth=True, round_off=0.0):
+    def solid(self, shape, glow=None, smooth=True, swelloff=0.0):
         """Adds a shape. `glow` names colours that shine by themselves: {"FFC66B": 3}."""
         points, faces, colors = shape
         mesh = self.bpy.data.meshes.new("solid")
@@ -168,9 +168,9 @@ class Stage:
         mesh.polygons.foreach_set("use_smooth", [smooth and len(face) == 4 for face in faces])
         mesh.update()
         thing = self._add("solid", mesh)
-        if round_off:
+        if swelloff:
             bevel = thing.modifiers.new("edge", "BEVEL")
-            bevel.width, bevel.segments = round_off, 2
+            bevel.width, bevel.segments = swelloff, 2
         return thing
 
     # Clouds -----------------------------------------------------------------------------------------------------------
@@ -269,10 +269,11 @@ class Stage:
         size, wide = rng.uniform(flat, 1, bumps), rng.uniform(0.75, 1.35, bumps) * np.pi / bumps * 1.15
         off = (angle[:, None] - middle + np.pi) % (2 * np.pi) - np.pi
         height = np.sum((size * np.exp(-((off / wide) ** 2))) ** 3, 1) ** (1 / 3)
+        swell = height / height.max()
         height = math.tan(math.radians(crest[0])) + height * (math.tan(math.radians(crest[1])) - math.tan(math.radians(crest[0])))
         top = height * away
         t = np.linspace(0, np.pi, steps)
-        r = away - width * np.cos(t)[None] * (0.8 + 0.2 * height[:, None] / height.max())
+        r = away - width * np.cos(t)[None] * (0.8 + 0.2 * swell[:, None])
         y = foot + (top[:, None] - foot) * np.sin(t)[None] ** 0.8
         points = np.stack([np.sin(angle)[:, None] * r, y, -np.cos(angle)[:, None] * r], -1).reshape(-1, 3)
         a, b = np.meshgrid(np.arange(count), np.arange(steps - 1), indexing="ij")

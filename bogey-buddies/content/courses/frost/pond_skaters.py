@@ -30,9 +30,9 @@ def pond_skaters(h):
     for at in ((-13, -10), (19, -53)):
         street_lamp(h, *at, turn=90)
     horizon(h, ("far_village", 34), ("far_peaks", -26))
-    forest(h, 5, seed=5)
-    h.corner("corner_skis", -11, 0, 195)
-    h.corner("corner_angel", 12.5, 0.5, 200, lie=True)
-    tracks(h, ("boots", [(-10.5, 2.2), (-9, 6), (-3, 9), (5, 7.5), (9.5, 5), (10.5, 2.5)]), ("bird", [(-14, 6), (-11, 4), (-9, 4.5), (-8, 2.5)]))
+    forest(h, 3, seed=5)
+    h.corner("corner_skis", -10.5, -2, 205)
+    h.corner("corner_angel", 11.5, -1, 160, lie=True)
+    tracks(h, ("boots", [(-10.5, 2.2), (-9, 6), (-3, 9), (5, 7.5), (9.5, 5), (10.5, 2.5)]), ("bird", [(-14, 6), (-11, 4), (-9, 4.5), (-8, 2.5)]), plain=0)
     snowfall(h, (0, 8, -35))
     h.sound("snow", (0, 3, -35), range=60)

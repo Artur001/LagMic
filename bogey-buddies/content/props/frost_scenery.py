@@ -40,13 +40,13 @@ def _pine(p, height, width, tiers, lean=0.0, green=PINE):
                 lumps.append(
                     lump((far * math.cos(a), 0.42 * tall, far * math.sin(a)), (0.32 * r, 0.22 * tall, 0.32 * r))
                 )
-            top = [rod(0.8 * r, 0.42 * step, (0, 0.8 * step, 0))]
+            top = [rod(0.8 * r, 0.42 * step, (0, 0.8 * step, 0))] if i else []
             p.blob(
                 lumps,
                 melt=0.3 * r,
                 triangles=170,
                 **SNOW,
-                parts=top + ([orb((0.62 * r, 0.8 * r, 0.62 * r), (0, 1.05 * step, 0))] if i == tiers - 1 else []),
+                parts=top + ([orb((0.62 * r, 0.8 * r, 0.62 * r), (0, 1.05 * step, 0))] if i == tiers - 1 else []) or False,
             )
 
 

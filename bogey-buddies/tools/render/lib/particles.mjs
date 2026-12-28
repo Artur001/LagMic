@@ -112,6 +112,31 @@ export function emitterSheet(emitter, camera, seed) {
 	return { ...finish(emitter), influence: emitter.influence, points: found.flatMap((p) => p.points), depth: found.length ? found[found.length >> 1].depth : 0 };
 }
 
+/*
+	A steady stream in a film. Every particle has a number and a moment of birth, so it goes on from picture to picture. `emitter` is how
+	the stream looks (last), history: [{ time, cframe }] says where it was and when it was on, one entry per picture.
+*/
+export function streamSheet(emitter, camera, seed, time, history, interval) {
+	const rate = emitter.rate * emitter.timeScale;
+	const longest = emitter.lifetime[1] / emitter.timeScale;
+	const first = history[0].time;
+	const found = [];
+	const newest = Math.floor(time * rate);
+	for (let k = newest; k > newest - MOST && k / rate > time - longest; k--) {
+		const born = k / rate;
+		// Whatever is in the air when the film begins was born where the stream was then.
+		let from = history[0];
+		if (born > first) {
+			from = history[Math.min(history.length - 1, Math.round((born - first) / interval))];
+			if (!from || Math.abs(from.time - born) > interval) continue; // it was off at that moment
+		} else if (emitter.age !== undefined && born < first - (history[0].age ?? longest)) continue;
+		const one = particle({ ...emitter, cframe: from.cframe }, (time - born) * emitter.timeScale, randomFrom(`${seed} ${k}`), camera);
+		if (one) found.push(one);
+	}
+	found.sort((a, b) => b.depth - a.depth);
+	return { ...finish(emitter), influence: emitter.influence, points: found.flatMap((p) => p.points), depth: found.length ? found[found.length >> 1].depth : 0 };
+}
+
 const finish = ({ texture, emission, brightness }) => ({ texture, emission, brightness });
 
 // A band through the rows [{ place, side (direction to its left edge), width, along (0..1), v }].

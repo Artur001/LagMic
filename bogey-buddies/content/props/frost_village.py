@@ -4,7 +4,7 @@ import math
 
 from golfkit.props import prop
 from golfkit.shading import CREAM, INK, WOOD
-from golfkit.shapes import block, limb, lump, orb, rod, triangle
+from golfkit.shapes import block, limb, lump, orb, rod, rounded, triangle
 
 from .frost_people import TEAL, carrot
 from .frost_scenery import CANDY, CHOCOLATE, NIGHT, SNOW, WINDOW
@@ -236,10 +236,23 @@ def porridge_bowl(p):
 def spoon(p):
     """A tin spoon big enough to putt over: 18.6 long along Z, its floor at y = 0. The solids are here too."""
     p.handmade = 0
-    p.box((3.7, 0.5, 18.6), at=(0, -0.22, 0), look="metallic", color="C9D6E4", material="Metal")
+    # Its rounded ends lie on the felt, a finger's breadth above it, so that nothing shimmers through.
+    p.prism(
+        rounded(3.7, 18.6, 1.3),
+        0.5,
+        axis="y",
+        at=(0, -0.19, 0),
+        bevel=0.05,
+        look="metallic",
+        color="C9D6E4",
+        material="Metal",
+        parts=[block((3.7, 18.6, 0.5))],
+    )
     p.solid("Box", "Metal", (3.7, 0.5, 18.6), at=(0, -0.25, 0))
     for side in (-1, 1):
         p.cylinder(0.24, 18.6, at=(side * 1.7, 0.3, 0), axis="z", look="metallic", color="E3ECF5", material="Metal")
+        for z in (-9.3, 9.3):
+            p.ball(0.3, at=(side * 1.7, 0.3, z), detail=2, look="metallic", color="E3ECF5", parts=False)
         p.solid("Box", "Metal", (0.44, 0.9, 18.6), at=(side * 1.72, 0.1, 0))
     p.lathe(
         [(0.5, -1.0), (2.8, -0.62), (3.6, -0.3), (3.45, -0.24), (2.7, -0.5), (0, -0.7)],
@@ -256,7 +269,7 @@ def spoon(p):
             [(0, -0.7), (0.75, 0.15), (0.42, 0.6), (0, 0.3), (-0.42, 0.6), (-0.75, 0.15)],
             0.05,
             axis="y",
-            at=(0, 0.015, z),
+            at=(0, 0.06, z),
             bevel=0.02,
             color=CANDY,
             parts=False,
@@ -312,7 +325,12 @@ def globe_glass(p):
     """The snow globe without its floor. Its middle is 6 above the origin, the glass has a radius of 17, the wooden foot
     reaches down to -5; the door is at the back (+Z), where the lane comes in."""
     p.handmade = 0
-    p.ball(17, at=(0, 6, 0), detail=9, look="clear", color="D6F0FF", parts=[orb(17)])
+    p.ball(17, at=(0, 6, 0), detail=9, look="clear", color="8CCBEA", parts=[orb(17, color="A9DCF2")])
+    # Two bent reflections say "glass" without any milk in front of the town.
+    for turn, low, high in ((-22, 28, 62), (-12, 46, 60), (158, 30, 60)):
+        arc = [math.radians(low + (high - low) * k / 7) for k in range(8)]
+        with p.group(at=(0, 6, 0), rot=(0, turn, 0)):
+            p.tube([(17.02 * math.cos(a), 17.02 * math.sin(a), 0) for a in arc], [0.1, 0.24, 0.32, 0.34, 0.34, 0.32, 0.24, 0.1], smooth=False, color="F4FBFF", look="gloss", parts=False)
     p.lathe(
         [(17.6, -5), (17.8, -4.2), (16.9, -3.6), (16.4, -2.2), (16.9, -1.4), (16.6, -1.0), (15.2, -1.0)],
         bevel=0.14,

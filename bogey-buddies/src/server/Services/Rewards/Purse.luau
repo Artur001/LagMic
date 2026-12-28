@@ -19,6 +19,7 @@ export type Reward = {
 	reasons: { Reason },
 	level: number?, -- reached just now
 	medal: string?, -- of the round that just ended
+	patches: { string }?, -- new ones: ids of courses, or "friends"
 	unlocked: { string }?, -- catalog keys that can be worn from now on
 }
 

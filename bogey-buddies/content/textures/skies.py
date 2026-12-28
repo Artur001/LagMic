@@ -1,8 +1,8 @@
 """Painted skies: colours for every direction, cut into the six pictures of a Roblox skybox.
 
-A sky is a function that gets unit vectors and returns colours, so there is no seam to hide. The night skies are layers of
-cloud with soft but clear edges, like sheets of coloured paper with light between them. In the day skies, solid clouds and
-far hills stand before the painted colours (stages.py), veiled by more air the farther away they are.
+A sky is a function that gets unit vectors and returns colours, so there is no seam to hide. The clouds of
+the night skies are layers with soft but clear edges, like sheets of coloured paper with light between them. Solid clouds and
+far hills (stages.py) stand before the painted colours, veiled by more air the farther away they are.
 
 The islands of the game float and the camera looks down at them, so most of what a player sees of a sky is the part from
 60 degrees below the horizon to 10 above. The lighting tables of the courses switch Haze and Clouds off when these pictures
@@ -17,7 +17,8 @@ from .stages import STAGES, sun
 
 PIXELS = 1024
 SAMPLES = 40  # rays of light per pixel
-DEEPER = 1.35
+# The exposure of the game lifts the middle tones: what shall look pale blue by day has to be painted deeper.
+DEEPER = {"clover": 1.35, "frost": 1.35, "cove": 1.8, "clubhouse": 1.35, "manor": 1.6}
 SKIES = {}
 
 # Seen from inside. Whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of the
@@ -214,7 +215,7 @@ def nebula(d, _side):
 
 
 @sky
-def manor(d, _side):
+def manor(d, side):
     a, b = Clouds(5), Clouds(14)
     n, rise = d.shape[0], d[..., 1]
     color = ramp(rise, (-1, "1A1440"), (-0.35, "2A2058"), (-0.02, "6A4796"), (0.06, "6E4C9C"), (0.28, "4A3687"),
@@ -247,6 +248,8 @@ def manor(d, _side):
                                          (0.38, "7A5AB2", "F3CFD6", 0.7)):  # fmt: skip
         plain, glowing = sheet(color, veil, edge, dark, strength), sheet(color, veil, edge, bright, strength)
         color = mix(plain, glowing, lit)
+    # Below: a sea of clouds in the moonlight.
+    color = before(color, d, "manor", side, gain=1.0, reach=1500)
     # Ground mist hides where the world ends.
     mist = np.exp(-(((rise + 0.05) / 0.10) ** 2))
     return mix(color, mix(np.float32(rgb("7E5CAB")), rgb("D9A6CF"), lit), (0.5 * mist)[..., None])
@@ -278,10 +281,10 @@ def before(color, d, name, side, gain=1.75, reach=2600.0, veil=0.9, air=None):
 @sky
 def clover(d, side):
     rise = rise_of(d)
-    color = ramp(rise, (-90, "86C9F0"), (-40, "A2D6F2"), (-12, "CFE9F0"), (0, "F6F0DA"), (5, "EFF2E2"), (14, "C4E6F2"),
-                 (32, "8ACDF4"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
+    color = ramp(rise, (-90, "78C2F0"), (-40, "94D0F4"), (-12, "BFE3F4"), (-3, "E6EEE6"), (1, "F6F0DA"), (4.5, "DDEDEA"),
+                 (10, "ABDDF6"), (28, "7CC8F6"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
     color = glow(color, d, sun(14.5, 12), "FFF9E4", 30, 0.7)
-    return before(color, d, "clover", side)
+    return before(color, d, "clover", side, gain=2.3)
 
 
 @sky
@@ -324,10 +327,9 @@ def cove(d, side):
     gap = np.minimum(*(0.5 - np.abs((v / tile) % 1 - 0.5) for v in (across, up - 0.02))) * tile
     seen = smoothstep(0.0, 0.05, up) * smoothstep(0.95, 0.25, up)
     joint = smoothstep(0.013, 0.004, gap)
-    edge = smoothstep(0.03, 0.013, gap) * (1 - joint)
-    high = ((up - 0.02) / tile) % 1
-    color = mix(color, rgb("FFFFFF"), (0.13 * seen * edge * (high > 0.5))[..., None])
-    color = mix(color, rgb("5FA9B0"), (0.07 * seen * edge * (high <= 0.5) + 0.11 * seen * joint)[..., None])
+    edge = smoothstep(0.035, 0.012, gap) * (1 - joint)
+    color = mix(color, rgb("FFFFFF"), (0.12 * seen * edge)[..., None])
+    color = mix(color, rgb("5FA9B0"), (0.12 * seen * joint)[..., None])
     corner = np.exp(-(((1 - np.abs(across)) / 0.05) ** 2))
     color = mix(color, rgb("7FB4B6"), (0.12 * seen * corner)[..., None])
     # The window with the sun behind its misty glass
@@ -343,7 +345,7 @@ def cove(d, side):
     pane = mix(pane, rgb("FFFFF2"), np.exp(-((np.hypot(x, y) / 0.13) ** 2))[..., None])
     color = mix(color, pane, (0.85 * smoothstep(0.0, 0.01, inside))[..., None])
     color = mix(color, rgb("FFF4E2"), (0.8 * frame)[..., None])
-    return before(color, d, "cove", side, reach=3000, air=air)
+    return before(color, d, "cove", side, gain=2.5, reach=3400, veil=0.8, air=air)
 
 
 @sky
@@ -368,5 +370,4 @@ def clubhouse(d, side):
 
 def paint(name, side, pixels=PIXELS):
     color = np.clip(SKIES[name](directions(side, pixels), side), 0, 1)
-    # The exposure of the game lifts the middle tones: what shall look pale blue by day has to be painted deeper.
-    return color**DEEPER if name in STAGES else color
+    return color ** DEEPER.get(name, 1)
