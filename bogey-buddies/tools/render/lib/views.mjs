@@ -108,11 +108,12 @@ export function viewsFor(name, hole, aspect) {
 	return one(freeView(name));
 }
 
-// "x,y,z>x,y,z": from there to there.
+// "x,y,z>x,y,z": from there to there. "...@45" at the end is another field of view, in degrees.
 export function freeView(name, fov = 70) {
-	const ends = name.split(">").map((end) => end.split(",").map(Number));
-	if (ends.length !== 2 || ends.some((e) => e.length !== 3 || !e.every(Number.isFinite))) {
-		throw new UsageError(`unknown view "${name}" (known: ${VIEW_NAMES.join(", ")}, orbit:<yaw>,<pitch>,<distance>, "x,y,z>x,y,z")`);
+	const [way, angle = fov] = name.split("@");
+	const ends = way.split(">").map((end) => end.split(",").map(Number));
+	if (ends.length !== 2 || ends.some((e) => e.length !== 3 || !e.every(Number.isFinite)) || !(Number(angle) > 0)) {
+		throw new UsageError(`unknown view "${name}" (known: ${VIEW_NAMES.join(", ")}, orbit:<yaw>,<pitch>,<distance>, "x,y,z>x,y,z@fov")`);
 	}
-	return { eye: ends[0], target: ends[1], fov };
+	return { eye: ends[0], target: ends[1], fov: Number(angle) };
 }

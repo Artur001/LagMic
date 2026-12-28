@@ -16,7 +16,7 @@ import { frameOn, WorldBuilder } from "./lib/world.mjs";
 
 const HELP = `node tools/render/hole.mjs <hole | hole.json | prop | clubhouse> [options]
   --version mesh|parts     sculpted meshes and own textures, or plain Roblox parts (default: mesh)
-  --view <name>            ${VIEW_NAMES.join(" | ")} | orbit:<yaw>,<pitch>,<distance> | "x,y,z>x,y,z"
+  --view <name>            ${VIEW_NAMES.join(" | ")} | orbit:<yaw>,<pitch>,<distance> | "x,y,z>x,y,z" (add @45 for another field of view)
                            props: front | right | back | left | above | orbit:... (yaw 0 = the front); several with ;
   --all-views              one contact sheet with every view
   --time <seconds>         moment at which moving things are shown (default 0)
