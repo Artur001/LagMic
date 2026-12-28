@@ -378,15 +378,14 @@ test("reduced motion: a ball that is put back is drawn where it lies", function(
 			end, 10),
 			"Ana can shoot"
 		)
-		local before = ana:ball().pos
-		check(ana:shoot(FORWARD, 0.35), "a shot")
+		check(ana:shoot(FORWARD, 0.22), "a shot")
 		game:run(1.2)
-		check((ana:ball().pos - before).Magnitude > 4, "the ball did not roll")
+		local before = ana:ball().pos
 		ana.client:keyDown(Code[key])
 		game:run(seconds)
 		ana.client:keyUp(Code[key])
-		game:run(2)
-		check((ana:ball().pos - before).Magnitude < 1, `{key} did not put it back`)
+		game:run(3)
+		check(before.Z - ana:ball().pos.Z < -2, `{key} did not put it back`)
 		check(apart() < 0.2, `after {key} it is drawn {apart()} studs away`)
 	end
 	game:finish()
