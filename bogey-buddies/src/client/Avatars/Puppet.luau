@@ -41,23 +41,19 @@ local function joint(character: Model, names: { string }): Motor6D?
 	return nil
 end
 
+local SHOULDERS = {
+	{ names = { "LeftShoulder", "Left Shoulder" }, side = -1 },
+	{ names = { "RightShoulder", "Right Shoulder" }, side = 1 },
+}
+
 function Puppet.new(character: Model, root: BasePart): Doll
 	local neck = joint(character, { "Neck" })
-	local arms = {}
-	for side, names in
-		{ [-1] = { "LeftShoulder", "Left Shoulder" }, [1] = { "RightShoulder", "Right Shoulder" } }
-	do
-		local shoulder = joint(character, names)
-		if shoulder then
-			table.insert(arms, { joint = shoulder, rest = shoulder.C0, side = side })
-		end
-	end
 	return {
 		character = character,
 		root = root,
 		neck = neck,
 		neckRest = if neck then neck.C0 else CFrame.identity,
-		arms = arms,
+		arms = {},
 		yaw = 0,
 		pitch = 0,
 		writtenYaw = 0,
@@ -71,6 +67,15 @@ end
 
 function Puppet.feel(doll: Doll, mood: "clap" | "aww")
 	doll.mood, doll.moodTime = mood, 0
+	-- Avatars arrive bit by bit, so the arms are looked up when they are needed.
+	if mood == "clap" and #doll.arms == 0 then
+		for _, shoulder in SHOULDERS do
+			local found = joint(doll.character, shoulder.names)
+			if found then
+				table.insert(doll.arms, { joint = found, rest = found.C0, side = shoulder.side })
+			end
+		end
+	end
 end
 
 -- Turns a joint in the space of the body part it hangs on.

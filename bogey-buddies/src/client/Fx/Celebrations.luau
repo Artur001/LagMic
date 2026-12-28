@@ -81,10 +81,23 @@ local function colour(stage: Stage, index: number): Color3
 	return stage.colours[(index - 1) % #stage.colours + 1]
 end
 
--- Upright and turned to the camera.
+-- Leans back a little: what looks up catches the light of the sky.
+local LEAN = CFrame.Angles(-0.38, 0, 0)
+
+-- Turned to the camera.
 local function facing(position: Vector3): CFrame
 	local eye = workspace.CurrentCamera.CFrame.Position - position
-	return CFrame.new(position) * CFrame.Angles(0, math.atan2(eye.X, eye.Z), 0)
+	return CFrame.new(position) * CFrame.Angles(0, math.atan2(eye.X, eye.Z), 0) * LEAN
+end
+
+local function level(angle: number): Vector3
+	return Vector3.new(math.cos(angle), 0, math.sin(angle))
+end
+
+-- A place beside the cup, on the side that the camera does not look from, so that high things stay in the picture.
+local function behind(at: Vector3, index: number, distance: number): Vector3
+	local eye = at - workspace.CurrentCamera.CFrame.Position
+	return level(math.atan2(eye.Z, eye.X) + (index - 2) * 0.85) * distance
 end
 
 -- Grows a little too big, then right.
@@ -96,10 +109,6 @@ local function pop(t: number): number
 	end
 	local back = t - 1
 	return 1 + 2.7 * back ^ 3 + 1.7 * back ^ 2
-end
-
-local function level(angle: number): Vector3
-	return Vector3.new(math.cos(angle), 0, math.sin(angle))
 end
 
 -- The rainbow of the fountain. There is one; a second fountain at the same time does without.
@@ -147,7 +156,7 @@ local function showBow(clear: number)
 end
 
 local ACTS: { [string]: (Stage) -> (Step, number) } = {
-	confetti = function(stage)
+	confetti = function(stage: Stage): (Step, number)
 		Bursts.play("confetti", stage.at, nil, nil, stage.share, stage.size)
 		local streamers = {}
 		for index = 1, number(stage, 5) do
@@ -161,7 +170,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				})
 			end
 		end
-		return function(t)
+		return function(t: number)
 			for index, streamer in streamers do
 				-- Thrown up, slowed by the air, then sinking in curls.
 				local slow = 1 - math.exp(-2.2 * t)
@@ -174,14 +183,14 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			1.9
 	end,
 
-	starburst = function(stage)
+	starburst = function(stage: Stage): (Step, number)
 		Bursts.play("glitter", stage.at + Vector3.yAxis, nil, stage.colours[1], 1, stage.size)
 		local count = number(stage, 10)
 		local stars = {}
 		for index = 1, count do
 			stars[index] = take(stage, "star", { colour(stage, if index % 5 == 0 then 3 else 1) })
 		end
-		return function(t)
+		return function(t: number)
 			for index, star in stars do
 				local age = t - (index % 2) * 0.09
 				local size = 1.5 * pop(age / 0.4) * math.clamp((1.7 - age) / 0.3, 0, 1)
@@ -203,7 +212,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			1.8
 	end,
 
-	hearts = function(stage)
+	hearts = function(stage: Stage): (Step, number)
 		local count = number(stage, 9)
 		local hearts = {}
 		for index = 1, count do
@@ -217,7 +226,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				popped = false,
 			}
 		end
-		return function(t)
+		return function(t: number)
 			for index, heart in hearts do
 				local age = t - heart.start
 				local ends = 1.25 + index / count * 0.75
@@ -242,7 +251,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			2.9
 	end,
 
-	planes = function(stage)
+	planes = function(stage: Stage): (Step, number)
 		local count = number(stage, 5)
 		local planes = {}
 		local turn = random:NextNumber(0, TAU)
@@ -250,7 +259,14 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			local paint = colour(stage, index)
 			planes[index] = {
 				figure = take(stage, "plane", { paint, colour(stage, index + 1) }),
-				ribbon = ribbon(stage, if index % 3 == 1 then colour(stage, 2) else paint, WHITE, 0.45, 0.35, 0),
+				ribbon = ribbon(
+					stage,
+					if index % 3 == 1 then colour(stage, 2) else paint,
+					WHITE,
+					0.45,
+					0.35,
+					0
+				),
 				way = level(turn + index / count * TAU),
 				start = (index - 1) * 0.1,
 			}
@@ -264,7 +280,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			return way * forward + Vector3.new(0, height, 0),
 				Vector3.yAxis * math.cos(around) - way * math.sin(around)
 		end
-		return function(t)
+		return function(t: number)
 			for _, plane in planes do
 				local age = t - plane.start
 				if age <= 0 then
@@ -291,7 +307,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			2.7
 	end,
 
-	balloons = function(stage)
+	balloons = function(stage: Stage): (Step, number)
 		local count = number(stage, 6)
 		local balloons = {}
 		for index = 1, count do
@@ -303,7 +319,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			}
 		end
 		local popped = false
-		return function(t)
+		return function(t: number)
 			for index, balloon in balloons do
 				local age = t - balloon.start
 				local last = index == count
@@ -312,7 +328,8 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				end
 				local out = balloon.way * (1 - math.exp(-1.6 * age))
 				local sway = Vector3.new(math.sin(age * 2.6 + index), 0, math.cos(age * 2.1 + index)) * 0.25
-				local place = stage.at + (out + sway + Vector3.new(0, 1.2 + balloon.rise * age, 0)) * stage.size
+				local place = stage.at
+					+ (out + sway + Vector3.new(0, 1.2 + balloon.rise * age, 0)) * stage.size
 				if last and age > 1.35 then
 					popped = true
 					hide(balloon.figure)
@@ -325,7 +342,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				else
 					Figures.place(
 						balloon.figure,
-						facing(place) * CFrame.Angles(sway.Z * 0.5, 0, -sway.X * 0.6),
+						facing(place) * CFrame.Angles(0.38 + sway.Z * 0.5, 0, -sway.X * 0.6),
 						size * stage.size
 					)
 				end
@@ -334,14 +351,14 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			3
 	end,
 
-	fountain = function(stage)
+	fountain = function(stage: Stage): (Step, number)
 		Bursts.play("jet", stage.at, nil, nil, stage.share, stage.size)
 		local arc = bow()
 		local mine = not arc.busy
 		if mine then
 			arc.busy = true
 			arc.shown = 1
-			local across = facing(stage.at).RightVector
+			local across = facing(stage.at).RightVector -- level, whatever the lean
 			for index, beam in arc.beams do
 				local radius = (5.2 - index * 0.36) * stage.size
 				local up = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, across)
@@ -352,7 +369,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				beam.Width0, beam.Width1 = 0.4 * stage.size, 0.4 * stage.size
 			end
 		end
-		return function(t)
+		return function(t: number)
 			if mine then
 				showBow(1 - 0.6 * math.clamp((t - 0.5) / 0.5, 0, 1) * math.clamp((2.7 - t) / 0.6, 0, 1))
 				if t >= 2.7 then
@@ -363,7 +380,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			2.8
 	end,
 
-	coins = function(stage)
+	coins = function(stage: Stage): (Step, number)
 		local count = number(stage, 12)
 		local coins = {}
 		for index = 1, count do
@@ -374,7 +391,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				melted = false,
 			}
 		end
-		return function(t)
+		return function(t: number)
 			for _, coin in coins do
 				local age = t - coin.start
 				if age <= 0 or coin.melted then
@@ -384,7 +401,8 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				local angle = coin.side + age * 5.2
 				local height = 0.4 + 7 * (1 - (1 - way) ^ 1.7)
 				local place = stage.at
-					+ (level(angle) * (1.1 + 1.1 * math.sin(way * math.pi)) + Vector3.new(0, height, 0)) * stage.size
+					+ (level(angle) * (1.1 + 1.1 * math.sin(way * math.pi)) + Vector3.new(0, height, 0))
+						* stage.size
 				if way >= 1 then
 					coin.melted = true
 					hide(coin.figure)
@@ -405,7 +423,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			2.5
 	end,
 
-	butterflies = function(stage)
+	butterflies = function(stage: Stage): (Step, number)
 		Bursts.play("glitter", stage.at + Vector3.yAxis, nil, stage.colours[2], 1, stage.size)
 		local count = number(stage, 7)
 		local dark = Color3.fromHex("4A3B52")
@@ -427,7 +445,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			return level(one.angle + 3.2 * math.min(t, 1.6) + math.max(t - 1.6, 0) * 0.8) * out
 				+ Vector3.new(0, height + math.max(t - 1.6, 0) * 3, 0)
 		end
-		return function(t)
+		return function(t: number)
 			for _, one in swarm do
 				local size = one.size * pop(t / 0.4) * math.clamp((2.7 - t) / 0.4, 0, 1) * stage.size
 				if size <= 0.05 then
@@ -448,24 +466,23 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 			2.8
 	end,
 
-	fireworks = function(stage)
+	fireworks = function(stage: Stage): (Step, number)
 		local rockets = {}
-		local turn = random:NextNumber(0, TAU)
 		for index = 1, 3 do
 			local paint = colour(stage, index)
 			rockets[index] = {
 				figure = take(stage, "rocket", { WHITE, paint }),
 				ribbon = ribbon(stage, Color3.fromHex("FFE27A"), Color3.fromHex("FF8A2F"), 0.35, 0.1, 0.5),
 				paint = paint,
-				way = level(turn + index * TAU / 3) * 4.5,
-				height = 10.5 + index * 1.6,
+				way = behind(stage.at, index, 5),
+				height = 6.6 + index * 1.2,
 				start = (index - 1) * 0.5,
 				trail = 0,
 				burst = false,
 			}
 		end
 		local CLIMB = 0.75
-		return function(t, dt)
+		return function(t: number, dt: number)
 			for _, rocket in rockets do
 				local age = t - rocket.start
 				if age <= 0 or rocket.burst then
@@ -508,11 +525,10 @@ local function ace(stage: Stage): (Step, number)
 	Bursts.play("ace", stage.at, nil, nil, stage.share, stage.size)
 	Glow.flash(stage.at + Vector3.new(0, 4, 0), stage.colours[1], 34, 2.5, 1.6)
 	local fired = 0
-	local turn = random:NextNumber(0, TAU)
-	return function(t)
+	return function(t: number)
 		if fired < 3 and t >= 0.7 + fired * 0.6 then
 			fired += 1
-			local way = level(turn + fired * 2.2) * (4 + fired) + Vector3.new(0, 11 + fired * 1.5, 0)
+			local way = behind(stage.at, fired, 5) + Vector3.new(0, 7.5 + fired * 1.2, 0)
 			local paint = colour(stage, fired)
 			Bursts.play("flower", stage.at + way * stage.size, nil, paint, stage.share, stage.size)
 			Glow.flash(stage.at + way * stage.size, paint, 40, 1.6, 0.6)
@@ -575,7 +591,7 @@ end
 -- Two friends finished one after the other: two ribbons in their colours wind around each other out of the cup and meet
 -- in a heart.
 function Celebrations.duo(at: Vector3, first: Color3, second: Color3)
-	open(function(stage)
+	open(function(stage: Stage): (Step, number)
 		local pair = {
 			ribbon(stage, first, first:Lerp(WHITE, 0.4), 1.1, 0.05, 0.25),
 			ribbon(stage, second, second:Lerp(WHITE, 0.4), 1.1, 0.05, 0.25),
@@ -583,7 +599,7 @@ function Celebrations.duo(at: Vector3, first: Color3, second: Color3)
 		local heart = take(stage, "heart", { Color3.fromHex("FF5D8F") })
 		local top = Vector3.new(0, 7.4, 0)
 		local met = false
-		return function(t)
+		return function(t: number)
 			local way = math.min(t / 1.15, 1)
 			local radius = 1.9 * math.sin(way * math.pi) ^ 0.8
 			for index, one in pair do

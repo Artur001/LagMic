@@ -125,8 +125,8 @@ local function newTile(): Tile
 		Name = "Name",
 		TextSize = 13,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 3, 1, -23),
-		Size = UDim2.new(1, -6, 0, 17),
+		Position = UDim2.new(0, 3, 1, -21),
+		Size = UDim2.new(1, -6, 0, 21),
 	})
 	local price = Kit.price(0, {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -411,8 +411,8 @@ function Shop.new(parent: Frame, host: Parts.Host): Parts.Page
 		Name = "Name",
 		TextSize = 17,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 4, 1, -118),
-		Size = UDim2.new(1, -8, 0, 22),
+		Position = UDim2.new(0, 4, 1, -116),
+		Size = UDim2.new(1, -8, 0, 27),
 		Parent = side,
 	})
 	local words = Kit.text("body", "", {

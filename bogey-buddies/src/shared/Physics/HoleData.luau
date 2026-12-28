@@ -166,18 +166,36 @@ local function parseGround(terrain: any): GroundData
 	}
 end
 
+-- Long lists are written as text, to keep the files short: whole numbers, each the difference to the one `step` places
+-- earlier (content/golfkit/packed.py). Holes made by hand just have the list.
+local function unpackNumbers(packed: any, step: number, scale: number): { number }
+	if type(packed) == "table" then
+		return packed
+	end
+	local whole: { number }, list: { number } = {}, {}
+	local count = 0
+	for word in string.gmatch(packed, "%S+") do
+		count += 1
+		local number = (tonumber(word) :: number) + (whole[count - step] or 0)
+		whole[count] = number
+		list[count] = number / scale
+	end
+	return list
+end
+
 function HoleData.parse(hole: any): HoleData
 	local doc = hole.physics
+	local corners = unpackNumbers(doc.verts, 3, 1000)
 	local vertices: { Vector3 } = {}
-	for i = 1, #doc.verts, 3 do
-		table.insert(vertices, Vector3.new(doc.verts[i], doc.verts[i + 1], doc.verts[i + 2]))
+	for i = 1, #corners, 3 do
+		table.insert(vertices, Vector3.new(corners[i], corners[i + 1], corners[i + 2]))
 	end
 
 	local ids: { number } = {}
 	for i, name in doc.surfaces do
 		ids[i] = surfaceId(name)
 	end
-	local triangles: { number } = table.clone(doc.tris)
+	local triangles: { number } = table.clone(unpackNumbers(doc.tris, 4, 1))
 	for i = 4, #triangles, 4 do
 		triangles[i] = ids[triangles[i]]
 	end

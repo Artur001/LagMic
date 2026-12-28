@@ -12,6 +12,7 @@ from functools import lru_cache
 
 import numpy as np
 import shapely
+import shapely.ops
 from scipy.spatial import ConvexHull, cKDTree
 
 from golfkit import forms, frames, shading
@@ -394,10 +395,45 @@ def arc(points, step=0.16, closed=False):
     return np.array(line[:-1] if closed else line)
 
 
+def strand(path, radius, sides=6, ends=True, closed=False):
+    """A string or wire with as few triangles as possible. `radius` is one number or one for every point."""
+    path = np.asarray(path, float)
+    count = len(path)
+    radii = np.broadcast_to(np.asarray(radius, float), count)
+    way = unit(np.roll(path, -1, axis=0) - np.roll(path, 1, axis=0)) if closed else unit(np.gradient(path, axis=0))
+    side = np.cross(way[0], [0, 1, 0] if abs(way[0][1]) < 0.9 else [1, 0, 0])
+    frame = []
+    for one in way:  # carried along without twisting
+        side = unit(side - one * (side @ one))
+        frame.append(side)
+    frame = np.array(frame)
+    turns = np.linspace(0, 2 * math.pi, sides + 1)[:-1]
+    if closed:  # share out what is missing when the ring meets its start
+        off = math.atan2(np.cross(frame[-1], frame[0]) @ way[0], frame[-1] @ frame[0])
+        turns = turns[None] + (off * np.arange(count) / count)[:, None]
+    else:
+        turns = np.tile(turns, (count, 1))
+    rings = np.cos(turns)[..., None] * frame[:, None] + np.sin(turns)[..., None] * np.cross(way, frame)[:, None]
+    points = (path[:, None] + rings * radii[:, None, None]).reshape(-1, 3)
+    normals = rings.reshape(-1, 3)
+    faces = []
+    for i in range(count if closed else count - 1):
+        n = (i + 1) % count
+        for j in range(sides):
+            k = (j + 1) % sides
+            faces += [[i * sides + j, n * sides + j, i * sides + k], [i * sides + k, n * sides + j, n * sides + k]]
+    if ends and not closed:
+        for i, out in ((0, -1), (count - 1, 1)):
+            points = np.concatenate([points, [path[i] + way[i] * out * radii[i] * 0.7]])
+            normals = np.concatenate([normals, [way[i] * out]])
+            faces += [[i * sides + j, i * sides + (j + 1) % sides, len(points) - 1] for j in range(sides)]
+    return forms._build(points, faces, normals)
+
+
 def cord(p, points, radius, lift=0.0, sides=6, closed=False, step=0.16, parts=False, **style):
     """A string that lies on the ball. `radius` may change along the way: one for every point of the finished curve."""
     line = arc(points, step, closed)
-    mesh = forms.tube(line * (R + lift), radius, closed=closed, segments=sides)
+    mesh = strand(line * (R + lift), radius, sides, closed=closed)
     put(p, mesh, parts, **style)
 
 
@@ -407,18 +443,7 @@ def stitch(p, a, b, radius=0.016, lift=0.0, sides=5, parts=False, **style):
     middle = unit(a + b)
     low, high = R + lift - radius * 1.2, R + lift + radius * 0.6
     path = np.array([a * low, unit(a + middle * 0.8) * high, unit(b + middle * 0.8) * high, b * low])
-    # The ends are inside the ball and need no caps.
-    along_ = unit(np.gradient(path, axis=0))
-    turns = np.linspace(0, 2 * math.pi, sides + 1)[:-1]
-    side = unit(np.cross(along_, middle))
-    rings = np.cos(turns)[None, :, None] * side[:, None] + np.sin(turns)[None, :, None] * np.cross(side, along_)[:, None]
-    points = path[:, None] + rings * radius
-    faces = []
-    for i in range(3):
-        for j in range(sides):
-            k = (j + 1) % sides
-            faces += [[i * sides + j, (i + 1) * sides + j, i * sides + k], [i * sides + k, (i + 1) * sides + j, (i + 1) * sides + k]]
-    put(p, forms._build(points.reshape(-1, 3), faces, rings.reshape(-1, 3)), parts, **style)
+    put(p, strand(path, radius, sides, ends=False), parts, **style)
 
 
 def cross_stitch(p, direction, size, turn=45, radius=0.014, lift=0.0, up=(0, 1, 0), **style):
@@ -478,3 +503,79 @@ def hoop(axis, half, color, proud=0.006, at=0.0, material=None):
     radius = math.sqrt(max(R * R - max(abs(at) - half, 0) ** 2, 0)) + proud
     _, rot = frame_at(axis, (0, 0, -1) if abs(unit(axis)[1]) > 0.9 else (0, 1, 0))
     return rod(radius, half * 2, tuple(unit(axis) * at), rot, color=color, material=material)
+
+
+# Small solids with few triangles ----------------------------------------------------------------------------------
+
+
+def turned(p, profile, columns, color, radius=None, lift=None, twist=0.0, crease=35, at=(0, 0, 0), rot=(0, 0, 0), warp=None, parts=False, **style):
+    """Something turned on a lathe whose fields have colours of their own: stripes, zigzags, panels.
+
+    `profile` is a list of (radius, height). `color(row, column, half)` paints the two triangles of every field.
+    `radius(row, turn)` is a factor and `lift(row, turn)` a height to add, `twist` turns every row on by that many columns.
+    """
+    rows = len(profile)
+    points = []
+    for i, (reach, high) in enumerate(profile):
+        for j in range(columns):
+            turn = 2 * math.pi * (j + twist * i) / columns
+            r = reach * (radius(i, turn) if radius else 1)
+            points.append((math.cos(turn) * r, high + (lift(i, turn) if lift else 0), math.sin(turn) * r))
+    points = np.array(points)
+    if warp:
+        points = warp(points)
+    faces, tones = [], []
+    for i in range(rows - 1):
+        for j in range(columns):
+            k = (j + 1) % columns
+            a, b, c, d = i * columns + j, i * columns + k, (i + 1) * columns + j, (i + 1) * columns + k
+            for half, face in enumerate(((a, c, b), (b, c, d))):
+                one, two, three = points[list(face)]
+                if np.linalg.norm(np.cross(two - one, three - one)) > 1e-7:
+                    faces.append(face)
+                    tones.append(shading.rgb(color(i, j, half) if callable(color) else color))
+    # Corners in the middle of the lathe are the same corner.
+    _, first, same = np.unique(np.round(points, 6), axis=0, return_index=True, return_inverse=True)
+    points, faces = points[first], same.reshape(-1)[np.array(faces)]
+    flat = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
+    normals = _soft_normals(faces, flat, crease)
+    mesh = welded(points[faces].reshape(-1, 3), normals.reshape(-1, 3), np.repeat(np.array(tones), 3, axis=0))
+    p._add(mesh, [], [], at, rot, p._styled({"parts": parts, **style}))
+
+
+def plate(p, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), chamfer=0.25, warp=None, parts=False, **style):
+    """A flat outline that lies on something, top up (drawn as seen from above, its top towards the front): cog wheels,
+    stars, cards. It has no underside. `chamfer` is the share of the depth that the edge is sloped."""
+    polygon = forms.as_polygon(outline)
+    ring = np.array(polygon.exterior.coords)[:-1]
+    inner = polygon.buffer(-depth * chamfer * 0.7, join_style="mitre")
+    middle = np.array(polygon.centroid.coords[0])
+    top = np.array([shapely.ops.nearest_points(inner, shapely.Point(q))[0].coords[0] for q in ring]) if not inner.is_empty else middle + (ring - middle) * 0.85
+    filled, triangles = forms._fill(polygon)
+    index = [int(np.argmin(np.linalg.norm(ring - q, axis=1))) for q in filled]
+    count = len(ring)
+    heights = [0, depth * (1 - chamfer), depth]
+    layers = np.concatenate([np.column_stack([-q[:, 0], np.full(count, h), -q[:, 1]]) for q, h in zip((ring, ring, top), heights)])
+    faces = []
+    for layer in range(2):
+        for i in range(count):
+            k = (i + 1) % count
+            a, b, c, d = layer * count + i, layer * count + k, (layer + 1) * count + i, (layer + 1) * count + k
+            faces += [(a, b, c), (b, d, c)]
+    faces += [tuple(2 * count + index[v] for v in triangle) for triangle in triangles]
+    faces = np.array(faces)
+    flat = np.cross(layers[faces[:, 1]] - layers[faces[:, 0]], layers[faces[:, 2]] - layers[faces[:, 0]])
+    normals = _soft_normals(faces, flat, 30)
+    up = np.zeros(len(faces), bool)
+    up[-len(triangles):] = True
+    wrong = up & (flat[:, 1] < 0)
+    if wrong.any() or (np.einsum("ij,ij->i", flat, layers[faces].mean(axis=1) - [-middle[0], depth / 2, -middle[1]]) < 0).mean() > 0.5:
+        faces[~up] = faces[~up][:, ::-1]
+        faces[wrong] = faces[wrong][:, ::-1]
+        flat = np.cross(layers[faces[:, 1]] - layers[faces[:, 0]], layers[faces[:, 2]] - layers[faces[:, 0]])
+        normals = _soft_normals(faces, flat, 30)
+    if warp:
+        layers = warp(layers)
+    points = layers[faces].reshape(-1, 3)
+    mesh = forms._build(points, np.arange(len(points)).reshape(-1, 3), normals.reshape(-1, 3))
+    p._add(mesh, [], [], at, rot, p._styled({"parts": parts, **style}))

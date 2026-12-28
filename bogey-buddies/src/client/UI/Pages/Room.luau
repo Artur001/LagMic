@@ -55,9 +55,7 @@ local RULES: { Rule } = {
 			{ value = "mode", text = "Auto" },
 			{ value = 6, text = "6" },
 			{ value = 8, text = "8" },
-			{ value = 10, text = "10" },
 			{ value = 12, text = "12" },
-			{ value = 15, text = "15" },
 			{ value = 20, text = "20" },
 		},
 	},
@@ -119,8 +117,8 @@ end
 -- In an open game ------------------------------------------------------------------------
 
 local function buildOpen(parent: Frame, current: View)
-	local height = parent.AbsoluteSize.Y / Kit.display.factor
-	local card = Kit.card({ Name = "OpenRoom", Size = UDim2.new(0.42, -5, 1, 0), Parent = parent })
+	local height = math.min(parent.AbsoluteSize.Y / Kit.display.factor, 330)
+	local card = Kit.card({ Name = "OpenRoom", Size = UDim2.new(0.42, -5, 0, height), Parent = parent })
 	make("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),
 		PaddingRight = UDim.new(0, 12),
@@ -158,22 +156,13 @@ local function buildOpen(parent: Frame, current: View)
 		Name = "Join",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.42, 0) + UDim2.fromOffset(7, 0),
-		Size = UDim2.new(0.58, -7, 1, 0),
+		Size = UDim2.new(0.58, -7, 0, height),
 		Parent = parent,
 	})
-	local head = if current.host.narrow then 0 else 34
-	if head > 0 then
-		Kit.text("title", "Do you have a code?", {
-			TextSize = 18,
-			Size = UDim2.new(1, 0, 0, 26),
-			Parent = side,
-		})
-	end
-	local pad = CodePad(math.min(height - head, 360), function(code)
+	local pad = CodePad(height, function(code)
 		return (ask("JoinRoom", code))
 	end)
-	pad.gui.Position = UDim2.fromOffset(0, head)
-	pad.gui.Size = UDim2.new(1, 0, 1, -head)
+	pad.gui.Size = UDim2.fromScale(1, 1)
 	pad.gui.Parent = side
 	current.listen = pad.listen
 end

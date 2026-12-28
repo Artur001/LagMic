@@ -18,11 +18,10 @@ def lift_off(h):
     for i in range(10):
         a, r = math.radians(36 * i), 14.5 if i % 2 == 0 else 8.6
         points.append((x - r * math.sin(a + math.pi), z - r * math.cos(a + math.pi)))
-    star = outline.polygon(points)
     deck.polygon(points)
-    lane.hump(21, 11, 0.9)
-    deck.rail(lane.stretch(12, 34), 1.9)
-    gadgets.boost(h, lane.at(11, 2.1, lying=True))
-    deck.cup(x - 4.5, z - 1.5, dish=0.35)
-    deck.rail(star, 1.6)
+    lane.hump(20, 11, 0.8)
+    h.solid("Cylinder", "Metal", lane.at(29, -1.9, 1.2)[:3] + (0, 0, 90), (2.4, 2.4, 2.4))
+    deck.rail(outline.rect(x, z + 14, 40, 50), 2.1)
+    gadgets.boost(h, lane.at(10, 2.1, lying=True))
+    deck.cup(x - 5.5, z - 2)
     h.island()

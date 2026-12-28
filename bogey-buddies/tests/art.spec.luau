@@ -10,6 +10,7 @@ local function load(path)
 end
 local T = load("sim/lib/testkit.luau")
 local Engine = load("sim/lib/engine/init.luau")
+local Shot = load("sim/lib/shot.luau")
 local test, check, near, equal = T.test, T.check, T.near, T.equal
 
 -- ------------------------------------------------------------ a place file, written by hand
@@ -68,7 +69,10 @@ local function launch(world)
 		dataFolder("Props", content.props),
 		dataFolder("Courses", content.courses),
 	}
-	for name, value in { Looks = content.looks, ArtIndex = content.artIndex, Icons = content.icons } do
+	if content.artIndex then
+		table.insert(files, dataFolder("ArtIndex", { all = content.artIndex }))
+	end
+	for name, value in { Looks = content.looks, Icons = content.icons } do
 		table.insert(files, dataModule(name, value))
 	end
 	local session = Engine.launch({
@@ -1357,9 +1361,7 @@ test("every prop and hole of the game can be built, from parts and from meshes",
 		)
 	end
 	holes.shelf = shelf
-	local index = if host.exists("assets/art/index.json")
-		then host.jsonDecode(host.readFile("assets/art/index.json"))
-		else ART_INDEX
+	local index = Shot.artIndex()
 	local models = {}
 	for file in index.files do
 		table.insert(models, import(file, { index = index }))

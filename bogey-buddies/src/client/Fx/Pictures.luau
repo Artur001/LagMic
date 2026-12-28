@@ -9,17 +9,16 @@ local Sprites = require(script.Parent.Parent.BallKit.Sprites)
 
 type BuiltIn = { texture: string, size: number, emission: number }
 
+local DOT = "rbxasset://textures/particles/explosion01_implosion_main.dds"
 local BUILT_IN: { [string]: BuiltIn } = {
 	puff = { texture = "rbxasset://textures/explosion.png", size = 1, emission = 0 },
 	ring = { texture = "rbxasset://textures/ui/Input/Ring_padded.png", size = 1, emission = 0 },
 	swirl = { texture = "rbxasset://textures/particles/forcefield_vortex_main.dds", size = 1, emission = 0.5 },
 	leaf = { texture = "rbxasset://textures/particles/SquareParticle.png", size = 1, emission = 0 },
 	feather = { texture = "rbxasset://textures/particles/SquareParticle.png", size = 1, emission = 0 },
-	droplet = {
-		texture = "rbxasset://textures/particles/explosion01_implosion_main.dds",
-		size = 0.7,
-		emission = 0,
-	},
+	droplet = { texture = DOT, size = 0.9, emission = 0 },
+	-- The star of Roblox has dark edges and must shine, which makes every colour white on a bright day.
+	star = { texture = DOT, size = 0.9, emission = 0.15 },
 	goo = { texture = "rbxasset://textures/explosion.png", size = 0.9, emission = 0 },
 }
 

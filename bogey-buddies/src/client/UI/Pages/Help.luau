@@ -111,7 +111,7 @@ local function addLine(
 		Name = "Line",
 		LayoutOrder = order,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 46),
+		Size = UDim2.new(1, 0, 0, 50),
 		Parent = parent,
 	}, {
 		make("Frame", {
@@ -128,15 +128,15 @@ local function addLine(
 		}),
 		Kit.text("title", name, {
 			TextSize = 16,
-			Position = UDim2.fromOffset(52, 3),
-			Size = UDim2.new(1, -52, 0, 20),
+			Position = UDim2.fromOffset(52, 0),
+			Size = UDim2.new(1, -52, 0, 25),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}),
 		Kit.text("body", words, {
 			TextSize = 15,
 			TextColor3 = theme.muted,
-			Position = UDim2.fromOffset(52, 23),
-			Size = UDim2.new(1, -52, 0, 20),
+			Position = UDim2.fromOffset(52, 24),
+			Size = UDim2.new(1, -52, 0, 25),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}),
 	})
@@ -194,7 +194,7 @@ local function build(current: View, device: Device)
 		Name = "Lessons",
 		LayoutOrder = 1,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 2 * 182 + 8),
+		Size = UDim2.new(1, 0, 0, 2 * 192 + 8),
 		Parent = column,
 	})
 	for index, lesson in LESSONS do
@@ -209,17 +209,17 @@ local function build(current: View, device: Device)
 				(index - 1) % 2 / 2,
 				if index % 2 == 0 then 4 else 0,
 				0,
-				(index - 1) // 2 * 190
+				(index - 1) // 2 * 200
 			),
-			Size = UDim2.new(0.5, -4, 0, 182),
+			Size = UDim2.new(0.5, -4, 0, 192),
 			Parent = lessons,
 		}, {
 			picture,
 			Kit.text("strong", words[lesson], {
 				TextSize = 14,
 				TextWrapped = true,
-				Position = UDim2.fromOffset(10, 126),
-				Size = UDim2.new(1, -20, 0, 52),
+				Position = UDim2.fromOffset(10, 125),
+				Size = UDim2.new(1, -20, 0, 64),
 			}),
 		})
 		Kit.badge(tostring(index), {

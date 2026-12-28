@@ -12,7 +12,7 @@ from golfkit.shapes import block, gear, orb, rod, rounded, softened, star, trian
 from .manor_friends import ghost_face, sheet_ghost
 from .manor_scenery import BERRY, BONE, CANDLE, FLAME, LILAC, MIDNIGHT, MINT, PAGE, PLUM, PUMPKIN, VELVET, book, candle
 
-GOLD = {"look": "metallic", "color": "E0AE4A"}
+GOLD = {"look": "gloss", "color": "F0B94F"}
 
 
 # Mirrors ----------------------------------------------------------------------------------------------------------
@@ -30,7 +30,7 @@ def _swirl(p, middle, radius, front, period=7.0, axis="z", arms=3):
             points.append((x + u, y + v, z + front) if axis == "z" else (x + u, y + front, z + v))
         middles = [points[1], points[3], points[5], points[7]]
         p.tube(points, [0.07, 0.12, 0.17, 0.2, 0.2, 0.17, 0.12, 0.07], color="FFFFFF", look="neon", decor=turn,
-               parts=[orb(0.16 + 0.04 * i, at) for i, at in enumerate(middles[1:3])])  # fmt: skip
+               parts=[orb(0.3, middles[2])])  # fmt: skip
 
 
 @prop("haunt_mirror", file="manor")
@@ -45,15 +45,18 @@ def mirror(p):
     for side in p.mirror("x"):
         p.box((0.85, 5.2, 0.95), foot=(2.62, 0, 0.35), bevel=0.2, **GOLD)
         p.box((1.15, 0.9, 1.4), foot=(2.7, 0, 0.35), bevel=0.2, **GOLD)
-        p.ball(0.6, at=(2.68, 5.3, 0.3), detail=3, **GOLD)
+        p.ball(0.6, at=(2.68, 5.3, 0.3), detail=2, parts=False, **GOLD)
         # Carved curls run up to a moon at the top.
-        p.tube([(2.62, 5.2, 0.3), (2.45, 6.1, 0.3), (1.75, 6.95, 0.3), (0.75, 7.35, 0.3), (0, 7.45, 0.3)], 0.42, look="metallic", color="E0AE4A",
+        p.tube([(2.62, 5.2, 0.3), (2.45, 6.1, 0.3), (1.75, 6.95, 0.3), (0.75, 7.35, 0.3), (0, 7.45, 0.3)], 0.42, look="gloss", color="F0B94F",
                parts=[block((0.75, 1.5, 0.75), (2.3, 5.95, 0.3), (0, 0, 28)), block((0.75, 2.4, 0.75), (1.05, 7.0, 0.3), (0, 0, 66))])  # fmt: skip
-        p.torus(0.5, 0.17, at=(2.95, 6.4, 0.3), axis="z", segments=14, look="metallic", color="E0AE4A", parts=False)
+        p.torus(0.5, 0.17, at=(2.95, 6.4, 0.3), axis="z", segments=14, look="gloss", color="F0B94F", parts=False)
         p.ball(0.24, at=(2.62, 2.6, -0.2), color=BERRY, detail=2, parts=False)
         # Two books beside each post close the lane.
-        book(p, (1.35, 0.8, 1.5), (3.72, 0, 0.35), 4, BERRY, band=None)
-        book(p, (1.25, 0.7, 1.35), (3.68, 0.8, 0.35), -7, "2F7F78", band=None)
+        with p.mesh_only():
+            book(p, (1.35, 0.8, 1.5), (3.72, 0, 0.35), 4, BERRY, band=None)
+            book(p, (1.25, 0.7, 1.35), (3.68, 0.8, 0.35), -7, "2F7F78", band=None)
+        p.box((1.35, 0.8, 1.5), foot=(3.72, 0, 0.35), rot=(0, 4, 0), color=BERRY, mesh=False)
+        p.box((1.25, 0.7, 1.35), foot=(3.68, 0.8, 0.35), rot=(0, -7, 0), color="2F7F78", mesh=False)
         p.solid("Box", "Wood", (1.2, 5.4, 1.2), (2.75, 2.7, 0.35))
         p.solid("Box", "Wood", (1.2, 1.6, 1.4), (3.75, 0.8, 0.35))
     p.cylinder(0.95, 0.7, at=(0, 7.9, 0.3), axis="z", bevel=0.14, segments=22, **GOLD)
@@ -71,7 +74,7 @@ def floor_mirror(p):
     p.box((11, 0.2, 11), at=(0, 0.12, 0), bevel=0.04, color=VELVET)
     p.cylinder(4.7, 0.22, at=(0, 0.2, 0), look="neon", tint=True, color=MINT, segments=36, bevel=0.03)
     ring = [block((3.1, 0.6, 0.7), (4.9 * math.cos(a), 0, 4.9 * math.sin(a)), (0, -math.degrees(a) + 90, 0)) for a in np.linspace(0, 2 * math.pi, 10)[:-1]]
-    p.torus(4.95, 0.42, at=(0, 0.25, 0), segments=40, look="metallic", color="E0AE4A", parts=ring)
+    p.torus(4.95, 0.42, at=(0, 0.25, 0), segments=40, look="gloss", color="F0B94F", parts=ring)
     _swirl(p, (0, 0.2, 0), 4.2, 0.25, period=5, axis="y")
 
 
@@ -81,7 +84,8 @@ def _plaque(name, draw):
         """A round picture above a mirror that shows where it leads."""
         p.handmade = 0
         p.cylinder(1.75, 0.45, at=(0, 1.6, 0), axis="z", bevel=0.14, segments=28, color=PAGE)
-        p.torus(1.75, 0.28, at=(0, 1.6, 0), axis="z", segments=28, look="metallic", color="E0AE4A", parts=[rod(1.98, 0.4, (0, 0, 0.12), (90, 0, 0))])
+        p.torus(1.75, 0.28, at=(0, 1.6, 0), axis="z", segments=28, look="gloss", color="F0B94F", parts=False)
+        p.cylinder(1.98, 0.36, at=(0, 1.6, 0.12), axis="z", look="gloss", color="F0B94F", mesh=False)
         draw(p)
 
     return build
@@ -120,26 +124,23 @@ def clock(p):
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, 2.35), bevel=0.12, color=light)
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, -2.35), bevel=0.12, color=light, parts=False)
         turn = p.decor("Spin", (7.0, 6.6, 0), (1, 0, 0), period=9)
-        cog = [block((0.5, 3.6, 0.8), rot=(a, 0, 0)) for a in (0, 60, 120)]
         with p.group(at=(6.75, 6.6, 0), rot=(0, 90, 0)):
-            p.prism(gear(2.1, 11), 0.5, bevel=0.1, look="metallic", color=BRASS, decor=turn, parts=[block(b.size if hasattr(b, "size") else (0.8, 3.6, 0.5), rot=(0, 0, a)) for a, b in zip((0, 60, 120), cog)])
+            p.prism(gear(2.1, 9), 0.5, bevel=0.1, look="gloss", color=BRASS, decor=turn, parts=[block((0.8, 3.7, 0.5), rot=(0, 0, a)) for a in (0, 60, 120)])
         p.box((1.0, 3.2, 1.0), foot=(6.0, 20.2, 1.4), bevel=0.2, color=light)
         p.ball(0.8, at=(6.0, 23.8, 1.4), detail=3, **GOLD)
     p.box((13.4, 1.5, 5.8), at=(0, 11.4, 0), bevel=0.3, color=VELVET)
     p.box((12.4, 8.6, 4.8), at=(0, 16.2, 0), bevel=0.35, color=wood)
     p.box((13.6, 1.0, 5.8), at=(0, 20.6, 0), bevel=0.28, color=VELVET)
     peak = [(-6.2, 0), (6.2, 0), (4.6, 1.5), (2.4, 2.1), (1.2, 4.0), (0, 4.6), (-1.2, 4.0), (-2.4, 2.1), (-4.6, 1.5)]
-    p.prism(softened(peak, 0.4), 3.6, at=(0, 21.0, 0), bevel=0.25, color=wood, parts=[block((11.4, 1.5, 3.6), (0, 0.75, 0)), block((4.4, 2.0, 3.5), (0, 1.8, 0)), block((2.2, 3.2, 3.5), (0, 2.9, 0))])
+    p.prism(peak, 3.6, at=(0, 21.0, 0), bevel=0.25, color=wood, parts=[block((11.4, 1.5, 3.6), (0, 0.75, 0)), block((4.4, 2.0, 3.5), (0, 1.8, 0)), block((2.2, 3.2, 3.5), (0, 2.9, 0))])
     p.prism(star(0.95), 0.6, at=(0, 23.2, 1.8), look="neon", color=FLAME)
-    for z, face in ((2.45, 180), (-2.45, 0)):
+    for z, face in ((2.45, 180),):
         with p.group(at=(0, 16.2, z), rot=(0, face, 0)):
             p.cylinder(4.0, 0.6, axis="z", bevel=0.18, segments=36, **GOLD)
-            p.cylinder(3.5, 0.7, at=(0, 0, -0.05), axis="z", bevel=0.08, segments=36, color="FFF3D0", look="neon" if face else "painted")
-            if not face:
-                continue
+            p.cylinder(3.5, 0.7, at=(0, 0, -0.05), axis="z", bevel=0.08, segments=36, color="FFF3D0", look="neon")
             for i in range(12):
                 a = math.radians(30 * i)
-                p.box((0.3, 0.75 if i % 3 == 0 else 0.42, 0.2), at=(2.95 * math.sin(a), 2.95 * math.cos(a), -0.42), rot=(0, 0, -30 * i), color=INK, bevel=0.05, parts=None if i % 3 == 0 else False)
+                p.box((0.3, 0.75 if i % 3 == 0 else 0.42, 0.2), at=(2.95 * math.sin(a), 2.95 * math.cos(a), -0.42), rot=(0, 0, -30 * i), color=INK, bevel=0.05, **({} if i % 3 == 0 else {"parts": False}))
             for x in (-1.15, 1.15):
                 p.ball((0.36, 0.5, 0.16), at=(x, 0.75, -0.44), color=INK, detail=3)
                 p.ball((0.13, 0.17, 0.1), at=(x + 0.1, 0.95, -0.6), color="FFFFFF", detail=1, parts=False)
@@ -201,7 +202,7 @@ def duster(p):
             a = math.radians(360 / count * i + 20 * ring)
             tone = ("F7A9C4", "FBD3E0", "EE82A8")[(i + ring) % 3]
             p.ball(size, at=(radius * math.cos(a), y, radius * math.sin(a)), rot=(16 * math.sin(a), 0, -16 * math.cos(a)), detail=2, color=tone,
-                   parts=None if (ring == 0 and i % 2 == 0) or ring else False)  # fmt: skip
+                   **({} if ring or i % 2 == 0 else {"parts": False}))  # fmt: skip
     p.solid("Box", "Wood", (1.0, 1.92, 1.5), at=(0, 1.2, 0))
     for x in (-0.55, 0.55):
         p.solid("Cylinder", "Wood", (1.92, 1.5, 1.5), at=(x, 1.2, 0), rot=(0, 0, 90))
@@ -212,9 +213,9 @@ def chandelier(p):
     """A brass chandelier whose lowest knob sweeps the floor; axle 10.2 above it."""
     p.handmade = 0
     p.cylinder(0.14, 6.2, foot=(0, 4.3, 0), segments=8, **GOLD)
-    p.lathe([(0, 0.18), (0.95, 0.45), (1.38, 1.25), (0.95, 2.0), (0.4, 2.5), (0.3, 3.9), (0.55, 4.3), (0, 4.6)], smooth=True, segments=22, look="metallic", color="E0AE4A",
+    p.lathe([(0, 0.18), (0.95, 0.45), (1.38, 1.25), (0.95, 2.0), (0.4, 2.5), (0.3, 3.9), (0.55, 4.3), (0, 4.6)], smooth=True, segments=22, look="gloss", color="F0B94F",
             parts=[orb((1.38, 1.0, 1.2), (0, 1.25, 0)), rod(0.36, 2.4, (0, 3.2, 0)), orb(0.55, (0, 4.3, 0))])  # fmt: skip
-    p.torus(1.75, 0.18, at=(0, 3.4, 0), segments=24, look="metallic", color="E0AE4A", parts=[block((3.4, 0.26, 0.26)), block((0.26, 0.26, 3.4))])
+    p.torus(1.75, 0.18, at=(0, 3.4, 0), segments=24, look="gloss", color="F0B94F", parts=[block((3.4, 0.26, 0.26)), block((0.26, 0.26, 3.4))])
     for i in range(6):
         a = math.radians(60 * i)
         candle(p, (1.75 * math.cos(a), 3.5, 1.75 * math.sin(a)), 0.7, 0.2) if i % 3 else None
@@ -292,7 +293,7 @@ def page_rings(p):
         candle(p, (4.4, 2.1, 0), 1.3, 0.4)
         turn = p.decor("Swing", (3.75, -0.1, 0), (1, 0, 0), period=6, amount=0.5)
         with p.group(at=(3.72, -0.1, 0), rot=(0, 90, 0), decor=turn):
-            p.prism(gear(0.95, 10), 0.35, bevel=0.07, look="metallic", color=BRASS, parts=[rod(0.85, 0.35, rot=(90, 0, 0))])
+            p.prism(gear(0.95, 10), 0.35, bevel=0.07, look="gloss", color=BRASS, parts=[rod(0.85, 0.35, rot=(90, 0, 0))])
 
 
 # Other ways -------------------------------------------------------------------------------------------------------
@@ -372,3 +373,97 @@ def ticket_booth(p):
         sheet_ghost(p, pose="tickets")
     p.box((0.8, 0.08, 1.2), at=(1.4, 3.05, -1.0), rot=(0, 20, 0), color=FLAME)
     p.box((0.8, 0.08, 1.2), at=(1.5, 3.15, -1.1), rot=(0, -10, 0), color=MINT, parts=False)
+
+
+@prop("haunt_garden_gate", file="manor")
+def garden_gate(p):
+    """The open garden gate of the first page: pumpkins on two posts, a paper arch with a star; 11 wide inside."""
+    for side in p.mirror("x"):
+        p.box((1.5, 7.2, 1.5), foot=(6.4, 0, 0), bevel=0.2, color="B7AED2")
+        p.box((2.0, 0.7, 2.0), foot=(6.4, 7.2, 0), bevel=0.18, color=LILAC)
+        p.box((2.0, 1.4, 2.0), foot=(6.4, 0, 0), bevel=0.18, color=LILAC)
+        p.ball((1.05, 0.85, 1.05), at=(6.4, 8.7, 0), detail=4, color=PUMPKIN)
+        p.box((0.3, 0.6, 0.3), at=(6.4, 9.65, 0), color="4F7D5C")
+        for x in (-0.36, 0.36):
+            p.ball((0.18, 0.24, 0.12), at=(6.4 + x, 8.85, 0.98), detail=2, color=FLAME, look="neon")
+        # The wings stand wide open, politely.
+        with p.group(at=(5.9, 0, 1.0), rot=(0, 78, 0)):
+            for y in (1.0, 3.6):
+                p.box((4.4, 0.3, 0.3), at=(-2.3, y, 0), bevel=0.06, color="4A3F86")
+            for i in range(4):
+                p.box((0.3, 4.4 - 0.45 * abs(i - 1.5), 0.3), foot=(-0.5 - 1.2 * i, 0.4, 0), bevel=0.06, color="4A3F86")
+    p.tube([(-6.2, 7.9, 0), (-4.0, 10.3, 0), (0, 11.4, 0), (4.0, 10.3, 0), (6.2, 7.9, 0)], 0.26, color="4A3F86",
+           parts=[block((3.4, 0.45, 0.45), (-5.0, 9.2, 0), (0, 0, 46)), block((4.4, 0.45, 0.45), (-2.0, 10.9, 0), (0, 0, 14)), block((4.4, 0.45, 0.45), (2.0, 10.9, 0), (0, 0, -14)), block((3.4, 0.45, 0.45), (5.0, 9.2, 0), (0, 0, -46))])  # fmt: skip
+    p.prism(star(1.1), 0.5, at=(0, 12.2, 0), look="neon", color=FLAME, parts=[orb((0.8, 0.8, 0.35))])
+
+
+@prop("haunt_atlas", file="manor")
+def atlas(p):
+    """A giant atlas that leans open against its stand and shows a treasure map; 15 wide, 11 high."""
+    p.handmade = 0
+    with p.group(at=(0, 0.2, 0), rot=(-24, 0, 0)):
+        for side in p.mirror("x"):
+            with p.group(rot=(0, -6, 0)):
+                p.box((7.8, 10.8, 0.5), foot=(3.8, 0, 0.75), bevel=0.14, color="2F7F78")
+                p.box((7.1, 10.0, 0.7), foot=(3.6, 0.4, 0.2), bevel=0.14, color="A9DDF5")
+                p.box((7.3, 10.2, 0.2), foot=(3.7, 0.3, 0.5), bevel=0.05, color=PAGE, parts=False)
+        for x, y, u, v, tone in ((-4.4, 7.6, 1.7, 1.2, "8CC47A"), (-3.0, 3.6, 1.4, 1.7, "F0C86A"), (3.2, 7.8, 1.9, 1.1, "F2A266"), (4.6, 3.6, 1.2, 1.5, "8CC47A")):
+            p.ball((u, v, 0.22), at=(x, y, -0.2 - 0.09 * abs(x) + 0.12), detail=3, color=tone, warp=lambda q: q * (1 + 0.16 * np.sin(4 * np.arctan2(q[:, 1], q[:, 0])))[:, None])
+        for i, (x, y) in enumerate(((-2.2, 5.2), (-1.0, 6.1), (0.4, 6.0), (1.8, 5.2), (3.0, 4.6))):
+            p.box((0.7, 0.24, 0.16), at=(x, y, -0.32), rot=(0, 0, (30, 10, -20, -30, -10)[i]), bevel=0.04, color=BERRY)
+    p.box((13, 0.7, 1.6), foot=(0, -0.2, -0.5), bevel=0.16, color="8A5B36")
+
+
+@prop("haunt_moon_carpet", file="manor")
+def moon_carpet(p):
+    """A thin strip of moonlight on the floor, 3.4 x 9: three crescents that wander towards the front."""
+    p.handmade = 0
+    p.box((3.4, 0.05, 9), at=(0, 0.02, 0), bevel=0.01, color="8FD9B8", material="Fabric")
+    for x in (-1.75, 1.75):
+        p.box((0.22, 0.06, 9), at=(x, 0.03, 0), bevel=0.01, color="E8FFF5", look="neon")
+    for z in (2.7, 0, -2.7):
+        bow = [(-1.15, 0.45), (0, -0.75), (1.15, 0.45), (0.95, 0.75), (0, -0.1), (-0.95, 0.75)]
+        p.prism([(x, -v) for x, v in bow], 0.07, at=(0, 0.04, z), axis="y", bevel=0.01, look="neon", color="E8FFF5",
+                parts=[block((1.6, 0.07, 0.42), (-0.55, 0, 0), (0, 44, 0)), block((1.6, 0.07, 0.42), (0.55, 0, 0), (0, -44, 0))])  # fmt: skip
+
+
+def _wall(name, lit):
+    @prop(name, file="manor")
+    def build(p):
+        """A piece of papered wall, 14 long and 10 high, for the side of a lane."""
+        p.handmade = 0
+        p.box((14, 9.6, 0.8), foot=(0, 0, 0), bevel=0.08, color=PLUM)
+        for i in range(4):
+            p.box((1.5, 7, 0.9), foot=(-5.25 + 3.5 * i, 2.4, 0), bevel=0.04, color="8D62C4", parts=False)
+        p.box((14.2, 2.6, 1.3), foot=(0, 0, 0), bevel=0.14, color=BONE)
+        p.box((14.4, 0.6, 1.6), foot=(0, 2.4, 0), bevel=0.12, color=LILAC)
+        p.box((14.6, 0.8, 1.7), foot=(0, 9.5, 0), bevel=0.16, color=BONE)
+        if lit:
+            for x in (-3.6, 3.6):
+                p.box((3.2, 4.8, 1.0), at=(x, 6.1, 0), bevel=0.1, color=PAGE)
+                p.box((2.6, 4.2, 1.1), at=(x, 6.1, 0), bevel=0.04, look="neon", color="BFE8FF")
+                p.box((0.2, 4.3, 1.2), at=(x, 6.1, 0), bevel=0.04, color=PAGE)
+                p.box((2.7, 0.2, 1.2), at=(x, 6.3, 0), bevel=0.04, color=PAGE, parts=False)
+
+    return build
+
+
+_wall("haunt_wall_plain", False)
+_wall("haunt_wall_window", True)
+
+
+@prop("haunt_tray", file="manor")
+def tray(p):
+    """The silver tray under the last green, 11 studs in radius; its rim ends a little below the lane."""
+    p.handmade = 0
+    p.lathe([(8.5, -2.6), (10.4, -2.1), (11.6, -0.9), (11.8, -1.0), (10.6, -2.5), (8.5, -3.1), (0, -3.1), (0, -2.6)], segments=48, look="gloss", color="C9D2F0",
+            parts=[rod(9.6, 0.6, (0, -2.7, 0)), rod(11.6, 0.6, (0, -1.9, 0))])  # fmt: skip
+
+
+@prop("haunt_vine", file="manor")
+def vine(p):
+    """A pumpkin vine that crawls over the land, 7 long, with leaves and a tiny pumpkin."""
+    p.tube([(-3.4, 0.25, 0.4), (-1.8, 0.7, -0.6), (0, 0.3, 0.3), (1.6, 0.8, -0.3), (3.2, 0.25, 0.5)], 0.2, color="4F7D5C", parts=[block((3.6, 0.35, 0.35), (-1.7, 0.4, 0), (0, 14, 0)), block((3.4, 0.35, 0.35), (1.6, 0.4, 0), (0, -10, 0))])
+    for x, z, turn in ((-2.6, -0.8, 20), (-0.6, 1.0, -30), (1.0, -1.1, 60), (2.6, 1.0, 110)):
+        p.sheet([(0, -0.9), (0.9, -0.3), (0.7, 0.7), (0, 0.4), (-0.7, 0.7), (-0.9, -0.3)], 0.14, at=(x, 0.7, z), rot=(-78, turn, 0), curl=30, color="7DB58A", parts=[block((1.4, 1.3, 0.16))])
+    p.ball((0.7, 0.55, 0.7), at=(3.5, 0.55, 0.2), detail=3, color=PUMPKIN)

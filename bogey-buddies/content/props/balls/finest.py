@@ -8,7 +8,7 @@ import shapely.affinity
 
 from golfkit import forms, shading
 from golfkit.shading import CREAM
-from golfkit.shapes import gear, heart, orb
+from golfkit.shapes import heart, orb
 
 from .globe import (
     R,
@@ -26,10 +26,12 @@ from .globe import (
     on,
     paint,
     plain,
+    plate,
     put,
     ramp,
     spots,
 
+    turned,
     unit,
     welded,
 )
@@ -74,7 +76,7 @@ def disco(p):
         for i in range(count):
             lon = 2 * math.pi * (i + 0.5 * (row % 2)) / count
             wide = 2 * math.pi / count * 0.45
-            tone = shading.shade(["E4ECF8", "C6D2E6", "F6FAFF", "AEBBD2"][p.random.integers(4)], p.random.normal(0, 0.015))
+            tone = shading.shade(["E4ECF8", "B4C2DA", "FFFFFF", "8C9BB8"][p.random.integers(4)], p.random.normal(0, 0.015))
             if p.random.random() < 0.2:
                 tone = shading.rgb(accents[p.random.integers(3)])
             tilt = p.random.normal(0, 0.008, 4)
@@ -136,45 +138,45 @@ def planet(p):
             stars.fan([side * 0.549, ring[k], ring[(k + 1) % 10]], "6B3FB5")
     put(p, stars.mesh())
     p.ball(0.062, at=(0, 0.0, 0.515), color="E9E4F5", detail=2, parts=False, look="gloss")
-    plain(p, orb(R, color="F2B36B"), hoop(UP, 0.045, "7C5BD6", 0.004, 0.33), hoop(UP, 0.05, "FFE9C4", 0.004, 0.2), hoop(UP, 0.045, "7C5BD6", 0.004, -0.33), hoop(UP, 0.05, "FFE9C4", 0.004, -0.17), dome((0.45, -0.42, -1), 0.11, "E8604C", 0.014, wide=1.4), look="gloss")
+    plain(p, orb(R, color="F2B36B"), dome(UP, 0.4, "FFE9C4", 0.004), dome(UP, 0.31, "9A6FE0", 0.012), dome(DOWN, 0.4, "FFE9C4", 0.004), dome(DOWN, 0.31, "7C5BD6", 0.012), dome((0.45, -0.42, -1), 0.11, "E8604C", 0.014, wide=1.4), look="gloss")
     plain(p, hoop(UP, 0.05, "FFC83D", 0.04, material="Metal"), look="metallic")
 
 
 @ball("geode")
 def geode(p):
     rough = forms.Noise(p.random, 0.28)
-    at = [Stamp((0.1, 0.35, -1)), Stamp((0.95, -0.1, 0.6)), Stamp((-0.85, -0.15, 0.55)), Stamp((0.0, -1, -0.1), (0, 0, -1), 0.7), Stamp((0.0, 1, 0.45), (0, 0, -1), 0.7)]
+    at = [Stamp((0.1, 0.35, -1)), Stamp((0.95, -0.1, 0.6)), Stamp((-0.85, -0.15, 0.55)), Stamp((0.0, -1, -0.1), (0, 0, -1), 0.6), Stamp((0.0, 1, 0.5), (0, 0, -1), 0.6)]
     shapes = []
     for one in at:
         turns = np.arange(8) * math.pi / 4 + p.random.normal(0, 0.12, 8)
-        reach = p.random.uniform(0.42, 0.72, 8)
+        reach = p.random.uniform(0.55, 0.8, 8)
         shapes.append(one.inside(np.column_stack([np.cos(turns) * reach, np.sin(turns) * reach * 0.95])))
     window = either(*shapes)
     globe = Globe(0.21).line(window, 0, -0.06, -0.115, step=0.15)
 
     def height(d):
-        stone = rough(d * R)[:, 0] * 0.016 + 0.004
+        stone = rough(d * R)[:, 0] * 0.011
         return np.where(window(d) > 0, stone, -0.012 * ramp(-window(d), 0, 0.02) - 0.13 * ramp(-window(d), 0.1, 0.24))
 
     def color(d):
         tones = mix(paint(len(d), "6E6878"), paint(len(d), "A59EAC"), ramp(rough(d * R)[:, 1], -0.8, 0.8))
         tones[window(d) < 0] = shading.rgb("FFF7E6")
         tones[window(d) < -0.06] = shading.rgb("FFC04A")
-        tones[window(d) < -0.115] = shading.rgb("6A35C9")
+        tones[window(d) < -0.115] = shading.rgb("7B3FE0")
         return tones
 
     put(p, globe.mesh(height, color, crease=30))
     gems = Flat()
     for number, (one, shape) in enumerate(zip(at, shapes)):
-        places = one.out([(0, 0), *[(math.cos(a) * r, math.sin(a) * r) for a, r in zip(np.arange(8) * 2.4, (0.2, 0.24, 0.27, 0.3, 0.32, 0.36, 0.38, 0.4))]])
+        places = one.out([(0, 0), *[(math.cos(a) * r, math.sin(a) * r) for a, r in zip(np.arange(8) * 2.4, (0.24, 0.27, 0.3, 0.33, 0.36, 0.4, 0.44, 0.48))]])
         for i, place in enumerate(places):
             if shape(place[None])[0] > -0.13:
                 continue
-            wide = p.random.uniform(0.045, 0.062)
+            wide = p.random.uniform(0.055, 0.075)
             lean = unit(place + p.random.normal(0, 0.16, 3))
             side = unit(np.cross(lean, [0.3, 1, 0.2]))
             front = np.cross(lean, side)
-            top = (0.5 if i == 0 else p.random.uniform(0.44, 0.49)) / 1.0
+            top = 0.515 if i == 0 else p.random.uniform(0.45, 0.5)
             spin = p.random.uniform(0, 2)
             around = [side * math.cos(spin + k * math.pi / 3) + front * math.sin(spin + k * math.pi / 3) for k in range(6)]
             foot = [place * 0.33 + w * wide * 0.8 for w in around]
@@ -214,11 +216,11 @@ def snowglobe(p):
         return tones
 
     put(p, globe.mesh(height, color, low))
-    put(p, globe.mesh(None, "DDF3FF", lambda d: -low(d)), look="glass")
+    put(p, globe.mesh(None, "6DBBE8", lambda d: -low(d)), look="glass")
     with p.group(parts=False):
         p.ball((0.47, 0.13, 0.47), at=(0, -0.09, 0), color="FFFFFF", detail=4)
         with p.group(at=(0.07, 0.02, -0.03), rot=(0, 24, 0)):
-            p.box((0.25, 0.17, 0.21), foot=(0, -0.01, 0), color="E8465A", bevel=0.012)
+            p.box((0.25, 0.17, 0.21), foot=(0, -0.01, 0), color="E0263E", bevel=0.012)
             for side in (-1, 1):
                 p.box((0.2, 0.05, 0.28), at=(side * 0.075, 0.215, 0), rot=(0, 0, -side * 40), color="FFFFFF", bevel=0.02)
             p.box((0.05, 0.1, 0.05), at=(0.08, 0.27, 0.06), color="8A5530", bevel=0.01)
@@ -228,7 +230,7 @@ def snowglobe(p):
         for x, z, size in ((-0.23, 0.02, 1.0), (-0.05, 0.26, 0.85), (-0.06, -0.3, 0.6), (0.3, 0.13, 0.65)):
             with p.group(at=(x, 0.0, z), scale=size):
                 for y, r in ((0.04, 0.12), (0.14, 0.095), (0.24, 0.065)):
-                    p.lathe([(r, y), (0, y + 0.15)], bevel=0, segments=8, gradient=("24583F", "4F9A6B"))
+                    p.lathe([(r, y), (0, y + 0.15)], bevel=0, segments=8, gradient=("0F4A30", "2F8A55"))
                 p.lathe([(0.04, 0.325), (0, 0.4)], bevel=0, segments=6, color="FFFFFF")
         for _ in range(11):
             way = unit(p.random.normal(0, 1, 3) * (1, 0.6, 1) + (0, 0.75, 0))
@@ -241,15 +243,15 @@ def snowglobe(p):
 
 @ball("friendship")
 def friendship(p):
-    axes = unit(np.array([(0.15, 1, 0.1), (1, 0.2, -0.25), (0.2, -0.45, 1), (-0.8, 0.6, 0.75), (0.75, 0.7, 0.75)]))
-    wide = np.array([0.23, 0.23, 0.23, 0.23, 0.1])
-    level = np.array([-0.028, -0.018, -0.008, 0.002, -0.028])
+    axes = unit(np.array([(0.15, 1, 0.1), (1, 0.15, -0.3), (0.25, -0.2, 1), (0.75, 0.8, 0.7)]))
+    wide = np.array([0.33, 0.33, 0.33, 0.1])
+    level = np.array([-0.022, -0.01, 0.002, -0.028])
     sides = [np.array(Stamp(a).right) for a in axes]
-    palette = [_rgb("FF9A3D", "FFF6E0", "4FC4CF"), _rgb("4FC4CF", "FFF6E0", "2A6F97"), _rgb("FF7FB0", "FFF6E0", "FF9A3D"), _rgb("FF9A3D", "FFF6E0", "FF7FB0")]
+    palette = [_rgb("FF9A3D", "FFF6E0", "4FC4CF"), _rgb("FFF6E0", "2A8FA8", "FFCA3A"), _rgb("FF7FB0", "FFF6E0", "FF7FB0")]
 
     def layer(d):
         high = np.arcsin(np.clip(d @ axes.T, -1, 1))
-        top = np.where(np.abs(high) < wide, np.arange(5), -1).max(axis=1)
+        top = np.where(np.abs(high) < wide, np.arange(4), -1).max(axis=1)
         across = high[np.arange(len(d)), top]
         turn = np.empty(len(d))
         for i, (a, s) in enumerate(zip(axes, sides)):
@@ -260,21 +262,19 @@ def friendship(p):
     def pattern(d):
         """Smooth numbers whose whole values are the borders between two colours."""
         top, v, u = layer(d)
-        rest = np.abs(v)
-        arrows = (u * 9 / math.pi + rest * 5) / 1.0
-        waves = 1.5 + 1.15 * np.sin((v - 0.1 * np.sin(u * 6)) * math.pi / 0.23 * 0.999)
-        diamonds = np.abs(((u * 6 / math.pi) % 2) - 1) * 1.5 + rest / 0.23 * 1.5
-        zigzag = (v + 0.23) / 0.46 * 4 + np.abs(((u * 8 / math.pi) % 2) - 1) * 1.2
-        return np.choose(np.clip(top, 0, 4), [arrows, diamonds, waves, zigzag, np.full(len(d), 0.5)]), top
+        arrows = u * 6 / math.pi + np.abs(v) * 3.4
+        diamonds = np.abs(((u * 5 / math.pi) % 2) - 1) * 1.7 + np.abs(v) / 0.33 * 1.6
+        waves = 1.5 + 1.3 * np.sin((v - 0.13 * np.sin(u * 5)) * math.pi / 0.42)
+        return np.choose(np.clip(top, 0, 3), [arrows, diamonds, waves, np.full(len(d), 0.5)]), top
 
     globe = Globe(0.22)
-    for number in range(5):
+    for number in range(4):
         def rim(d, number=number):
             top = layer(d)[0]
             return np.where(top <= number, np.abs(np.arcsin(np.clip(d @ axes[number], -1, 1))) - wide[number], 5.0)
 
         globe.line(rim, -0.035, 0, step=0.22)
-        if number < 4:
+        if number < 3:
             def border(d, number=number):
                 value, top = pattern(d)
                 return np.where(top == number, np.sin(value * math.pi) / math.pi / 5, 5.0)
@@ -284,31 +284,32 @@ def friendship(p):
     def height(d):
         top, v, _ = layer(d)
         edge = np.clip((wide[top] - np.abs(v)) / 0.035, 0, 1)
-        return np.where(top < 0, -0.045, level[top] + 0.02 * edge * np.where(top == 4, 0, 1) - 0.01)
+        return np.where(top < 0, -0.045, level[top] + 0.02 * edge * np.where(top == 3, 0, 1) - 0.01)
 
     def color(d):
         value, top = pattern(d)
         number = np.floor(value).astype(int) % 3
-        tones = np.array(palette)[np.clip(top, 0, 3), number]
-        tones[top == 4] = shading.rgb("7A4B2A")
+        tones = np.array(palette)[np.clip(top, 0, 2), number]
+        tones[top == 3] = shading.rgb("7A4B2A")
         tones[top < 0] = shading.rgb("5B3A6E")
         return tones
 
     put(p, globe.mesh(height, color))
     beads = ["FFCA3A", "E4572E", "4FC4CF", CREAM, "FF7FB0", "8CD93A"]
-    for i in range(18):
-        angle = 2 * math.pi * i / 18
-        way = sides[4] * math.cos(angle) + np.cross(axes[4], sides[4]) * math.sin(angle)
-        if layer(way[None])[0][0] != 4:
+    for i in range(16):
+        angle = 2 * math.pi * i / 16
+        way = sides[3] * math.cos(angle) + np.cross(axes[3], sides[3]) * math.sin(angle)
+        if layer(way[None])[0][0] != 3:
             continue
         if i % 4 == 2:
-            with on(p, way, up=axes[4], lift=-0.005, look="gloss", color="FF4F7B", parts=False):
-                p.prism(heart(0.085), 0.07, axis="y", bevel=0.02)
+            with on(p, way, up=axes[3], lift=-0.005, look="gloss", color="FF4F7B", parts=False):
+                plate(p, shapely.simplify(heart(0.09), 0.006), 0.05, chamfer=0.5)
         else:
-            p.ball(0.072, at=tuple(way * 0.468), detail=2, look="gloss", color=beads[i % 6], parts=False)
+            with on(p, way, lift=-0.032):
+                turned(p, [(0.066, -0.03), (0.075, 0.0), (0.058, 0.044), (0.0, 0.068)], 8, beads[i % 6], look="gloss", crease=60)
     plain(p, orb(R, color="5B3A6E"))
-    plain(p, *(hoop(a, 0.075, c, 0.004 + 0.004 * i, material="Fabric") for i, (a, c) in enumerate(zip(axes[:4], ("FF9A3D", "4FC4CF", "FF7FB0", "FFF6E0")))))
-    plain(p, *(orb(0.075, tuple(unit(sides[4] * math.cos(t) + np.cross(axes[4], sides[4]) * math.sin(t)) * 0.46), color=c, material="Wood") for t, c in ((0.6, "FFCA3A"), (1.4, "E4572E"), (3.6, "8CD93A"), (4.6, "FF4F7B"))), look="gloss")
+    plain(p, *(hoop(a, 0.075, c, 0.004 + 0.004 * i, material="Fabric") for i, (a, c) in enumerate(zip(axes[:3], ("FF9A3D", "4FC4CF", "FF7FB0")))))
+    plain(p, *(orb(0.075, tuple(unit(sides[3] * math.cos(t) + np.cross(axes[3], sides[3]) * math.sin(t)) * 0.46), color=c, material="Wood") for t, c in ((0.6, "FFCA3A"), (1.4, "E4572E"), (3.6, "8CD93A"), (4.6, "FF4F7B"))), look="gloss")
 
 
 @ball("galaxy")
@@ -319,7 +320,7 @@ def galaxy(p):
         for start in (0.0, math.pi):
             turns = np.linspace(0.15, 1.0, 22)
             reach, angle = 1.28 * turns, start + mirror * 3.9 * np.sqrt(turns)
-            thick = 0.17 * np.sin(np.linspace(0.35, math.pi, 22)) ** 0.8 + 0.004
+            thick = 0.21 * np.sin(np.linspace(0.35, math.pi, 22)) ** 0.8 + 0.004
             centre = np.column_stack([np.cos(angle), np.sin(angle)]) * reach[:, None]
             way = unit(np.gradient(centre, axis=0))
             normal = np.column_stack([-way[:, 1], way[:, 0]]) * thick[:, None]
@@ -350,7 +351,7 @@ def galaxy(p):
 
     put(p, globe.mesh(None, night, lambda d: -bright(d)), look="gloss")
     put(p, globe.mesh(None, glow, bright), look="neon")
-    plain(p, orb(R, color="1A1446"), look="gloss", material="Glass")
+    plain(p, orb(R, color="1A1446"), look="gloss")
     plain(p, dome(AHEAD, 0.24, "FF7AD9", 0.006), dome(-AHEAD, 0.24, "FF7AD9", 0.006), dome(AHEAD, 0.11, "FFF6D8", 0.04), dome(-AHEAD, 0.11, "FFF6D8", 0.04), *(dome(at, 0.05, "8FE8FF", 0.012) for at in ((1, 0.2, 0), (-1, -0.2, 0), (0, 1, 0.1), (0, -1, 0))), look="neon", material="Neon")
 
 
@@ -358,15 +359,15 @@ def galaxy(p):
 def dragon(p):
     front = Stamp((0, 0.02, -1))
     x = np.linspace(-0.95, 0.95, 11)
-    jag = np.array([0.0, 0.17, 0.1, 0.27, 0.19, 0.3, 0.2, 0.28, 0.1, 0.16, 0.0])
+    jag = np.array([0.0, 0.2, 0.14, 0.33, 0.25, 0.32, 0.26, 0.35, 0.14, 0.18, 0.0])
     gap = front.inside(np.concatenate([np.column_stack([x, jag]), np.column_stack([x, -np.roll(jag, 1) * 0.95])[::-1][1:-1]]))
-    pupils = either(*(front.inside(shapely.affinity.translate(_oval(0.034, 0.125), side * 0.32 + 0.02, 0.02)) for side in (-1, 1)))
-    eyes = either(*(front.inside(shapely.affinity.translate(_oval(0.17, 0.155), side * 0.32, 0.0)) for side in (-1, 1)))
-    glints = either(*(front.inside(shapely.Point(side * 0.32 + 0.08, 0.07).buffer(0.032, quad_segs=2)) for side in (-1, 1)))
+    pupils = either(*(front.inside(shapely.affinity.translate(_oval(0.045, 0.165), side * 0.32 + 0.02, 0.02)) for side in (-1, 1)))
+    eyes = either(*(front.inside(shapely.affinity.translate(_oval(0.21, 0.2), side * 0.32, 0.0)) for side in (-1, 1)))
+    glints = either(*(front.inside(shapely.Point(side * 0.32 + 0.1, 0.09).buffer(0.042, quad_segs=2)) for side in (-1, 1)))
     globe = Globe(0.24).line(gap, 0, -0.045).line(eyes).line(pupils).line(glints)
 
     def deep(d):
-        tones = paint(len(d), "12383B")
+        tones = paint(len(d), "1B7A74")
         tones[gap(d) < -0.045] = shading.rgb("2A0F1E")
         tones[eyes(d) < 0] = mix(paint(len(d), "FF9A1F"), paint(len(d), "FFE45C"), ramp(front.flat(d)[:, 1], -0.12, 0.1))[eyes(d) < 0]
         tones[pupils(d) < 0] = shading.rgb("1C1020")
@@ -383,8 +384,8 @@ def dragon(p):
         count = max(4, round(2 * math.pi * math.sin(angle + 0.12) / 0.5))
         for i in range(count):
             lon = 2 * math.pi * (i + 0.5 * (row % 2)) / count
-            half = min(0.31, math.pi * 1.14 / count * math.sin(angle + 0.2))
-            long = 0.52
+            half = min(0.36, math.pi * 1.3 / count * math.sin(angle + 0.2))
+            long = 0.6
             outline = [(-0.85, 0.0), (-1.0, 0.42), (-0.62, 0.78), (0, 1.0), (0.62, 0.78), (1.0, 0.42), (0.85, 0.0)]
 
             def place(x, y, r, angle=angle, lon=lon, half=half, long=long):
@@ -416,35 +417,32 @@ def dragon(p):
     plain(p, block((0.5, 0.075, 0.16), at, rot, "2A0F1E"), *(dome(front.out((x * 0.34, 0.0))[0], 0.075, "FFC83D", 0.03) for x in (-1, 1)), look="gloss")
 
 
+def _cog(radius, teeth):
+    """A cog wheel with few corners."""
+    turns = [(i + share) * 2 * math.pi / teeth for i in range(teeth) for share in (0.0, 0.25, 0.4, 0.85)]
+    return [(math.cos(t) * r * radius, math.sin(t) * r * radius) for t, r in zip(turns, (0.76, 0.76, 1, 1) * teeth)]
+
+
 @ball("clockwork")
 def clockwork(p):
     planes = np.eye(3)
-    band = lambda d: (np.arcsin(np.clip(np.abs(d), 0, 1)) - 0.15).min(axis=1)  # noqa: E731
     windows = unit(np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float))
     clock = [w for w in windows if w[0] * w[1] * w[2] > 0]
     velvet = [w for w in windows if w[0] * w[1] * w[2] < 0]
-    globe = Globe(0.22).line(band, 0, -0.045, step=0.22)
-    quilt = lambda d: spots(d, windows, 0.35)[0]  # noqa: E731
-    globe.dots(windows)
-
-    def height(d):
-        rim = np.where(band(d) < -0.04, -0.004, 0.008)
-        return np.where(band(d) < 0, rim, -0.045 + 0.02 * ramp(-quilt(d), 0.0, 0.3))
-
-    def brass(d):
-        tones = paint(len(d), "E3AC46")
-        tones[band(d) < -0.045] = shading.rgb("B9812C")
-        return tones
-
-    put(p, globe.mesh(height, brass, band), look="metallic")
-    put(p, globe.mesh(height, "9A2436", lambda d: -band(d)))
+    quilt = lambda d: spots(d, windows, 0.42)[0]  # noqa: E731
+    put(p, Globe(0.24).dots(windows).mesh(lambda d: 0.03 * ramp(-quilt(d), 0.0, 0.35), "9A2436", base=0.455))
+    for i, rot in enumerate(((0, 0, 0), (90, 0, 0), (0, 0, 90))):
+        # Raised at both edges, with a darker groove between them; each band lies a hair above the one before.
+        r = 0.002 * i
+        rows = [(0.45, -0.078), (0.497 + r, -0.078), (0.505 + r, -0.05), (0.494 + r, -0.042), (0.494 + r, 0.042), (0.505 + r, 0.05), (0.497 + r, 0.078), (0.45, 0.078)]
+        turned(p, rows, 36, lambda row, _, h: "C08A32" if row == 3 else "E9B44C", rot=rot, look="metallic")
     wheels = ["FFD56B", "E9A83A", "FFE08A", "D9943A"]
     for number, way in enumerate(clock):
         with on(p, way, lift=-0.03, parts=False):
-            p.torus(0.185, 0.022, look="metallic", color="FFE2A0", segments=20)
+            turned(p, [(0.205, -0.03), (0.2, 0.02), (0.165, 0.02), (0.16, -0.02)], 18, "FFE2A0", look="metallic")
             with p.group(rot=(0, number * 17, 0), look="metallic", color=wheels[number]):
-                p.prism(gear(0.155, 9, 0.24, 0), 0.035, at=(0, 0.018, 0), axis="y", bevel=0.008)
-                p.prism(gear(0.08, 7, 0.26, 0), 0.03, at=(0.045, 0.042, 0.03), axis="y", bevel=0.007, color="C97F2E")
+                plate(p, _cog(0.15, 9), 0.035)
+                plate(p, _cog(0.08, 6), 0.028, at=(0.045, 0.033, 0.03), color="C97F2E")
             p.ball((0.026, 0.02, 0.026), at=(0.045, 0.06, 0.03), color="E0315A", look="gloss", detail=2)
     for way in velvet:
         with on(p, way, lift=-0.026, look="metallic", color="FFE2A0", parts=False):
@@ -472,12 +470,12 @@ def gold(p):
     dent = lambda d: spots(d, dimples, size)[0]  # noqa: E731
     band = lambda d: np.abs(latitude(d)) - 0.285  # noqa: E731
     leaves = []
-    for i in range(16):
-        lon = 2 * math.pi * i / 16
+    for i in range(12):
+        lon = 2 * math.pi * i / 12
         for side in (-1, 1):
-            at = (math.cos(lon), side * 0.115, math.sin(lon))
-            along_ = np.array([-math.sin(lon), side * 0.75, math.cos(lon)]) * (1 if i < 8 else -1) + np.array([0, side * 0.75 * (0 if i < 8 else 2), 0])
-            leaves.append(Stamp(at, along_).inside(shapely.affinity.rotate(shapely.Polygon([(math.sin(t) * 0.055 * (1.25 - 0.25 * math.cos(t)), -math.cos(t) * 0.135) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0)))
+            at = (math.cos(lon), side * 0.12, math.sin(lon))
+            along_ = np.array([-math.sin(lon), side * 0.75, math.cos(lon)]) * (1 if i < 6 else -1) + np.array([0, side * 0.75 * (0 if i < 6 else 2), 0])
+            leaves.append(Stamp(at, along_).inside(shapely.affinity.rotate(shapely.Polygon([(math.sin(t) * 0.085 * (1 + 0.35 * math.cos(t)), -math.cos(t) * 0.19) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0)))
     leaf = either(*leaves)
     globe = Globe(0.25).line(dent, step=0.17, tolerance=0.016).line(lambda d: dent(d) + size * 0.5, step=0.17, tolerance=0.02).dots(dimples)
     globe.line(band, -0.035, 0, step=0.2).line(leaf, step=0.2, tolerance=0.016)
@@ -487,10 +485,10 @@ def gold(p):
         return bowl + np.where(band(d) < -0.03, -0.012, 0) + np.where(leaf(d) < 0.003, 0.018, 0)
 
     def color(d):
-        tones = mix(paint(len(d), "FFC93F"), paint(len(d), "C9701A"), ramp(-dent(d) / size, 0.0, 0.9))
+        tones = mix(paint(len(d), "FFC02E"), paint(len(d), "E08A22"), ramp(-dent(d) / size, 0.0, 0.9))
         tones = mix(tones, paint(len(d), "FFF0A8"), np.maximum(1 - np.abs(dent(d) - 0.01) / 0.03, 0) * 0.9)
         tones[band(d) < 0] = shading.rgb("FFE08A")
-        tones[band(d) < -0.035] = shading.rgb("B8661A")
+        tones[band(d) < -0.035] = shading.rgb("C27A1A")
         tones[leaf(d) < 0] = shading.rgb("FFE58F")
         return tones
 

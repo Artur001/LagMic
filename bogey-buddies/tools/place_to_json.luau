@@ -28,6 +28,7 @@ local VIEWS = {
 	Orientation = true,
 	Rotation = true,
 	BrickColor = true,
+	Font = true,
 }
 -- Where the views above are properties in their own right.
 local HAS_OWN = {

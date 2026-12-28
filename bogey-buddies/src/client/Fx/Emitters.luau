@@ -56,7 +56,7 @@ local function sequence(curve: Curve, factor: number): NumberSequence
 	local keys = {}
 	local list = curve :: { any }
 	if #list == 1 then
-		return NumberSequence.new(list[1] * factor)
+		return NumberSequence.new((list[1] :: number) * factor)
 	end
 	for index, item in list do
 		if type(item) == "table" then

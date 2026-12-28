@@ -8,11 +8,12 @@ content/  →  assets/holes/<hole>.json        one playable hole
              assets/props/<prop>.json        one decoration or gadget, reusable
              assets/courses/<course>.json    nine holes, lighting, music
              assets/looks.json               materials by name
-             assets/art/index.json           which mesh and picture is in which art file
+             assets/art/index/<file>.json    which meshes and pictures are in an art file, and where
              assets/art/bogey_<file>.glb     meshes and textures for Studio's Import 3D
 ```
 
 Rojo turns every JSON file into a ModuleScript that returns the table, so nothing has to be parsed at run time.
+Roblox takes at most 200,000 characters per script. `tools/check.sh` fails when a file comes too close to that.
 
 ## Two ways to look at the same hole
 
@@ -61,14 +62,18 @@ The game decides piece by piece, so a failed upload never leaves a hole in the s
   "tee": [x, y, z], "look": [0, 0, -1],          // on the floor; first aim direction
   "cup": [x, y, z], "cupUp": [0, 1, 0],          // centre of the lip, on the floor
   "killY": -30, "boundsMin": [], "boundsMax": [],// leaving this box means out of bounds
-  "verts": [x, y, z, x, y, z, ...],
-  "tris": [a, b, c, s, ...],                     // three vertex numbers and a surface number
+  "verts": "0 0 4000 250 0 0 ...",               // x, y, z of every vertex, see below
+  "tris": "1 2 3 1 2 0 2 0 ...",                 // for every triangle three vertex numbers and a surface number
   "surfaces": ["Turf", "Wall", "Sand"],          // names from src/shared/Physics/Surfaces.luau
   "solids": [{ "shape": "Box", "surface": "Bumper", "pos": [], "right": [], "up": [], "half": [], "power": 1, "mover": 2 }],
   "movers": [{ "kind": "Spin", "pivot": [], "axis": [], "period": 4, "amount": 0.8, "phase": 0.25, "dwell": 0.2 }],
   "zones": [{ "kind": "Portal", "pos": [], "right": [], "up": [], "half": [], "power": 60, "link": 2 }]
 }
 ```
+
+**Packed lists**: `verts` and `tris` are text, to keep the files short. They hold whole numbers, `verts` in thousandths of a
+stud. Every number is the difference to the same number of the vertex or triangle before. `content/golfkit/packed.py` and
+`HoleData.luau` read them; holes made by hand may use plain lists, with `verts` in studs.
 
 **Triangles** are solid from the front only. Corners run counter-clockwise seen from the side the ball is on. Neighbouring
 triangles share corners exactly. Floors, rails, ramps, bowls, loops and tubes are triangles.
@@ -190,7 +195,8 @@ Looks without a texture use the mesh's vertex colours, which carry painted colou
 
 ## Art files
 
-`assets/art/index.json`:
+There is one index per art file, for example `assets/art/index/core.json`. A world with many meshes is spread over several
+files (`cove`, `cove_2`), because Studio takes at most 20 MB at once.
 
 ```jsonc
 {

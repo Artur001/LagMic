@@ -1,31 +1,41 @@
-from golfkit import gadgets, outline, track
+from golfkit import outline
 from golfkit.course import hole
 
-SOAP = ("FFB3C7", "FFC6D5")
+from .machines import afloat, ferry
+
+PINK, MINT = ("FFB3C7", "FFC6D5"), ("BFE8D0", "D2F2DE")
 
 
 @hole("cove_8", "Slippery When Wet", par=4, hint="Soap is slippery. The long walk is not.")
 def slippery_when_wet(h):
     dock = h.deck()
-    dock.rect(0, -7, 14, 18)
+    dock.rect(0, -7, 15, 18)
     dock.tee(0, -3)
-    dock.open(outline.rect(0, -16, 5.6, 3))
-    walk = dock.lane((5, 0, -6), heading=-90, width=8).straight(5).left(90, 10).straight(52).left(90, 11)
-    soap_a = h.deck(felt=SOAP, surface="Ice", corner=2.5)
-    soap_a.rect(0, -39, 10, 11)
-    soap_a.open(outline.rect(0, -33.5, 5.6, 2))
-    link = soap_a.lane((-3, 0, -43), width=4.6).straight(4)
-    soap_b = h.deck(felt=("BFE8D0", "D2F2DE"), surface="Ice", corner=2.5)
-    b = soap_b.lane(link.end()).straight(3)
-    soap_b.rect(0, -54, 11, 11)
-    soap_b.open(outline.rect(1.5, -59.6, 5.6, 2))
+    dock.open(outline.rect(0, -16, 5.8, 3))
+    walk = dock.lane((5, 0, -6), heading=-90, width=8).straight(6).left(90, 10).straight(51).left(90, 11)
+    # Two bars of soap: a wall on the far side of the first one stops the ball, the way on is at its left end.
+    soap = h.deck(felt=PINK, surface="Ice")
+    soap.rect(0, -39.5, 12, 12)
+    soap.lane((-3.4, 0, -44), width=5).straight(5)
+    soap.rect(0, -54, 12, 12)
+    soap.open(outline.rect(0, -33.4, 5.8, 3))
+    soap.open(outline.rect(2, -60, 5.8, 3))
     green = h.deck()
-    green.circle(1.5, -88, 9.5)
-    green.rect(1.5, -80, 12, 8)
-    green.open(outline.rect(1.5, -76, 5.6, 2))
-    green.cup(0, -90)
+    green.circle(2, -90, 9.5)
+    green.rect(2, -81, 12, 9)
+    green.open(outline.rect(2, -76.4, 5.8, 3))
+    green.cup(-1, -92)
     green.lane(walk.end(), width=8).straight(4)
-    gadgets.raft(h, (0, 0, -19.2, 0, 0, 0), (0, 0, -30.2, 0, 0, 0), period=8)
-    gadgets.raft(h, (1.5, 0, -62.8, 0, 0, 0), (1.5, 0, -72.8, 0, 0, 0), period=8, phase=0.5)
-    h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -36), (-3, 0, -44), (0, 0, -54), (1.5, 0, -62), (1.5, 0, -80), (0, 0, -90)]
-    h.island(around=[green], margin=13)
+    ferry(h, (0, 0, -19.2, 0, 0, 0), (0, 0, -30.3, 0, 0, 0), period=9)
+    ferry(h, (2, 0, -63.2, 0, 0, 0), (2, 0, -73.3, 0, 0, 0), period=9, phase=0.5)
+    h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -39), (-3.4, 0, -46), (0, 0, -54), (2, 0, -62), (2, 0, -80), (-1, 0, -92)]
+    h.island(around=[green], margin=14)
+
+    afloat(h, "bay_tap", -17, -44, turn=-70, scale=2.0, up=-1)
+    afloat(h, "bay_soap", -13, -25, turn=200, scale=0.9)
+    afloat(h, "bay_bubbles", 9.5, -46, scale=1.1)
+    h.stand("bay_palm_a", -12, -93, turn=120, scale=1.1)
+    h.stand("bay_duck", 13, -98, turn=150)
+    h.effect("bubbles", (-9, 1, -40))
+    h.sound("bay", (0, 0, -40), range=100)
+    h.sound("water_flow", (-10, 0, -44), range=40)

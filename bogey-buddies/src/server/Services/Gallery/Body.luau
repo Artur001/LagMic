@@ -4,11 +4,17 @@
 	tiny and tall avatars, because it measures the body.
 ]]
 
+local PhysicsService = game:GetService("PhysicsService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
-local Ground = require(script.Parent.Ground)
-
 local Body = {}
+
+-- Avatars walk through each other, so nobody can push anybody around. If the group cannot be made, they bump.
+local GROUP = "Avatars"
+local grouped = pcall(function()
+	PhysicsService:RegisterCollisionGroup(GROUP)
+	PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, false)
+end)
 
 local TALLEST = 7.5 -- studs; taller avatars shrink a little so that they fit under the bunting
 local SETTLE = 1 -- seconds in which an avatar finds its feet before it is held
@@ -52,13 +58,13 @@ end
 
 local function join(part: Instance)
 	if part:IsA("BasePart") then
-		part.CollisionGroup = Ground.AVATARS
+		part.CollisionGroup = GROUP
 	end
 end
 
 -- Once for every new avatar.
 function Body.prepare(parts: Parts)
-	if Ground.grouped then
+	if grouped then
 		for _, part in parts.model:GetDescendants() do
 			join(part)
 		end

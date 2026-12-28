@@ -17,7 +17,7 @@ local Board = {}
 
 local WIDTH, HEIGHT = 12, 7 -- studs
 local DENSITY = 50 -- pixels per stud
-local CHALK, PALE, SLATE = Color3.fromHex("FFF8E9"), Color3.fromHex("BFD8CC"), Color3.fromHex("24473F")
+local CHALK, PALE, SLATE = Color3.fromHex("FFF8E9"), Color3.fromHex("BFD8CC"), Color3.fromHex("3B7263")
 local GOLD = Color3.fromHex("FFD66B")
 local ROWS, BEST = 12, 6
 local TOP = 82 -- where the first line begins
@@ -148,7 +148,7 @@ function Board.new(frame: CFrame, parent: Instance)
 	slate.CanCollide = false
 	slate.CanTouch = false
 	slate.CanQuery = false
-	slate.Material = Enum.Material.Slate
+	slate.Material = Enum.Material.SmoothPlastic
 	slate.Color = SLATE
 	slate.Size = Vector3.new(WIDTH, HEIGHT, 0.2)
 	slate.CFrame = frame

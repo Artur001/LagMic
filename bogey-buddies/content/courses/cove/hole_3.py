@@ -1,17 +1,40 @@
 from golfkit import gadgets
 from golfkit.course import hole
 
+from .machines import afloat, cork_trail
+
+GOLD, CORAL = "FFC83D", "FF6B5A"
+
 
 @hole("cove_3", "Fire in the Hole", par=2, hint="Roll into a cannon. Boom!")
 def fire_in_the_hole(h):
     deck = h.deck()
-    deck.polygon([(-8, 1), (8, 1), (8, -14), (7.6, -27), (4.0, -27), (4.0, -16), (3, -16), (-1.2, -26), (-4.8, -26), (-8, -16)])
+    # A wide funnel to the red cannon; on its right a narrow lane to the golden one, which is a much better shot.
+    deck.polygon([(-8.5, 1), (7.8, 1), (7.8, -27), (4.0, -27), (4.0, -15.5), (3, -15.5), (-1.2, -26), (-4.8, -26), (-8.5, -15)])
     deck.tee(-3, -3)
     green = h.deck()
     green.circle(0, -72, 11)
-    green.circle(-3, -61, 7)
-    green.cup(1.5, -73, dish=0.4)
-    green.bowl(0, -72, 10.5, 0.8)
-    gadgets.cannon(h, deck.at(-3, -22.5), target=(-3, 0, -60))
-    gadgets.cannon(h, deck.at(5.8, -24), target=(2.5, 0, -66), angle=55)
-    h.island(margin=13)
+    green.rect(-4, -61, 12, 8)
+    green.cup(2.5, -75, dish=0.5)
+    gadgets.cannon(h, deck.at(-3, -22.5), target=(-4, 0, -63), tint=CORAL)
+    gadgets.cannon(h, deck.at(5.9, -24), target=(3.0, 0, -66), angle=55, tint=GOLD)
+    h.island(margin=14, hills=[(-15, -80, 8, 2.2)])
+
+    cork_trail(h, (-3, -26), (-4, -60), 8)
+    h.stand("bay_palm_a", -14.5, -73, turn=150, scale=1.15)
+    h.stand("bay_palm_c", -16, -66, turn=20)
+    h.stand("bay_palm_b", 14, -83, turn=190, scale=1.1)
+    h.stand("bay_chest", 1, -88, turn=180, scale=1.1)
+    h.stand("bay_duck", 13.5, -9, turn=240)
+    h.stand("barrel", -11.5, -20, turn=20)
+    h.stand("barrel", -13.5, -17.5, turn=70)
+    h.stand("crate", -12, -14, turn=35)
+    h.stand("bay_peg", 12.5, -21, turn=80, tint="FF6B5A")
+    h.stand("number_sign_3", -12, -3, turn=165)
+    afloat(h, "bay_ship", 44, -76, turn=110, scale=3.0)
+    afloat(h, "bay_gull", 13, -45, turn=140)
+    afloat(h, "bay_buoy", -14, -43)
+    h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 8, clumps=4, scale=(0.6, 1.0))
+    h.effect("cannon_fuse", (-3, 3.6, -21.6))
+    h.effect("cannon_fuse", (5.9, 3.9, -23.2))
+    h.sound("bay", (0, 0, -40), range=100)

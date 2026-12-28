@@ -7,7 +7,7 @@
 local Spots = {}
 
 local MARGIN = 1.3 -- room for the railing and its posts
-local APART = 3.9 -- so that wide avatars do not touch
+local APART = 3.8 -- so that wide avatars do not touch
 local ROW_APART = 2.7
 local STAGGER = 0.9 -- every second row looks through the gaps of the one before
 

@@ -98,8 +98,8 @@ local function addHelp(column: ScrollingFrame)
 			Kit.text("title", level.text, {
 				TextSize = 16,
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 4, 1, -8),
-				Size = UDim2.new(1, -8, 0, 22),
+				Position = UDim2.new(0, 4, 1, -6),
+				Size = UDim2.new(1, -8, 0, 26),
 			}),
 		})
 		cards[level.id] = { gui = gui, rim = rim, tick = tick }

@@ -520,15 +520,6 @@ return function(engine, Screens)
 	mirrorContent("ImageButton", "HoverImage")
 	mirrorContent("ImageButton", "PressedImage")
 
-	local enumOfFont = {} -- finding the enum item means comparing with all of them
-	for className in Layout.TEXT_OBJECTS do
-		mirror(className, "Font", "FontFace", function(font)
-			local key = tostring(font)
-			enumOfFont[key] = enumOfFont[key] or datatypes.fontToEnum(font)
-			return enumOfFont[key]
-		end, datatypes.Font.fromEnum)
-	end
-
 	mirror("ScreenGui", "IgnoreGuiInset", "ScreenInsets", function(insets)
 		return insets == Enum.ScreenInsets.DeviceSafeInsets or insets == Enum.ScreenInsets.None
 	end, function(ignores)

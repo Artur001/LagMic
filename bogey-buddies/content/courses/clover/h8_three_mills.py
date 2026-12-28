@@ -25,7 +25,7 @@ def three_mills(h):
     aim = math.degrees(math.atan2(x - top[0], z - top[1]))
     away = math.hypot(x - top[0], z - top[1])
     stub = deck.lane((x, z), heading=aim, width=3.4).straight(7)
-    plank = track.bridge(h, stub.end(), width=3, rails=False).straight(away - 7 - 9.5, rise=2)
+    plank = track.bridge(h, stub.end(), width=3.4, rails=False).straight(away - 7 - 9.5, rise=2)
     deck.lane(plank.end(), width=3.4).straight(5)
     h.path = [lane.at(d)[:3] for d in range(3, int(lane.length) - 4, 6)] + [lane.at(-5)[:3]]
     h.island(around=[deck])

@@ -4,7 +4,6 @@ The first half of this class knows the file format (docs/CONTENT_FORMAT.md), the
 start from: hole.deck(), hole.island(), hole.stand(), hole.scatter(). README.md in this folder explains those.
 """
 
-import json
 import math
 from dataclasses import replace
 from pathlib import Path
@@ -392,12 +391,6 @@ class Hole:
             "sounds": self._sounds,
         }
         return doc
-
-    def write(self, folder=ASSETS / "holes"):
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"{self.id}.json"
-        path.write_text(json.dumps(self.to_dict(), separators=(",", ":")) + "\n")
-        return path
 
 
 def _passes_below(low, high):

@@ -1,0 +1,1 @@
+{"format":1,"name":"bay_gatepost","size":[0.979,4.14,0.979],"paints":[["F4EBD9","Wood"],["FFC83D","Neon"]],"movers":[],"pieces":[{"name":"body","look":"painted","mesh":"bay_gatepost_body","parts":[["C",0,1.4,0,0,0,90,3.4,0.84,0.84,1]]},{"name":"neon","look":"neon","mesh":"bay_gatepost_neon","parts":[["S",0,3.35,0,0,0,0,1,1,1,2]]}],"lights":[],"effects":[],"sounds":[]}

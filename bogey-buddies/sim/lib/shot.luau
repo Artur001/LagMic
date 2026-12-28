@@ -301,12 +301,28 @@ function Shot.take(client: any, name: string, options: any?): string
 	return path
 end
 
+-- Which mesh and picture is in which art file: all files of assets/art/index together.
+function Shot.artIndex(): any
+	local index = { files = {}, meshes = {}, looks = {}, images = {} } :: any
+	for _, file in host.listDir(`{CONTENT}/art/index`) do
+		if string.match(file, "%.json$") then
+			local own = host.jsonDecode(host.readFile(`{CONTENT}/art/index/{file}`))
+			for section, entries in index do
+				for name, entry in own[section] do
+					entries[name] = entry
+				end
+			end
+		end
+	end
+	return index
+end
+
 -- The place as it looks after the owner has imported our art files in Studio, for pictures of the sculpted version.
--- Build the place file again whenever assets/art/index.json has changed, otherwise meshes "do not fit".
+-- Build the place file again whenever assets/art/index has changed, otherwise meshes "do not fit".
 -- The pictures get addresses like "bogey://image/icons", which the renderer looks up in assets/.
 function Shot.placeWithArt(placePath: string?): any
 	local place = host.jsonDecode(host.readFile(placePath or "build/real_place.json"))
-	local index = host.jsonDecode(host.readFile(`{CONTENT}/art/index.json`))
+	local index = Shot.artIndex()
 	local models: { [string]: any } = {}
 
 	local function add(file: string, name: string, center: { number }, size: { number }, children: any?)

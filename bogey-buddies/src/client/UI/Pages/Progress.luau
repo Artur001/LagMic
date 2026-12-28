@@ -67,10 +67,10 @@ local function newGoal(index: number, parent: Instance): Goal
 	})
 	local text = Kit.text("strong", "", {
 		Name = "Words",
-		TextSize = 15,
+		TextSize = 14,
 		TextWrapped = true,
-		Position = UDim2.fromOffset(54, 5),
-		Size = UDim2.new(1, -184, 0, 34),
+		Position = UDim2.fromOffset(54, 0),
+		Size = UDim2.new(1, -170, 0, 42),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 	local bar = Kit.progress({
@@ -81,8 +81,8 @@ local function newGoal(index: number, parent: Instance): Goal
 		Name = "Count",
 		TextSize = 13,
 		TextColor3 = theme.muted,
-		Position = UDim2.new(1, -184, 0, 40),
-		Size = UDim2.fromOffset(56, 16),
+		Position = UDim2.new(1, -184, 0, 38),
+		Size = UDim2.fromOffset(56, 20),
 	})
 	local button = Kit.button({
 		text = "0",
@@ -131,8 +131,8 @@ local function newToday(parent: Frame): Section
 	local level = Kit.text("title", "", {
 		Name = "Number",
 		TextSize = 20,
-		Position = UDim2.fromOffset(56, 6),
-		Size = UDim2.fromOffset(130, 24),
+		Position = UDim2.fromOffset(56, 3),
+		Size = UDim2.fromOffset(130, 30),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	})
@@ -141,8 +141,8 @@ local function newToday(parent: Frame): Section
 		TextSize = 14,
 		TextColor3 = theme.muted,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 9),
-		Size = UDim2.new(1, -200, 0, 20),
+		Position = UDim2.new(1, -14, 0, 7),
+		Size = UDim2.new(1, -200, 0, 24),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
 	})
@@ -248,7 +248,7 @@ local function newMedals(parent: Frame): Section
 			Kit.text("title", course.name, {
 				TextSize = 17,
 				Position = UDim2.fromOffset(118, 7),
-				Size = UDim2.new(1, -242, 0, 22),
+				Size = UDim2.new(1, -244, 0, 22),
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
 		})
@@ -273,7 +273,7 @@ local function newMedals(parent: Frame): Section
 		for place, medal in MEDALS do
 			medals[place] = Kit.icon(`medal_{medal}`, { size = 34, cut = theme.shade }, {
 				Name = medal,
-				Position = UDim2.new(1, place * 38 - 124, 0, 8),
+				Position = UDim2.new(1, place * 38 - 158, 0, 8),
 				Parent = card,
 			})
 		end
@@ -283,7 +283,7 @@ local function newMedals(parent: Frame): Section
 			shades[place] = make("Frame", {
 				Name = "Missing",
 				BackgroundColor3 = theme.shade,
-				BackgroundTransparency = 0.22,
+				BackgroundTransparency = 0.3,
 				Position = medal.gui.Position - UDim2.fromOffset(1, 1),
 				Size = UDim2.fromOffset(37, 37),
 				ZIndex = 5,

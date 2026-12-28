@@ -21,6 +21,7 @@ local Figures = {}
 local folder = Instance.new("Folder")
 folder.Name = "Fx"
 
+local LIGHT = Color3.new(1, 1, 1) -- small things in the air are mostly seen from their shady side
 local AWAY = CFrame.new(0, -900, 0)
 
 local spare: { [string]: { Figure } } = {}
@@ -28,7 +29,13 @@ local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 local count, filled = 0, 0
 
-local function part(shape: string, size: Vector3, frame: CFrame, paint: number, material: Enum.Material?): Entry
+local function part(
+	shape: string,
+	size: Vector3,
+	frame: CFrame,
+	paint: number,
+	material: Enum.Material?
+): Entry
 	local new = Instance.new("Part")
 	new.Shape = (Enum.PartType :: any)[shape]
 	new.Size = size
@@ -155,7 +162,7 @@ function Figures.take(kind: string, colours: { Color3 }): Figure
 	local kept = spare[kind]
 	local figure = (if kept then table.remove(kept) else nil) or build(kind)
 	for _, entry in figure.entries do
-		local colour = colours[entry.paint] or colours[1]
+		local colour = (colours[entry.paint] or colours[1]):Lerp(LIGHT, 0.12)
 		if entry.part.Color ~= colour then
 			entry.part.Color = colour
 		end

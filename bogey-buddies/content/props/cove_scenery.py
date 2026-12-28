@@ -22,9 +22,9 @@ def _palm(p, lean, height, fronds, green, nuts=3):
         middle = (a + b) / 2
         tip = -math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
         r = 0.78 - 0.05 * i
-        p.frustum(r * 0.86, r, height / steps * 0.98, at=tuple(middle), rot=(0, 0, tip), segments=12, bevel=0.1,
+        p.frustum(r * 0.86, r, height / steps * 0.98, at=tuple(middle), rot=(0, 0, tip), segments=10, bevel=0.1,
                   color=CORK if i % 2 else "C08A52", vary=0.04,
-                  parts=[rod(r * 0.95, height / steps * 1.98, (0, -height / steps / 2, 0))] if i % 2 else (None if i == 6 else False))
+                  parts=[rod(r * 0.95, height / steps * 1.98, (0, -height / steps / 2, 0))] if i % 2 else (True if i == 6 else False))
     top = spine[-1]
     p.ball(0.62, at=top, color="8A5C35", detail=2)
     for k in range(fronds):
@@ -37,17 +37,16 @@ def _palm(p, lean, height, fronds, green, nuts=3):
         with p.group(at=(top[0], top[1] + 0.25, top[2]), rot=(0, turn, 0)):
             # Feathers lie flat and bow under their own weight.
             with p.group(rot=(drop, 0, 0)):
-                p.sheet(outline, 0.16, rot=(-90, 0, 0), curl=0, color=shade, gradient=(shade, shade), cell=0.7,
+                p.sheet(outline, 0.16, rot=(-90, 0, 0), curl=0, color=shade, gradient=(shade, shade), cell=1.3,
                         warp=lambda q: q + np.stack([0 * q[:, 0], 0 * q[:, 0], -0.085 * q[:, 1] ** 2 - 0.22 * np.abs(q[:, 0])], 1),
                         material="Fabric", parts=False)
                 for a, b, w in ((0, 2.2, 1.35), (2.05, long, 1.2)):
                     ya, yb = -0.075 * a * a, -0.075 * b * b
                     p.box((w, 0.16, math.hypot(b - a, yb - ya) + 0.1), at=(0, (ya + yb) / 2, -(a + b) / 2),
                           rot=(math.degrees(math.atan2(yb - ya, b - a)), 0, 0), color=shade, material="Fabric", mesh=False)
-                p.tube([(0, 0.08, 0), (0, 0, -1.6), (0, -0.45, -2.9)], 0.07, color=CREAM, parts=False)
     for k in range(nuts):
         a = math.radians(360 * k / nuts + 40)
-        p.ball(0.36, at=(top[0] + 0.62 * math.cos(a), top[1] - 0.35, top[2] + 0.62 * math.sin(a)), detail=2, color="8A5230", parts=None if k == 0 else False)
+        p.ball(0.36, at=(top[0] + 0.62 * math.cos(a), top[1] - 0.35, top[2] + 0.62 * math.sin(a)), detail=2, color="8A5230", parts=True if k == 0 else False)
 
 
 @prop("bay_palm_a", file="cove")
@@ -208,7 +207,7 @@ def sandcastle(p):
         for k in range(4):
             a = math.radians(90 * k + 45)
             p.box((0.42, 0.42, 0.42), at=(x + r * 0.6 * math.cos(a), tall - 0.02, z + r * 0.6 * math.sin(a)), rot=(0, 45 - 90 * k, 0),
-                  bevel=0.08, color="FBE6B8", material="Sand", parts=(None if r > 1.2 else False))
+                  bevel=0.08, color="FBE6B8", material="Sand", parts=(True if r > 1.2 else False))
     p.prism([(-0.45, 0), (0.45, 0), (0.45, 0.7), (0.2, 1.05), (-0.2, 1.05), (-0.45, 0.7)], 0.3, at=(0, 0.5, -1.22), color="8A5C35",
             parts=[block((0.9, 1.0, 0.3), (0, 0, 0))])
     p.cylinder(0.09, 1.7, foot=(0, 2.3, 0.2), segments=8, color=WOOD)

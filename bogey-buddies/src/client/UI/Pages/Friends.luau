@@ -167,8 +167,8 @@ local function newRow(): Row
 		Name = "Where",
 		TextSize = 14,
 		TextColor3 = theme.muted,
-		Position = UDim2.fromOffset(81, 28),
-		Size = UDim2.new(1, -209, 0, 18),
+		Position = UDim2.fromOffset(81, 26),
+		Size = UDim2.new(1, -209, 0, 22),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 	local row: Row

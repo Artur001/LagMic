@@ -1,6 +1,6 @@
 """Art files: every mesh, material and picture as .glb files for Studio's Import 3D, and the index that says what is where.
 
-    write_art(meshes)       meshes of all props and holes; writes assets/art/bogey_<file>.glb and index.json
+    write_art(meshes)       meshes of all props and holes; writes assets/art/bogey_<file>.glb and index/<file>.json
 
 Studio may turn, move and scale what it imports. Four little cubes at known places in each file let the game work out
 what happened, so nothing here has to know how Studio does it. The format is described in docs/CONTENT_FORMAT.md.
@@ -22,6 +22,7 @@ from .shading import to_linear
 
 PROBES = {"o": (0, 0, 0), "x": (10, 0, 0), "y": (0, 5, 0), "z": (0, 0, 20)}
 LARGEST_FILE = 20 * 1024 * 1024  # Studio's limit for one import
+FULL_FILE = 15_000_000  # bytes; a world with more meshes than that is spread over several files
 LARGEST_MESH = 10_000  # triangles; Roblox takes 20,000, but nothing in a toy box needs that many
 
 # Where the shelf of meshes begins and how it is laid out, in studs.
@@ -29,26 +30,56 @@ _SHELF_START, _SHELF_WIDTH, _SHELF_GAP = 30.0, 320.0, 3.0
 
 
 def write_art(meshes, folder=ASSETS / "art"):
-    """Writes the art file of every world that has a mesh in the list; the others and their index entries stay.
+    """Writes the art file and the index of every world that has a mesh in the list; the others stay as they are.
 
     An art file is written whole, so the list has to hold all meshes of its world. `core` always gets the materials and
-    pictures as well. Several builds may run at once: they take turns.
+    pictures as well. A big world is spread over "cove", "cove_2" and so on. Several builds may run at once: they take turns.
     """
-    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "index").mkdir(parents=True, exist_ok=True)
     files = {}
     for mesh in meshes:
         files.setdefault(mesh.file, []).append(mesh)
     # The folder itself is the lock, so nothing is left behind.
     with _Turn(folder):
-        index = _read_index(folder / "index.json")
-        for file, own in sorted(files.items()):
-            _forget(index, file)
-            size = _write_file(folder, file, own, index)
-            print(f"bogey_{file}.glb: {len(own)} meshes, {sum(len(m.faces) for m in own)} triangles, {size / 1e6:.1f} MB")
-        for section in ("files", "meshes", "looks", "images"):
-            index[section] = dict(sorted(index[section].items()))
-        _replace(folder / "index.json", (json.dumps(index, separators=(",", ":")) + "\n").encode())
-    return index
+        for world, own in sorted(files.items()):
+            groups = _groups(world, own)
+            for number, group in enumerate(groups, 1):
+                file = world if number == 1 else f"{world}_{number}"
+                index = {"format": 1, "files": {}, "meshes": {}, "looks": {}, "images": {}}
+                size = _write_file(folder, file, group, index)
+                index["meshes"] = dict(sorted(index["meshes"].items()))
+                _replace(folder / "index" / f"{file}.json", (json.dumps(index, separators=(",", ":")) + "\n").encode())
+                triangles = sum(len(m.faces) for m in group)
+                print(f"bogey_{file}.glb: {len(group)} meshes, {triangles} triangles, {size / 1e6:.1f} MB")
+            _forget_after(folder, world, len(groups))
+
+
+def _groups(world, meshes):
+    """The meshes of a world, spread over as many files as they need."""
+    names = [mesh.name for mesh in meshes]
+    twice = {name for name in names if names.count(name) > 1}
+    if twice:
+        raise ValueError(f"these meshes have the same name: {', '.join(sorted(twice))}")
+    pictures = sum(path.stat().st_size for kind in ("textures", "images") for path in (ASSETS / kind).glob("*.*"))
+    size = pictures if world == "core" else 0
+    groups = [[]]
+    for mesh in meshes:
+        more = [part for part in (mesh.vertices, mesh.normals, mesh.uvs) if part is not None]
+        weight = len(mesh.vertices) * (sum(4 * part.shape[1] for part in more) + 8) + len(mesh.faces) * 6
+        if size + weight > FULL_FILE and groups[-1]:
+            groups.append([])
+            size = 0
+        groups[-1].append(mesh)
+        size += weight
+    return groups
+
+
+def _forget_after(folder, world, count):
+    """Removes files with higher numbers from a time when the world had more meshes."""
+    while (folder / "index" / f"{world}_{count + 1}.json").exists():
+        count += 1
+        (folder / "index" / f"{world}_{count}.json").unlink()
+        (folder / f"bogey_{world}_{count}.glb").unlink(missing_ok=True)
 
 
 class _Turn:
@@ -72,23 +103,8 @@ def _replace(path, data):
     fresh.replace(path)
 
 
-def _read_index(path):
-    if path.exists():
-        return json.loads(path.read_text())
-    return {"format": 1, "files": {}, "meshes": {}, "looks": {}, "images": {}}
-
-
-def _forget(index, file):
-    for section in ("meshes", "looks", "images"):
-        index[section] = {name: entry for name, entry in index[section].items() if entry["file"] != file}
-
-
 def _write_file(folder, file, meshes, index):
     """Writes one .glb, notes in the index what it contains and returns its size in bytes."""
-    names = [mesh.name for mesh in meshes]
-    twice = {name for name in names if names.count(name) > 1}
-    if twice:
-        raise ValueError(f"these meshes have the same name: {', '.join(sorted(twice))}")
     glb = Glb()
     paint = glb.material("paint", roughness=0.6)
     for letter, place in PROBES.items():

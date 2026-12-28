@@ -399,12 +399,13 @@ test("somebody joins while the winners are celebrated", function()
 	checkClubhouse(game, "Ben is here")
 	check(ben:controller("Clubhouse").open, "Ben does not see the clubhouse")
 	local lighting = ben.client.game.Lighting
-	equal(lighting.ClockTime, ana.client.game.Lighting.ClockTime, "the same evening for both")
+	local evening = lighting.ClockTime
+	equal(evening, ana.client.game.Lighting.ClockTime, "the same evening for both")
 	check(game:reach("Play", 40), "no next match")
 	game:run(3)
 	checkGallery(game, "both play")
 	check(ben:canShoot(), "Ben cannot play")
-	check(math.abs(lighting.ClockTime - 17.75) > 0.5, "it is still evening")
+	check(math.abs(lighting.ClockTime - evening) > 0.5, "it is still evening")
 	game:finish()
 end)
 
@@ -466,7 +467,7 @@ test("reactions: seen by all, not too many, no nonsense", function()
 	game:finish()
 end)
 
-test("heads follow the ball, hands clap, toys answer", function()
+test("heads follow the ball, hands clap", function()
 	local game = launch(17)
 	noBots(game)
 	local ana, ben = game:join("Ana"), game:join("Ben")
@@ -482,10 +483,90 @@ test("heads follow the ball, hands clap, toys answer", function()
 	ben:controller("State").act("React", "clap")
 	game:run(0.7)
 	local shoulder = character:FindFirstChild("LeftShoulder", true)
-	print(shoulder.C0, shoulder:GetFullName(), #ana.client.game.Workspace.Terrain:GetChildren())
 	check(shoulder.C0.UpVector.Y < 0.6, "Ben does not clap")
 	game:run(3)
 	check(shoulder.C0.UpVector.Y > 0.999, "the arm stays up")
+	game:finish()
+end)
+
+test("tall, tiny and old-fashioned avatars stand on their feet", function()
+	local game = launch(19)
+	game:run(1)
+	game.server:exec(function(env)
+		local Body = env.require(env.game:GetService("ServerScriptService").Server.Services.Gallery.Body)
+		-- scale of the body, R6 or R15
+		for _, kind in { { 1, "R6" }, { 0.6, "R15" }, { 1, "R15" }, { 2, "R15" } } do
+			local scale, rig = kind[1], kind[2]
+			local model = env.Instance.new("Model")
+			local function part(name, size, y)
+				local new = env.Instance.new("Part")
+				new.Name, new.Size, new.CFrame = name, size * scale, env.CFrame.new(5, 50 + y * scale, 0)
+				new.Parent = model
+				return new
+			end
+			local root = part("HumanoidRootPart", Vector3.new(2, 2, 1), 3)
+			part("Head", Vector3.new(1.2, 1.2, 1.2), 4.6)
+			local humanoid = env.Instance.new("Humanoid")
+			humanoid.RigType = env.Enum.HumanoidRigType[rig]
+			humanoid.HipHeight = if rig == "R6" then 0 else 2 * scale
+			if rig == "R6" then
+				part("Left Leg", Vector3.new(1, 2, 1), 1)
+			end
+			local height = env.Instance.new("NumberValue")
+			height.Name, height.Value = "BodyHeightScale", scale
+			height.Parent = humanoid
+			humanoid.Parent = model
+			model.PrimaryPart = root
+			model.Parent = env.workspace
+			local body = Body.of(model)
+			Body.prepare(body)
+			check((height.Value < scale) == (scale == 2), `wrong size for {scale}: {height.Value}`)
+			Body.stand(body, env.CFrame.new(10, 20, 30))
+			local soles = root.Position.Y - 3 * scale
+			check(math.abs(soles - 20) < 0.01, `{rig} {scale}: the soles are at {soles}`)
+			equal(root.Position.X, 10, "place")
+		end
+	end)
+	game:finish()
+end)
+
+test("toys answer when somebody touches them", function()
+	local game = launch(18)
+	local ana = game:join("Ana")
+	game:run(4)
+	ana:act(function(env)
+		local Toys =
+			env.require(env.game:GetService("Players").LocalPlayer.PlayerScripts.Client.Avatars.Club.Toys)
+		local function prop(name, x)
+			local model = env.Instance.new("Model")
+			local part = env.Instance.new("Part")
+			part.Size = Vector3.new(4, 1, 4)
+			part.Anchored = true
+			part.CFrame = env.CFrame.new(x, 0.5, 0)
+			part.Parent = model
+			model.WorldPivot = env.CFrame.new(x, 0, 0)
+			model.Parent = env.workspace
+			return { prop = name, model = model, moving = false }
+		end
+		local box, spring = prop("crate", 0), prop("trampoline", 20)
+		local toys = Toys.new({ props = { box, spring } })
+		local root = env.Instance.new("Part")
+		root.Parent = env.workspace
+		root.CFrame = env.CFrame.new(-9, 3, 0)
+		toys:step(root, 0.1, false)
+		equal(box.model:GetPivot().UpVector.Y, 1, "nobody is near")
+		root.CFrame = env.CFrame.new(-2.5, 3, 0)
+		toys:step(root, 0.05, false)
+		local tilt = box.model:GetPivot().UpVector.Y
+		check(tilt < 0.9999, `the crate does not wobble: {tilt}`)
+		for _ = 1, 30 do
+			toys:step(root, 0.05, false)
+		end
+		check(box.model:GetPivot().UpVector.Y > 0.99999, "the crate stays crooked")
+		root.CFrame = env.CFrame.new(20, 4, 0)
+		toys:step(root, 0.05, false)
+		check(root.AssemblyLinearVelocity.Y > 50, "the trampoline does not throw")
+	end)
 	game:finish()
 end)
 

@@ -34,7 +34,7 @@ const OPTIONS = {
 
 function loadSubject(content, name) {
 	const file = name.endsWith(".json") ? name : null;
-	const found = file ? content.read(path.resolve(file)) : content.hole(name) ?? content.prop(name);
+	const found = file ? content.openHole(content.read(path.resolve(file))) : content.hole(name) ?? content.prop(name);
 	if (!found) {
 		const known = [...content.names("holes"), ...content.names("props")];
 		throw new UsageError(`there is no hole or prop called "${name}" in ${content.folder}${known.length ? ` (known: ${known.join(", ")})` : ""}`);

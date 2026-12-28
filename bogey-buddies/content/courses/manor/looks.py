@@ -8,7 +8,7 @@ from golfkit.course import tune
 from golfkit.parts import BALL, Paint, Part
 from golfkit.rails import STYLES, Ornament, tinted
 
-MINT, ORANGE, VIOLET = "9FFFD0", "FF8B3D", "B98CFF"
+MINT, ORANGE, VIOLET = "3FE3A6", "FF7A1F", "9A5BFF"
 MOSS = ("6FB38A", "80C49A")
 FLESH = ("E9A24C", "F2B35F")
 
@@ -97,3 +97,20 @@ def page_turn(h, at, period=6.0, phase=0.0, lift=26.0):
     swing = h.mover("Swing", at[:3], tuple(base[:3, 0]), period, amount=math.radians(half), phase=phase % 1)
     h.place("haunt_page_rings", at)
     h.place("haunt_page_turn", spot(at, turn=(half, 0, 0)), mover=swing)
+
+
+def towards(x, z, to):
+    """The turn with which something at (x, z) looks at another place."""
+    return math.degrees(math.atan2(x - to[0], z - to[1]))
+
+
+def face(h, prop, x, z, to=(0, 6), scale=1.0, up=0.0, **more):
+    """Puts a prop on the land so that it looks at a point, usually the players on the tee."""
+    h.stand(prop, x, z, towards(x, z, to), scale, up, **more)
+
+
+def wild_paper(h, trees=7, pumpkins=4, seed=1, small=6):
+    """The usual planting of paper trees, hedges, pumpkins and mushrooms; every hole adds its own story to it."""
+    h.scatter(["haunt_tree_a", "haunt_tree_b", "haunt_tree_c"], trees, scale=(0.8, 1.25), keep_off=4.5, seed=seed)
+    h.scatter(["haunt_pumpkin_1_plain", "haunt_pumpkin_2_plain", "haunt_pumpkin_3_plain"], pumpkins, clumps=2, scale=(0.6, 1.2), keep_off=2.5, seed=seed + 1)
+    h.scatter(["haunt_bush", "haunt_mushrooms", "haunt_page_leaf"], small, scale=(0.7, 1.1), keep_off=2.5, seed=seed + 2)

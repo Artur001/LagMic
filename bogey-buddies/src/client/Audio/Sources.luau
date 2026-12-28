@@ -68,9 +68,14 @@ local function freeSource(id: string, name: string, builtIn: boolean): Source
 	return remember(id, name, function()
 		local cue = Cues[name]
 		local free = FreeSounds.sounds[cue.free :: string]
+		-- A file may be shorter than its description says.
+		local region = free.region
+		if region and (builtIn or region[1] >= Loader.length(id)) then
+			region = nil
+		end
 		return {
 			id = id,
-			regions = if free.region and not builtIn then { free.region } else nil,
+			regions = if region then { region } else nil,
 			volume = free.volume * cue.volume * (if builtIn then 0.7 else 1),
 			slow = free.speed[1] * cue.freeSpeed,
 			fast = free.speed[2] * cue.freeSpeed,

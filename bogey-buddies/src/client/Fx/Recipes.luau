@@ -820,7 +820,7 @@ local Recipes: { [string]: { any } } = {
 			up = -52,
 			size = { 1.1, 1.4, 0.6 },
 			clear = { 0.05, 0.05, 0.5 },
-			colours = { "FFFFFF", "D2F5FF", "7FD8F2" },
+			colours = { "E4F9FF", "A6E6F8", "5CC8EA" },
 			face = "along",
 			stretch = { 0.7, 0.1 },
 		},

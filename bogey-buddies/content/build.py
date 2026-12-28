@@ -30,7 +30,7 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")  # the processes below share the machine already
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from golfkit import check, course, props  # noqa: E402
+from golfkit import check, course, packed, props  # noqa: E402
 from golfkit.hole import ASSETS  # noqa: E402
 
 ROOT = ASSETS.parent
@@ -143,10 +143,10 @@ def build_hole(name, thorough=True):
     doc = made.to_dict()
     path = folder / "holes" / f"{name}.json"
     if path.exists():
-        before = json.loads(path.read_text())
+        before = packed.unpack_hole(json.loads(path.read_text()))
         if before.get("solver") and before["physics"] == json.loads(json.dumps(doc["physics"])):
             doc["solver"] = before["solver"]  # still true: nothing the ball touches has changed
-    text = json.dumps(doc, separators=(",", ":")) + "\n"
+    text = json.dumps(packed.pack_hole(doc), separators=(",", ":")) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     _keep(STORE / "holes" / f"{name}.pkl", made.meshes)
@@ -206,17 +206,11 @@ def write_art(files):
 def _borrow_core(folder):
     """The lab uses the art of the props that the game has."""
     source = ASSETS / "art"
-    index = folder / "index.json"
-    if (source / "index.json").exists():
-        merged = json.loads((source / "index.json").read_text())
-        if index.exists():
-            for part, own in json.loads(index.read_text()).items():
-                if isinstance(own, dict):
-                    merged[part] = {**own, **merged.get(part, {})}
-        index.write_text(json.dumps(merged, separators=(",", ":")) + "\n")
-    for path in source.glob("*.glb"):
-        if not (folder / path.name).exists():
-            (folder / path.name).symlink_to(path)
+    (folder / "index").mkdir(exist_ok=True)
+    for path in (*source.glob("*.glb"), *source.glob("index/*.json")):
+        link = folder / path.relative_to(source)
+        if not link.exists():
+            link.symlink_to(path)
 
 
 # Command line ---------------------------------------------------------------------------------------------------------

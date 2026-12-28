@@ -121,11 +121,11 @@ local function celebrate(folder: Folder)
 		Avatars.cheer(step)
 	end
 	local effects: any = Others("Effects")
-	local burst: any = if effects then effects.celebrate else nil
+	local burst: ((string, Vector3) -> ())? = if effects then effects.celebrate else nil
 	for _, record in State.records() do
 		local place = places[record:GetAttribute("Podium") :: number? or 0]
 		if place and burst then
-			burst(record:GetAttribute("Celebration") or "confetti", place.Position)
+			burst(record:GetAttribute("Celebration") :: string? or "confetti", place.Position)
 			task.wait(0.35)
 		end
 	end

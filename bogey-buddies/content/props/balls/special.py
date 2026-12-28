@@ -155,20 +155,22 @@ def moon(p):
 def marble(p):
     vane = swirl(6, 2.6)
     tones_of = _rgb("1FA6A0", "FFB53E", "FFFFFF")
-    globe = Globe(0.2).line(vane, step=0.16).line(vane, 0.03, step=0.2)
+    globe = Globe(0.2).line(vane, 0.02, step=0.17).line(vane, 0, step=0.17)
 
-    def height(d):
-        return np.where(vane(d) > 0.002, -0.006, -0.2) - 0.012 * (1 - ramp(vane(d), 0, 0.05))
+    def ribbon(shade):
+        def color(d):
+            phase = (3 * longitude(d) + 2.6 * latitude(d)) / (2 * math.pi)
+            number = np.floor(phase + 0.25).astype(int) % 3
+            tones = tones_of[number] * (float(shade) * (0.84 + 0.16 * ramp(vane(d), 0, 0.16)))[:, None]
+            tones[vane(d) < 0] = shading.rgb("37B795")
+            return tones
 
-    def color(d):
-        phase = (3 * longitude(d) + 2.6 * latitude(d)) / (2 * math.pi) + 1e-6
-        number = np.floor(phase + 0.25).astype(int) % 3
-        return tones_of[number] * (0.8 + 0.2 * ramp(vane(d), 0, 0.16))[:, None]
+        return color
 
-    # The ribbons reach down to a small core; between them one looks into the glass.
-    put(p, globe.mesh(height, color, lambda d: -vane(d)), look="gloss")
-    put(p, Globe(0.3).mesh(None, "2FB59A", base=0.27), look="gloss")
-    put(p, globe.mesh(None, "8FF0D2", vane), look="glass")
+    # The same ribbons twice: on the surface, and darker below the glass. Seen from the side they slide apart.
+    put(p, globe.mesh(None, ribbon(1.0), lambda d: 0.02 - vane(d)), look="gloss")
+    put(p, globe.mesh(lambda d: 0.02 * ramp(vane(d), 0, 0.1), ribbon(0.86), base=0.39), look="gloss")
+    put(p, globe.mesh(None, "7FE8C8", lambda d: vane(d) - 0.02), look="glass")
     for at, size in (((0.55, 0.5, -0.65), 0.028), ((0.68, 0.38, -0.62), 0.016)):
         p.ball(size, at=tuple(unit(at) * 0.475), detail=1, color="FFFFFF", look="gloss", parts=False)
     plain(p, orb(R, color="BFF3E2"), look="gloss", material="Glass")

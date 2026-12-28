@@ -1,33 +1,61 @@
 import math
 
-from golfkit import gadgets, outline
+from golfkit import frames, gadgets, outline
 from golfkit.course import hole
-from golfkit.gadgets import launch
+from golfkit.gadgets import PENDULUM_AXLE, launch
+
+from .machines import afloat
 
 RING = 22
+MIDDLE = (0.0, -12.0 - RING)
+
+
+def sway(h, at, period, phase):
+    """One arm of the kraken: it bows over the lane and swings its stuffed end across, as wide as the 10-stud hammer."""
+    base = frames.to_matrix(at)
+    axle = frames.apply(base, [(0, PENDULUM_AXLE, 0)])[0]
+    swing = h.mover("Swing", axle, tuple(base[:3, 2]), period, amount=math.radians(20), phase=phase)
+    h.place("bay_kraken_sock", at, mover=swing)
+    out = math.degrees(math.atan2(-(at[0] - MIDDLE[0]), -(at[2] - MIDDLE[1])))
+    back = frames.to_matrix((*at[:3], 0, out, 0)) @ frames.to_matrix((0, 0, 14, 0, 0, 0))
+    h.place("bay_kraken_arm", frames.to_frame(back), solid=False)
 
 
 @hole("cove_9", "The Sock Kraken", par=4, hint="Once around, then feed the kraken!")
 def the_sock_kraken(h):
     ring = h.deck()
-    start = ring.lane((0, 0), width=9).straight(12).tee(4)
-    # Once around the whirlpool, from the south counter-clockwise.
-    round_ = ring.lane((0, 0, -12), heading=-90, width=9)
-    round_.left(236, RING).left(84, 8, width=7).straight(1)
-    centre = (0, -12 - RING)
-    mouth = (centre[0], 7.0, centre[1] )
-    at = round_.at(-2)
+    ring.lane((0, 0), width=9).straight(12).tee(4)
+    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(236, RING).left(84, 8, width=7).straight(1)
+    mouth = (MIDDLE[0], 8.6, MIDDLE[1])
+    end = lane.at(-2)
     isle = h.deck()
-    isle.circle(0, -98, 12)
+    isle.circle(0, -96, 12)
     isle.cup(0, -98)
-    away = math.degrees(math.atan2(-(centre[0] - at[0]), -(centre[1] - at[2])))
-    gadgets.cannon(h, (*at[:3], 0, away, 0), target=mouth, angle=55, mark=False)
-    gulp = h.zone("Cannon", (*mouth, 0, 0, 0), (5, 5, 5), power=1)
-    out = (centre[0], 9.5, centre[1] - 3)
-    speed = launch(out, (0, 0, -92), 50)
-    hic = h.zone("PortalExit", (*out, 50, 0, 0), (1.5, 1.5, 1.5), power=speed)
-    h.link(gulp, hic)
-    for i, d in enumerate((18, 38, 58, 78)):
-        gadgets.pendulum(h, round_.at(d), period=4, angle=21, width=10, phase=i * 0.25)
-    h.path = [(0, 0, -4), *[tuple(round_.at(d)[:3]) for d in range(0, 100, 10)], (*mouth,), (0, 0, -98)]
-    h.island(around=[isle], margin=14)
+    turn = math.degrees(math.atan2(-(mouth[0] - end[0]), -(mouth[2] - end[2])))
+    gadgets.cannon(h, (*end[:3], 0, turn, 0), target=mouth, angle=55, mark=False)
+    # The kraken swallows, thinks about it, and hiccups the ball over to Treasure Island.
+    gulp = h.zone("Cannon", (*mouth, 0, 0, 0), (5.4, 3.4, 5.4), power=1)
+    out = (mouth[0], 10.8, mouth[2] - 0.5)
+    speed = launch(out, (0, 0, -90), 55)
+    h.link(gulp, h.zone("PortalExit", (*out, 55, 0, 0), (1.5, 1.5, 1.5), power=speed))
+    # The bold way: a spring in front of the tee, aimed at the mouth.
+    gadgets.spring(h, (0, 0, -14.2, 0, 0, 0), power=0.7)
+    for i, d in enumerate((21, 40, 59, 78)):
+        sway(h, lane.at(d), 4.4, i * 0.25)
+    h.path = [(0, 0, -4), *[tuple(lane.at(d)[:3]) for d in range(2, 104, 8)], mouth, (0, 25, -60), (0, 0, -90), (0, 0, -98)]
+    h.island(around=[isle], margin=15)
+
+    water = h.land.water
+    h.place("bay_kraken", (MIDDLE[0], water + 0.9, MIDDLE[1], 0, 180, 0), solid=False)
+    h.place("bay_whirl", (MIDDLE[0], water + 0.15, MIDDLE[1], 0, 0, 0), solid=False)
+    for angle in (200, 245):
+        a = math.radians(angle)
+        afloat(h, "bay_kraken_tip", MIDDLE[0] + 11 * math.cos(a), MIDDLE[1] - 11 * math.sin(a), turn=angle, scale=0.8)
+    h.stand("bay_chest", -9, -111, turn=195, scale=1.4)
+    h.stand("bay_coins", 4, -112, turn=20, scale=1.2)
+    h.stand("bay_coins", 15.5, -101, turn=120)
+    h.stand("bay_palm_a", -16, -101, turn=70, scale=1.2)
+    h.stand("bay_palm_b", 12.5, -109, turn=200, scale=1.2)
+    h.stand("bay_duck", -15.5, -91, turn=235)
+    h.sound("bay", (0, 0, -40), range=110)
+    h.sound("water_flow", (MIDDLE[0], 0, MIDDLE[1]), range=45)

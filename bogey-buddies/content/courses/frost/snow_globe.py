@@ -11,6 +11,7 @@ def snow_globe(h):
     lane.tee()
     deck.cup(0, -31)
     deck.rail(outline.circle(0, -31, 16), 1.8)
-    for x, z, turn in ((0.6, -23.5, 5), (-6.8, -34.5, 110), (6.2, -35.5, 235)):
+    h.solid("Cylinder", "Wood", (*deck.at(0, -24)[:3], 0, 0, 90), (6, 2.3, 2.3))
+    for x, z, turn in ((-6.8, -34.5, 110), (6.2, -35.5, 235)):
         h.solid("Box", "Wood", (*deck.at(x, z)[:3], 0, turn, 0), (2.6, 5, 2.2))
     h.island()

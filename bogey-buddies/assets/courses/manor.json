@@ -9,7 +9,8 @@
 		"manor_5",
 		"manor_6",
 		"manor_7",
-		"manor_8"
+		"manor_8",
+		"manor_9"
 	],
 	"music": "music_manor",
 	"cover": "cover_manor",
@@ -24,23 +25,23 @@
 	"lighting": {
 		"Lighting": {
 			"ClockTime": 0.6,
-			"GeographicLatitude": 28,
-			"Brightness": 2.8,
-			"ExposureCompensation": 0.75,
-			"Ambient": "7A72A6",
-			"OutdoorAmbient": "948CC4",
-			"ColorShift_Top": "101C38",
+			"GeographicLatitude": 30,
+			"Brightness": 3.1,
+			"ExposureCompensation": 0.95,
+			"Ambient": "9A8CB4",
+			"OutdoorAmbient": "B3A4CC",
+			"ColorShift_Top": "2A2430",
 			"EnvironmentDiffuseScale": 0.6,
 			"EnvironmentSpecularScale": 0.5,
-			"ShadowSoftness": 0.35
+			"ShadowSoftness": 0.3
 		},
 		"Atmosphere": {
-			"Density": 0.36,
+			"Density": 0.3,
 			"Offset": 0,
-			"Color": "8A7FC8",
-			"Decay": "4A3F86",
+			"Color": "9A86CC",
+			"Decay": "5A4596",
 			"Glare": 0,
-			"Haze": 1.9
+			"Haze": 1.5
 		},
 		"Clouds": {
 			"Cover": 0.5,
@@ -48,24 +49,30 @@
 			"Color": "5A5488"
 		},
 		"Bloom": {
-			"Intensity": 0.95,
-			"Size": 30,
-			"Threshold": 1.15
+			"Intensity": 0.6,
+			"Size": 26,
+			"Threshold": 1.5
 		},
 		"ColorCorrection": {
-			"Brightness": 0.01,
-			"Contrast": 0.12,
-			"Saturation": 0.06,
-			"TintColor": "E2DEFF"
+			"Brightness": 0.02,
+			"Contrast": 0.1,
+			"Saturation": 0.12,
+			"TintColor": "FFF4EC"
 		},
 		"SunRays": {
 			"Intensity": 0,
 			"Spread": 0
 		},
 		"Sky": {
-			"StarCount": 1500,
+			"StarCount": 0,
 			"SunAngularSize": 0,
-			"MoonAngularSize": 22
+			"MoonAngularSize": 0,
+			"SkyboxFt": "sky_manor_ft",
+			"SkyboxBk": "sky_manor_bk",
+			"SkyboxLf": "sky_manor_lf",
+			"SkyboxRt": "sky_manor_rt",
+			"SkyboxUp": "sky_manor_up",
+			"SkyboxDn": "sky_manor_dn"
 		},
 		"Terrain": {
 			"WaterColor": "2F6B5A",
@@ -83,9 +90,9 @@
 		}
 	},
 	"terrainColors": {
-		"LeafyGrass": "4F8268",
-		"Grass": "4F7D5C",
-		"Ground": "7F78AC",
+		"LeafyGrass": "5E9A78",
+		"Grass": "5F9670",
+		"Ground": "8D7FB4",
 		"Rock": "4A4078"
 	}
 }

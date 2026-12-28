@@ -199,5 +199,5 @@ write(
 	"looks.json",
 	{ painted = { material = "SmoothPlastic", studs = 1, transparency = 0, reflectance = 0 } }
 )
-write("art/index.json", { format = 1, files = {}, meshes = {}, looks = {}, images = {} })
+write("art/index/test.json", { format = 1, files = {}, meshes = {}, looks = {}, images = {} })
 print("test courses written")

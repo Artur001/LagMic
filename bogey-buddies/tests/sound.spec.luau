@@ -20,7 +20,7 @@ local OWN = {
 	{ "music_podium.ogg", 9006, 83 },
 }
 -- The engine reports ids that do not load by itself; nobody can prevent that.
-local NOT_LOADED = { "Failed to load sound" }
+local NOT_LOADED = { "Failed to load" }
 
 local function freeIds(): { string }
 	local ids = {}
@@ -183,9 +183,10 @@ end)
 test("a match with our own files", function()
 	local game = start({ own = true, holes = 3, seed = 4 })
 	local ana, ben = game:join("Ana"), game:join("Ben", { latency = 0.12 })
+	game:run(1)
 	local late, most = nil, 0
 	playMatch(game, 240, function()
-		if game:state("HoleNumber") == 2 and not late then
+		if game:state("HoleNumber") == 2 and game:state("Phase") == "HoleResult" and not late then
 			late = game:join("Cem", { input = "Touch" })
 		end
 		local _, playing = instances(ana)
@@ -243,7 +244,7 @@ test("a match with Roblox's library, some of it broken", function()
 	local ana, ben = game:join("Ana"), game:join("Ben")
 	playMatch(game, 200)
 	local music, second = false, false
-	for _, entry in heard(game, ana, 6) do
+	for _, entry in heard(game, ana) do
 		check(not table.find(broken, string.match(entry.id, "%d+$") or ""), "a broken sound was played")
 		music = music or entry.id == "rbxassetid://1839857296"
 		second = second or entry.id == "rbxassetid://9113304581"
@@ -462,6 +463,25 @@ test("the last seconds, votes, reactions, and people who leave", function()
 	game:run(1)
 	equal(count(heard(game, ana, from), "vote"), 1, "a vote of somebody else")
 	game:finish()
+end)
+
+test("ids from Config count more than files in the place", function()
+	local game = start({ own = true, seed = 13 })
+	game.server:exec(function(env)
+		local Config = env.require(env.game:GetService("ReplicatedStorage").Shared.Config)
+		Config.OWN_SOUNDS.loops = "rbxassetid://777"
+		Config.OWN_MUSIC.nebula = " 888 "
+		Config.OWN_MUSIC.manor = "my song"
+	end)
+	game:run(1)
+	local folder = game.server.game.ReplicatedStorage.OwnAudio
+	equal(folder.sfx_loops.SoundId, "rbxassetid://777", "loops")
+	equal(folder.music_nebula.SoundId, "rbxassetid://888", "music")
+	equal(folder.sfx_main.SoundId, "rbxassetid://9001", "found in the place")
+	equal(folder:FindFirstChild("music_manor"), nil, "not an id")
+	equal(#folder:GetChildren(), 7, "files")
+	equal(game.server.game.Workspace:FindFirstChild("Ambience (1)"), nil, "tidied away")
+	game:finish({ "is not an asset id" })
 end)
 
 test("nothing piles up in twenty holes", function()

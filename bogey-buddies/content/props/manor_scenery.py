@@ -200,12 +200,12 @@ def candles(p):
 @prop("haunt_candelabra", file="manor")
 def candelabra(p):
     """A brass candelabra, 7.5 studs high, with three candles."""
-    p.lathe([(1.05, 0), (0.95, 0.3), (0.35, 0.55), (0.24, 1.2), (0.42, 1.6), (0.2, 2.0), (0.18, 4.6), (0.34, 4.9), (0.16, 5.3)], segments=16, look="metallic", color=BRASS,
+    p.lathe([(1.05, 0), (0.95, 0.3), (0.35, 0.55), (0.24, 1.2), (0.42, 1.6), (0.2, 2.0), (0.18, 4.6), (0.34, 4.9), (0.16, 5.3)], segments=16, look="gloss", color=BRASS,
             parts=[rod(1.0, 0.35, (0, 0.17, 0)), rod(0.2, 5.0, (0, 2.6, 0)), orb(0.42, (0, 1.6, 0))])  # fmt: skip
-    p.tube([(-1.7, 5.4, 0), (-1.6, 4.6, 0), (-0.9, 4.2, 0), (0, 4.6, 0), (0.9, 4.2, 0), (1.6, 4.6, 0), (1.7, 5.4, 0)], 0.17, look="metallic", color=BRASS,
+    p.tube([(-1.7, 5.4, 0), (-1.6, 4.6, 0), (-0.9, 4.2, 0), (0, 4.6, 0), (0.9, 4.2, 0), (1.6, 4.6, 0), (1.7, 5.4, 0)], 0.17, look="gloss", color=BRASS,
            parts=[block((3.4, 0.28, 0.28), (0, 4.45, 0))])  # fmt: skip
     for x, y in ((-1.7, 5.3), (0, 5.3), (1.7, 5.3)):
-        p.lathe([(0.12, 0), (0.55, 0.14), (0.5, 0.26), (0, 0.24)], at=(x, y, 0), segments=14, look="metallic", color=BRASS, parts=[rod(0.5, 0.2, (0, 0.12, 0))])
+        p.lathe([(0.12, 0), (0.55, 0.14), (0.5, 0.26), (0, 0.24)], at=(x, y, 0), segments=14, look="gloss", color=BRASS, parts=[rod(0.5, 0.2, (0, 0.12, 0))])
         candle(p, (x, y + 0.2, 0), 1.2 if x else 1.6, 0.25)
     p.light((0, 7.2, 0), color="FFB45E", range=16, brightness=1)
 
@@ -385,8 +385,8 @@ def armchair(p):
     for side in p.mirror("x"):
         p.box((0.95, 1.5, 3.4), at=(2.05, 2.5, -0.05), bevel=0.35, **velvet)
         p.cylinder(0.5, 3.4, at=(2.1, 3.2, -0.1), axis="z", bevel=0.18, **velvet)
-        p.ball(0.4, at=(1.75, 0.35, -1.2), color=BRASS, look="metallic", detail=2)
-        p.ball(0.4, at=(1.75, 0.35, 1.2), color=BRASS, look="metallic", detail=2, parts=False)
+        p.ball(0.4, at=(1.75, 0.35, -1.2), color=BRASS, look="gloss", detail=2)
+        p.ball(0.4, at=(1.75, 0.35, 1.2), color=BRASS, look="gloss", detail=2, parts=False)
     for x, y in ((-0.8, 4.0), (0.8, 4.0), (0, 5.0), (0, 3.1)):
         p.button(0.17, at=(x, y, 0.98 + (y - 4) * 0.14), rot=(-98, 0, 0), color=FLAME, parts=False)
     p.lathe([(0.2, 0), (0.42, 0.2), (0.46, 0.55), (0.36, 0.5), (0.0, 0.3)], at=(2.1, 3.7, -0.7), segments=14, color=PAGE, parts=[rod(0.42, 0.5, (0, 0.25, 0))])
@@ -415,7 +415,7 @@ def _portrait(name, kind, paint, frame):
             p.box((2.7, 3.7, 0.5), bevel=0.06, color=paint)
             for x in (-1.6, 1.6):
                 for y in (-2.1, 2.1):
-                    p.ball(0.34, at=(x, y, -0.1), color=BRASS, look="metallic", detail=2, parts=False)
+                    p.ball(0.34, at=(x, y, -0.1), color=BRASS, look="gloss", detail=2, parts=False)
             if kind == "aunt":
                 p.ball((0.85, 1.05, 0.3), at=(0, 0, -0.24), color="F1C9A8", detail=3)
                 p.ball((1.05, 0.7, 0.3), at=(0, 1.0, -0.2), color="C7A9EE", detail=3)
@@ -473,7 +473,7 @@ def cogs(p):
         turn = p.decor("Spin", (x, y, 0), (0, 0, 1), period=period)
         spokes = [block((size * 1.75, 0.5, 0.42), rot=(0, 0, a)) for a in (0, 90)]
         ring = [block((size * 0.8, 0.62, 0.5), (size * 0.8 * math.cos(math.radians(a)), size * 0.8 * math.sin(math.radians(a)), 0), (0, 0, a + 90)) for a in range(0, 360, 60)]
-        p.prism(gear(size, teeth), 0.6, at=(x, y, 0), bevel=0.1, look="metallic", color=tone, decor=turn, parts=[*ring, *spokes[:1]])
+        p.prism(gear(size, teeth), 0.6, at=(x, y, 0), bevel=0.1, look="gloss", color=tone, decor=turn, parts=[*ring, *spokes[:1]])
         p.cylinder(0.45, 0.9, at=(x, y, 0), axis="z", color=BERRY, segments=14)
     p.box((0.5, 5.6, 0.4), foot=(1.0, 0, 0.55), rot=(0, 0, -8), color=VELVET, parts=[block((0.5, 5.6, 0.4))])
     p.box((5.5, 0.6, 1.4), foot=(0, 0, 0.3), bevel=0.14, color=VELVET)

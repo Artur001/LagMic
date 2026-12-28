@@ -6,6 +6,7 @@ import dataclasses
 import numpy as np
 from golfkit import rails, track
 from golfkit.parts import Paint
+from golfkit.surface import beam_part
 
 
 def _roll(color, x0=0.0, x1=1.0):
@@ -20,7 +21,7 @@ def _nothing():
 # Two more kinds of rail: the rolled edge of a scarf, and a plain bank of snow for holes with many lanes.
 rails.STYLES["knit"] = rails.RailStyle(
     layers=(_roll("F6EEDF"),),
-    blocks=((0, 0.95, -rails.SINK, rails.TOP, "F6EEDF", "Fabric"),),
+    blocks=(),  # Scarf draws them itself, with fewer pieces
     ornament=_nothing,
     beam=5.0,
 )
@@ -60,7 +61,7 @@ class IcePipe(track.HalfPipe):
             path = st.points(section[:, k][:, None])[:, 0]
             self.hole.scenery("track_rim", parts=track._ring_parts(path, 0.7, rim, False))
 
-    def _coarse_marks(self, turn=23.0, more=()):
+    def _coarse_marks(self, turn=28.0, more=()):
         return super()._coarse_marks(turn, more)
 
 
@@ -77,9 +78,17 @@ class Scarf(track.Bridge):
 
     def _parts(self):
         """One thick slab after the other, in turns red and white."""
-        marks = self._coarse_marks(2.1 * self.facet)
+        marks = self._coarse_marks(2.3 * self.facet)
         st = self.stations(marks)
         half = self._halves(marks) + 0.9
         slab = np.stack([np.column_stack([t * half, np.zeros(len(st))]) for t in (-1, 1)], axis=1)
         paints = [Paint(color, self.material) for color in self.kind.felt]
-        self.hole.scenery("track_felt", parts=track._facet_parts(st, slab, lambda k, i: paints[k % 2], 1.2, loose=0.2))
+        self.hole.scenery("track_felt", parts=track._facet_parts(st, slab, lambda k, i: paints[k % 2], 1.2, loose=0.45))
+        edge = Paint("F6EEDF", self.material)
+        parts = []
+        for sign in (-1, 1):
+            foot = st.middle + st.right * sign * (half - 0.45)[:, None]
+            for i in range(len(st) - 1):
+                tall = (-0.4, self.rail_height + 0.01 * (i % 2))
+                parts.append(beam_part(foot[i], foot[i + 1], st.right[i], st.up[i], (-0.45, 0.45), tall, edge, 0.1, 0.1))
+        self.hole.scenery("rail", parts=parts)

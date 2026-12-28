@@ -3,6 +3,7 @@
 
 	Rojo drops some properties without a word. This compares the finished place with the project file and fails the build
 	when something in $properties or a whole instance is missing. `lost_props.json` lists properties known to get lost.
+	It also fails when a script comes close to the 200,000 characters that Studio can take.
 ]]
 
 local fs = require("@lune/fs")
@@ -13,6 +14,8 @@ local serde = require("@lune/serde")
 local project: any = serde.decode("json", fs.readFile(process.args[1]))
 local place: any = roblox.deserializePlace(fs.readFile(process.args[2]))
 local lost: { [string]: { [string]: string } } = serde.decode("json", fs.readFile(process.args[3]))
+
+local LONGEST_SCRIPT = 190_000
 
 local checked, problems = 0, 0
 
@@ -91,5 +94,12 @@ local function check(node: any, instance: any, path: string)
 end
 
 check(project.tree, place, "game")
+for _, instance in place:GetDescendants() do
+	if instance:IsA("LuaSourceContainer") and #instance.Source > LONGEST_SCRIPT then
+		complain(
+			`TOO LONG {instance:GetFullName()}: {#instance.Source} characters, Studio takes at most 200000`
+		)
+	end
+end
 print(`{checked} properties checked, {problems} problems`)
 process.exit(if problems > 0 then 1 else 0)

@@ -82,7 +82,7 @@ function Parts.group(parent: Instance, order: number, title: string?, icon: stri
 			Name = "Heading",
 			LayoutOrder = -1,
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 26),
+			Size = UDim2.new(1, 0, 0, 28),
 			Parent = group,
 		}, {
 			Kit.text("title", title, {
@@ -151,6 +151,43 @@ function Parts.setting(
 	return row
 end
 
+export type Tab = { gui: TextButton, select: (on: boolean) -> () }
+
+--[[
+	A button of which one in a row is pressed in. Some pictures are golden, and so is the accent of some courses: the chosen
+	button therefore shows its picture in the colour of its letters.
+]]
+function Parts.tab(options: Kit.ButtonOptions): Tab
+	local name = options.icon
+	options.icon = nil
+	local button = Kit.button(options)
+	local pictures: { Kit.Icon } = {}
+	if name then
+		local face = button.gui:FindFirstChild("Face")
+		local size = if options.text then 20 else 24
+		for index = 1, 2 do
+			pictures[index] = Kit.icon(
+				name,
+				{ size = size, cut = theme.white, plain = index == 2 },
+				{ LayoutOrder = 1, Parent = face }
+			)
+		end
+	end
+	local function choose(on: boolean)
+		button.setKind(if on then "main" else "plain")
+		for index, picture in pictures do
+			picture.gui.Visible = on == (index == 2)
+		end
+	end
+	if name then
+		Kit.follow(pictures[2].gui, function(accent)
+			pictures[2].colour(accent.on, accent.base)
+		end)
+	end
+	choose(false)
+	return { gui = button.gui, select = choose }
+end
+
 export type Option = { value: any, text: string?, icon: string? }
 export type Choices = { gui: Frame, set: (value: any) -> () }
 
@@ -173,16 +210,16 @@ function Parts.choices(options: {
 	for name, value in options.props or {} do
 		gui[name] = value
 	end
-	local buttons: { [any]: Kit.Button } = {}
+	local buttons: { [any]: Tab } = {}
 	local selected = options.selected
 	local function set(value: any)
 		selected = value
 		for other, button in buttons do
-			button.setKind(if other == value then "main" else "plain")
+			button.select(other == value)
 		end
 	end
 	for index, option in options.options do
-		buttons[option.value] = Kit.button({
+		buttons[option.value] = Parts.tab({
 			text = option.text,
 			icon = option.icon,
 			size = "small",

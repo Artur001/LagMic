@@ -1,6 +1,6 @@
 --!strict
 --[[
-	The one menu: friends, private room, shop, progress, settings, help. It slides in over the left side of the screen while
+	The one menu: friends, private room, shop, progress, settings, help. It slides in over the right side of the screen while
 	the game goes on, so the ball stays in sight on everything larger than a phone. It never opens by itself, and comes
 	back on the page where it was left.
 
@@ -55,7 +55,7 @@ type Window = {
 	coins: Kit.Price,
 	badge: TextLabel,
 	content: Frame,
-	tabs: { [string]: Kit.Button },
+	tabs: { [string]: Parts.Tab },
 	pages: { [string]: Parts.Page },
 }
 
@@ -120,7 +120,7 @@ local function turnTo(id: string)
 	current.title.Text = entry.title
 	current.icon.set(entry.icon)
 	for other, tab in current.tabs do
-		tab.setKind(if other == id then "main" else "plain")
+		tab.select(other == id)
 	end
 	local new = current.pages[id]
 	if not new then
@@ -142,13 +142,13 @@ end
 
 -- Building the window --------------------------------------------------------------------
 
-local function newTab(rail: Frame, entry: Entry, index: number, height: number, labelled: boolean): Kit.Button
+local function newTab(rail: Frame, entry: Entry, index: number, height: number, labelled: boolean): Parts.Tab
 	local width = rail.Size.X.Offset
-	local tab = Kit.button({
+	local tab = Parts.tab({
 		icon = entry.icon,
 		props = {
 			Name = entry.id,
-			Size = UDim2.fromOffset(width, if labelled then height - 24 else height - 2),
+			Size = UDim2.fromOffset(width, if labelled then height - 24 else height - 1),
 			Position = UDim2.fromOffset(0, (index - 1) * height),
 			Parent = rail,
 		},
@@ -157,7 +157,7 @@ local function newTab(rail: Frame, entry: Entry, index: number, height: number, 
 		end,
 	})
 	if labelled then
-		Kit.text("strong", if entry.id == "Help" then "Help" else entry.id, {
+		Kit.text("strong", entry.id, {
 			Name = "Label",
 			TextSize = 13,
 			Position = UDim2.fromOffset(-4, index * height - 23),
@@ -173,7 +173,7 @@ local function build(): Window
 	local narrow = Kit.display.isCompact()
 	-- The edge of a TV may be cut off.
 	local tv = GuiService.ViewportDisplaySize == Enum.DisplaySize.Large
-	local left = if tv then math.floor(size.X * 0.05) else 10
+	local margin = if tv then math.floor(size.X * 0.05) else 10
 	local bottom = if tv then math.floor(size.Y * 0.05) elseif narrow then 5 else 8
 
 	local shade = Kit.screen("MenuShade", ORDER - 1, Enum.ScreenInsets.None)
@@ -181,11 +181,11 @@ local function build(): Window
 	local room = screen.root.AbsoluteSize / Kit.display.factor
 	local width = if narrow
 		then math.floor(math.min(room.X * 0.82, 600))
-		else math.floor(math.clamp(size.X / 2 - left - 16, 560, 660))
+		else math.floor(math.clamp(size.X / 2 - margin - 16, 560, 660))
 	local top = Kit.display.top
 	local height = math.floor(math.min(room.Y - top - bottom, 640))
-	local padding = if narrow then 8 else 14
-	local tabHeight = if narrow then math.min((height - 2 * padding + 2) / #PAGES, 54) else 72
+	local padding = if narrow then 7 else 14
+	local tabHeight = if narrow then math.min((height - 2 * padding + 1) / #PAGES, 54) else 72
 	local railWidth = if narrow then 50 else 74
 
 	local backdrop = make("TextButton", {
@@ -196,11 +196,12 @@ local function build(): Window
 		Selectable = false,
 		Parent = shade.root,
 	})
-	local place = UDim2.fromOffset(left, top)
+	local place = UDim2.new(1, -margin, 0, top)
 	local panel = Kit.panel({
 		padding = padding,
 		props = {
 			Name = "Window",
+			AnchorPoint = Vector2.new(1, 0),
 			Position = place,
 			Size = UDim2.fromOffset(width, height),
 			SelectionGroup = true,
@@ -214,11 +215,12 @@ local function build(): Window
 	local rail = make("Frame", {
 		Name = "Rail",
 		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(4, 0),
 		Size = UDim2.new(0, railWidth, 1, 0),
 		ZIndex = 2,
 		Parent = panel.body,
 	})
-	local tabs: { [string]: Kit.Button } = {}
+	local tabs: { [string]: Parts.Tab } = {}
 	for index, entry in PAGES do
 		tabs[entry.id] = newTab(rail, entry, index, tabHeight, not narrow)
 	end
@@ -232,8 +234,8 @@ local function build(): Window
 	local side = make("Frame", {
 		Name = "Side",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(railWidth + 12, 0),
-		Size = UDim2.new(1, -railWidth - 12, 1, 0),
+		Position = UDim2.fromOffset(railWidth + 16, 0),
+		Size = UDim2.new(1, -railWidth - 20, 1, 0),
 		ZIndex = 2,
 		Parent = panel.body,
 	})
@@ -356,7 +358,7 @@ function Menu.open(id: string?)
 	current.screen.gui.Enabled = true
 	current.shade.gui.Enabled = true
 	turnTo(new)
-	current.panel.gui.Position = current.place - UDim2.fromOffset(current.panel.gui.Size.X.Offset + 60, 0)
+	current.panel.gui.Position = current.place + UDim2.fromOffset(current.panel.gui.Size.X.Offset + 90, 0)
 	Kit.spring(current.panel.gui, { Position = current.place }, 0.3)
 	Kit.tween(current.backdrop, 0.2, { BackgroundTransparency = 0.72 })
 	enter(current)
@@ -392,7 +394,7 @@ function Menu.close()
 		-- What slides away must not be hit any more.
 		current.shade.gui.Enabled = false
 		current.backdrop.BackgroundTransparency = 1
-		local away = current.place - UDim2.fromOffset(current.panel.gui.Size.X.Offset + 60, 0)
+		local away = current.place + UDim2.fromOffset(current.panel.gui.Size.X.Offset + 90, 0)
 		Kit.tween(
 			current.panel.gui,
 			0.18,

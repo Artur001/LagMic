@@ -36,9 +36,11 @@ local function study(marker: Marker): Pop
 			local frame = marker.cframe:ToObjectSpace(part.CFrame)
 			table.insert(entries, { part = part, frame = frame, size = part.Size })
 			local half = part.Size / 2
-			local right, up, back = frame.RightVector * half.X, frame.UpVector * half.Y, frame.LookVector * half.Z
+			local right, up, back =
+				frame.RightVector * half.X, frame.UpVector * half.Y, frame.LookVector * half.Z
 			local reach = right:Abs() + up:Abs() + back:Abs()
-			low, high = low:Min(frame.Position - reach), high:Max(frame.Position + reach)
+			low = vector.min(low, frame.Position - reach)
+			high = vector.max(high, frame.Position + reach)
 		end
 	end
 	if #entries == 0 then
@@ -85,6 +87,16 @@ function Pops.find(
 		end
 	end
 	return best
+end
+
+-- The colour that the hole gave to the prop, or nil.
+function Pops.colour(marker: Marker): Color3?
+	for _, part in marker.model:GetChildren() do
+		if part:IsA("BasePart") and string.find(part.Name, "tint", 1, true) then
+			return part.Color
+		end
+	end
+	return nil
 end
 
 -- swell: how much larger, 0.18 is a good bump. shove: which way it jumps, in the world, in studs.

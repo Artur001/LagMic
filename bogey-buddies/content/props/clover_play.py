@@ -25,12 +25,12 @@ def _toadstool(p, radius, height, spots, power, color=RED):
     )  # fmt: skip
     dome = [(radius * math.cos(a), brim + (height - brim) * math.sin(a)) for a in np.linspace(0, math.pi / 2, 8)]
     p.lathe(
-        [(radius * 0.5, low + 0.16), (radius * 0.86, low), (radius * 0.99, brim * 0.8), *dome[:-1], (0, height)], smooth=True, segments=32,
+        [(radius * 0.5, low + 0.16), (radius * 0.86, low), (radius * 0.99, brim * 0.8), *dome[:-1], (0, height)], smooth=True, segments=26,
         tint=True, color=color,
         parts=[rod(radius, (brim - low) * 0.9, (0, (brim + low) / 2, 0)), orb((radius * 0.995, height - brim, radius * 0.995), (0, brim, 0))],
     )  # fmt: skip
     # The frill under the brim, and the spots: buttons sewn onto the felt.
-    p.torus(radius * 0.86, 0.13, at=(0, low + 0.04, 0), axis="y", segments=28, color="FFF3D0", parts=False)
+    p.torus(radius * 0.86, 0.13, at=(0, low + 0.04, 0), axis="y", segments=18, color="FFF3D0", parts=False)
     for turn, lean, size in spots:
         a, b = math.radians(turn), math.radians(lean)
         out = np.array([math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a)])
@@ -38,7 +38,7 @@ def _toadstool(p, radius, height, spots, power, color=RED):
         normal = out / [radius, height - brim, radius]
         normal /= np.linalg.norm(normal)
         with p.group(at=tuple(at), rot=(math.degrees(math.asin(np.clip(normal[2], -1, 1))), 0, math.degrees(math.atan2(-normal[0], normal[1])))):
-            p.button(size, thickness=0.2, color="FFF8E6", parts=[rod(size, 0.22)])
+            p.cylinder(size, 0.22, bevel=0.07, segments=14, color="FFF8E6")
 
 
 @prop("toadstool_big", file="clover")
@@ -115,7 +115,7 @@ def hay_stack(p):
             [(0, y), (radius * 0.86, y), (radius, y + high * 0.2), (radius * 0.8, y + high), (0, y + high)], bevel=0.25, segments=22, look="hay",
             material="Grass", warp=_shaggy, parts=[rod(radius * 0.93, high, (0, y + high / 2, 0), color=STRAW)],
         )  # fmt: skip
-        p.torus(radius * 0.93, 0.16, at=(0, y + high * 0.42, 0), axis="y", segments=24, color="D99A3A", parts=False)
+        p.torus(radius * 0.93, 0.16, at=(0, y + high * 0.42, 0), axis="y", segments=16, color="D99A3A", parts=False)
     p.solid("Cylinder", "Rough", (6, 9.6, 9.6), at=(0, 7.2, 0), rot=(0, 0, 90))
     p.cylinder(0.2, 2.6, at=(0, 11.2, 0), color="B27C48", material="Wood")
     p.sheet([(0, 0), (2.4, 0.25), (1.7, 0.75), (2.4, 1.3), (0, 1.3)], 0.14, at=(0.1, 11.1, 0), wave=(0.12, 1.2), color=RED, parts=[block((2.1, 1.2, 0.16), (1.1, 0.65, 0))])
@@ -163,9 +163,10 @@ def log_tunnel(p):
 
 @prop("big_trampoline", file="clover")
 def big_trampoline(p):
-    """Radius 4, nearly level with the floor (0.3), so that a rolling ball climbs on. Falling balls fly high."""
+    """Radius 4, nearly level with the floor (0.3), with a rim that stops rolling balls. Falling balls fly high."""
     p.handmade = 0
-    p.solid("Cylinder", "Trampoline", (0.6, 8.0, 8.0), at=(0, 0.0, 0), rot=(0, 0, 90), power=1.0)
+    p.solid("Cylinder", "Wall", (0.6, 8.0, 8.0), at=(0, 0.0, 0), rot=(0, 0, 90))
+    p.solid("Cylinder", "Trampoline", (0.72, 7.6, 7.6), at=(0, 0.0, 0), rot=(0, 0, 90))
     p.cylinder(3.3, 0.2, at=(0, 0.22, 0), color="44497A", bevel=0.05, segments=40)
     for radius, color in ((2.5, SUN), (1.9, "44497A")):
         p.cylinder(radius, 0.12, at=(0, 0.27 + (2.5 - radius) * 0.03, 0), bevel=0.02, segments=36, color=color)

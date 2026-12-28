@@ -4,24 +4,10 @@
 	server puts simple blocks where a platform or the clubhouse has something to stand on or to bump into.
 ]]
 
-local PhysicsService = game:GetService("PhysicsService")
+local Ground = {}
 
-local Ground = {
-	AVATARS = "Avatars", -- collision group of all body parts
-	grouped = false, -- whether the groups exist
-}
-
-local GROUND = "AvatarGround"
 local WALL_HEIGHT, WALL = 14, 1
 local FLOOR = 2 -- thick, so that nobody falls through when a computer stutters
-
--- Avatars walk through each other, so nobody can push anybody around. The camera and other rays ignore the ground.
-Ground.grouped = pcall(function()
-	PhysicsService:RegisterCollisionGroup(Ground.AVATARS)
-	PhysicsService:RegisterCollisionGroup(GROUND)
-	PhysicsService:CollisionGroupSetCollidable(Ground.AVATARS, Ground.AVATARS, false)
-	PhysicsService:CollisionGroupSetCollidable(GROUND, "Default", false)
-end)
 
 local folder = Instance.new("Folder")
 folder.Name = "AvatarGround"
@@ -37,9 +23,6 @@ local function block(name: string): Part
 	part.CanQuery = false
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	if Ground.grouped then
-		part.CollisionGroup = GROUND
-	end
 	return part
 end
 

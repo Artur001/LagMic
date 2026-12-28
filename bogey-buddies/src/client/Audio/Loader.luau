@@ -37,10 +37,15 @@ local function try(id: string): Sound?
 	sound.Parent = holder
 	sound:Play()
 	local deadline = os.clock() + PATIENCE
+	-- The only news about a failure. Asked after Play, because for a sound that never played it is often wrong.
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ sound }, function(_, status: Enum.AssetFetchStatus)
+			if status == Enum.AssetFetchStatus.Failure then
+				deadline = math.min(deadline, os.clock() + GRACE)
+			end
+		end)
+	end)
 	while not hasArrived(sound) and os.clock() < deadline do
-		if ContentProvider:GetAssetFetchStatus(id) == Enum.AssetFetchStatus.Failure then
-			deadline = math.min(deadline, os.clock() + GRACE)
-		end
 		task.wait(0.1)
 	end
 	sound:Stop()

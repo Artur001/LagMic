@@ -80,8 +80,19 @@ function Content.looks(): any
 	return require(root:WaitForChild("Looks")) :: any
 end
 
+-- Which mesh and picture is in which art file. There is one index per art file; this is all of them together.
 function Content.artIndex(): any
-	return require(root:WaitForChild("ArtIndex")) :: any
+	local index = { files = {}, meshes = {}, looks = {}, images = {} } :: any
+	local folder = root:FindFirstChild("ArtIndex")
+	for _, module in if folder then folder:GetChildren() else {} do
+		local own = require(module) :: any
+		for section, entries in index do
+			for name, entry in own[section] do
+				entries[name] = entry
+			end
+		end
+	end
+	return index
 end
 
 -- All courses, easiest first.

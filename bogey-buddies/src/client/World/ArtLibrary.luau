@@ -16,6 +16,7 @@ local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArtTypes = require(script.Parent.ArtTypes)
+local GameContent = require(ReplicatedStorage.Shared.Content)
 local ImportFit = require(script.Parent.ImportFit)
 local Values = require(script.Parent.Values)
 
@@ -50,7 +51,7 @@ local SOFT_TRANSPARENCY = 0.03
 type MeshEntry = { file: string, at: { number }, center: { number }, size: { number } }
 type CarrierEntry = { file: string, mesh: string }
 
--- assets/art/index.json
+-- assets/art/index/
 export type Index = {
 	files: { [string]: { root: string, probes: { [string]: { number } } } },
 	meshes: { [string]: MeshEntry },
@@ -374,7 +375,7 @@ local function putTogether(): ArtLibrary
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
 	end
-	local index: Index = read("ArtIndex", { files = {}, meshes = {}, looks = {}, images = {} })
+	local index: Index = GameContent.artIndex()
 	local looks, icons = read("Looks", {}), read("Icons", {})
 	local ok, library = pcall(ArtLibrary.new, index, looks, icons, waitForArt())
 	if not ok then

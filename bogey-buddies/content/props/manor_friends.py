@@ -24,7 +24,7 @@ def ghost_face(p, size, mood):
         else:
             wide = 0.2 if mood == "scared" else 0.16
             p.ball((size * wide, size * wide * 1.45, 0.14), at=(size * 0.33, size * 0.1, -0.02), color=INK, detail=3)
-            p.ball((size * 0.06, size * 0.08, 0.08), at=(size * 0.28, size * 0.22, -0.13), color="FFFFFF", detail=1, parts=[orb((size * 0.08, size * 0.09, 0.09))])
+            p.ball((size * 0.06, size * 0.08, 0.08), at=(size * 0.28, size * 0.22, -0.13), color="FFFFFF", detail=1, parts=False)
         p.ball((size * 0.13, size * 0.08, 0.07), at=(size * 0.62, -size * 0.18, 0.0), color=BLUSH, detail=2)
     if mood in ("scared", "boo", "sneeze"):
         p.ball((size * 0.17, size * (0.26 if mood == "boo" else 0.18), 0.12), at=(0, -size * 0.38, 0), color="4A2A4F", detail=3)
@@ -66,7 +66,7 @@ def sheet_ghost(p, pose="boo", legs=True, lean=0.0):
         with p.group(at=(0, -bottom, 0)):
             p.lathe([(0.95, bottom), (1.24, bottom + 0.05), (1.06, 1.9), (0.98, 2.7), (0.93, 3.1), (0.72, 3.65), (0.36, 3.95), (0, 4.02)], smooth=True, segments=32, color=SHEET, warp=ripples, material="Fabric",
                     parts=[orb((0.97, 1.0, 0.97), (0, 3.02, 0)), rod(0.99, 3.0 - bottom - 0.2, (0, (3.0 + bottom + 0.2) / 2, 0)),
-                           *(orb((0.42, 0.42, 0.42), (0.78 * math.cos(a), bottom + 0.35, 0.78 * math.sin(a))) for a in np.linspace(0, 2 * math.pi, 7)[:-1])])  # fmt: skip
+                           rod(1.16, 0.7, (0, bottom + 0.4, 0))])  # fmt: skip
             for sign, (shoulder, hand) in zip((1, -1), ARMS[pose]):
                 a, b = ((sign * v[0], v[1], v[2]) for v in (shoulder, hand))
                 middle = tuple((u + v) / 2 for u, v in zip(a, b))
@@ -88,7 +88,7 @@ def _small(pose, extra=None, **how):
 
 
 def _hanky(p):
-    p.sheet([(-0.7, -0.6), (0.7, -0.6), (0.7, 0.6), (-0.7, 0.6)], 0.1, at=(0, 1.9, -1.55), rot=(20, 0, 12), wave=0.12, color=PUMPKIN, parts=[block((1.2, 1.1, 0.14))])
+    p.sheet([(-0.7, -0.6), (0.7, -0.6), (0.7, 0.6), (-0.7, 0.6)], 0.1, at=(0, 1.9, -1.55), rot=(20, 0, 12), wave=(0.12, 1.5), color=PUMPKIN, parts=[block((1.2, 1.1, 0.14))])
     for i, (x, y, z) in enumerate(((0.7, 2.6, -2.2), (-0.5, 2.9, -2.5), (0.2, 3.3, -2.9))):
         p.ball(0.16 + 0.05 * i, at=(x, y, z), color="CFF7FF", detail=1)
 
@@ -96,9 +96,9 @@ def _hanky(p):
 def _barrel(p):
     """He got stuck in a picture frame that he wanted to float through."""
     for side in p.mirror("x"):
-        p.box((0.55, 3.9, 0.6), at=(1.55, 2.2, 0.0), rot=(0, 0, 4), bevel=0.14, color="E0AE4A", look="metallic")
+        p.box((0.55, 3.9, 0.6), at=(1.55, 2.2, 0.0), rot=(0, 0, 4), bevel=0.14, color="F0B94F", look="gloss")
     for y in (0.45, 3.95):
-        p.box((3.6, 0.55, 0.6), at=(0, y, 0.55 if y > 2 else 0), bevel=0.14, color="E0AE4A", look="metallic")
+        p.box((3.6, 0.55, 0.6), at=(0, y, 0.55 if y > 2 else 0), bevel=0.14, color="F0B94F", look="gloss")
 
 
 _small("boo")
@@ -122,13 +122,13 @@ def giant(p):
         q[:, 1] += 0.8 * low**2 * np.sin(9 * around + 0.8)
         return q
 
-    p.lathe([(6.5, 0), (8.4, 0.3), (7.3, 5), (6.6, 11), (6.5, 16), (5.9, 20.5), (4.2, 24), (2, 25.6), (0, 26)], smooth=True, segments=60, color=SHEET, warp=folds, material="Fabric",
+    p.lathe([(6.5, 0), (8.4, 0.3), (7.3, 5), (6.6, 11), (6.5, 16), (5.9, 20.5), (4.2, 24), (2, 25.6), (0, 26)], smooth=True, segments=44, color=SHEET, warp=folds, material="Fabric",
             parts=[orb((6.6, 6.8, 6.6), (0, 19.2, 0)), rod(6.6, 14.5, (0, 11.5, 0)), rod(7.3, 5.5, (0, 3.6, 0)),
-                   *(orb(2.6, (6.0 * math.cos(a), 1.6, 6.0 * math.sin(a))) for a in np.linspace(0, 2 * math.pi, 9)[:-1])])  # fmt: skip
+                   *(orb(3.4, (5.4 * math.cos(a), 1.8, 5.4 * math.sin(a))) for a in np.linspace(0, 2 * math.pi, 6)[:-1])])  # fmt: skip
     for side in p.mirror("x"):
         points = [((5.6, 13.5, -1), 2.6), ((8.8, 10.2, -5.0), 2.3), ((9.6, 7.4, -9.5), 2.0), ((9.2, 6.3, -13.5), 1.9)]
         p.blob([limb(a, b, r, s) for (a, r), (b, s) in zip(points, points[1:])] + [lump(points[-1][0], 2.1), lump((8.0, 6.6, -14.6), 0.85), lump((8.0, 6.4, -12.6), 0.85)],
-               melt=0.6, triangles=1100, color=SHEET, material="Fabric",
+               melt=0.6, triangles=700, color=SHEET, material="Fabric",
                parts=[orb(r, at) for at, r in points[:3]] + [orb(2.2, ((points[i][0][0] + points[i + 1][0][0]) / 2, (points[i][0][1] + points[i + 1][0][1]) / 2, (points[i][0][2] + points[i + 1][0][2]) / 2)) for i in range(3)] + [orb(2.1, points[-1][0])])  # fmt: skip
     with p.group(at=(0, 19.4, -6.35), rot=(-6, 0, 0)):
         for side in p.mirror("x"):
@@ -136,14 +136,14 @@ def giant(p):
             p.ball((0.34, 0.44, 0.3), at=(2.0, 1.4, -0.1), color="FFFFFF", detail=2)
             p.ball((1.0, 0.6, 0.35), at=(4.1, -1.0, 1.3), rot=(0, -35, 0), color=BLUSH, detail=3)
         p.tube([(-1.6, -0.8, 0.0), (-0.8, -1.7, -0.15), (0, -2.0, -0.2), (0.8, -1.7, -0.15), (1.6, -0.8, 0.0)], 0.32, color=INK, parts=[block((1.8, 0.5, 0.4), (0, -1.85, 0)), block((0.5, 1.2, 0.4), (-1.25, -1.3, 0), (0, 0, 38)), block((0.5, 1.2, 0.4), (1.25, -1.3, 0), (0, 0, -38))])
-    # Patches from many washdays, and a nightcap with a bell.
+    # Patches from many washdays, and a velvet nightcap with a bell.
     for x, y, turn, tone in ((-3.4, 9.0, 26, MINT), (3.0, 6.2, -24, PUMPKIN), (-1.0, 4.4, 8, BERRY)):
         z = -math.sqrt(7.2**2 - x**2) - 0.05
         p.box((2.4, 2.2, 0.3), at=(x, y, z), rot=(0, turn, 6), bevel=0.1, color=tone, material="Fabric")
-    p.lathe([(4.6, 0), (4.9, 0.6), (4.4, 1.3)], at=(0.5, 23.2, 0.2), rot=(0, 0, -8), segments=30, color=PAGE, parts=[rod(4.7, 1.2, (0, 0.6, 0))])
-    p.tube([(0.6, 23.8, 0.2), (1.4, 27.0, 0.3), (4.4, 29.0, 0.2), (7.6, 27.0, 0), (8.2, 24.6, -0.2)], [4.1, 3.1, 2.0, 1.2, 0.6], color=BERRY, material="Fabric",
+    p.lathe([(4.6, 0), (4.9, 0.6), (4.4, 1.3)], at=(0.5, 23.2, 0.2), rot=(0, 0, -8), segments=30, color=MINT, parts=[rod(4.7, 1.2, (0, 0.6, 0))])
+    p.tube([(0.6, 23.8, 0.2), (1.4, 27.0, 0.3), (4.4, 29.0, 0.2), (7.6, 27.0, 0), (8.2, 24.6, -0.2)], [4.1, 3.1, 2.0, 1.2, 0.6], color=VELVET, material="Fabric",
            parts=[orb((4.2, 3.4, 4.2), (0.9, 24.8, 0.2)), orb((3.0, 2.6, 3.0), (2.4, 27.0, 0.2)), block((4.2, 2.6, 2.6), (5.3, 28.0, 0.1), (0, 0, -20)), block((1.6, 3.2, 1.6), (7.8, 25.9, -0.1), (0, 0, 10))])  # fmt: skip
-    p.ball(1.2, at=(8.3, 23.6, -0.2), detail=3, color=FLAME, look="metallic")
+    p.ball(1.2, at=(8.3, 23.6, -0.2), detail=3, color=FLAME, look="gloss")
 
 
 @prop("haunt_bookworm", file="manor")

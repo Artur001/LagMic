@@ -1,23 +1,43 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .machines import afloat, cork_trail
+
+GOLD, CORAL, TEAL = "FFC83D", "FF6B5A", "3FB7B0"
+
 
 @hole("cove_7", "Broadside", par=3, hint="Three cannons, three ways. The gold one is the boldest.")
 def broadside(h):
-    ship = h.deck()
-    ship.lane((0, 0, 0), width=10).straight(16).tee(4)
-    ship.polygon([(-22, -21), (-17, -14), (17, -14), (20, -21), (17, -28), (-17, -28)])
-    ship.cut(outline.rect(-6.4, -26, 1.6, 6))
-    ship.cut(outline.rect(6.4, -26, 1.6, 6))
+    ship = h.deck(y=2)
+    ship.lane((0, 2, 2), width=10).straight(18).tee(4)
+    ship.polygon([(-22, -21), (-17, -14), (17, -14), (20.5, -17), (20.5, -25), (17, -28), (-17, -28)])
+    ship.cut(outline.rect(-6.2, -25.6, 1.6, 6.8))
+    ship.cut(outline.rect(6.2, -25.6, 1.6, 6.8))
     isle = h.deck()
-    isle.circle(0, -78, 10)
-    left = isle.lane((-20, 0, -62), heading=0, width=10).straight(6).to((-4, 0, -78))
-    isle.circle(-20, -62, 7.5)
-    isle.circle(14, -68, 9)
-    isle.slope(-60, 7, outline.circle(16, -66, 8))
-    isle.cup(0, -80)
-    gadgets.cannon(h, ship.at(-12, -24, 10), target=(-20, 0, -61), angle=22)
-    gadgets.cannon(h, ship.at(12, -24, 0), target=(15, 1, -66), angle=38)
-    gadgets.gate(h, ship.at(0, -19), width=6)
-    gadgets.cannon(h, ship.at(0, -25), target=(0, 0, -74), angle=55)
-    h.island(around=[isle], margin=13)
+    isle.circle(0, -80, 10)
+    isle.lane((-20, 0, -66), heading=-50, width=9).straight(18)
+    isle.rect(-20, -65, 14, 14)
+    isle.circle(14, -70, 8.5)
+    isle.patch(outline.ellipse(7.2, -75, 2.4, 3.2, 40), "Sand")
+    isle.cup(0, -82)
+    # Red to the low beach on the left, teal to the next bay, gold straight to the cup, but only while its hatch is open.
+    gadgets.cannon(h, ship.at(-12, -24, 8), target=(-20, 0, -65), angle=38, tint=CORAL)
+    gadgets.cannon(h, ship.at(12, -24, 0), target=(14.5, 0, -69), angle=38, tint=TEAL)
+    gadgets.gate(h, ship.at(0, -19.5), width=6)
+    gadgets.cannon(h, ship.at(0, -25), target=(0, 0, -74), angle=55, tint=GOLD)
+    h.path = [(0, 2, -2), (0, 2, -12), (0, 2, -25), (0, 20, -50), (0, 0, -74), (0, 0, -82)]
+    h.island(around=[isle], margin=14)
+
+    h.place("bay_hull", (0, 2, -21, 0, 0, 0), solid=False)
+    h.place("bay_stern", (25.6, 1.6, -21, 0, 90, 0), solid=False)
+    for x in (-6.2, 6.2):
+        h.place("bay_mast", (x, 2, -26.4, 0, 0, 0), solid=False)
+    cork_trail(h, (0, -30), (0, -66), 6)
+    h.stand("bay_palm_a", -26.5, -76, turn=10, scale=1.1)
+    h.stand("bay_palm_b", 20, -82, turn=200, scale=1.1)
+    h.stand("bay_chest", -4, -94.5, turn=170, scale=1.1)
+    h.place("bay_duck", (-14, 3.0, -29.2, 0, 160, 0), scale=0.55, solid=False)
+    afloat(h, "bay_buoy", -30, -40)
+    afloat(h, "bay_buoy", 31, -46)
+    h.scatter(["bay_starfish"], 4, clumps=2, scale=(0.6, 1.0))
+    h.sound("bay", (0, 0, -40), range=100)

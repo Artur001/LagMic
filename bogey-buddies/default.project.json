@@ -34,7 +34,7 @@
 				},
 				"ArtIndex": {
 					"$path": {
-						"optional": "assets/art/index.json"
+						"optional": "assets/art/index"
 					}
 				}
 			},
@@ -117,6 +117,11 @@
 				"Gravity": 196.2,
 				"FallenPartsDestroyHeight": -500,
 				"RejectCharacterDeletions": "Enabled"
+			},
+			"Showcase": {
+				"$path": {
+					"optional": "assets/showcase.rbxm"
+				}
 			},
 			"ClubhouseSpawn": {
 				"$className": "SpawnLocation",

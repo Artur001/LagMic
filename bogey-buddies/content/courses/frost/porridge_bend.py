@@ -10,9 +10,9 @@ def porridge_bend(h):
     lane = deck.lane((0, 6), width=8).straight(13).left(180, 13, bank=9).straight(9)
     deck.circle(-26, 2, 7.5)
     lane.tee(10)
-    deck.cup(-26, 1.2, dish=0.35)
+    deck.cup(-26, 1.2)
     deck.rail(lane.stretch(11, 56, "right"), 2.5)
-    deck.rail(outline.circle(-26, 2, 10), 1.8)
+    deck.rail(outline.circle(-26, 2, 10), 2.1)
     spoon = (-13, 0, -1.7, 0, 99, 0)
     h.solid("Box", "Metal", spot(spoon, (0, -0.25, 0)), (3.6, 0.5, 18.6))
     for side in (-1, 1):

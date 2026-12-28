@@ -697,6 +697,22 @@ test("mesh: a curved rail guides the ball round a bend without bouncing it about
 	check(ball.vel.Magnitude > start * 0.8, `only {ball.vel.Magnitude} of {start} left`)
 end)
 
+test("mesh: packed lists in hole files are the same floor", function()
+	local plain = TestHole.document({ mesh = { verts = {}, tris = {}, surfaces = { "Turf", "Sand" } } })
+	plain.physics.verts = { 4, 0, -1.5, 4.25, 0, -1.5, 4.25, -0.001, 3 }
+	plain.physics.tris = { 1, 2, 3, 1, 3, 2, 1, 2 }
+	local packed = table.clone(plain)
+	packed.physics = table.clone(plain.physics)
+	packed.physics.verts = "4000 0 -1500 250 0 0 0 -1 4500"
+	packed.physics.tris = "1 2 3 1 2 0 -2 1"
+	local a, b = HoleData.parse(plain), HoleData.parse(packed)
+	equal(#b.vertices, 3)
+	for i, vertex in a.vertices do
+		equal(b.vertices[i], vertex)
+	end
+	equal(table.concat(b.triangles, " "), table.concat(a.triangles, " "))
+end)
+
 test("mesh: a loop needs a run-up", function()
 	local radius, width, steps = 7, 3, 60
 	local mesh = meshBuilder()

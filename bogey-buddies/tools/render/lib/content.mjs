@@ -36,7 +36,19 @@ export class Content {
 	}
 
 	hole(name) {
-		return this.read(`holes/${name}.json`);
+		return this.openHole(this.read(`holes/${name}.json`));
+	}
+
+	// Long lists are written as text (content/golfkit/packed.py); here they become lists again.
+	openHole(doc) {
+		if (typeof doc?.physics?.verts !== "string") return doc;
+		const list = (text, step, scale) => {
+			const whole = text.split(" ").map(Number);
+			for (let i = step; i < whole.length; i++) whole[i] += whole[i - step];
+			return whole.map((n) => n / scale);
+		};
+		const { verts, tris } = doc.physics;
+		return { ...doc, physics: { ...doc.physics, verts: list(verts, 3, 1000), tris: list(tris, 4, 1) } };
 	}
 
 	prop(name) {
@@ -51,8 +63,16 @@ export class Content {
 		return this.read("looks.json") ?? {};
 	}
 
+	// Which mesh and picture is in which art file: all indexes together.
 	get index() {
-		return this.read("art/index.json") ?? { files: {}, meshes: {}, looks: {}, images: {} };
+		if (!this.wholeIndex) {
+			this.wholeIndex = { files: {}, meshes: {}, looks: {}, images: {} };
+			for (const file of this.names("art/index")) {
+				const own = this.read(`art/index/${file}.json`);
+				for (const section of Object.keys(this.wholeIndex)) Object.assign(this.wholeIndex[section], own[section]);
+			}
+		}
+		return this.wholeIndex;
 	}
 
 	// Path of the art file that contains a mesh, or null when it has not been built.

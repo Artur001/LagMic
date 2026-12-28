@@ -11,17 +11,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Content = require(ReplicatedStorage.Shared.Content)
+
 local PROBES = { "probe_o", "probe_x", "probe_y", "probe_z" }
 
 -- The names that the imported models usually have: "bogey_core" and one per course.
 local function rootNames(): { string }
-	local content = ReplicatedStorage:FindFirstChild("Content")
-	local module = if content then content:FindFirstChild("ArtIndex") else nil
 	local names = {}
-	if module and module:IsA("ModuleScript") then
-		for _, file in (require(module) :: any).files do
-			table.insert(names, file.root)
-		end
+	for _, file in Content.artIndex().files do
+		table.insert(names, file.root)
 	end
 	return names
 end

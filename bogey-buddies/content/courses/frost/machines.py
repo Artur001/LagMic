@@ -23,7 +23,7 @@ def skater(h, at, kind="skater_a", travel=12.0, period=7.0, phase=0.0):
     return glide, rest
 
 
-SNOWBALL = 1.7
+SNOWBALL = 1.9
 
 
 def snowball(h, at, period=5.0, phase=0.0, before=26.0, after=24.0, fall=0.08):

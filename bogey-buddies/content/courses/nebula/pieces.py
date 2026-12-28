@@ -26,21 +26,28 @@ def crater(h, deck, x, z, rings, floor=True, colors=("7484EA", "6474DC", "8F78E8
     rim = octagon(x, z, rings[0][0])
     deck.cut(outline.polygon(rim))
     deck.open(outline.polygon(octagon(x, z, rings[0][0] + 0.6)))
-    loops = [np.insert(octagon(x, z, r), 1, y, axis=1) for r, y in rings]
-    parts = []
-    for k, (outer, inner) in enumerate(zip(loops, loops[1:])):
-        for i in range(8):
-            j = (i + 1) % 8
-            a, b, c, d = outer[i], outer[j], inner[j], inner[i]
-            paint = Paint(shade_hex(colors[k % 2], 0.03 if i % 2 else -0.03), "Fabric")
-            _plate(h, name, [a, b, c, d], [(0, 1, 2), (0, 2, 3)], colors[k % 2], i % 2)
-            parts += surface.trapezoid_parts(a, b, d, c, 0.45, paint)
-        edge = [(outer[i] + (0, 0.02, 0), outer[(i + 1) % 8] + (0, 0.02, 0)) for i in range(8)]
+    crater_wall(h, x, z, rings, colors, name)
+    loops, parts = [np.insert(octagon(x, z, r), 1, y, axis=1) for r, y in rings], []
     if floor:
         ground, y = loops[-1], rings[-1][1]
         _plate(h, name, ground, [(0, i, i + 1) for i in range(1, 7)], colors[2], 0)
         shape = outline.polygon(octagon(x, z, rings[-1][0]))
         parts += surface.plate_parts(shape, 0.0, lambda p: np.full(len(p), y), 0.45, Paint(colors[2], "Fabric"))
+    h.scenery(name, parts=parts)
+
+
+def crater_wall(h, x, z, rings, colors=("7484EA", "6474DC"), name="crater"):
+    """The slopes of a crater around a deck: eight flat sides for each ring, `rings` are (radius, height) from the rim in."""
+    parts = []
+    loops = [np.insert(octagon(x, z, r), 1, y, axis=1) for r, y in rings]
+    for k, (outer, inner) in enumerate(zip(loops, loops[1:])):
+        for i in range(8):
+            j = (i + 1) % 8
+            a, b, c, d = outer[i], outer[j], inner[j], inner[i]
+            _plate(h, name, [a, b, c, d], [(0, 1, 2), (0, 2, 3)], colors[k % 2], i % 2)
+            if rings[k][0] - rings[k + 1][0] > 1:
+                paint = Paint(shade_hex(colors[k % 2], 0.03 if i % 2 else -0.03), "Fabric")
+                parts += surface.trapezoid_parts(a, b, d, c, 0.45, paint)
     h.scenery(name, parts=parts)
 
 
@@ -164,3 +171,39 @@ def neon_line(h, points, color, thick=0.3, closed=False, name="neon"):
 def bar(h, a, b, thick, color, look="metallic", name="bars"):
     """A strut from a to b, for scaffolds that have to fit a hole exactly."""
     _bar(h, name, a, b, thick, color, look)
+
+
+def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True):
+    """Panes of glass that stand on the ground points (x, y, z) and send every ball back, however high it floats: in low
+    gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube."""
+    points = [np.array(p, float) for p in points]
+    middle = np.mean(points, axis=0)
+    glass = Paint("9FE9FF", "Glass", 0.82)
+    for a, b in zip(points, points[1:] + points[:1] if closed else points[1:]):
+        corners = np.array([a + (0, low, 0), b + (0, low, 0), b + (0, tall, 0), a + (0, tall, 0)])
+        normal = np.cross(corners[1] - corners[0], corners[3] - corners[0])
+        normal /= np.linalg.norm(normal)
+        if normal @ (middle - a) < 0:
+            normal = -normal
+        faces = np.array([(0, 1, 2), (0, 2, 3)])
+        if np.cross(corners[1] - corners[0], corners[2] - corners[0]) @ normal < 0:
+            faces = faces[:, ::-1]
+        h.triangles(corners, faces, "Wall")
+        h.triangles(corners - normal * 0.3, faces[:, ::-1], "Wall")
+        tone = np.tile([*shade("BFF6FF"), 0.16], (4, 1))
+        h.scenery("pane", Mesh("glass", corners, faces, np.tile(normal, (4, 1)), None, tone))
+        back = Mesh("glass", corners - normal * 0.3, faces[:, ::-1], np.tile(-normal, (4, 1)), None, tone)
+        flat = np.linalg.norm((b - a)[[0, 2]])
+        half = (tall - low) / 2
+        lift = np.array([0, (tall + low) / 2, 0])
+        part = surface.beam_part(a + lift, b + lift, normal, (0, 1, 0), (-0.3, 0), (-half, half), glass)
+        h.scenery("pane", back, parts=[part] if flat > 0.1 else [])
+        _bar(h, "pane_top", a + (0, tall, 0), b + (0, tall, 0), 0.4, neon)
+        if posts:
+            _bar(h, "pane_post", a - normal * 0.15, a - normal * 0.15 + (0, tall, 0), 0.4, "C9D2F0", "metallic")
+
+
+def ring(x, z, radius, y, first, last, count):
+    """Points on a circle for glass_wall(): angles from the way ahead (-Z), positive to the right."""
+    turns = np.radians(np.linspace(first, last, count + 1))
+    return [(x + radius * math.sin(a), y, z - radius * math.cos(a)) for a in turns]

@@ -1,37 +1,108 @@
-from golfkit import gadgets, outline
+"""Pages 1 to 3: the garden, the library and the hall with the first mirror."""
+
+from golfkit import outline
 from golfkit.course import hole
 
-from .looks import floor
+from .looks import MINT, face, floor, mirrors, spot, towards, wild_paper
 
 
-@hole("manor_1", "Page One", par=2, hint="Around the pumpkins, either side.")
+@hole("manor_1", "Page One", par=2, hint="Around the pumpkin bed, left or right.")
 def page_one(h):
     deck = floor(h)
     lane = deck.lane(width=9).straight(15).left(55, 15).right(55, 15).straight(10).tee()
     deck.circle(*lane.xz(-1), 9)
-    lane.cup(-1, dish=0.45)
-    deck.cut(outline.ellipse(*lane.xz(29, 0.9), 1.3, 2.6, lane.heading(29)))
-    h.island()
+    lane.cup(-1)
+    # The bed in the bend: the inner way is short and narrow, the outer one wide and easy.
+    bed = lane.xz(28, 0.9)
+    deck.cut(outline.ellipse(*bed, 1.4, 2.7, lane.heading(28)))
+    deck.rail(lane.stretch(40, 60), 1.7)
+    x, z = lane.xz(-1)
+    h.island(shape=outline.ellipse(x, z - 20, 25, 13), hills=[(x, z - 21, 15, 2.2)])
+
+    # The book opens: two pages stand up behind the crooked house.
+    h.stand("haunt_pages_night", x, z - 31, 180, up=-1.5)
+    h.stand("haunt_house", x + 1, z - 20, 180 + 5)
+    h.place("haunt_garden_gate", lane.at(10.5))
+    h.stand("haunt_moon", x + 21, z - 25, 180, up=27)
+    h.place("haunt_pumpkin_1", (bed[0], 1.2, bed[1], 0, 170, 0), scale=0.95)
+    for d, side, kind in ((21, -8, 3), (38, 7.6, 2)):
+        px, pz = lane.xz(d, side)
+        face(h, f"haunt_pumpkin_{kind}", px, pz, scale=1.25)
+    # The small ghost's first try: BOO, in slippers and a sheet that ends at his knees.
+    gx, gz = lane.xz(25, 9.5)
+    face(h, "haunt_ghost_short", gx, gz, scale=1.35)
+    for i in range(3):
+        h.stand("haunt_fence", 10.5 + 0.8 * i, 1 - 6 * i, 90 + 8 * i)
+        h.stand("haunt_fence", -11 - 0.5 * i, 2 - 6 * i, 90 - 4 * i) if i < 2 else None
+    h.stand("haunt_tree_b", -17, -13, 160, 1.25)
+    h.stand("haunt_tree_a", x + 17, z - 12, 0, 1.2)
+    h.stand("haunt_vine", x + 13, z - 5, 40)
+    wild_paper(h, trees=5, pumpkins=4, small=8, seed=3)
+    h.sound("manor", (x, 8, z - 14), 60)
 
 
 @hole("manor_2", "Bookworm Bend", par=2, hint="Bounce off the big atlas. Or find the worm's own way.")
 def bookworm_bend(h):
     deck = floor(h)
+    # A corner cut at 45 degrees: the ball that rolls straight on leaves towards the green.
     deck.polygon([(-6, 1), (5, 1), (5, -28), (34, -28), (34, -38), (4, -38), (-6, -28)], heading=0)
-    deck.circle(33, -33, 8.5)
-    deck.lane((4, -10.4), heading=-49, width=3.6).straight(27)
+    deck.circle(34, -33, 8.5)
+    # The worm has eaten a way through the shelf, straight from the tee to the flag, 3.6 wide.
+    worm = deck.lane((4, -10.4), heading=-49, width=3.6).straight(27)
     deck.tee(-3.2, -3.6)
-    deck.cup(33, -34, dish=0.35)
-    h.island()
+    deck.cup(34, -34)
+    deck.cut(outline.circle(16.5, -33.4, 1.2))
+    h.island(shape=outline.rect(12, -46, 50, 22), wild=0.5)
+
+    h.stand("haunt_atlas", -4.6, -37, 180 + 45, up=0.2)
+    h.place("haunt_wormhole", worm.at(11.5))
+    h.stand("haunt_pages_hall", 9, -61, 180, up=-1)
+    face(h, "haunt_bookworm", 20, -47, (-3, 0), 1.25)
+    h.stand("haunt_book_wall_a", -11.5, -9, 88)
+    h.stand("haunt_book_wall_b", -11.2, -20, 94)
+    h.stand("haunt_books_a", 10, -3, 20, 1.2)
+    h.stand("haunt_books_c", 16, -7, 200, 1.1)
+    h.stand("haunt_books_b", 28, -20, 130, 1.3)
+    face(h, "haunt_armchair", 45, -46, (30, -30), 1.25)
+    h.stand("haunt_candelabra", 37.5, -47, 180, 1.2)
+    h.stand("haunt_teapot", 41, -21, 60, 1.1)
+    # The ghost hides behind the books, and there is no sheet long enough for that.
+    h.stand("haunt_ghost_peek", -11.5, -14.7, -120, 1.3, up=1.6)
+    h.place("haunt_spider", (14, 14, -45, 0, 180, 0), scale=1.2)
+    h.place("haunt_wall_candle", (16.5, 1.3, -33.4, 0, 0, 0), scale=1.1, solid=False)
+    h.scatter(["haunt_books_a", "haunt_books_b", "haunt_candles"], 5, scale=(0.7, 1.1), keep_off=3.5, seed=5)
+    h.scatter(["haunt_page_leaf", "haunt_pumpkin_3_plain"], 8, scale=(0.7, 1), seed=2)
+    h.light((-1, 9, -30), "FFC878", 22)
+    h.sound("manor", (10, 8, -40), 60)
 
 
-@hole("manor_3", "Mirror, Mirror", par=2, hint="Step into the mirror. Its twin is on the balcony.")
+@hole("manor_3", "Mirror, Mirror", par=2, hint="Roll into the mirror. Its twin stands on the balcony.")
 def mirror_mirror(h):
     hall = floor(h)
-    lane = hall.lane(width=8).straight(31).tee()
+    lane = hall.lane(width=8).straight(30).tee()
     balcony = floor(h, y=5)
-    walk = balcony.lane((17, -6), width=8).straight(17).left(80, 12).straight(8)
+    walk = balcony.lane((18, -5), width=8).straight(17).left(80, 12).straight(8)
     balcony.circle(*walk.xz(-1), 8.5)
-    walk.cup(-1, dish=0.4)
-    gadgets.portal_pair(h, lane.at(28.5), walk.at(2.5), tint="9FFFD0")
-    h.island()
+    balcony.rail(walk.stretch(15, 45, "right"), 1.8)
+    walk.cup(-1)
+    mirrors(h, lane.at(28.6), walk.at(1.4))
+    x, z = walk.xz(-1)
+    h.island(shape=outline.rect(4, -44, 50, 30), wild=0.6)
+
+    h.place("haunt_moon_carpet", lane.at(20))
+    h.place("haunt_moon_carpet", walk.at(8.5))
+    # A hall with portraits on the left; the small ghost wanted to float through one of the frames.
+    for i, prop in enumerate(("haunt_wall_window", "haunt_wall_plain", "haunt_wall_window")):
+        h.stand(prop, -8.6, -4 - 14 * i, 90, up=-0.4)
+    h.place("haunt_portrait_aunt", (-8.0, 4.2, -14.5, 0, -90, 0), scale=1.05)
+    h.place("haunt_portrait_fish", (-8.0, 4.0, -19, 0, -90, 0), scale=1.05)
+    h.place("haunt_portrait_egg", (-8.0, 4.2, -23.4, 0, -90, 0), scale=1.05)
+    face(h, "haunt_ghost_stuck", -8.5, -37.5, (0, 2), 1.5)
+    h.stand("haunt_pages_night", x + 3, z - 21, 180, up=-3)
+    h.place("haunt_moon", (x + 28, 30, z - 12, 0, 180, 0))
+    h.stand("haunt_candelabra", 8.5, -2, 90, 1.1)
+    face(h, "haunt_armchair", 27.5, -30, (18, -20), 1.1)
+    h.stand("haunt_tree_b", x - 17, z - 4, 150, 1.2)
+    h.place("haunt_bats", (24, 20, -42, 0, 180, 0))
+    wild_paper(h, trees=5, pumpkins=4, small=7, seed=8)
+    h.sound("manor", (0, 8, -30), 60)

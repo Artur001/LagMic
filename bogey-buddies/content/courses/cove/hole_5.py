@@ -1,21 +1,41 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .machines import afloat, ferry
+
 
 @hole("cove_5", "Sponge Ferry", par=3, hint="Hop on the sponge and enjoy the ride.")
 def sponge_ferry(h):
     dock = h.deck()
-    dock.rect(0, -8, 14, 18)
+    dock.rect(0, -8, 15, 18)
     dock.tee(0, -3)
+    dock.open(outline.rect(0, -17, 5.8, 3))
     reef = dock.lane((-5, 0, -5), heading=90, width=7).straight(5).right(90, 10).straight(6.6).right(40, 12).left(40, 12).right(90, 8)
-    dock.open(outline.rect(0, -17, 5.6, 3))
+    dock.patch(reef.stretch(26, 32), "Sand")
     far = h.deck()
     far.rect(0, -45, 12, 12)
-    lane = far.lane((0, 0, -46), width=9).straight(9).right(50, 14).straight(8)
-    far.circle(*lane.xz(-1), 8.5)
-    lane.cup(-1)
-    far.open(outline.rect(0, -39, 5.6, 3))
+    far.open(outline.rect(0, -39, 5.8, 3))
+    lane = far.lane((0, 0, -46), width=9.5).straight(9).right(50, 14).straight(9)
+    green = lane.xz(-1)
+    far.circle(*green, 9)
+    lane.cup(-2.5, side=-1)
     far.lane(reef.end(), width=7).straight(2)
-    gadgets.raft(h, (0, 0, -20.2, 0, 0, 0), (0, 0, -35.8, 0, 0, 0), period=9)
-    h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -36), (0, 0, -46), *[tuple(lane.at(d)[:3]) for d in (9, 16, 22)], tuple(lane.at(-1)[:3])]
-    h.island(around=[far], margin=13)
+    ferry(h, (0, 0, -20.2, 0, 0, 0), (0, 0, -35.8, 0, 0, 0))
+    h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -36), (0, 0, -46), *[tuple(lane.at(d)[:3]) for d in (9, 16, 22)], tuple(lane.at(-2.5)[:3])]
+    h.island(around=[far], margin=15)
+
+    h.stand("bay_palm_a", green[0] + 12, green[1] - 5, turn=170, scale=1.1)
+    h.stand("bay_palm_c", green[0] + 1, green[1] - 14, turn=40)
+    h.stand("bay_duck", -10.5, -58, turn=200)
+    h.stand("bay_bubbles", -9, -52.5, scale=0.9)
+    afloat(h, "bay_bubbles", 8.5, -30, scale=1.2)
+    afloat(h, "bay_bubbles", -8.6, -21, scale=0.9, turn=120)
+    afloat(h, "bay_tap", 33, -44, turn=95, scale=2.2, up=-1)
+    for x, z, name, scale in ((-26.5, -14, "bay_coral_a", 1.3), (-27.5, -21, "bay_coral_b", 1.3), (-24, -30, "bay_coral_a", 1.1), (-13, -26, "bay_coral_b", 1.1)):
+        afloat(h, name, x, z, turn=40 * x, scale=scale, up=0.1)
+    afloat(h, "bay_mooring", 9.6, -15.5)
+    afloat(h, "bay_paper_boat", 20, -18, turn=-35, scale=1.1)
+    h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 6, clumps=3, scale=(0.6, 1.0))
+    h.effect("bubbles", (8.5, 1, -30))
+    h.sound("bay", (0, 0, -30), range=90)
+    h.sound("water_flow", (24, 0, -45), range=45)
