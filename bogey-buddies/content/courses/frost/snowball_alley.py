@@ -1,5 +1,4 @@
 import shapely
-
 from golfkit import outline
 from golfkit.course import hole
 

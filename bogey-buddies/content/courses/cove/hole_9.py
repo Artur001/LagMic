@@ -29,7 +29,7 @@ def the_sock_kraken(h):
     # The lane sinks into the whirlpool on its way round, so even a soft shot rolls a long way.
     ring.lane((-5.5, HIGH, 4.5), heading=-22, width=9).straight(20).tee(4)
     ring.rect(-3.6, -13.2, 9.5, 7)
-    ring.cut(outline.circle(-3.3, -5.2, 1.15))
+    ring.cut(outline.circle(-3.3, -5.2, 1.5))
     lane = ring.lane((0, HIGH, -12), heading=-90, width=9.5).left(215, RING, rise=-HIGH)
     mouth = (MIDDLE[0], 11.6, MIDDLE[1])
     # The way ends on a round plaza; its cannon looks at the kraken and can be hit from everywhere on it.

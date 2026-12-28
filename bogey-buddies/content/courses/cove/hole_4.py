@@ -6,7 +6,7 @@ from golfkit.course import hole
 from .machines import afloat, bathroom
 
 
-LONG, WIDTH = 21.6, 3.6  # of the plank
+LONG, WIDTH = 20.6, 3.6  # of the plank
 
 
 @hole("cove_4", "Walk the Plank", par=3, hint="Brave? Take the plank. Clever? Take the pier.")

@@ -26,7 +26,7 @@ def broadside(h):
     gadgets.cannon(h, ship.at(0, -24), target=(-2.5, 0, -62), angle=38, tint=CORAL)
     gadgets.cannon(h, ship.at(14, -24, 0), target=(16.5, 0, -70), angle=38, tint=TEAL)
     gadgets.gate(h, ship.at(-14, -19.2), width=6)
-    gadgets.cannon(h, ship.at(-14, -24), target=(-14, 0, -74), angle=55, tint=GOLD)
+    gadgets.cannon(h, ship.at(-14, -24), target=(-14, 0, -76), angle=55, tint=GOLD)
     h.path = [(0, 2, -2), (0, 2, -16), (0, 2, -25), (-1, 18, -43), (-2.5, 0, -62), (-7, 0, -74), (-14, 0, -82)]
     h.island(around=[isle], margin=14)
 

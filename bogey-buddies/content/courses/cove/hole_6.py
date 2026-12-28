@@ -17,7 +17,7 @@ def down_the_plug(h):
     tub.funnel(0, -30, 12.4, 3.2, hole=1.6, drop=3.5)
     tub.rail(outline.circle(0, -30, 16), 3)
     low = h.deck(y=0)
-    low.lane((0, 2.8, -26), width=9).straight(28, rise=-2.8).straight(4)
+    low.lane((0, 2.4, -26), width=9).straight(28, rise=-2.4).straight(4)
     # So far out that the camera behind the ball has left the shade of the tub.
     low.circle(0, -64, 10.5)
     low.cup(0, -64)

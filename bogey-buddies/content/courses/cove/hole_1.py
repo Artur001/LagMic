@@ -22,6 +22,7 @@ def land_ahoy(h):
     pier = h.deck()
     # The pier starts high above the water and runs down to the beach like a gangplank: the first look is over the whole bay.
     dock = pier.lane((0, HIGH, 0), width=10).straight(9).straight(15, rise=-HIGH).tee(4)
+    pier.rail(outline.rect(0, 0, 14, 8), 2.2)
     isle = h.deck()
     lane = isle.lane(dock.end(), width=10).straight(4).left(44, 20).straight(13)
     isle.circle(*lane.xz(-1), 9)

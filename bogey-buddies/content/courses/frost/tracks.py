@@ -4,7 +4,6 @@ cross-sections than the kit's own, because they are long."""
 import dataclasses
 
 import numpy as np
-
 from golfkit import rails, track
 from golfkit.parts import Paint
 from golfkit.surface import beam_part
