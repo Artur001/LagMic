@@ -185,6 +185,7 @@ Looks without a texture use the mesh's vertex colours, which carry painted colou
 | Look | Texture | For |
 |---|---|---|
 | `painted`, `gloss`, `metallic`, `neon`, `glass` | – | vertex colours on SmoothPlastic, Plastic, Metal, Neon, Glass |
+| `clear` | – | vertex colours one sees through much better than through `glass`: bubbles, ice around a ball |
 | `turf`, `rough` | tintable | lanes, longer grass |
 | `planks`, `fabric`, `shingles`, `panels`, `tiles` | tintable | painted boards, canvas, roofs, space hull, floor tiles |
 | `timber`, `bark`, `hay` | own colour | rails, logs, straw |

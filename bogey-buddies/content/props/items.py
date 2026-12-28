@@ -213,8 +213,8 @@ def ice_shell(p):
                     corners.append(corner * p.random.uniform(0.98, 1.02))
     p.facets(
         [tuple(c) for c in corners],
-        look="glass",
-        color="8AD4F7",
+        look="clear",
+        color="6CC4F2",
         parts=[block((1.2, 1.2, 1.2), rot=(2, 5, -3), material="Glass")],
     )
     snow = [
@@ -270,9 +270,9 @@ def bubble_shell(p):
         tones = mix(paint(len(d), "4FD2FF"), paint(len(d), "FF6FD0"), ramp(share, 0, 0.5))
         return mix(tones, paint(len(d), "FFE650"), ramp(share, 0.6, 1))
 
-    put(p, globe.mesh(None, rainbow, lambda d: -light(d), base=radius), look="glass")
+    put(p, globe.mesh(None, rainbow, lambda d: -light(d), base=radius), look="clear")
     put(p, globe.mesh(None, "FFFFFF", light, base=radius + 0.004), look="gloss")
-    put(p, None, [orb(radius, color="BFF1FF")], look="glass")
+    put(p, None, [orb(radius, color="BFF1FF")], look="clear")
     put(p, None, [orb((0.13, 0.05, 0.025), (0.26, 0.4, -0.42), (38, -30, 20), color="FFFFFF")], look="gloss")
 
 

@@ -93,6 +93,8 @@ local SQUASH_SECONDS = 0.45
 local HARD_SHIVER = 0.55 -- aiming harder than this makes the ball nervous
 local FADE_STEP = 0.1
 local SEE_THROUGH = 0.65
+local WAITS = 1.2 -- so long after the ball has come to rest its hat turns to the owner
+local GLANCE = CFrame.Angles(0, math.rad(24), 0)
 
 local BallView = {}
 
@@ -475,6 +477,11 @@ function BallView.step(
 			ahead = if mine then moment.look elseif aim then HoleSim.direction(aim.yaw) else view.facing
 		end
 		local blend = 1 - math.exp(-10 * dt)
+		if mine and state == REST and view.since > WAITS and moment.aim <= 0 and not moment.calm then
+			-- While the ball waits for its owner the hat looks at them, a little from the side.
+			ahead = GLANCE * -moment.look
+			blend = 1 - math.exp(-4 * dt)
+		end
 		if ahead:Dot(view.facing) < 0.9999 then
 			local facing = view.facing:Lerp(ahead, blend)
 			-- Exactly the other way round there is no shortest way to turn: take any.

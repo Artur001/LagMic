@@ -4,6 +4,7 @@
   "metallic": {"studs": 8, "transparency": 0, "reflectance": 0.12, "material": "Metal"},
   "neon": {"studs": 8, "transparency": 0, "reflectance": 0, "material": "Neon"},
   "glass": {"studs": 8, "transparency": 0.45, "reflectance": 0.08, "material": "Glass"},
+  "clear": {"studs": 8, "transparency": 0.72, "reflectance": 0.1, "material": "SmoothPlastic"},
   "turf": {"texture": "turf", "material": "Grass", "studs": 8, "transparency": 0, "reflectance": 0},
   "rough": {"texture": "rough", "material": "LeafyGrass", "studs": 8, "transparency": 0, "reflectance": 0},
   "sand": {"texture": "sand", "material": "Sand", "studs": 8, "transparency": 0, "reflectance": 0},

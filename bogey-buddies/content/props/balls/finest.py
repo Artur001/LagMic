@@ -278,7 +278,7 @@ def snowglobe(p):
         return tones
 
     put(p, globe.mesh(height, color, low))
-    put(p, globe.mesh(None, "6DBBE8", lambda d: -low(d)), look="glass")
+    put(p, globe.mesh(None, "6DBBE8", lambda d: -low(d)), look="clear")
     with p.group(parts=False):
         p.ball((0.47, 0.13, 0.47), at=(0, -0.09, 0), color="FFFFFF", detail=4)
         with p.group(at=(0.07, 0.02, -0.03), rot=(0, 24, 0)):

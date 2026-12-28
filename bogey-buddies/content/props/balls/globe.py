@@ -377,7 +377,7 @@ def on(p, direction, up=(0, 1, 0), lift=0.0, turn=0.0, **style):
 
 def put(p, mesh, parts=False, **style):
     """Adds a finished mesh to the prop; `parts` is what stands in for it."""
-    p._add(mesh, [], [], (0, 0, 0), (0, 0, 0), p._styled({"parts": parts, **style}))
+    p.mesh(mesh, parts=parts, **style)
 
 
 def arc(points, step=0.16, closed=False):
@@ -553,7 +553,7 @@ def turned(
     flat = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     normals = _soft_normals(faces, flat, crease)
     mesh = welded(points[faces].reshape(-1, 3), normals.reshape(-1, 3), np.array(tones).reshape(-1, 3))
-    p._add(mesh, [], [], at, rot, p._styled({"parts": parts, **style}))
+    p.mesh(mesh, at, rot, parts, **style)
 
 
 def plate(p, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), chamfer=0.25, warp=None, parts=False, **style):
@@ -600,4 +600,4 @@ def plate(p, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), chamfer=0.25, warp=Non
         layers = warp(layers)
     points = layers[faces].reshape(-1, 3)
     mesh = forms._build(points, np.arange(len(points)).reshape(-1, 3), normals.reshape(-1, 3))
-    p._add(mesh, [], [], at, rot, p._styled({"parts": parts, **style}))
+    p.mesh(mesh, at, rot, parts, **style)

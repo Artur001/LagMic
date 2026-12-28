@@ -135,7 +135,7 @@ test("a ball rolls as far as it moves and carries its hat upright", function()
 	local ball = core(model)
 	local hat
 	for _, part in model:GetChildren() do
-		hat = if part.Position.Y > ball.Position.Y + 0.4 and part.Size.Y > 0.8 then part else hat
+		hat = if part.Position.Y > ball.Position.Y + 0.6 then part else hat
 	end
 	check(hat, "no hat on the ball")
 	check(ana:shoot(FORWARD, 0.3), "the ball was not hit")

@@ -35,6 +35,7 @@ LOOKS = {
     "metallic": (None, "Metal", None),
     "neon": (None, "Neon", None),
     "glass": (None, "Glass", None),
+    "clear": (None, "SmoothPlastic", None),  # much more to see through than glass: bubbles, ice around a ball
     "turf": (8, "Grass", None),
     "rough": (8, "LeafyGrass", None),
     "planks": (8, "WoodPlanks", None),
@@ -58,9 +59,11 @@ LOOKS = {
     "lava": (8, "CrackedLava", "FF7A2E"),
     "water": (12, "Glass", "1FA6A0"),
 }
-UNTEXTURED = ("painted", "gloss", "metallic", "neon", "glass")
+UNTEXTURED = ("painted", "gloss", "metallic", "neon", "glass", "clear")
 # Looks that neither throw a shadow nor hide what is inside them.
-_CLEAR = ("neon", "glass")
+_CLEAR = ("neon", "glass", "clear")
+# How much one sees through their parts; the meshes have it from assets/looks.json.
+_SEE_THROUGH = {"glass": 0.35, "clear": 0.7}
 # Every solid with one of these looks shows another spot of the texture, as if sawn from a different place.
 _CUT_FROM_STOCK = ("timber", "bark", "hay", "stone", "rock", "dirt", "fabric", "metal")
 
@@ -771,6 +774,10 @@ class PropBuilder:
             }
         )
 
+    def mesh(self, mesh, at=(0, 0, 0), rot=(0, 0, 0), parts=(), **style):
+        """A mesh made elsewhere (forms.Mesh, or None for parts alone), with the parts that stand for it: orb(), rod(), block()."""
+        self._add(mesh, [], [], at, rot, self._styled({"parts": parts, **style}))
+
     def _add(self, mesh, stands, solids, at, rot, style, lift=0.0):
         """Files a solid under its style: mesh in the prop's space, parts, collision."""
         place = _place(at, rot) @ _place((0, lift, 0))
@@ -811,7 +818,7 @@ class PropBuilder:
                     tone = shading.blend(*style.gradient, 0.55)
                 else:
                     tone = color * shading.rgb(own) if own else color
-                clear = 0.35 if style.look == "glass" else 0.0
+                clear = _SEE_THROUGH.get(style.look, 0.0)
                 rows.append(
                     Part(
                         stand.shape,
