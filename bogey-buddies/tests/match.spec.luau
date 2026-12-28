@@ -223,6 +223,115 @@ test("the clock, the stroke limit and somebody who sleeps", function()
 	game:finish()
 end)
 
+-- A server that plays short matches in one mode, as a private room could be set up.
+local function shortMatch(mode, options)
+	local game = Game.launch(options)
+	local Match = game:service("Match")
+	Match.house.holes = 2
+	game.server:exec(function(env)
+		env.require(env.game:GetService("ReplicatedStorage").Shared.Config).FIRST_MODE = mode
+	end)
+	return game, Match
+end
+
+test("Rush: seconds count, and a slow player is not kept waiting for", function()
+	local game, Match = shortMatch("Rush", { seed = 5 })
+	local ana, ben = game:join("Ana"), game:join("Ben", { latency = 0.1 })
+	local scores = {}
+	Match.finished:connect(function(racer, number, score)
+		scores[`{racer.name}{number}`] = score
+	end)
+	check(game:reach("Play", 5), "no match")
+	equal(game:state("Mode"), "Rush", "mode")
+	ben.asleep = true
+	check(
+		playUntil(game, function()
+			return ana:mine("Status") == "Holed"
+		end, 40),
+		"Ana did not finish"
+	)
+	ben.asleep = false
+	check(playUntil(game, phaseIs(game, "HoleResult"), 90), "the hole did not end")
+	check(scores.Ana1.score < scores.Ben1.score, `fast {scores.Ana1.score} beats slow {scores.Ben1.score}`)
+	check(scores.Ana1.score >= scores.Ana1.strokes * 15, "every stroke costs 1.5 seconds")
+	equal(ana:mine("Total"), scores.Ana1.score, "total in tenths of a second")
+	equal(ana:mine("Place"), 1, "place")
+	check(playUntil(game, phaseIs(game, "Podium"), 120), "two holes, then the podium")
+	game:finish()
+end)
+
+test("Party: balls bump into each other", function()
+	local game = shortMatch("Party", { seed = 6 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(game:reach("Play", 5), "no match")
+	equal(game:state("Collisions"), true, "collisions")
+	equal(game:state("StrokeLimit"), 12, "stroke limit")
+	game:run(2)
+	-- Ben rolls a little and stops in the way, Ana hits him.
+	check(ben:shoot(FORWARD, 0.15), "Ben cannot shoot")
+	game:runUntil(function()
+		return ben:canShoot()
+	end, 10)
+	local before = ben:ball().pos
+	local offset = before - ana:ball().pos
+	check(ana:shoot((offset * Vector3.new(1, 0, 1)).Unit, 0.6), "Ana cannot shoot")
+	game:run(3)
+	check((ben:ball().pos - before).Magnitude > 1, "Ben's ball was not pushed")
+	equal(ben:mine("Strokes"), 1, "being pushed is not a stroke")
+	game:finish()
+end)
+
+test("house rules: no clock, a stroke limit, another course next", function()
+	local game, Match = shortMatch("Classic", { seed = 7 })
+	Match.house.clock = 0
+	Match.house.strokeLimit = 3
+	Match.house.voting = false
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(game:reach("Play", 5), "no match")
+	game:run(60)
+	equal(game:state("PhaseEnds"), 0, "no clock")
+	equal(game:state("Phase"), "Play", "still the first hole")
+	for _ = 1, 3 do
+		check(
+			game:runUntil(function()
+				return ben:canShoot()
+			end, 20),
+			"Ben cannot shoot"
+		)
+		ben:shoot(BACK, 0.05)
+		game:run(0.5)
+	end
+	game:run(3)
+	equal(ben:mine("Status"), "Limit", "three strokes are the limit")
+	Match.cut = "Match"
+	check(game:reach("Podium", 20), "the host ended the match")
+	game:run(0.5)
+	equal(ana:state("Voting"), false, "no vote")
+	ana:controller("State").act("Vote", 1)
+	game:run(0.5)
+	equal(ana:mine("Vote"), 0, "votes do not count")
+	Match.chosen = { course = "frost", mode = "Rush" }
+	check(game:reach("Play", 10), "the host's choice did not start")
+	equal(game:state("Course"), "frost", "course")
+	equal(game:state("Mode"), "Rush", "mode")
+	game:finish()
+end)
+
+test("a full server: twelve people with all kinds of connections", function()
+	local game = shortMatch("Party", { seed = 8, loss = 0.05, jitter = 0.03 })
+	for i = 1, 12 do
+		game:join(
+			`P{i}`,
+			{ latency = 0.01 + 0.02 * i, fps = if i % 3 == 0 then 30 else 60, clockSkew = (i - 6) * 0.01 }
+		)
+		game:run(0.3)
+	end
+	check(playUntil(game, phaseIs(game, "Podium"), 300, 0.96), "the match did not end")
+	game:run(1)
+	checkRecords(game)
+	game:finish()
+end)
+
 test("nonsense from a client changes nothing", function()
 	local game = Game.launch({ seed = 6 })
 	local eve, ana = game:join("Eve"), game:join("Ana")

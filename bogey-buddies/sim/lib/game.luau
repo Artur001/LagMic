@@ -125,7 +125,7 @@ end
 
 -- An attribute of the own record as this client sees it.
 function Person:mine(name: string): any
-	return self:controller("State").mine(name)
+	return if self:started() then self:controller("State").mine(name) else nil
 end
 
 -- Does something as this client: person:act(function(env) ... end)
