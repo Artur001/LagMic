@@ -29,6 +29,7 @@ local Practice = {
 }
 
 local PATIENCE = 2 -- seconds that belong to the own ball in the cup
+local TOLD = 5 -- seconds in which somebody who came too late can read when they start
 local AGAIN = 1.1 -- seconds between the drop and the next ball on the tee
 local SLOWLY = 0.2
 
@@ -63,7 +64,7 @@ local function possible(): boolean
 		and State.get("Phase") == "Play"
 		and DONE[State.mine("Status") or ""] == true
 		and (Camera.mode == "Watch" or Camera.mode == "Free")
-		and os.clock() - freeSince >= PATIENCE
+		and os.clock() - freeSince >= (if State.mine("Status") == "Waiting" then TOLD else PATIENCE)
 		and Practice.waitingFor() > 0
 end
 

@@ -6,6 +6,7 @@
 	look twice.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +32,19 @@ local LEFT_WIDTH = 338
 local LOW, HIGH = 20, 50 -- rows of the last match, for twelve people and for a few
 local TWO_LINES = 42 -- a row as high as this has room for the words of the title
 
-local function text(words: string, size: number, colour: Color3, props: Kit.Props): TextLabel
+-- With much larger letters there is only room for the picture of a title.
+local function largeLetters(): boolean
+	local size = GuiService.PreferredTextSize
+	return size == Enum.PreferredTextSize.Larger or size == Enum.PreferredTextSize.Largest
+end
+
+local function text(
+	words: string,
+	size: number,
+	colour: Color3,
+	props: Kit.Props,
+	children: { any }?
+): TextLabel
 	local all: Kit.Props = {
 		TextSize = size,
 		TextColor3 = colour,
@@ -41,7 +54,11 @@ local function text(words: string, size: number, colour: Color3, props: Kit.Prop
 	for name, value in props do
 		all[name] = value
 	end
-	return Kit.text("title", words, all)
+	local label = Kit.text("title", words, all)
+	for _, child in children or {} do
+		child.Parent = label
+	end
+	return label
 end
 
 -- One line: place, name, result.
@@ -63,7 +80,7 @@ local function line(
 		Size = UDim2.fromOffset(width, height),
 		Parent = parent,
 	})
-	local words = title ~= nil and height >= TWO_LINES
+	local words = title ~= nil and height >= TWO_LINES and not largeLetters()
 	local size = math.min(height - 2, 28)
 	local side = if #result < 3 then 34 else 72 -- for the result
 	local colour = if mine then GOLD else CHALK
@@ -148,9 +165,10 @@ local function winners(sheet: Instance, heading: string, list: { Winner }, most:
 	local height = if most > SHARED_BEST then 36 else 31
 	text(heading, 26, GOLD, {
 		Position = UDim2.fromOffset(x + 6, top),
-		Size = UDim2.fromOffset(width, 34),
+		Size = UDim2.fromOffset(width, 30),
+		TextScaled = true, -- a heading is never cut off
 		Parent = sheet,
-	})
+	}, { make("UITextSizeConstraint", { MaxTextSize = 26 }) })
 	local place = 1
 	for index = 1, math.min(#list, most) do
 		local winner = list[index]

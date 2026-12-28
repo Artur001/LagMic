@@ -563,6 +563,7 @@ function Hud.start()
 	Settings.watch("leftHanded", function(left)
 		actions.mirror(left == true)
 		feed.mirror(left == true)
+		watching.mirror(left == true)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed then

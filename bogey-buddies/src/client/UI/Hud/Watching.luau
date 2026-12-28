@@ -1,8 +1,9 @@
 --!strict
 --[[
 	The line at the bottom for people who have nothing to do on this hole any more: whom they are watching, with arrows to
-	switch, the big button for a practice ball, and for late joiners when they can start. While the practice ball rolls the
-	line says that it is just for fun and for whom we wait, and has the way back to watching.
+	switch, the big button for a practice ball, and for late joiners when they can start. The button takes the place of
+	that after a while; there is no room for both on a phone, the ball we watch lies right above. While the practice ball
+	rolls the line says that it is just for fun and for whom we wait, and has the way back to watching.
 ]]
 
 local Kit = require(script.Parent.Parent.Kit)
@@ -13,6 +14,7 @@ local make = Kit.make
 
 local BUTTON = 48
 local WIDTH = 280
+local ASIDE = 28 -- on a phone there are three buttons on the right while a ball is played
 local EDGE, ABOVE = 20, 76 -- from the lower edge of the screen, without and with the line below it
 
 export type Shown = {
@@ -25,7 +27,10 @@ export type Shown = {
 	last: State.Record?, -- one of them
 }
 
-export type Watching = { show: (shown: Shown) -> () }
+export type Watching = {
+	show: (shown: Shown) -> (),
+	mirror: (left: boolean) -> (), -- the buttons are on the left
+}
 
 local Watching = {}
 
@@ -143,7 +148,6 @@ function Watching.new(
 
 	local fun = line("Practice", parent)
 	local paper, headline, news = plate(fun, 0, UDim2.new(1, -BUTTON - 6, 0, 44))
-	headline.Text = "Just for fun"
 	ballAgain(
 		Kit.icon("restart", { size = 30 }, { Position = UDim2.fromOffset(8, 7), ZIndex = 2, Parent = paper }).gui,
 		12
@@ -177,8 +181,19 @@ function Watching.new(
 	}).gui
 
 	local offered, waitedFor = false, 0
+	local mirrored = false
+	local function dodge()
+		local aside = if not Kit.display.isCompact() then 0 elseif mirrored then ASIDE else -ASIDE
+		fun.Position = UDim2.new(0.5, aside, 1, -EDGE)
+	end
+	Kit.display.changed:connect(dodge)
+	dodge()
 
 	return {
+		mirror = function(left)
+			mirrored = left
+			dodge()
+		end,
 		show = function(shown)
 			local seen = if shown.practising then nil else shown.seen
 			gui.Visible = seen ~= nil
@@ -195,12 +210,14 @@ function Watching.new(
 				offered = shown.offered
 				practise.gui.Visible = offered
 				if offered then
+					practise.setText(if shown.waiting then "Play for fun" else "Play on for fun")
 					Kit.appear(practise.gui)
 				end
 			end
 
 			fun.Visible = shown.practising
 			if shown.practising then
+				headline.Text = if shown.waiting then "The next hole counts" else "Just for fun"
 				news.Text = waitingFor(shown)
 				if shown.waitFor < waitedFor then
 					Kit.pop(paper, 1.12) -- somebody is in, and soon the hole goes on
@@ -208,8 +225,8 @@ function Watching.new(
 			end
 			waitedFor = shown.waitFor
 
-			note.Visible = shown.waiting
-			note.Position = UDim2.new(0.5, 0, 1, -(if offered then below + 72 else below))
+			note.Visible = shown.waiting and not offered and not shown.practising
+			note.Position = UDim2.new(0.5, 0, 1, -below)
 		end,
 	}
 end

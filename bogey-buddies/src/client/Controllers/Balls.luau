@@ -218,7 +218,7 @@ local function updateTags(dt: number)
 		return
 	end
 	local camera = workspace.CurrentCamera
-	eye.frame, eye.screen = camera.CFrame, camera.ViewportSize
+	eye.frame, eye.screen = camera.CFrame, if Camera then Camera.size() else camera.ViewportSize
 	eye.focal = eye.screen.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2)
 	eye.aiming = Controls ~= nil and Controls.aiming == true
 	eye.cup = hole.origin + hole.data.cupPos

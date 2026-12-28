@@ -41,7 +41,7 @@ film:cut("moo", 3, {
 	focus = mouth,
 	gui = "tags",
 	camera = function(t)
-		return look(cup + V.new(7 - t, 3.2, -9), cup + V.new(1, ease(t, 0, 1.2, 5, 1.5), 16)), 66
+		return look(cup + V.new(5.5 - t, 3.4, -11), cup + V.new(1.5, ease(t, 0, 1.2, 5, 1.5), 16)), 66
 	end,
 })
 film:done()

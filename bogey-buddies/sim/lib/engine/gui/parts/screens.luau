@@ -262,10 +262,9 @@ return function(engine)
 	-- ------------------------------------------------------------ GuiService
 
 	engine.methods("GuiService", {
+		-- Only the top bar: "GetInsetArea also accounts for device cutouts", this one does not.
 		GetGuiInset = function(peer)
-			local left, top = Screens.inset(peer)
-			local _, _, right, bottom = safeArea(peer)
-			return Vector2.new(left, top), Vector2.new(right, bottom)
+			return Vector2.new(0, topBarHeight(peer)), Vector2.zero
 		end,
 		GetInsetArea = function(peer, _, insets)
 			local x, y, width, height = Screens.area(peer, insets)

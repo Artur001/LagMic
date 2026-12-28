@@ -16,9 +16,9 @@ from .fields import mix, ramp, rgb, smoothstep
 from .stages import STAGES, sun
 
 PIXELS = 1024
-SAMPLES = 40  # rays of light per pixel
+SAMPLES = 24  # rays of light per pixel
 # The exposure of the game lifts the middle tones: what shall look pale blue by day has to be painted deeper.
-DEEPER = {"clover": 1.9, "frost": 1.6, "cove": 1.8, "clubhouse": 1.35, "manor": 1.4}
+DEEPER = {"clover": 1.6, "frost": 1.6, "cove": 1.8, "clubhouse": 1.35, "manor": 1.4}
 SKIES = {}
 
 # Seen from inside. Whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of

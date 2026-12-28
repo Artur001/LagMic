@@ -6,7 +6,7 @@ local V, look, ease = Film.Vector3, Film.look, Film.ease
 local film = Film.start({
 	hole = "frost_4",
 	cast = {
-		{ "Zoe", skin = "snowglobe", hat = "beanie", trail = "aurora", celebration = "starburst" },
+		{ "Zoe", skin = "snowglobe", hat = "beanie", trail = "rainbow", celebration = "starburst" },
 		{ "Leo", skin = "ladybird", hat = "umbrella", trail = "comet", celebration = "fountain" },
 		{ "Mia", skin = "candy", hat = "birdie", trail = "stars", celebration = "hearts" },
 		{ "Sam", skin = "sock", hat = "cone", trail = "bubbles", celebration = "confetti" },

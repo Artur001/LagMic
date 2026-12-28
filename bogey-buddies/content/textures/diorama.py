@@ -276,7 +276,7 @@ class Stage:
         from scipy.spatial import cKDTree
 
         rng = np.random.default_rng([seed, 9])
-        count, steps = 1440, 26
+        count, steps = 4320, 76
         angle = np.arange(count) / count * 2 * np.pi
         middle = (np.arange(bumps) + rng.uniform(-0.3, 0.3, bumps)) / bumps * 2 * np.pi
         size, wide = rng.uniform(flat, 1, bumps), rng.uniform(0.75, 1.35, bumps) * np.pi / bumps * 1.15

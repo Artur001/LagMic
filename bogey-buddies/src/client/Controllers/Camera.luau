@@ -352,6 +352,18 @@ function Camera.endShow()
 	end
 end
 
+--[[
+	The whole picture in pixels. The camera draws behind notches as well, and FieldOfView counts for all of it, while
+	ViewportSize ends at a notch. A headset has its own picture for each eye.
+]]
+local function picture(): Vector2
+	if Device.vr then
+		return workspace.CurrentCamera.ViewportSize
+	end
+	local whole = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	return Vector2.new(whole.Width, whole.Height)
+end
+
 -- What the camera looks at to have the ball in the picture.
 local function above(ball: Vector3, away: number): Vector3
 	return ball + Vector3.new(0, away * (if Device.screen == "Phone" then RAISE_PHONE else RAISE), 0)
@@ -376,8 +388,8 @@ function Camera.ballOnScreen(): (number?, number?, number)
 	if depth <= 0 then
 		return nil, nil, 0
 	end
-	local corner = GuiService:GetGuiInset()
-	return x - corner.X, y - corner.Y, View.pixels(fov, size, depth) * PhysicsConfig.BALL_RADIUS
+	local corner = GuiService:GetInsetArea(Enum.ScreenInsets.None).Min
+	return x + corner.X, y + corner.Y, View.pixels(fov, size, depth) * PhysicsConfig.BALL_RADIUS
 end
 
 -- Where a point is on the whole screen in pixels, and how far in front of the camera.
@@ -649,7 +661,7 @@ end
 
 local function update(dt: number)
 	dt = math.min(dt, 0.1)
-	size = camera().ViewportSize
+	size = picture()
 	local hole, mode = Holes.current, Camera.mode
 	if mode == "Avatar" or mode == "None" or not (hole or mode == "Show") then
 		return
@@ -772,7 +784,7 @@ function Camera.start()
 		then 14
 		else USUAL_DISTANCE
 	seat = if Device.vr then Seat.new() else nil
-	size = camera().ViewportSize
+	size = picture()
 	Holes.opened:connect(begin)
 	Holes.shot:connect(function()
 		turned, wantedYaw = false, nil

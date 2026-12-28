@@ -259,7 +259,7 @@ local function press(id: any, x: number, y: number, kind: Kind)
 		local sensitivity = Settings.get("sensitivity")
 		local invert = Settings.get("invert") == true
 		-- Full power must fit between the finger and the edge of the screen.
-		local room = if invert then y else size.Y - y - GuiService:GetGuiInset().Y
+		local room = if invert then y else GuiService:GetInsetArea(Enum.ScreenInsets.None).Max.Y - y
 		local full = math.min(math.min(size.X, size.Y) * spec.full / math.sqrt(sensitivity), room * 0.92)
 		local setup = gesture.setup
 		setup.dead, setup.full, setup.invert = spec.dead, math.max(full, spec.dead + 60), invert

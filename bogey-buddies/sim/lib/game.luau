@@ -172,6 +172,15 @@ function Person:ball(): any
 	return entry and entry.ball
 end
 
+-- Where the own ball is in the window, for touchStart and other methods of the client.
+function Person:ballAt(): (number, number)
+	local x, y = self:controller("Camera").ballOnScreen()
+	local whole = self.client:exec(function(env)
+		return env.game:GetService("GuiService"):GetInsetArea(env.Enum.ScreenInsets.None)
+	end)
+	return x - whole.Min.X, y - whole.Min.Y
+end
+
 function Person:canShoot(): boolean
 	return self:started() and self:controller("Holes").canShoot()
 end

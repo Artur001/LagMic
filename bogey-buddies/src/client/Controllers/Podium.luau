@@ -43,7 +43,7 @@ local FINGER = 46
 local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
 local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
-local MOST_REASONS = 4 -- lines about where the coins come from
+local MOST_REASONS, FEW_REASONS = 4, 3 -- lines about where the coins come from, and with very large letters
 local PATCH, PATCH_OF_TWO = 70, 58 -- size of a cloth patch that was just earned
 local LINE = 18 -- height of a line about coins
 local GOAL = 38 -- height of the next goal of the day
@@ -223,12 +223,14 @@ local function showReward(current: Show)
 	end
 	clearLines(current)
 	local reasons = table.clone(got.reasons)
-	if #reasons > MOST_REASONS then
+	local largest = GuiService.PreferredTextSize == Enum.PreferredTextSize.Largest
+	local most = if largest and got.medal then FEW_REASONS else MOST_REASONS
+	if #reasons > most then
 		local rest = 0
-		for index = MOST_REASONS, #reasons do
+		for index = most, #reasons do
 			rest += reasons[index].coins
 		end
-		reasons = table.move(reasons, 1, MOST_REASONS - 1, 1, {})
+		reasons = table.move(reasons, 1, most - 1, 1, {})
 		table.insert(reasons, { text = "And some more", coins = rest })
 	end
 	for index, reason in reasons do
@@ -797,7 +799,7 @@ local function fit(current: Show)
 		local clubhouse, camera = others("Clubhouse"), others("Camera")
 		if clubhouse and camera then
 			local root, whole = current.screen.root, camera.size()
-			local corner = root.AbsolutePosition + GuiService:GetGuiInset()
+			local corner = root.AbsolutePosition - GuiService:GetInsetArea(Enum.ScreenInsets.None).Min
 			local pixels = Kit.display.factor
 			clubhouse.makeRoom({
 				left = (corner.X + (EDGE + RESULT_WIDTH) * size * pixels) / whole.X,

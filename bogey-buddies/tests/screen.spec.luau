@@ -8,7 +8,7 @@ local Game = load("sim/lib/game.luau")
 local test, check, equal = T.test, T.check, T.equal
 
 local SCREENS = {
-	phone = { viewport = { 851, 392 }, input = "Touch" },
+	phone = { viewport = { 812, 375 }, input = "Touch", safeArea = { left = 50, right = 50, bottom = 21 } }, -- small, with a notch
 	tablet = { viewport = { 1194, 834 }, input = "Touch" },
 	desk = { viewport = { 1366, 768 }, input = "MouseAndKeyboard" },
 	tv = { viewport = { 1920, 1080 }, input = "Gamepad" },
@@ -402,13 +402,13 @@ local function winnersOn(person)
 	return person.client:exec(function(env)
 		local shared, scripts = env.game:GetService("ReplicatedStorage").Shared, person:controller("Camera")
 		local Content = env.require(shared.Content)
-		local corner = env.game:GetService("GuiService"):GetGuiInset()
+		local corner = env.game:GetService("GuiService"):GetInsetArea(env.Enum.ScreenInsets.None).Min
 		local bodies = {}
 		for _, row in Content.hole("clubhouse").spots.podium do
 			local step = Content.CLUBHOUSE_ORIGIN + env.Vector3.new(row[1], row[2], row[3])
 			for _, height in { 0.4, 5.2 } do
 				local x, y, depth = scripts.project(step + env.Vector3.new(0, height, 0))
-				table.insert(bodies, { x = x - corner.X, y = y - corner.Y, depth = depth, head = height > 1 })
+				table.insert(bodies, { x = x + corner.X, y = y + corner.Y, depth = depth, head = height > 1 })
 			end
 		end
 		local function edges(object)
@@ -420,10 +420,10 @@ local function winnersOn(person)
 		return {
 			bodies = bodies,
 			screen = {
-				left = -corner.X,
-				top = -corner.Y,
-				right = size.X - corner.X,
-				bottom = size.Y - corner.Y,
+				left = corner.X,
+				top = corner.Y,
+				right = size.X + corner.X,
+				bottom = size.Y + corner.Y,
 			},
 			title = edges(gui:FindFirstChild("PodiumTitle"):FindFirstChild("Title", true)),
 			result = edges(gui.Podium:FindFirstChild("MyResult", true)),
@@ -589,11 +589,11 @@ end
 
 local function centre(person, name)
 	local gui = find(person, "Hud", name)
-	local inset = person.client:exec(function(env)
-		return (env.game:GetService("GuiService"):GetGuiInset())
+	local corner = person.client:exec(function(env)
+		return env.game:GetService("GuiService"):GetInsetArea(env.Enum.ScreenInsets.None).Min
 	end)
-	return gui.AbsolutePosition.X + gui.AbsoluteSize.X / 2,
-		gui.AbsolutePosition.Y + gui.AbsoluteSize.Y / 2 + inset.Y,
+	return gui.AbsolutePosition.X + gui.AbsoluteSize.X / 2 - corner.X,
+		gui.AbsolutePosition.Y + gui.AbsoluteSize.Y / 2 - corner.Y,
 		gui
 end
 

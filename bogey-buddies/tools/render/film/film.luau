@@ -201,7 +201,8 @@ end
 
 --[[
 	Hits the ball so that it ends as `wanted` (default "sunk", see Flight.find), as close to this line as possible. Waits up to
-	`patience` seconds for the right moment of the obstacles. Returns the seconds the ball will need and what happens to it.
+	`patience` seconds for the right moment of the obstacles. Returns the seconds the ball will need and what happens to it;
+	without such a shot it hits as told and says so.
 ]]
 function Film:sink(
 	name: string,
@@ -227,13 +228,10 @@ function Film:sink(
 		end
 		self:run(0.1)
 	end
-	if self.recording and person:canShoot() then
-		-- The film cannot wait for a better moment.
-		print(`{self.scene}: {name}'s line {heading}, {power} does not end as wanted`)
-		self:hit(name, heading, power)
-		return 0, {}
-	end
-	error(`{self.scene}: {name}'s line {heading}, {power} does not work any more`, 2)
+	-- The hole has changed too much, or a cut cannot wait for a better moment. The film goes on, but somebody should look at it.
+	print(`{self.scene}: LOOK AT THIS, {name}'s shot {heading}, {power} does not end as wanted`)
+	self:hit(name, heading, power)
+	return 0, {}
 end
 
 -- Gives somebody a party item and uses it. yaw: 0 to 65535, where it goes.

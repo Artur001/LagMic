@@ -57,10 +57,7 @@ local WAYS = {}
 
 function WAYS.Touch(game, person)
 	local client = person.client
-	local x, y = person:controller("Camera").ballOnScreen()
-	y += person:act(function(env)
-		return env.game:GetService("GuiService"):GetGuiInset().Y
-	end)
+	local x, y = person:ballAt()
 	client:touchStart(1, x, y)
 	for step = 1, 10 do
 		client:touchMove(1, x, y + step * 3.5)
@@ -128,6 +125,58 @@ test("knows the device and follows when another one is taken", function()
 		local found = device(people[index])
 		equal(found.screen, entry[2], `screen of {index}`)
 		equal(found.input, entry[3], `input of {index}`)
+	end
+	game:finish()
+end)
+
+-- The camera draws behind a notch as well, but ViewportSize ends there: what lies on the picture must not move with it.
+test("whatever is cut out of a phone, ring, grab point and sign lie at the ball and the cup", function()
+	local phones = {
+		{ left = 47, right = 47, bottom = 21 },
+		{ left = 62, right = 62, bottom = 21 },
+		{ left = 40 }, -- a hole for the camera on one side
+		{ right = 40, bottom = 16 },
+		{},
+	}
+	local game = Game.launch()
+	local people = {}
+	for index, safe in phones do
+		people[index] = game:join(`P{index}`, { input = "Touch", viewport = { 851, 392 }, safeArea = safe })
+	end
+	for index, person in people do
+		ready(game, person)
+		local hole, Camera = person:hole(), person:controller("Camera")
+		local radius = select(3, Camera.ballOnScreen())
+		local seen = person:act(function(env)
+			local track = hole.sim.tracks[hole.sim.me]
+			local real = env.workspace.CurrentCamera
+			local corner = env.game:GetService("GuiService"):GetInsetArea(env.Enum.ScreenInsets.None).Min
+			local x, y = Camera.ballOnScreen()
+			local cupX, cupY = Camera.project(hole.origin + hole.data.cupPos)
+			local ring =
+				env.game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("PowerRing", true)
+			return {
+				ball = real:WorldToScreenPoint(hole.origin + track.pos),
+				edge = real:WorldToScreenPoint(
+					hole.origin + track.pos + real.CFrame.RightVector * 0.5 -- the radius of a ball
+				),
+				cup = real:WorldToScreenPoint(hole.origin + hole.data.cupPos),
+				grab = env.Vector2.new(x, y),
+				ring = ring.AbsolutePosition + ring.AbsoluteSize / 2,
+				sign = env.Vector2.new(cupX, cupY) + corner,
+			}
+		end)
+		for name, pair in
+			{
+				grab = { seen.grab, seen.ball },
+				ring = { seen.ring, seen.ball },
+				sign = { seen.sign, seen.cup },
+			}
+		do
+			near(pair[1].X, pair[2].X, 1.5, `phone {index}, {name}, to the right`)
+			near(pair[1].Y, pair[2].Y, 1.5, `phone {index}, {name}, down`)
+		end
+		near(radius, seen.edge.X - seen.ball.X, 0.5, `phone {index}, size of the ball`)
 	end
 	game:finish()
 end)

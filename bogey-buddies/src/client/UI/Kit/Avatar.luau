@@ -21,7 +21,7 @@ local function new(who: Who?, size: number?, props: make.Props?): Avatar
 	local corner = UDim.new(0.5, 0)
 	local letter = text("title", "", {
 		Size = UDim2.fromScale(1, 1),
-		TextSize = math.round(width * 0.5),
+		TextSize = math.round(width * 0.56),
 		ZIndex = 1,
 	})
 	local picture = make("ImageLabel", { Size = UDim2.fromScale(1, 1), ZIndex = 2 }, {

@@ -31,7 +31,7 @@ local HEADER = 40
 local RIVAL = 25 -- height of the line about the rival
 local RIVAL_TEXT, RIVAL_SMALL = 16, 13 -- its letters below the rows, and in the header
 local DOUBLE_DROP = 7 -- how much lower the number of a golden hole stands, below its "x2"
-local FINGER = 44 -- what can be tapped is at least this large, however small the rest gets
+local FINGER = 45 -- what can be tapped is at least this large (44, and one for rounding), however small the rest gets
 local SMALLEST_ROW, LARGEST_ROW = 21, 47
 local PLACE, TOTAL, TO_PAR, FRIEND = 26, 64, 46, 50
 local LONGEST_WAIT = 2.2 -- seconds until the card comes after a hole
@@ -387,6 +387,15 @@ local function freeSpace(): Vector2
 	return if size.X < 1 then Kit.display.size else size -- not on the screen yet
 end
 
+-- The button for a new friend fills its row, and a little more when only that is missing for a finger.
+local function addSize(): UDim2
+	local finger = FINGER / sheetScale.Scale
+	return UDim2.fromOffset(
+		math.max(FRIEND - 6, math.min(FRIEND - 3, finger)),
+		math.max(rowHeight - 2, math.min(rowHeight + 1, finger))
+	)
+end
+
 -- Sizes for this number of people and holes on this screen.
 local function layout(count: number, people: number, foot: number)
 	local panel = body.Parent :: Frame
@@ -448,6 +457,7 @@ local function layout(count: number, people: number, foot: number)
 		row.friend.gui.Position = UDim2.new(0, PLACE + nameWidth - 20, 0.5, 0)
 		if row.add then
 			row.add.gui.Visible = canAdd
+			row.add.gui.Size = addSize()
 		end
 		for index, cell in row.holes do
 			cell.gui.Position = UDim2.fromOffset((index - 1) * cellWidth, 0)
@@ -555,7 +565,7 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 				Name = "AddFriend",
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -3, 0.5, 0),
-				Size = UDim2.fromOffset(FRIEND - 6, rowHeight - 2),
+				Size = addSize(),
 				ZIndex = 2,
 				Parent = row.left,
 			},

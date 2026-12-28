@@ -58,12 +58,8 @@ local function mouse(ana)
 end
 
 local function grab(ana, id, dx, dy)
-	local x, y = ana:controller("Camera").ballOnScreen()
-	-- Tests count from the corner of the screen, input events from below the top bar.
-	local top = ana:act(function(env)
-		return env.game:GetService("GuiService"):GetGuiInset().Y
-	end)
-	x, y = x + (dx or 0), y + top + (dy or 0)
+	local x, y = ana:ballAt()
+	x, y = x + (dx or 0), y + (dy or 0)
 	ana.client:touchStart(id, x, y)
 	return x, y
 end

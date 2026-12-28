@@ -194,7 +194,7 @@ local function build(): Window
 		else math.floor(math.clamp(size.X / 2 - margin - 16, 560, 660))
 	local top = Kit.display.top
 	local height = math.floor(math.min(room.Y - top - bottom, TALLEST))
-	local padding = if narrow then 7 else 14
+	local padding = if narrow then 6 else 14 -- with 7 the tabs get too low for a finger on a small phone with a notch
 	local tabHeight = math.min((height - 2 * padding + 1) / #PAGES, if narrow then 54 else 72)
 	local railWidth = if narrow then 50 else 74
 

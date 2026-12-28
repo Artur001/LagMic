@@ -157,7 +157,7 @@ def space_world():
 
 def clover():
     """Early afternoon over sewn fields; far hills with windmills swim on a sea of cotton."""
-    stage = Stage(sun(14.5, 12), ("FFEFD0", 2.2), ("A9D4FF", 0.62), ("BFE0FF", 0.5), soft=9)
+    stage = Stage(sun(14.5, 12), ("FFE8C2", 2.5), ("B9D8FF", 0.62), ("D6E6FA", 0.5), soft=9)
     greens = ["8CC860", "79BB4F", "A2D06B", "D9CF6A", "6FB04A", "E6C864", "93C95B"]
     back = stage.ridge(2300, 330, -330, (0.6, 3.9), greens, 4, patch=170, bumps=17, flat=0.12)
     front = stage.ridge(1650, 260, -300, (-2.6, 2.0), greens, 11, patch=120, bumps=21, flat=0.1)
@@ -171,7 +171,7 @@ def clover():
         stage.solid(
             moved(tree(("5FA845", "6DB44E", "4E9A3B")[rng.integers(3)]), hill(turn, 4), size * rng.uniform(0.7, 1.3))
         )
-    stage.sea_of_clouds(150, 2, gaps=0.46, color="E2EEFA")
+    stage.sea_of_clouds(150, 2, gaps=0.46, color="F3F1EE")
     clouds = (
         (-36, 11, 430), (-8, 21, 300), (26, 9, 420), (63, 17, 460), (98, 9, 330), (131, 25, 400), (165, 10, 470),
         (-158, 19, 320), (-122, 10, 440), (-93, 27, 300), (-66, 9, 330),

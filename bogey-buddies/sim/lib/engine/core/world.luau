@@ -483,7 +483,7 @@ return function(engine, Instances, Parts, Terrain, Space)
 			scene.camera = {
 				cframe = { camera.CFrame:GetComponents() },
 				fov = camera.FieldOfView,
-				viewport = { camera.ViewportSize.X, camera.ViewportSize.Y },
+				viewport = client.options.viewport or { camera.ViewportSize.X, camera.ViewportSize.Y }, -- the whole window
 			}
 			local service: any = engine.service(client, "Lighting")
 			local lighting = engine.raw(service)

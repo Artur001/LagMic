@@ -128,7 +128,7 @@ function CupArrow.update(
 	local over = math.max(math.abs(dx) / reachX, math.abs(dy) / reachY, 1e-3)
 	dx, dy = dx / over, dy / over
 	Room.look(self.overlay)
-	for step = 0, 6 do
+	for step = 0, 10 do
 		local share = 1 - step * NEARER
 		local atX, atY = middleX + dx * share, middleY + dy * share
 		if Room.free(atX - AROUND, atY - AROUND, atX + AROUND, atY + BELOW) then

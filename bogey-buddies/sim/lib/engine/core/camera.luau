@@ -1,7 +1,9 @@
 --!strict
 --[[
 	Workspace.CurrentCamera: projection, and a plain follow camera while a script does not take over (CameraType.Scriptable).
-	Viewport coordinates start at the top left corner of the window, screen coordinates below Roblox's top bar.
+
+	The picture fills the whole window, and the fields of view count for all of it. ViewportSize and viewport coordinates
+	leave out the cutouts of a phone, screen coordinates also Roblox's top bar.
 ]]
 
 return function(engine, Instances)
@@ -13,15 +15,23 @@ return function(engine, Instances)
 
 	local SERVER_VIEWPORT = { 1, 1 } -- a server has a camera object but no screen
 
-	local function viewportOf(peer)
+	local function windowOf(peer)
 		local viewport = peer.options.viewport or SERVER_VIEWPORT
 		return viewport[1], viewport[2]
 	end
 
-	-- Top left corner of the area below the top bar, as GuiService reports it.
+	-- The window without the cutouts of a phone, and its top left corner in the window.
+	local function viewportOf(peer)
+		local width, height = windowOf(peer)
+		local safe = peer.options.safeArea or {}
+		local left, top = safe.left or 0, safe.top or 0
+		return width - left - (safe.right or 0), height - top - (safe.bottom or 0), left, top
+	end
+
+	-- Top left corner of the area below the top bar in the window.
 	local function insetOf(peer)
-		local topLeft = engine.service(peer, "GuiService"):GetGuiInset()
-		return topLeft.X, topLeft.Y
+		local whole = engine.service(peer, "GuiService"):GetInsetArea(Enum.ScreenInsets.None)
+		return -whole.Min.X, -whole.Min.Y
 	end
 
 	function Camera.create(peer)
@@ -41,7 +51,7 @@ return function(engine, Instances)
 
 	-- FieldOfView is vertical; the other two describe the same view and depend on the shape of the window.
 	local function horizontalTangent(raw)
-		local width, height = viewportOf(raw.peer)
+		local width, height = windowOf(raw.peer)
 		return math.tan(math.rad(raw.props.FieldOfView) / 2) * width / height
 	end
 
@@ -60,7 +70,8 @@ return function(engine, Instances)
 
 	engine.getters("Camera", {
 		ViewportSize = function(peer)
-			return Vector2.new(viewportOf(peer))
+			local width, height = viewportOf(peer)
+			return Vector2.new(width, height)
 		end,
 		DiagonalFieldOfView = function(_, self)
 			return diagonalOf(self[RAW])
@@ -75,12 +86,12 @@ return function(engine, Instances)
 	engine.writers("Camera", {
 		FieldOfView = writeFieldOfView,
 		DiagonalFieldOfView = function(raw, degrees)
-			local width, height = viewportOf(raw.peer)
+			local width, height = windowOf(raw.peer)
 			local vertical = math.tan(math.rad(degrees) / 2) * height / math.sqrt(width ^ 2 + height ^ 2)
 			writeFieldOfView(raw, math.deg(2 * math.atan(vertical)))
 		end,
 		MaxAxisFieldOfView = function(raw, degrees)
-			local width, height = viewportOf(raw.peer)
+			local width, height = windowOf(raw.peer)
 			local vertical = math.tan(math.rad(degrees) / 2) * math.min(1, height / width)
 			writeFieldOfView(raw, math.deg(2 * math.atan(vertical)))
 		end,
@@ -88,9 +99,9 @@ return function(engine, Instances)
 
 	-- ------------------------------------------------------------ projection
 
-	-- Viewport position of a world point, its distance along the view direction, and whether it is visible.
+	-- Where a world point is in the window, its distance along the view direction, and whether it is visible.
 	local function project(raw, point)
-		local width, height = viewportOf(raw.peer)
+		local width, height = windowOf(raw.peer)
 		local relative = raw.props.CFrame:PointToObjectSpace(point)
 		local depth = -relative.z
 		local scale = height
@@ -102,7 +113,7 @@ return function(engine, Instances)
 	end
 
 	local function rayThrough(raw, x, y, depth)
-		local width, height = viewportOf(raw.peer)
+		local width, height = windowOf(raw.peer)
 		local tangent = math.tan(math.rad(raw.props.FieldOfView) / 2)
 		local direction =
 			vector.create((x / width * 2 - 1) * tangent * width / height, (1 - y / height * 2) * tangent, -1)
@@ -112,17 +123,19 @@ return function(engine, Instances)
 	end
 
 	engine.methods("Camera", {
-		WorldToViewportPoint = function(_, self, point)
+		WorldToViewportPoint = function(peer, self, point)
 			local x, y, depth, visible = project(self[RAW], point)
-			return vector.create(x, y, depth), visible
+			local _, _, left, top = viewportOf(peer)
+			return vector.create(x - left, y - top, depth), visible
 		end,
 		WorldToScreenPoint = function(peer, self, point)
 			local x, y, depth, visible = project(self[RAW], point)
 			local left, top = insetOf(peer)
 			return vector.create(x - left, y - top, depth), visible
 		end,
-		ViewportPointToRay = function(_, self, x, y, depth)
-			return rayThrough(self[RAW], x, y, depth)
+		ViewportPointToRay = function(peer, self, x, y, depth)
+			local _, _, left, top = viewportOf(peer)
+			return rayThrough(self[RAW], x + left, y + top, depth)
 		end,
 		ScreenPointToRay = function(peer, self, x, y, depth)
 			local left, top = insetOf(peer)

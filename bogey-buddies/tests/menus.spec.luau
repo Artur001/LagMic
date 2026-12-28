@@ -12,6 +12,8 @@ local test, check, equal = T.test, T.check, T.equal
 local SCREENS = {
 	phone = { viewport = { 851, 392 }, input = "Touch", safeArea = { left = 47, right = 47, bottom = 21 } },
 	small = { viewport = { 667, 375 }, input = "Touch" },
+	-- The least room of all: a small phone that also has a notch.
+	mini = { viewport = { 812, 375 }, input = "Touch", safeArea = { left = 50, right = 50, bottom = 21 } },
 	tablet = { viewport = { 1194, 834 }, input = "Touch" },
 	desk = { viewport = { 1366, 768 }, input = "MouseAndKeyboard" },
 	tv = { viewport = { 1920, 1080 }, input = "Gamepad" },
@@ -144,7 +146,7 @@ local function richer(person)
 	person.game:run(0.5)
 end
 
-for _, device in { "phone", "small", "tablet", "desk", "tv", "fold", "goggles" } do
+for _, device in { "phone", "small", "mini", "tablet", "desk", "tv", "fold", "goggles" } do
 	test(`every page fits: {device}`, function()
 		local game = start()
 		local options = table.clone(SCREENS[device])

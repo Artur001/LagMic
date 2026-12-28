@@ -92,7 +92,7 @@ end
 local function offered(game, ana)
 	return game:runUntil(function()
 		return ana:controller("Practice").offered
-	end, 6)
+	end, 8) -- a late joiner may read first when they start
 end
 
 local function begin(game, ana)
@@ -120,7 +120,7 @@ local function pull(game, ana, power)
 	end
 end
 
--- Seconds of the soundLog are not needed: whether a looped sound of this client can be heard now.
+-- Whether this client hears a ball rolling now.
 local function rolling(ana)
 	for _, sound in ana.client.game:GetDescendants() do
 		if sound:IsA("Sound") and sound.IsPlaying and sound.Looped and sound.Volume > 0.01 then
@@ -168,10 +168,7 @@ test("it is offered after the celebration, never starts by itself, and works on 
 				ana.client:tap("Play on for fun")
 			end,
 			function(game, ana)
-				local x, y = ana:controller("Camera").ballOnScreen()
-				y += ana:act(function(env)
-					return env.game:GetService("GuiService"):GetGuiInset().Y
-				end)
+				local x, y = ana:ballAt()
 				ana.client:touchStart(1, x, y)
 				for i = 1, 10 do
 					ana.client:touchMove(1, x, y + 7 * i)
@@ -235,7 +232,9 @@ test("it is offered after the celebration, never starts by itself, and works on 
 		local start = practiceBall(ana).pos
 		equal(practiceBall(ana).state, 0, `{name}: starting it hit the ball`)
 		way[3](game, ana)
-		game:run(0.6)
+		game:run(0.25)
+		check(rolling(ana), `{name}: it does not sound`)
+		game:run(0.35)
 		check((practiceBall(ana).pos - start).Magnitude > 2, `{name}: the ball did not roll`)
 		game:run(6)
 		way[4](ana)
@@ -544,6 +543,34 @@ test("nothing piles up over many practice balls and holes", function()
 	game:finish()
 end)
 
+test("the words and buttons do not lie on each other, on a phone with the largest text either", function()
+	for _, left in { false, true } do
+		local game, ana = waiting({
+			input = "Touch",
+			viewport = { 844, 390 },
+			safeArea = { left = 47, right = 47, bottom = 21 },
+			preferredTextSize = "Largest",
+		})
+		ana:act(function()
+			ana:controller("Settings").set("leftHanded", left)
+		end)
+		local function layout(moment)
+			for _, problem in ana.client:checkLayout() do
+				check(
+					not string.find(problem.message, "Pract") and not string.find(problem.message, "Watch"),
+					`{moment}, left hand {left}: {problem.message}`
+				)
+			end
+		end
+		check(offered(game, ana), "not offered")
+		game:run(4) -- the ribbon has gone
+		layout("offered")
+		begin(game, ana)
+		layout("practising")
+		game:finish()
+	end
+end)
+
 -- The two small things that came with it ----------------------------------------------------
 
 test("behind the score card the camera looks down on the cup", function()
@@ -567,7 +594,7 @@ test("the item button calls for a thumb only while the item can be used", functi
 	local game, ana = waiting(nil, "Party")
 	local gui = ana.client.player.PlayerGui.Hud.Root:FindFirstChild("UseItem", true)
 	local function face()
-		return gui.Visible, gui.BackgroundTransparency, tostring(gui.BackgroundColor3)
+		return gui.Visible, gui.Face.BackgroundTransparency, tostring(gui.Face.BackgroundColor3)
 	end
 	game:run(0.5)
 	local shown, faded, colour = face()
