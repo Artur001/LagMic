@@ -71,6 +71,15 @@ Until you do this, the game plays sounds and music from Roblox's free library.
 4. For younger players Roblox wants more (2-step verification, a questionnaire, a fee of 1,000 Robux or a subscription). See
    [Roblox's page about it](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
 
+## 6. Friends who speak another language (5 minutes, optional, free)
+
+Roblox can translate everything the game says. On [create.roblox.com](https://create.roblox.com) open your game, then **Audience > Localization**:
+
+1. **Settings**: turn on **Capture text from experience UI while users play** and **Use Translated Content**.
+2. **Languages**: turn on automatic translation for the languages your friends use.
+
+Roblox collects the texts while people play, so the translations appear after a few days, not at once.
+
 ## Changing things
 
 - Name, number of holes, bots, times, coins: `ReplicatedStorage > Shared > Config` in Studio.

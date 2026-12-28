@@ -62,6 +62,7 @@ local function line(
 		Parent = row,
 	})
 	text(name, size, colour, {
+		AutoLocalize = false,
 		Position = UDim2.fromOffset(42, 0),
 		Size = UDim2.new(1, -42 - 72, 1, 0),
 		Parent = row,

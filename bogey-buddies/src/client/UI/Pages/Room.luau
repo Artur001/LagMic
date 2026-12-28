@@ -558,6 +558,7 @@ local function addGuests(column: ScrollingFrame, updates: { () -> () })
 			}, {
 				Kit.avatar(who, 34, { Position = UDim2.fromOffset(2, 6) }).gui,
 				Kit.text("strong", who.name, {
+					AutoLocalize = false,
 					Position = UDim2.fromOffset(48, 0),
 					Size = UDim2.new(1, -180, 1, 0),
 					TextXAlignment = Enum.TextXAlignment.Left,

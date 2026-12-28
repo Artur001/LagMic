@@ -175,6 +175,7 @@ local function newRow(record: State.Record): Row
 		Parent = left,
 	})
 	local name = Kit.text("strong", Racer.name(record), {
+		AutoLocalize = false,
 		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,

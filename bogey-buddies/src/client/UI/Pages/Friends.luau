@@ -152,6 +152,7 @@ local function newRow(): Row
 	local avatar = Kit.avatar(nil, 40, { Position = UDim2.fromOffset(8, 7) })
 	local name = Kit.text("strong", "", {
 		Name = "Name",
+		AutoLocalize = false,
 		TextSize = 17,
 		Position = UDim2.fromOffset(60, 6),
 		Size = UDim2.new(1, -188, 0, 22),

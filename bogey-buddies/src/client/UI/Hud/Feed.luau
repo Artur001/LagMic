@@ -62,6 +62,7 @@ function Feed.new(parent: Instance): Feed
 				remove(lines[1])
 			end
 			local name = Kit.text("strong", Racer.name(record), {
+				AutoLocalize = false,
 				TextSize = 14,
 				TextColor3 = Kit.theme.muted,
 				LayoutOrder = 2,
