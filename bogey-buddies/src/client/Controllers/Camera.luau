@@ -662,6 +662,9 @@ end
 local function update(dt: number)
 	dt = math.min(dt, 0.1)
 	size = picture()
+	if Camera.mode == "Cup" and State.get("Phase") == "Play" and not pending then
+		settle() -- the balls of the others came after the hole, or somebody plays again: there is something to watch
+	end
 	local hole, mode = Holes.current, Camera.mode
 	if mode == "Avatar" or mode == "None" or not (hole or mode == "Show") then
 		return

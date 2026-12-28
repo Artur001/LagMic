@@ -17,6 +17,7 @@ need git "https://git-scm.com"
 need cargo "https://rustup.rs"
 need cmake "https://cmake.org"
 need ninja "https://ninja-build.org"
+need node "https://nodejs.org"
 
 # Versions the project was made with.
 have rojo || cargo install rojo --version 7.8.1 --locked

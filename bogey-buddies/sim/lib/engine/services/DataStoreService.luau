@@ -318,7 +318,8 @@ return function(engine)
 
 		GetRequestBudgetForRequestType = function(_, _, requestType)
 			budget:refill(session.now, #session.clients)
-			return budget:available(requestType.Name)
+			-- As the documentation of this enum item says.
+			return if requestType.Name == "OrderedList" then 0 else budget:available(requestType.Name)
 		end,
 
 		SetRateLimitForRequestType = function(_, _, requestType, base, perPlayer)

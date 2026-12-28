@@ -252,10 +252,11 @@ async function cutFilm(cuts, jobs, options) {
 	await ffmpeg(
 		"-f", "concat", "-safe", 0, "-i", list, "-i", sound,
 		"-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:v", "libx264", "-crf", options.draft ? 20 : 18, "-maxrate", "6M", "-bufsize", "9M", "-preset", options.draft ? "fast" : "slow", "-profile:v", "high", "-g", 60,
+		"-c:v", "libx264", "-crf", options.draft ? 20 : 18, "-maxrate", "5.2M", "-bufsize", "8M", "-preset", options.draft ? "fast" : "slow", "-profile:v", "high", "-g", 60,
 		"-c:a", "aac", "-b:a", "192k", "-ar", 48000, "-movflags", "+faststart", "-shortest", film,
 	);
 	const gif = options.draft ? inWork("draft.gif") : path.join(projectRoot, "docs/pictures/play.gif");
+	fs.mkdirSync(path.dirname(gif), { recursive: true });
 	const from = cuts.find((cut) => cut.id === GIF.from).start;
 	await ffmpeg("-ss", from, "-t", GIF.seconds, "-i", film, "-filter_complex",
 		`fps=${GIF.fps},scale=480:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF.colors}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, gif);

@@ -19,9 +19,10 @@ ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
 1. Install [Roblox Studio](https://create.roblox.com/) and sign in with your Roblox account.
 2. On GitHub open the folder `bogey-buddies`, click `BogeyBuddies.rbxl` and then the download button at the top right (**Download raw
    file**). If you do not see the folder, pick the other branch in the menu at the top left of the list of files.
-3. For the pictures in step 2, the art in step 3 and the music in step 5 you need the other files too: go to the front page of the
-   repository, green **Code** button, **Download ZIP** (about 90 MB). Unpack it (Windows: right-click, **Extract All**; Mac: double-click).
-   Everything is in the folder `bogey-buddies`. The rest belongs to another program.
+3. For the pictures in step 2, the art in step 3 and the music in step 5 you need the other files too. Go to the front page of the
+   repository. **Do you see the folder `bogey-buddies` in the list of files? If not, pick the other branch first**, in the menu at the top
+   left of the list. Then press the green **Code** button and **Download ZIP** (about 90 MB), and unpack it (Windows: right-click, **Extract
+   All**; Mac: double-click). Everything is in the folder `bogey-buddies`; the rest belongs to another program.
 
 ## 1. Try it
 
@@ -48,7 +49,8 @@ ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
    > medals. Play Classic, Rush, or Party with funny power-ups. Easy for beginners, with bold lines for experts. Works on phone,
    > tablet, computer, console and VR.
 
-   Now the game is online, but nobody can see it except you.
+   Now the game is online, but nobody can see it except you. A video can wait: Roblox only takes real recordings of the game, so record one
+   after step 3. The trailer that comes with these files is drawn by our own program. It is for your friends, not for Roblox.
 3. **12 players:** in the [Creator Dashboard](https://create.roblox.com/dashboard/creations) open your game, then **Configurations > Places >**
    (the place) **> Access**. Set **Maximum Visitor Count** to **12** and press **Save Changes**.
 4. **Every device:** in Studio open **File > Experience Settings > Basic Info**, look for **Playable Devices** and tick all of them: computer,
@@ -76,7 +78,10 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
    | `… do not fit and stay plain parts` | delete that import in the world and do it again |
    | `Art: no imported files` | the import did not reach this place. Look for models called `bogey_…` in **Workspace** |
 
-5. Press **Stop**, then **File > Publish** again.
+5. Press **Stop**, then **File > Publish** again. If Roblox asks for a version name, type anything, for example `art`.
+
+**Careful with File > Publish:** does the window offer **Invite** and **Continue**, or ask about age-restricted content? That is the way to open the
+game for everybody (step 6). If you do not want that yet, close the window and use **File > Save to Roblox** instead.
 
 Roblox checks every upload. Pieces that are still being checked look simple until then. If a single picture or model is refused, the
 game uses its simple version for that one thing.
@@ -118,7 +123,7 @@ Until you do this, the game plays sounds and music from Roblox's free library, a
 1. In Studio open **Window > Asset Manager**, press **Import** and select all `.ogg` files in `audio/out` (10 files, free).
 2. When they are done (a green tick), select them all in the Asset Manager, right-click, **Insert**.
 3. Press **Play** and look at **Window > Output**: `Audio: 10 of our 10 sound and music files are in the place`.
-4. Press **Stop**, then **File > Publish** again.
+4. Press **Stop**, then **File > Publish** again, with the same care as in step 3.
 
 ## The first real look (10 minutes, once)
 
@@ -135,8 +140,9 @@ after steps 3 and 5. For the last three you need a friend.
 | Your friend on a phone, Wi-Fi off for three seconds | the game goes on by itself |
 | Your friend presses **Join** on your profile; one opens a private room, the other comes in with the code | you are in the same match |
 | Leave and come back | coins and level are still there |
+| Finish a match with at least one friend, then menu > **Progress > Best** | the lists show names, not an excuse |
 
-Something is different? Copy the red lines of **Output**, or take a picture, and give them to whoever works on the source with you, for example Claude.
+Something is different? Copy the red lines of **Output**, or take a picture, and give them to whoever works on the source with you.
 
 ## 6. Open it for more people (when you like it)
 
@@ -209,8 +215,10 @@ badges for them, they also appear on the Roblox profile, where friends see them.
 
 ## Changing things
 
-- Name, number of holes, robots, times, coins: `ReplicatedStorage > Shared > Config` in Studio.
+- Number of holes, robots, times, coins: `ReplicatedStorage > Shared > Config` in Studio.
+- The name on the loading picture: `ReplicatedFirst > Loading`, the line that starts with `local NAME =`.
 - How the ball feels: `ReplicatedStorage > Shared > Physics > PhysicsConfig`.
 - For real changes work with the source files, see `README.md`. Then build a new file, open it and put it over the old one: **File >
   Publish As** > your game > the place > **Overwrite** (not **Add as a new place**). The art and the sounds you imported live in the old place:
   copy the models called `bogey_…` and the sounds from its **Workspace** into the new one first (Ctrl+C, Ctrl+V), or import them again.
+  The same goes for everything you typed into `Config`, above all the numbers of the badges (step 8): write them into the new one too.

@@ -281,6 +281,7 @@ local function build(): Kit.Screen
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = body,
 	})
+	make("UITextSizeConstraint", { MaxTextSize = RIVAL_SMALL, Parent = title }) -- for the rival's line in the header
 	board = make("Frame", {
 		Name = "Board",
 		BackgroundTransparency = 1,
@@ -598,6 +599,15 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	end
 end
 
+-- How many holes are on somebody's card.
+local function holesOn(record: State.Record): number
+	local count = 0
+	for _ in Rules.unpackCard(record:GetAttribute("Card") :: string? or "") do
+		count += 1
+	end
+	return count
+end
+
 --[[
 	Whoever is nearest to the own result, people before practice opponents, and how it stands: words, record, and 1 when
 	they are ahead, -1 when they are behind, 0 when it is even. nil when there is nobody to compare with.
@@ -609,13 +619,17 @@ local function rival(): (string?, State.Record?, number)
 		return nil, nil, 0
 	end
 	local mine = me:GetAttribute("Total") :: number? or 0
+	local holes = holesOn(me)
 	local best: State.Record? = nil
 	local nearest, gap = math.huge, 0
 	for _, record in State.records() do
 		local theirs = record:GetAttribute("Place") :: number? or 0
 		local difference = mine - (record:GetAttribute("Total") :: number? or 0)
-		-- Guests who missed most of the holes stand behind others with more strokes: no honest number for that.
-		local fair = theirs > 0 and math.sign(difference) == math.sign(place - theirs)
+		-- Guests who missed most of the holes stand behind others with more strokes: no honest number for that. And while
+		-- a hole is played, whoever is in has one more hole on the card than whoever still plays.
+		local fair = theirs > 0
+			and math.sign(difference) == math.sign(place - theirs)
+			and holesOn(record) == holes
 		if record ~= me and fair then
 			local far = math.abs(difference) + (if record:GetAttribute("Bot") then 1000000 else 0)
 			-- Equally far: whoever is ahead, there is something to win.
@@ -651,7 +665,7 @@ local function fillRival(words: string?, record: State.Record?, side: number, be
 	rivalLine.Visible = words ~= nil and below
 	local inHeader = words ~= nil and not below
 	modeIcon.gui.Visible = not inHeader
-	title.TextWrapped = inHeader
+	title.TextWrapped, title.TextScaled = inHeader, inHeader -- smaller rather than cut off
 	title.TextSize = if inHeader then RIVAL_SMALL else 18
 	title.Position = UDim2.fromOffset(if inHeader then 4 else 36, 0)
 	title.Size = UDim2.fromOffset(PLACE + nameWidth - (if inHeader then 6 else 36), HEADER - 2)

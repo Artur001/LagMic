@@ -5,7 +5,7 @@
 ]]
 
 local Config = {
-	-- The name shown in the game. Change it here before publishing if you want another one.
+	-- The name in the messages of Output. Players see the one in src/first/Loading.client.luau: change both.
 	GAME_NAME = "Bogey Buddies",
 
 	-- People per server. Also set "Maximum Visitor Count" to this number in the Creator Dashboard.

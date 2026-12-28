@@ -170,7 +170,7 @@ local function watchPlaces()
 	if id == "" or RunService:IsStudio() then
 		return
 	end
-	local told, at = false, 0
+	local told: boolean?, at = nil, 0 -- nil: a private room keeps its id, it may have been full when its last server went down
 	while true do
 		local full = #Players:GetPlayers() >= Players.MaxPlayers
 		if full ~= told or (full and os.clock() - at >= FULL_RENEW) then

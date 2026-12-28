@@ -135,7 +135,7 @@ title("quick", "rush", "Quick as a flash", { least = -30, top = true, usual = -2
 	local seconds = pace(deeds)
 	return if seconds and seconds <= 30 and deeds.missed == 0 then -seconds else -31
 end)
-title("slow", "clock", "Took their time", { least = 15, top = true, usual = 40, step = 18 }, function(deeds)
+title("slow", "clock", "Careful planner", { least = 15, top = true, usual = 40, step = 18 }, function(deeds)
 	return pace(deeds) or 0
 end)
 title(

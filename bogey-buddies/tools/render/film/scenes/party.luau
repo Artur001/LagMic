@@ -23,8 +23,10 @@ local function toCup(name): (any, number)
 	local way = ((hole - film:ball(name)) * V.new(1, 0, 1)).Unit
 	return way, math.deg(math.atan2(way.X, -way.Z))
 end
+-- One after the other: balls bump into each other in this mode.
+film:sink("Mia", 3.5, 0.6, near)
+film:run(4)
 film:sink("Leo", -25.5, 0.5, near)
-film:sink("Mia", -20, 0.7, near)
 film:wait(function()
 	return film.people.Leo:canShoot() and film.people.Mia:canShoot()
 end)

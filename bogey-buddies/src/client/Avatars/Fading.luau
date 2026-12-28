@@ -6,21 +6,25 @@
 
 local Fading = {}
 
-export type Body = { parts: { BasePart }, shown: number, written: number }
+export type Body = { character: Model, parts: { BasePart }, shown: number, written: number }
 
 local FAINT = 0.12 -- how much of somebody in the way is left
 local WIDE = 3 -- studs beside the line of sight that have to be free
 local TALL = 3.5 -- from the middle of the body up and down
 local SPEED = 5
 
-function Fading.new(character: Model): Body
+local function partsOf(character: Model): { BasePart }
 	local parts = {}
 	for _, part in character:GetDescendants() do
 		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
 			table.insert(parts, part)
 		end
 	end
-	return { parts = parts, shown = 1, written = 1 }
+	return parts
+end
+
+function Fading.new(character: Model): Body
+	return { character = character, parts = {}, shown = 1, written = 1 }
 end
 
 local function inTheWay(at: Vector3, eye: Vector3, ball: Vector3): boolean
@@ -40,6 +44,8 @@ function Fading.step(body: Body, at: Vector3, eye: Vector3, ball: Vector3?, dt: 
 	local wanted = if ball and inTheWay(at, eye, ball) then FAINT else 1
 	if body.shown == wanted then
 		return
+	elseif body.shown == 1 then
+		body.parts = partsOf(body.character) -- only now: hats and hair may come seconds after the head
 	end
 	body.shown += math.clamp(wanted - body.shown, -SPEED * dt, SPEED * dt)
 	local step = math.round(body.shown * 20) / 20

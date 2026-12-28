@@ -463,6 +463,19 @@ test("one line about the nearest rival, people before robots", function()
 	equal(line(ana), "You are level with Tom", "level")
 	-- Pia came late: fewer strokes and still the last. There is no honest number for that.
 	equal(line(pia), nil, "a late guest")
+	-- In the middle of a hole: Ana is in, Tom still plays. His total lacks this hole.
+	local racers = game.server.game.ReplicatedStorage.Match.Racers
+	local cards = {}
+	for _, racer in racers:GetChildren() do
+		cards[racer] = racer:GetAttribute("Card")
+		racer:SetAttribute("Card", if racer:GetAttribute("DisplayName") == "Ana" then "H4:4,H1:1" else "H4:4")
+	end
+	standing({ Tom = { 1, 4 }, Ana = { 2, 5 }, Robot = { 0, 0 }, Pia = { 0, 0 } })
+	equal(line(ana), nil, "behind by the ace that just went in")
+	equal(line(tom), nil, "ahead of somebody who is one hole further")
+	for racer, card in cards do
+		racer:SetAttribute("Card", card)
+	end
 	set(game, "Mode", "Rush")
 	standing({ Tom = { 1, 300 }, Ana = { 2, 312 }, Robot = { 3, 900 }, Pia = { 4, 1000 } })
 	equal(line(ana), "You are 1.2 seconds behind Tom", "against the clock")
@@ -471,6 +484,93 @@ test("one line about the nearest rival, people before robots", function()
 	equal(line(ana), nil, "before the first hole")
 	game:finish()
 end)
+
+-- Twelve people on the smallest phone: the line about the rival has to share the header with nobody, and still be complete.
+for _, letters in { "Medium", "Largest" } do
+	test(
+		`long words with {string.lower(letters)} letters: the rival and the title stay on their card`,
+		function()
+			local game = launch(26)
+			local ana = game:join("Ana", {
+				viewport = { 667, 375 },
+				input = "Touch",
+				preferredTextSize = letters,
+			})
+			game:join("MaximilianTheGreat20", SCREENS.desk)
+			game:run(3)
+			game.server:exec(function()
+				for index = 1, 10 do
+					game:service("Racers").add(nil, `Robot{index}`)
+				end
+			end)
+			local racers = game.server.game.ReplicatedStorage.Match.Racers
+			local function header()
+				game:run(0.5)
+				return ana.client:exec(function(env)
+					local label = nil
+					for _, object in
+						env.game:GetService("Players").LocalPlayer.PlayerGui.Scores:GetDescendants()
+					do
+						if
+							object:IsA("TextLabel")
+							and string.find(object.Text, "behind")
+							and object.Visible
+						then
+							label = object
+						end
+					end
+					return label
+				end)
+			end
+			set(game, "Mode", "Rush")
+			for index, racer in racers:GetChildren() do
+				local name = racer:GetAttribute("DisplayName")
+				racer:SetAttribute(
+					"Place",
+					if name == "Ana" then 1 elseif racer:GetAttribute("Bot") then index + 2 else 2
+				)
+				racer:SetAttribute(
+					"Total",
+					if name == "Ana" then 300 elseif racer:GetAttribute("Bot") then 900 + index else 372
+				)
+			end
+			ana:act(function()
+				ana:controller("Scores").show()
+			end)
+			local label = header()
+			equal(label and label.Text, "MaximilianTheGreat20 is 7.2 seconds behind you")
+			check(label.TextFits, `the line needs {label.TextBounds.Y} of {label.AbsoluteSize.Y}`)
+			local size = label.TextBounds.Y
+			for _, racer in racers:GetChildren() do
+				if racer:GetAttribute("DisplayName") ~= "Ana" and not racer:GetAttribute("Bot") then
+					racer:SetAttribute("DisplayName", "Bo")
+				end
+			end
+			label = header()
+			check(
+				label.TextFits and label.TextBounds.Y <= size,
+				`a short line is larger: {label.TextBounds.Y}, not {size}`
+			)
+
+			set(game, "Mode", "Classic")
+			cut(game)
+			game:run(9)
+			for _, title in { "splash 12", "first 14", "bounce 128", "putt 104", "slow" } do
+				record(game, ana):SetAttribute("Title", title)
+				game:run(1)
+				local chip = seen(ana, "Podium", "Honour")
+				check(chip, `no title for {title}`)
+				local column = chip.Parent
+				check(
+					chip.AbsolutePosition.X + chip.AbsoluteSize.X
+						<= column.AbsolutePosition.X + column.AbsoluteSize.X + 1,
+					`{title}: {chip.AbsoluteSize.X} wide in {column.AbsoluteSize.X}`
+				)
+			end
+			game:finish()
+		end
+	)
+end
 
 test("tonight: who won how often, on the board and in the attribute", function()
 	local game = launch(26)

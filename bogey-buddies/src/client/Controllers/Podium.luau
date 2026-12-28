@@ -147,7 +147,9 @@ local function showHonour(current: Show)
 	local chip = current.honour
 	if title then
 		chip.setIcon(title.icon)
-		chip.setText(words)
+		-- With the largest letters the number would stick out of the card.
+		local largest = GuiService.PreferredTextSize == Enum.PreferredTextSize.Largest
+		chip.setText(if largest then title.text else words)
 		if current.arrived and not chip.gui.Visible then
 			Kit.pop(chip.gui, 1.25)
 		end

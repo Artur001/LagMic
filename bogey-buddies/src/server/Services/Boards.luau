@@ -242,7 +242,7 @@ local function place(rows: { Row })
 end
 
 local function readTop(name: string): { Row }
-	assert(affordable(RequestType.OrderedList, 1), "no budget")
+	-- No look at the budget here: for OrderedList Roblox always answers 0. A list is kept for a minute, that is few enough.
 	local rows: { Row } = {}
 	for _, item in storeOf(name):GetSortedAsync(false, ROWS, 1):GetCurrentPage() do
 		local userId = tonumber(item.key)

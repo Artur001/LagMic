@@ -460,6 +460,50 @@ test("somebody who came too late may try the hole, too", function()
 	game:finish()
 end)
 
+-- The flight over the hole is left out for them, so the camera chooses before the balls of the others have arrived.
+test("who joins in the last seconds, or comes back with a headset, watches and may try, too", function()
+	local function watches(game, person)
+		check(
+			game:runUntil(function()
+				return person:started() and person:mine("Status") ~= nil
+			end, 20),
+			`{person.name} did not arrive`
+		)
+		check(
+			offered(game, person),
+			`{person.name} sees "{person:controller("Camera").mode}" and nothing to do`
+		)
+		equal(person:controller("Camera").mode, "Watch", `the camera of {person.name}`)
+	end
+
+	local game = Game.launch()
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(game:reach("Play", 20), "no hole")
+	check(
+		game:runUntil(function()
+			ben:act(function()
+				ben:controller("State").act("Active")
+			end)
+			return ana:controller("State").timeLeft() < 25
+		end, 200),
+		"the clock does not run"
+	)
+	local cem = game:join("Cem", { input = "Touch", viewport = { 844, 390 } })
+	watches(game, cem)
+	equal(cem:mine("Status"), "Waiting", "status")
+	equal(cem:mine("Strokes"), 0, "strokes")
+	game:finish()
+
+	game, ana = waiting()
+	game:run(3)
+	ana:leave()
+	game:run(2)
+	ana = game:join("Ana", { userId = ana.userId, input = "Gamepad", vr = true })
+	watches(game, ana)
+	equal(ana:mine("Status"), "Holed", "status of somebody who comes back")
+	game:finish()
+end)
+
 test("the hole never waits for robots, so alone with them nothing is offered; with a friend it is", function()
 	local game = Game.launch({ seed = 4 })
 	local ana = game:join("Ana")

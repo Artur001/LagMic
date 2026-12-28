@@ -10,3 +10,8 @@ Not covered, because they are the work of others under their own licence:
 
 - src/server/Vendor/ProfileStore and tests/vendor: ProfileStore by loleris (MAD STUDIO), Apache License 2.0. The licence text is next to
   the files.
+- src/client/Audio/FreeSounds.luau names sounds and music of Roblox's free library (Roblox, Pro Sound Effects, APM). They are only played from
+  there, inside Roblox, until our own files are imported. The fonts, small sounds and particle pictures under rbxasset:// belong to Roblox.
+- roblox.yml and sim/data/api.json: lists of the Roblox API, made from data that Roblox and its community publish.
+- sim/data/fonts.json: letter widths, measured from free fonts (packages called @fontsource). The fonts themselves are not in this folder.
+- Tools that are downloaded when they are needed (Rojo, Lune, Luau, three.js, Playwright, Blender and others) keep their own licences.

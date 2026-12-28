@@ -6,7 +6,7 @@ A multiplayer minigolf game for Roblox. Up to 12 friends putt the same hole at t
 - **3 modes:** Classic (fewest strokes), Rush (against the clock), Party (power-ups, and the balls bump into each other)
 - **Friends:** invite them, join them, add new ones, open a private room with a code
 - **Everybody can play:** phone, tablet, PC, Mac, Xbox, PlayStation and VR, three levels of help, hardly anything to read
-- **All our own:** ball physics, models, textures, icons, sounds and music
+- **All our own:** ball physics, models, textures, icons, sounds and music (until you import our sounds, free ones from Roblox's library play)
 
 **Just want to play it with friends?** Read [docs/SETUP.md](docs/SETUP.md). You only need `BogeyBuddies.rbxl` and Roblox Studio.
 

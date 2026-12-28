@@ -12,8 +12,8 @@ gamepad to a tablet can use it at once, in the middle of a match.
 | Tablet | same | same | more names and words are shown |
 | PC, Mac with a mouse | press, pull back, let go | right button, wheel zooms | right click or Esc takes a shot back |
 | Laptop with a trackpad | press, pull back, let go | hold **Shift** and move, two fingers zoom | no right button needed |
-| Only a keyboard | arrows aim, hold **Space** for more power, let go to hit | arrows | **S** takes power away. **M** menu, arrows and Enter in it, **G** cheer (1 to 6), **F** look, **1 to 3** vote, **Tab** score card |
-| Xbox, PlayStation, any gamepad | hold **A** (Cross) or **L2**, pull the left stick back, let go | right stick | D-pad down menu, D-pad up cheer, **B** (Circle) always goes back, **X** (Square) held puts the ball back |
+| Only a keyboard | arrows aim, hold **Space** for more power, let go to hit | arrows | **S** takes power away. **E** uses a party item, **R** held puts the ball back. **M** menu, arrows and Enter in it, **G** cheer (1 to 6), **F** look, **1 to 3** vote, **Tab** score card |
+| Xbox, PlayStation, any gamepad | hold **A** (Cross) or **L2**, pull the left stick back, let go | right stick | D-pad down menu, D-pad up cheer, **B** (Circle) always goes back, **X** (Square) held puts the ball back, **R2** uses a party item |
 | VR headset | hold **A**, pull the left stick or your right hand back, let go | your head; right stick turns in steps of 30 degrees | the hole stands in front of you like a big toy |
 
 Small signs on the buttons show the key, or the button of the gamepad that is really connected.
