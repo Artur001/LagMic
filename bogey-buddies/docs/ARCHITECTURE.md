@@ -153,7 +153,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Racers` | everybody who takes part | `list`, `of(player)`, `byId(id)`, `add(nil, name)` for bots, `remove`, `set(racer, attribute, value)`, `touch`, `people()`; signals `added`, `removed` |
 | `Channel` | incoming calls | see above |
 | `Balls` | the simulation of the current hole | `hole`, `mayShoot(racer, time?)` (set by Match: may they hit now, or at that server time), `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
-| `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)`, `voteCast(racer)` |
+| `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)` |
 | `Data` | saved progress, shop | `get(player)`, `isLoaded(player)`, `saves()` (false: nothing is kept today), `change(player, function(profile) end)` (may run twice, so it must only change the profile), `earn(player, coins)`; signal `loaded(player, profile)` |
 | `Rewards` | coins, medals, missions | – |
 | `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |

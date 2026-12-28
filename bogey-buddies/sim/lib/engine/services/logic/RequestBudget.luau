@@ -105,14 +105,15 @@ function RequestBudget.available(self: RequestBudget, name: string): number
 end
 
 --[[
-	Pays for one request that needs every listed budget. Returns the seconds it has to wait in the
-	queue (0 = go ahead) and the queue it waits in, or nil when the request is dropped.
-	The caller says leave(queue) once the wait is over.
+	Pays for one request that needs every listed budget, `amount` of each when it reads several keys at once. Returns
+	the seconds it has to wait in the queue (0 = go ahead) and the queue it waits in, or nil when the request is
+	dropped. The caller says leave(queue) once the wait is over.
 ]]
-function RequestBudget.request(self: RequestBudget, names: { string }): (number?, string?)
+function RequestBudget.request(self: RequestBudget, names: { string }, amount: number?): (number?, string?)
+	local cost = amount or 1
 	local wait: number, queue: string? = 0, nil
 	for _, name in names do
-		local missing = 1 - self.balance[name]
+		local missing = cost - self.balance[name]
 		if missing > 0 then
 			local rate = perMinute(self, name)
 			local seconds = if rate > 0 then missing / rate * 60 else math.huge
@@ -128,7 +129,7 @@ function RequestBudget.request(self: RequestBudget, names: { string }): (number?
 		self.queued[queue] = (self.queued[queue] or 0) + 1
 	end
 	for _, name in names do
-		self.balance[name] -= 1
+		self.balance[name] -= cost
 	end
 	return wait, queue
 end

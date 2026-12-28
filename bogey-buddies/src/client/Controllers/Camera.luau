@@ -779,6 +779,14 @@ local function begin(hole: Holes.Hole)
 	end
 end
 
+-- Roblox's own camera goes with this character while the player walks. Its body may arrive a little later.
+local function walkWith(character: Model)
+	local body = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+	if body and Camera.mode == "Avatar" and Players.LocalPlayer.Character == character then
+		camera().CameraSubject = body :: Humanoid
+	end
+end
+
 function Camera.start()
 	distance = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		then 14
@@ -814,18 +822,14 @@ function Camera.start()
 			settleSoon(0)
 		end
 	end)
-	Players.LocalPlayer.CharacterAdded:Connect(function(character)
-		if Camera.mode == "Avatar" then
-			camera().CameraSubject = character:FindFirstChildOfClass("Humanoid") :: any
-		end
-	end)
+	Players.LocalPlayer.CharacterAdded:Connect(walkWith)
 	Camera.changed:connect(function(mode)
 		if mode == "Avatar" then
 			local character = Players.LocalPlayer.Character
+			if character then
+				task.spawn(walkWith, character)
+			end
 			local object = camera()
-			object.CameraSubject = if character
-				then character:FindFirstChildOfClass("Humanoid") :: any
-				else nil
 			object.CameraType = Enum.CameraType.Custom
 			if seat then
 				Seat.toy(object, false)

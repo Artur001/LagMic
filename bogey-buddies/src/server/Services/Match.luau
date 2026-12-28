@@ -53,7 +53,6 @@ local Match = {
 	finished = Signal.new(), -- (racer, holeNumber, HoleScore)
 	holeEnded = Signal.new(), -- (holeNumber)
 	matchEnded = Signal.new(), -- ({ Result }, setup)
-	voteCast = Signal.new(), -- (racer)
 
 	house = {
 		holes = Config.HOLES_PER_MATCH,
@@ -770,7 +769,6 @@ function Match.init()
 			Racers.touch(racer)
 			racer.vote = card :: number
 			Racers.set(racer, "Vote", card)
-			Match.voteCast:fire(racer)
 		end
 	end)
 end

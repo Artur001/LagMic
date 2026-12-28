@@ -137,6 +137,7 @@ function Racers.add(player: Player?, name: string): Racer
 			Celebration = "confetti",
 			Item = "",
 			Help = "some",
+			Title = "",
 		} :: { [string]: any }
 	do
 		record:SetAttribute(key, value)

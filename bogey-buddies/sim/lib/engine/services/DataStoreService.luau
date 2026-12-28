@@ -86,11 +86,11 @@ return function(engine)
 	end
 
 	-- The trip to the cloud: waits in line, takes its time, fails when a test wants it to.
-	local function request(peer, store, api, key, budgets)
+	local function request(peer, store, api, key, budgets, amount)
 		local problem = problemWith(api, store.name, key)
 		if not problem then
 			budget:refill(session.now, #session.clients)
-			local wait, queue = budget:request(budgets)
+			local wait, queue = budget:request(budgets, amount)
 			if not wait then
 				problem = DROPPED[api] or `{api} request dropped. Request was throttled.`
 			elseif wait > 0 then
@@ -355,7 +355,7 @@ return function(engine)
 			elseif #keys == 0 or #keys > BATCH_LIMIT then
 				engine.fail(`BatchGetAsync takes 1 to {BATCH_LIMIT} keys`)
 			end
-			request(peer, store, "BatchGetAsync", keys[1], budgetsFor(store, "Read"))
+			request(peer, store, "BatchGetAsync", keys[1], budgetsFor(store, "Read"), #keys) -- every key counts
 			local found = {}
 			for _, key in keys do
 				local version = DataStoreCloud.read(cloudOf(store), store.name, fullKey(store, key))

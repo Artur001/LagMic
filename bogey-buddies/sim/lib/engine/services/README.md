@@ -23,7 +23,8 @@ seconds. The groups are `dataStore`, `memoryStore`, `messaging`, `teleport`, `so
 | `dataStore.fail = "unpublished"` | `GetDataStore` itself fails, as in a place that was never published. The function gets `{ api, store, key }`. |
 | `memoryStore.fail = "unpublished"` | The same for memory stores. |
 | `messaging.delivery` | Seconds until subscribers get a message (1). |
-| `teleport.initFailed`, `teleport.leaveAfter` | The teleport starts and then fails with this `TeleportResult`; seconds until players are gone (2). |
+| `teleport.initFailed`, `teleport.leaveAfter` | The teleport starts and then fails with this `TeleportResult` (or what a `function(trip)` returns); seconds until players are gone (2). |
+| `maxPlayers` | `Players.MaxPlayers` (12). Nobody is turned away, a test decides that with `teleport.initFailed`. |
 | `social.canInvite = false`, `social.promptSeconds` | Invites are not allowed; how long a prompt stays open (1). |
 | `badges.known`, `policy.info` | The badges that exist; answers of `PolicyService` that differ from the normal ones. |
 | `people` | Users who are not in this session: `{ [500] = { name = "Ola", friends = { 101 }, online = true, placeId = 1, jobId = "x", partyId = "P", hasPlayed = true } }`. |

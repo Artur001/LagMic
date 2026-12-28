@@ -2,7 +2,8 @@
 --[[
 	The list of all private rooms, shared by every server of the game (MemoryStoreService). A room is found by its code,
 	by its server or by somebody who plays in it. The server of a room renews its entries while it runs; they outlive it
-	for a while, so a room that emptied for a moment opens again under the same code.
+	for a while, so a room that emptied for a moment opens again under the same code. Servers without a free place are
+	listed as well, public ones too, so that nobody travels there in vain.
 
 	Every function may wait. What can fail says so with a second value or false, and never raises an error.
 ]]
@@ -29,6 +30,7 @@ local Registry = {}
 
 local LIFE = 30 * 60 -- seconds; the server of a room renews it every few minutes
 local REMEMBERED = 14 * 24 * 60 * 60 -- how long a host's favourite settings are kept
+local FULL_LIFE = 100 -- a full server says so again every minute
 local TRIES, PAUSE = 3, 0.5
 local CODE_TRIES = 8
 local DIGITS = "23456789" -- 0 and 1 are easily taken for letters or for 7
@@ -172,6 +174,20 @@ end
 
 function Registry.destination(room: Room): Destination
 	return if room.vip then { vip = room.id } else { room = room.id }
+end
+
+-- A server says whether it has no place left. `id` as in a destination: JobId, reserved server id or PrivateServerId.
+function Registry.tellFull(id: string, full: boolean)
+	try("Full_v1", function(map)
+		return if full then map:SetAsync(id, true, FULL_LIFE) else map:RemoveAsync(id)
+	end)
+end
+
+function Registry.isFull(id: string): boolean
+	local _, full = try("Full_v1", function(map)
+		return map:GetAsync(id)
+	end)
+	return full == true
 end
 
 -- The settings somebody used in their last own room.

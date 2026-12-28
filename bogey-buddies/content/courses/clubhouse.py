@@ -162,8 +162,10 @@ def corners(h):
     for s in (-1, 1):
         end = np.array([x, z]) + side * s * 5.95
         h.wall(tuple(end + way * 2.2), tuple(end - way * 2.6), foot=1)
-    cx, cz = np.array([x, z]) + way * 12.5 + side * 3.0
-    h.place("club_camera", (cx, 0, cz, 0, 180 - turn + 13, 0), solid=False)
+    # Behind the camera that shows the winners, and where nobody's own view passes on the way to the podium.
+    ahead, aside = 8.0, -5.0
+    cx, cz = np.array([x, z]) + way * ahead + side * aside
+    h.place("club_camera", (cx, 0, cz, 0, 180 - turn + math.degrees(math.atan2(aside, ahead)), 0), solid=False)
     h.block((1.8, 5.5, 1.8), (cx, 2.75, cz))
     x, z = kit.bearing(156, 25.6)
     h.place("club_case", (x, 0, z, 0, 24, 0), solid=False)

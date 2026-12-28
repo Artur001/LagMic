@@ -9,7 +9,8 @@
 
 	session.options.teleport: latency and fail as in logic/WebCall.luau, and
 		initFailed  name of an Enum.TeleportResult ("GameFull"): the call succeeds, then the teleport
-		            fails, TeleportInitFailed and Player.OnTeleport tell the server and the player's client
+		            fails, TeleportInitFailed and Player.OnTeleport tell the server and the player's client.
+		            Or a function(trip) that returns such a name or nil. The record keeps it as `failed`.
 		leaveAfter  seconds until the players are gone (default 2)
 	In Studio VIP servers and GetPlayerPlaceInstanceAsync fail, like the docs say.
 ]]
@@ -168,8 +169,13 @@ return function(engine)
 
 		local settings = WebCall.options("teleport")
 		engine.delay(session.server, settings.leaveAfter or DEFAULT_LEAVE_AFTER, function()
-			if settings.initFailed then
-				initFailed(trip, options, settings.initFailed)
+			local problem = settings.initFailed
+			if type(problem) == "function" then
+				problem = problem(trip)
+			end
+			if problem then
+				trip.failed = problem
+				initFailed(trip, options, problem)
 			else
 				announce(trip, "InProgress")
 				depart(trip)

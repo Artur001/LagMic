@@ -171,6 +171,8 @@ are in [PROPS_gadgets.md](PROPS_gadgets.md).
 |---|---|
 | `stand(prop, x, z, turn=0, scale=1, up=0, tint=None)` | puts a prop on the land. `turn=0` looks along −Z, so a sign that faces the tee needs about 180 |
 | `scatter(props, count, region=None, clumps=0, scale=(0.85, 1.2), keep_off=2, tilt=0, tint=None, seed=1)` | strews props over the land. Keeps clear of lanes, water, the gallery and the player's view by itself |
+| `corner(prop, x, z, turn=180, scale=1, lie=False, up=0, tint=None)` | puts a group beside the tee, turned towards the players: about 160 on the right, 200 on the left. What `scatter` has strewn there makes room; `lie=True` leans with the slope. The groups are in `props/*_corners.py` |
+| `footprints.walk(h, points, kind="boots")` | tracks in snow, dust or sand along `points` `(x, z)`: `"boots"`, `"bird"`, `"round"`, `"runners"`, `"wheels"` |
 | `place(prop, frame, scale=1, tint=None, solid=True)` | anywhere: on a lane, on a wall, in the sky |
 | `ground(x, z)` | height of the land |
 | `light((x, y, z), color, range=16)` | at most 8 in a hole |

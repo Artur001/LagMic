@@ -21,6 +21,15 @@ function World:server(options)
 	for key, value in options or {} do
 		settings[key] = value
 	end
+	-- As Roblox does it: the trip begins, then it turns out that there is no place.
+	settings.teleport = settings.teleport
+		or {
+			initFailed = function(trip)
+				local target = trip.route and self:destination(trip, nil)
+				local full = target and #target.people >= target.server.game:GetService("Players").MaxPlayers
+				return if full then "GameFull" else nil
+			end,
+		}
 	local game = Kit.launch(settings, not self.first)
 	self.first = false
 	game.world = self
@@ -50,7 +59,7 @@ function World:run(seconds)
 		for _, game in table.clone(self.games) do
 			game:run(0.25)
 			local trip = game.session.teleports[game.trips + 1]
-			if trip and not (game.session.options.teleport or {}).initFailed then
+			if trip and not trip.failed then
 				local gone = true
 				for _, client in game.session.clients do
 					gone = gone and not table.find(trip.userIds, client.options.userId)
@@ -301,9 +310,12 @@ test("a friend's game is full: wait, cancel, get in, or give up kindly", functio
 	world:run(10)
 	equal(#here.session.teleports, asked, "no more tries after cancelling")
 
+	asked = #here.session.teleports
 	equal(request(ana.now, "JoinFriend", 42), true)
 	world:run(90)
 	check(toasted(ana.now, "Ben's game is still full. Try again a little later!"), "gave up")
+	local windows = #here.session.teleports - asked
+	check(windows <= 3, `{windows} times Roblox's window "Teleport Failed"`)
 	equal(ana.now.game, here, "still playing here")
 	check(not reads(ana, "We will try again"), "question closed by itself")
 
@@ -312,8 +324,40 @@ test("a friend's game is full: wait, cancel, get in, or give up kindly", functio
 	ana.now.client:tap("Keep playing here")
 	here.trips = #here.session.teleports
 	here.session.options.teleport = {}
+	world:run(30)
+	equal(ana.now.game, there, "a place became free")
+	world:finish()
+end)
+
+test("a full server says so: nobody travels there in vain, and off they go when a place is free", function()
+	local world = newWorld()
+	local here = world:server({ people = { [45] = { name = "Ben", online = true, jobId = "job2" } } })
+	here.session.options.people[45].placeId = here.server.game.PlaceId
+	local there = world:server({ maxPlayers = 2 })
+	local cem = world:join(there, "Cem", { userId = 46 })
+	world:join(there, "Dan", { userId = 47 })
+	local ana = world:join(here, "Ana", { userId = 44, friends = { 45 } })
+	world:run(6)
+	equal(request(ana.now, "JoinFriend", 45), true)
+	world:run(40)
+	check(reads(ana, "Ben's game is full. We will try again when someone leaves."), "the question")
+	equal(#here.session.teleports, 0, "trips that Roblox would have reported as failed")
+	cem.now:leave()
 	world:run(12)
 	equal(ana.now.game, there, "a place became free")
+	equal(#here.session.teleports, 1, "trips")
+
+	-- The server went down without a word: its entry ends by itself.
+	local eve = world:join(here, "Eve", { userId = 48, friends = { 45 } })
+	world:run(4)
+	table.remove(world.games, table.find(world.games, there))
+	world:run(90)
+	local listed = here.server:exec(function(env)
+		return env.require(env.game:GetService("ServerScriptService").Server.Services.Rooms.Registry)
+			.isFull("job2")
+	end)
+	check(not listed, "still in the list")
+	equal(eve.now.game, here)
 	world:finish()
 end)
 

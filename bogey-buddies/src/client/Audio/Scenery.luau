@@ -58,6 +58,7 @@ local markersSeen, propsSeen = 0, 0
 local movers: { Mover } = {}
 local air: Loops.Loop? = nil
 local airName = ""
+local arrived = false -- until the first scene stands there is only our loading screen
 
 local function setAir(name: string)
 	if name ~= airName then
@@ -70,9 +71,11 @@ local function setAir(name: string)
 end
 
 function Scenery.updateAir()
-	local hole = Holes.current
-	local outside = hole and State.get("Phase") ~= "Podium"
-	setAir(if hole and outside then hole.course.ambience else "clubhouse")
+	local hole, inside = Holes.current, State.get("Phase") == "Podium"
+	arrived = arrived or hole ~= nil or inside
+	if arrived then
+		setAir(if hole and not inside then hole.course.ambience else "clubhouse")
+	end
 end
 
 function Scenery.close()

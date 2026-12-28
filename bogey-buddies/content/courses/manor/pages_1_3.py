@@ -84,7 +84,7 @@ def bookworm_bend(h):
     h.sound("manor", (10, 8, -40), 60)
     h.effect("magic_dust", (worm.at(11.5)[0], 5, worm.at(11.5)[2]), 0.8, "FFD98A")
     h.effect("fireflies", (20, 6, -46))
-    h.corner("haunt_corner_ink", 8.9, 0.8, 160)
+    h.corner("haunt_corner_ink", 7.8, 2.6, 160)
     h.flyover = [(20, 12, -27, 38, 1, -32), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
 

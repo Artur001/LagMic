@@ -63,7 +63,7 @@ def moon_hop(h):
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.4))
     h.scatter(["moon_rock", "screw_big", "moon_cheese"], 6, scale=(0.6, 1))
     # Beside the tee.
-    h.corner("moon_rover", 11.6, 2.8, 150, tint=ORANGE)
+    h.corner("moon_rover", 12.8, 3.4, 150, tint=ORANGE)
     h.corner("crystal_d", -10.5, 4.5, 200, 1.1, tint=PINK)
     tracks(h, "mint", ("wheels", [(-13, 8), (-9, 13.5), (1, 15), (9.5, 12), (12.2, 6)]))
     sky(h, [(-30, 16, -60, 1.6), (-20, 28, -90, 2), (24, 30, -86, 1.4), (38, 12, -40, 1.2), (2, 34, -100, 1.1)])

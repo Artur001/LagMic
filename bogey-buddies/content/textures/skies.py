@@ -284,7 +284,7 @@ def clover(d, side):
     color = ramp(rise, (-90, "76B8F2"), (-40, "93C8F7"), (-12, "BEDFF6"), (-3, "E6EEE6"), (1, "F6F0DA"),
                  (4.5, "DDEDEA"), (10, "ABDDF6"), (28, "7CC8F6"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
     color = glow(color, d, sun(14.5, 12), "FFF9E4", 30, 0.7)
-    return before(color, d, "clover", side, gain=2.3)
+    return before(color, d, "clover", side, gain=1.95)
 
 
 @sky

@@ -227,6 +227,43 @@ test("three people: places, friends, leaderboards", function()
 	game:finish()
 end)
 
+-- Every friend whose result is read counts against the limits of the data stores (the simulator warns when they are hit).
+test("the board of friends with a hundred and fifty friends, on every course", function()
+	local people, friends = {}, {}
+	for index = 1, 150 do
+		friends[index] = 7000 + index
+		people[friends[index]] = { name = `Friend{index}`, hasPlayed = index % 2 == 0 }
+	end
+	local game = launch({ studio = false, people = people })
+	local ana = join(game, "Ana", { userId = 514, friends = friends })
+	waitLoaded(ana)
+	game.server:exec(function(env)
+		local store = env.game:GetService("DataStoreService"):GetOrderedDataStore(
+			`{env.require(env.game:GetService("ReplicatedStorage").Shared.Config).LEADERBOARD_STORE}_Best_clover`
+		)
+		env.task.spawn(function()
+			store:SetAsync("7002", 24)
+			store:SetAsync("7008", 21)
+		end)
+	end)
+	game:run(5)
+	local courses = game.server:exec(function(env)
+		return env.require(env.game:GetService("ReplicatedStorage").Shared.Content).courses()
+	end)
+	for index = 1, 5 do -- a test place has fewer courses than the game
+		local course = courses[(index - 1) % #courses + 1].id
+		local ok, board = request(ana, "Board", "Friends", course)
+		check(ok, `{course}: {board}`)
+		equal(board.course, course)
+		equal(#board.rows, if course == "clover" then 2 else 0, course)
+		if course == "clover" then
+			equal(board.rows[1].name, "Friend8", "the best")
+		end
+		game:run(3)
+	end
+	game:finish()
+end)
+
 test("somebody with a lot of help earns, but not for the leaderboards", function()
 	local game = launch({ studio = false })
 	local kid = join(game, "Kid", { userId = 521 })

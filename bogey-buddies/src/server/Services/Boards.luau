@@ -38,7 +38,8 @@ local ROWS = 50
 local FRESH = 60 -- seconds a board is good for
 local FRESH_FAILED = 15
 local FRESH_FRIENDS = 300
-local MOST_FRIENDS = 99 -- one request may ask for 100 numbers
+local MOST_FRIENDS = 49 -- every friend costs one read of the budget
+local READS, READS_PER_PLAYER = 300, 60 -- a minute; so somebody alone can look at the friends of all five courses
 local LONGEST_PAUSE = 60 -- seconds between two attempts to write
 local PAUSE = 0.2 -- between two results
 local LAST_CHANCE = 20 -- seconds for writing when the server shuts down
@@ -279,22 +280,10 @@ local function top(player: Player, name: string): (boolean, any)
 	return true, answer
 end
 
+-- Friends who have been in this game; the others have no result.
 local function readFriends(player: Player): { number }
-	local ids = {}
-	local pages = Players:GetFriendsAsync(player.UserId)
-	while true do
-		for _, friend in pages:GetCurrentPage() :: { any } do
-			names[friend.Id] = friend.DisplayName
-			table.insert(ids, friend.Id)
-			if #ids == MOST_FRIENDS then
-				return ids
-			end
-		end
-		if pages.IsFinished then
-			return ids
-		end
-		pages:AdvanceToNextPageAsync()
-	end
+	local ids = player:GetFriendsWhoPlayedAsync() :: { number }
+	return if #ids > MOST_FRIENDS then table.move(ids, 1, MOST_FRIENDS, 1, {}) else ids
 end
 
 local function friends(player: Player, wanted: unknown): (boolean, any)
@@ -341,6 +330,9 @@ local function friends(player: Player, wanted: unknown): (boolean, any)
 end
 
 function Boards.init()
+	pcall(function()
+		DataStoreService:SetRateLimitForRequestType(RequestType.OrderedRead, READS, READS_PER_PLAYER)
+	end)
 	Channel.onRequest("Board", function(player: Player, name: unknown, course: unknown)
 		if type(name) ~= "string" then
 			return false, "There is no such leaderboard"

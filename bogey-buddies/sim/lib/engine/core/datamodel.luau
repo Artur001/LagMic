@@ -13,6 +13,8 @@ return function(engine, Instances, options)
 	local fail = engine.fail
 	local datatypes = engine.datatypes
 
+	local MAX_PLAYERS = 12 -- in a server, when the options do not say otherwise
+
 	-- Services that exist from the start; the rest is created by the first game:GetService().
 	local STANDARD = {
 		"Workspace",
@@ -113,6 +115,7 @@ return function(engine, Instances, options)
 		set("CreatorId", options.creatorId or 0)
 		set("Workspace", peer.workspace)
 		set("RunService", peer.services.RunService.instance)
+		engine.setInternal(peer.services.Players.instance, "MaxPlayers", options.maxPlayers or MAX_PLAYERS)
 		if peer.isServer then -- clients are not told
 			set("PrivateServerId", options.privateServerId or "")
 			set("PrivateServerOwnerId", options.privateServerOwnerId or 0)

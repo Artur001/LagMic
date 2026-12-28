@@ -225,17 +225,6 @@ function Feats.start(report: Report)
 		end
 	end)
 
-	local voted: { [Racer]: boolean } = {}
-	Match.matchEnded:connect(function()
-		table.clear(voted)
-	end)
-	Match.voteCast:connect(function(racer: Racer)
-		if racer.player and not voted[racer] then
-			voted[racer] = true
-			report(racer.player, "Vote", 1)
-		end
-	end)
-
 	Items.used:connect(function(racer: Racer)
 		if racer.player then
 			report(racer.player, "Item", 1)
