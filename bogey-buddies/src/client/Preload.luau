@@ -33,7 +33,7 @@ export type Site = {
 	renew: (isBroken: boolean) -> (),
 }
 
-type Answers = { refused: { [string]: boolean }, there: { [string]: boolean }, refusals: number }
+type Answers = { refused: { [string]: boolean }, there: { [string]: boolean } }
 
 -- One spelling for all the ways in which an uploaded file can be written.
 local function plain(content: string): string
@@ -118,7 +118,6 @@ local function ask(list: { Instance }, answers: Answers, progress: ((share: numb
 			answers.there[id], answers.refused[id] = true, nil
 		elseif status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
 			answers.refused[id] = true
-			answers.refusals += 1
 		end
 		if progress then
 			progress(math.min(count / #list, 1))
@@ -131,7 +130,8 @@ end
 	evening, so what was refused is asked for once more. But nobody should look at things that are not there: what is seen
 	already (`isSeen`) is taken out as soon as it is refused, and comes back for later when the second answer has it.
 
-	`progress` hears about it from 0 to 1. `taken` is called whenever something was taken out, and may take its time.
+	`progress` hears about it from 0 to 1. `taken` is called whenever something was taken out, and may take its time; twice
+	as long as that nothing else happens, because people play meanwhile.
 ]]
 local function fetch(
 	library: ArtLibrary.ArtLibrary,
@@ -140,8 +140,9 @@ local function fetch(
 	progress: ((share: number) -> ())?,
 	taken: ((isRefused: (content: string) -> boolean) -> ())?
 )
-	local answers: Answers = { refused = {}, there = {}, refusals = 0 }
-	local known = 0
+	local answers: Answers = { refused = {}, there = {} }
+	local told: { [string]: boolean } = {}
+	local pause = GLANCE
 	local asking = task.spawn(function()
 		ask(list, answers, progress)
 		if next(answers.refused) ~= nil then
@@ -156,7 +157,7 @@ local function fetch(
 		end
 	end)
 	repeat
-		local glance = os.clock() + GLANCE
+		local glance = os.clock() + pause
 		while coroutine.status(asking) ~= "dead" and os.clock() < glance do
 			task.wait()
 		end
@@ -164,12 +165,20 @@ local function fetch(
 		if isLast then
 			library:giveBack(among(answers.there))
 		end
-		if next(answers.refused) ~= nil and (isLast or (answers.refusals > known and isSeen())) then
-			known = answers.refusals
+		local isNew = false
+		if isLast or isSeen() then
+			for id in answers.refused do
+				isNew = isNew or not told[id]
+				told[id] = true
+			end
+		end
+		if isNew then
 			local isRefused = among(table.clone(answers.refused))
 			library:withdraw(isRefused)
 			if taken then
+				local began = os.clock()
 				taken(isRefused)
+				pause = math.max(GLANCE, 2 * (os.clock() - began))
 			end
 		end
 	until isLast
@@ -190,7 +199,7 @@ function Preload.again(library: ArtLibrary.ArtLibrary)
 	for _, picture in names do
 		table.insert(items, asLabel(picture))
 	end
-	local answers: Answers = { refused = {}, there = {}, refusals = 0 }
+	local answers: Answers = { refused = {}, there = {} }
 	ask(items, answers)
 	library:giveBack(among(answers.there))
 end

@@ -5,6 +5,7 @@
 
 	session.options:
 		badAssets     list of ids that never load ("rbxassetid://1", "1" or 1)
+		slowAssets    list of ids for which the request times out every time
 		assetLatency  seconds until an asset is loaded for the first time (default 0.1)
 		assetLengths  { ["rbxassetid://123"] = 12.5 }: length in seconds of a sound or animation
 ]]
@@ -47,9 +48,9 @@ return function(engine)
 		return if number then `rbxassetid://{number}` else text
 	end
 
-	local function isListedAsBad(id: string): boolean
-		for _, bad in options.badAssets or {} do
-			if normalised(bad) == id then
+	local function isListed(list: { any }?, id: string): boolean
+		for _, entry in list or {} do
+			if normalised(entry) == id then
 				return true
 			end
 		end
@@ -58,7 +59,7 @@ return function(engine)
 
 	function Assets.loads(contentId: any, className: string?): boolean
 		local id = normalised(contentId)
-		if isListedAsBad(id) then
+		if isListed(options.badAssets, id) or isListed(options.slowAssets, id) then
 			return false
 		elseif string.sub(id, 1, #SOUND_FOLDER) == SOUND_FOLDER then
 			return BUILT_IN_SOUNDS[string.sub(id, #SOUND_FOLDER + 1)] ~= nil
@@ -81,10 +82,15 @@ return function(engine)
 	end
 
 	--[[
-		Gets an asset for one peer and then calls done(whether it loaded). Takes assetLatency seconds the
-		first time and no time (the next frame) when this peer already has it.
+		Gets an asset for one peer and then calls done(whether it loaded, the name of its AssetFetchStatus). Takes
+		assetLatency seconds the first time and no time (the next frame) when this peer already has it.
 	]]
-	function Assets.fetch(peer: any, contentId: string, className: string?, done: (loaded: boolean) -> ())
+	function Assets.fetch(
+		peer: any,
+		contentId: string,
+		className: string?,
+		done: (loaded: boolean, status: string) -> ()
+	)
 		local id = normalised(contentId)
 		cached[peer] = cached[peer] or {}
 		local latency = if cached[peer][id] then 0 else options.assetLatency or DEFAULT_LATENCY
@@ -93,7 +99,8 @@ return function(engine)
 			if loaded then
 				cached[peer][id] = true
 			end
-			done(loaded)
+			local refusal = if isListed(options.slowAssets, id) then "TimedOut" else "Failure"
+			done(loaded, if loaded then "Success" else refusal)
 		end)
 	end
 

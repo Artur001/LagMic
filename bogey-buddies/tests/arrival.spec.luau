@@ -288,11 +288,174 @@ test("a match can be played when nothing at all is handed out yet", function()
 	)
 end)
 
+local function library(person)
+	return person:act(function(env)
+		return env.require(person.client.player.PlayerScripts.Client.Art).get(true)
+	end)
+end
+
+local function checkEvening(person)
+	local clock = person.client:exec(function(env)
+		return env.game:GetService("Lighting").ClockTime
+	end)
+	check(math.abs(clock - 17.75) < 0.01, `{person.name} sees the clubhouse at {clock} o'clock`)
+end
+
+-- What this person saw of the refused files while `game` went on for some time: the longest time at a stretch.
+local function longestGap(game, person, set, seconds)
+	local since, longest = nil, 0
+	local ends = game.session.now + seconds
+	while game.session.now < ends do
+		game:run(0.1)
+		if #shows(person, set) > 0 then
+			since = since or game.session.now
+			longest = math.max(longest, game.session.now - since + 0.1)
+		else
+			since = nil
+		end
+	end
+	return longest
+end
+
+local function endMatch(game, ...)
+	local people = { ... }
+	check(
+		game:runUntil(function()
+			for _, person in people do
+				person:putt()
+			end
+			return game:state("Phase") == "Podium"
+		end, 120),
+		"the match ends"
+	)
+end
+
+test("the first hole of the next match is whole when it opens, however slow the answers are", function()
+	local place = realPlace()
+	local starts = {}
+	for _, course in { "clover", "cove", "frost", "manor", "nebula" } do
+		table.insert(starts, `{course}_1_deck`)
+		table.insert(starts, `{course}_1_rail`)
+	end
+	local set, list = files(starts)
+	for _, latency in { 0.3, 1.5 } do
+		local game = Game.launch({ seed = 3, place = place, badAssets = list, assetLatency = latency })
+		game:service("Match").house.holes = 1
+		local ana, ben = game:join("Ana"), game:join("Ben")
+		arrive(game, ana, 30)
+		arrive(game, ben, 30)
+		game:run(15)
+		endMatch(game, ana, ben)
+		-- Everybody votes at once, so the podium is short.
+		game:run(7)
+		for index, person in { ana, ben } do
+			person:act(function()
+				person:controller("State").act("Vote", index)
+			end)
+		end
+		check(
+			game:runUntil(function()
+				return game:state("Phase") == "Play" and ana:hole().id == game:state("HoleId")
+			end, 60),
+			"the next match begins"
+		)
+		local gap = longestGap(game, ana, set, 6)
+		check(gap == 0, `answers after {latency} s: the lane was invisible for {gap} s`)
+	end
+end)
+
+test("whoever joins at the podium does not see winners who float in the air", function()
+	local set, list = files({ "club_podium", "club_terrace", "club_stage", "clubhouse_land" })
+	local game = Game.launch({ seed = 4, place = realPlace(), badAssets = list, assetLatency = 1 })
+	game:service("Match").house.holes = 1
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	game:join("Ben")
+	endMatch(game, ana)
+	game:run(1)
+	local cem = game:join("Cem")
+	arrive(game, cem, 30)
+	equal(game:state("Phase"), "Podium")
+	check(
+		game:runUntil(function()
+			return game:state("Phase") ~= "Podium" or #shows(cem, set) == 0
+		end, 30),
+		"nothing happened"
+	)
+	equal(game:state("Phase"), "Podium", "it was only repaired after the podium:")
+	local Clubhouse = cem:controller("Clubhouse")
+	check(Clubhouse.open and Clubhouse.built.done, "the clubhouse is gone")
+	checkEvening(cem)
+	-- Toys and particles belong to what stands there now.
+	local gap = longestGap(game, cem, set, 2)
+	equal(gap, 0, "seconds with invisible steps")
+end)
+
+test("a late answer about the last hole does not end the evening at the clubhouse", function()
+	-- The answer about the barn comes with the fourth load of files, five seconds after the end of this short match.
+	local _, list = files({ "barn_" })
+	local game = Game.launch({ seed = 3, place = realPlace(), badAssets = list, assetLatency = 7 })
+	game:service("Match").house.holes = 1
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	endMatch(game, ana)
+	game:run(3)
+	local before = library(ana).edition
+	check(
+		game:runUntil(function()
+			checkEvening(ana)
+			return library(ana).edition > before or game:state("Phase") ~= "Podium"
+		end, 30),
+		"there was no late answer"
+	)
+	equal(game:state("Phase"), "Podium")
+	game:run(2)
+	checkEvening(ana)
+end)
+
+test("a ball that is refused is replaced at once, not after the last hat", function()
+	local place = realPlace()
+	local set, list = files({ "ball_classic" })
+	for _, option in { "badAssets", "slowAssets" } do
+		local game = Game.launch({ seed = SEED, place = place, [option] = list, assetLatency = 2 })
+		local ana = game:join("Ana")
+		arrive(game, ana, 30)
+		local gap = longestGap(game, ana, set, 14)
+		check(gap <= 0.5, `{option}: the ball was invisible for {gap} s`)
+		check(not library(ana):has("ball_classic_gloss"), `{option}: nobody noticed`)
+	end
+end)
+
+test("icons and particles change when the answer about their pictures comes late", function()
+	local set, list = files({ "icons", "sprite_" })
+	local game = Game.launch({ seed = SEED, place = realPlace(), badAssets = list, assetLatency = 3 })
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	check(
+		game:runUntil(function()
+			return library(ana):image("icons") == nil
+		end, 30),
+		"nobody noticed"
+	)
+	game:run(6) -- until the last sparks of before are gone
+	nothingMissing(ana, set, "after the answers")
+	local drawn = ana.client:exec(function()
+		local count = 0
+		for _, item in ana.client.player.PlayerGui:GetDescendants() do
+			if item.Name == "Icon" and item:FindFirstChildWhichIsA("Frame") then
+				count += 1
+			end
+		end
+		return count
+	end)
+	check(drawn > 5, `only {drawn} icons are drawn in the simple way`)
+end)
+
 test("the ground comes back when the answer arrives after the game has begun", function()
 	local place = realPlace()
 	local first = firstHoles(place)
 	local set, list = files({ `{first}_`, "ball_classic" })
-	local game = Game.launch({ seed = SEED, place = place, badAssets = list, assetLatency = 1.6 })
+	local game = Game.launch({ seed = SEED, place = place, badAssets = list, assetLatency = 10 })
 	local ana = game:join("Ana")
 	arrive(game, ana, 30)
 	local before = ana:hole()
@@ -314,12 +477,6 @@ test("the ground comes back when the answer arrives after the game has begun", f
 	equal(ana:mine("Strokes"), 1)
 	equal(camera(ana), "Play")
 end)
-
-local function library(person)
-	return person:act(function(env)
-		return env.require(person.client.player.PlayerScripts.Client.Art).get(true)
-	end)
-end
 
 -- Whether the land and water of something built are really in the world: then writing them once more changes nothing.
 local function checkLand(person, built, what)
@@ -369,8 +526,9 @@ test("land and water stay when something is built again", function()
 end)
 
 test("whoever plays does not notice that the hole is built again", function()
-	local _, list = files({ "clover_1_rail" })
-	local game = Game.launch({ seed = SEED, place = realPlace(), badAssets = list, assetLatency = 3 })
+	-- The answer about the barn comes with the fourth load of files, about 40 seconds after the first request.
+	local _, list = files({ "barn_" })
+	local game = Game.launch({ seed = SEED, place = realPlace(), badAssets = list, assetLatency = 10 })
 	local ana, ben = game:join("Ana"), nil
 	arrive(game, ana, 30)
 	ben = game:join("Ben", { viewport = { 1280, 720 } })

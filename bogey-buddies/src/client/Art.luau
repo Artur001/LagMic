@@ -11,6 +11,7 @@ local Preload = require(script.Parent.Preload)
 local Art = {}
 
 local PATIENCE = 4 -- seconds; the loading screen has more to wait for
+local SETTLES = 120 -- seconds after which nobody waits for an answer any more
 
 local library: ArtLibrary.ArtLibrary? = nil
 local loading, checked, settled = false, false, false
@@ -40,9 +41,10 @@ function Art.get(isEarly: boolean?): ArtLibrary.ArtLibrary
 	return library :: ArtLibrary.ArtLibrary
 end
 
--- Waits until the last answer about the balls and the pictures of the interface is in, however long that takes.
+-- Waits until the last answer about the balls and the pictures of the interface is in. Some never come.
 function Art.settle()
-	while not settled do
+	local deadline = os.clock() + SETTLES
+	while not settled and os.clock() < deadline do
 		task.wait(0.2)
 	end
 end

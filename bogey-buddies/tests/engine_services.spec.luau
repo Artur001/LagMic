@@ -1260,7 +1260,11 @@ end)
 -- ------------------------------------------------------------ assets and the player's device
 
 test("ContentProvider preloads and reports what is missing", function()
-	local session = launch({ badAssets = { "rbxassetid://13" }, assetLatency = 0.2 })
+	local session = launch({
+		badAssets = { "rbxassetid://13" },
+		slowAssets = { "rbxassetid://14" },
+		assetLatency = 0.2,
+	})
 	local ana = addAna(session)
 	ana:exec(function(env)
 		local sound = env.Instance.new("Sound")
@@ -1270,7 +1274,8 @@ test("ContentProvider preloads and reports what is missing", function()
 		picture.Parent = sound
 		local status = {}
 		local before = session.now
-		env.game:GetService("ContentProvider"):PreloadAsync({ sound, "rbxassetid://8" }, function(id, result)
+		local list = { sound, "rbxassetid://8", "rbxassetid://14" }
+		env.game:GetService("ContentProvider"):PreloadAsync(list, function(id, result)
 			status[id] = result.Name
 		end)
 		check(session.now - before > 0.19, "takes time")
@@ -1278,6 +1283,7 @@ test("ContentProvider preloads and reports what is missing", function()
 		equal(status["rbxassetid://13"], "Failure")
 		equal(status["rbxassetid://7"], "Success")
 		equal(status["rbxassetid://8"], "Success")
+		equal(status["rbxassetid://14"], "TimedOut")
 		local again = session.now
 		env.game:GetService("ContentProvider"):PreloadAsync({ "rbxassetid://8" })
 		check(session.now - again < 0.1, "loaded already")

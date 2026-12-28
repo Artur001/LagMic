@@ -180,6 +180,17 @@ local function firstHoles(): { string }
 	return ids
 end
 
+-- At the podium there is time to ask for what Roblox did not hand out so far, and for what comes next: the vote is decided
+-- two seconds before the first hole opens, and that is not enough on a slow connection.
+local function useBreak()
+	while Curtain.isDown() do
+		task.wait(0.5) -- first comes what a newcomer is about to see
+	end
+	local library = Art.get(true)
+	task.spawn(Preload.again, library)
+	Preload.ahead(library, firstHoles())
+end
+
 local function open(serial: number)
 	local old = Holes.current
 	if old and old.serial == serial then
@@ -244,7 +255,7 @@ local function lookAhead()
 		local budget = if State.get("Phase") == "Play" then BUDGET_AHEAD else BUDGET_PAUSE
 		local coming = prepare(id, 1 - State.get("Slot"), budget)
 		prepared = coming
-		fetch(coming)
+		task.spawn(fetch, coming, nil) -- an answer that never comes must not hold up the holes after this one
 	end
 end
 
@@ -411,13 +422,9 @@ function Holes.start()
 			open(serial)
 		end
 	end)
-	-- Between two matches there is time to ask for what Roblox did not hand out so far, and for what comes next: the vote is
-	-- decided two seconds before the first hole opens, and that is not enough on a slow connection.
 	State.watch("Phase", function(phase)
 		if phase == "Podium" then
-			local library = Art.get(true)
-			task.spawn(Preload.again, library)
-			Preload.ahead(library, firstHoles())
+			useBreak()
 		end
 	end)
 	while true do

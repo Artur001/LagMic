@@ -207,13 +207,17 @@ sign over the cup) uses the size of `GuiService:GetInsetArea(Enum.ScreenInsets.N
 somebody has finished before (`known`).
 
 **What Roblox does not hand out.** Uploads that are still being checked, or were refused, are invisible to everybody but the owner. `Preload` asks for each piece, and 1.5 s later once more
-for the refused ones. What stays refused is withdrawn (`library:withdraw`): `library:has` says no, and the plain parts stand in as if the piece had never been imported. Things that are needed at
-once (icons, effects, balls, hats, toys) are taken out after the first refusal already and come back if the second answer has them. At every podium `Preload.again` asks for everything that is
-withheld, and what has been approved in the meantime comes back (`library:giveBack`). `library.edition` goes up with every change; whoever keeps finished things (`PropCache`, toys, figures,
-balls) keeps the edition beside them and makes them again when it has changed.
+for those that were refused or timed out. What stays refused is withdrawn (`library:withdraw`): `library:has` says no, and the plain parts stand in as if the piece had never been imported.
+Things that somebody looks at already (icons, effects, balls, a hole that is played) do not wait for the second round or for the rest of the list: they are taken out within a quarter of a second
+after their own refusal, and come back for later if the second answer has them. At every podium `Preload.again` asks for everything that is withheld, and what has been approved in the meantime
+comes back (`library:giveBack`). At the same time `Preload.ahead` fetches the first holes of all three vote cards, about 80 meshes and 3 MB each.
 
-A hole or the clubhouse that was built too early is built again once, in place, while people play: with the same simulation, and the land and the water stay (`built:destroy(true)`).
-`Holes.rebuilt` tells everybody who holds something of the first version (weather, sounds, camera).
+`library.changed` fires with every change and says how many pictures were among it, `library.edition` counts the changes. Whoever keeps finished things either compares the edition before using
+them (`PropCache`, templates of figures) or listens to the signal: balls and hats are made again only if they would look different now (`Figures.isCurrent`), particle emitters whenever pictures
+have changed, icons as long as the first answer about their sheet is due (`Art.settle`).
+
+A hole or the clubhouse that was built too early is built again (`built:again`), in place, while people play: with the same simulation, and the land and the water stay (`built:destroy(true)`).
+`Holes.rebuilt` and `Clubhouse.rebuilt` tell everybody who holds something of the first version (weather, sounds, camera).
 
 The icons are one sheet of pictures (`content/textures/icons.py`). Where each one is on it stands in `assets/images/icons.json`, in the place as `Content.Icons`; an icon that is not in that
 list, and all of them while the sheet is missing, are drawn from plain shapes (`UI/Kit/Shapes`).

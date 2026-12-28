@@ -101,9 +101,9 @@ return function(engine)
 					return
 				end
 				local contentId = asset[1]
-				Assets.fetch(peer, contentId, asset[2], function(loaded)
+				Assets.fetch(peer, contentId, asset[2], function(loaded, status)
 					waiting[peer] -= 1
-					setStatus(peer, contentId, if loaded then "Success" else "Failure")
+					setStatus(peer, contentId, status)
 					if not loaded then
 						engine.warn(peer, `Failed to load {contentId}: Asset is not available`)
 						engine.fire(self, "AssetFetchFailed", contentId)
