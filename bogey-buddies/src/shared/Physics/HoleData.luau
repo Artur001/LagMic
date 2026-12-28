@@ -2,9 +2,9 @@
 --[[
 	Plain-data description of one hole: everything the physics needs and nothing visual.
 
-	Every hole ships as a JSON document (made by the course tools in content/). The server and
-	all clients read the same text with parse(), so they simulate with identical numbers.
-	The document format is explained in docs/HOLE_FORMAT.md.
+	Every hole ships as a JSON file made by the course tools in content/. The server and all
+	clients read the same file with parse(), so they simulate with identical numbers.
+	The file format is explained in docs/CONTENT_FORMAT.md.
 
 	All positions are relative to the hole's own origin, which keeps 32-bit vectors precise.
 ]]
@@ -40,6 +40,18 @@ export type ZoneData = {
 	link: number, -- portals and cannons: index of the zone where the ball comes out, 0 = none
 }
 
+-- The land around the hole as a height map. A ball that lands on it is out of bounds.
+export type GroundData = {
+	x0: number, -- centre of the first column
+	z0: number,
+	nx: number,
+	nz: number,
+	heights: { number }, -- x runs fastest; NO_LAND where there is nothing
+	highest: number,
+	water: number, -- height of the water surface, NO_LAND without water
+	sea: boolean, -- the water goes on beyond the map
+}
+
 export type HoleData = {
 	par: number,
 	gravity: number, -- multiplier
@@ -58,6 +70,7 @@ export type HoleData = {
 	colliders: { ColliderData },
 	movers: { MoverData },
 	zones: { ZoneData },
+	ground: GroundData?,
 }
 
 local PhysicsConfig = require(script.Parent.PhysicsConfig)
@@ -81,6 +94,9 @@ local HoleData = {
 	ZONE_MAGNET = 6,
 	ZONE_GRAVITY = 7,
 	ZONE_OUT = 8,
+
+	GROUND_CELL = 4,
+	NO_LAND = -1e6,
 }
 
 HoleData.moverKinds = {
@@ -127,8 +143,29 @@ local function surfaceId(name: string): number
 	return surface.id
 end
 
--- `doc` is the "physics" part of a hole document, straight from JSONDecode.
-function HoleData.parse(doc: any, par: number): HoleData
+local function parseGround(terrain: any): GroundData
+	local heights: { number } = {}
+	local highest = HoleData.NO_LAND
+	for i, tenths in terrain.top do
+		local height = if tenths == -9999 then HoleData.NO_LAND else tenths / 10
+		heights[i] = height
+		highest = math.max(highest, height)
+	end
+	local water = terrain.water or HoleData.NO_LAND
+	return {
+		x0 = terrain.x0,
+		z0 = terrain.z0,
+		nx = terrain.nx,
+		nz = terrain.nz,
+		heights = heights,
+		highest = math.max(highest, water),
+		water = water,
+		sea = terrain.sea or false,
+	}
+end
+
+function HoleData.parse(hole: any): HoleData
+	local doc = hole.physics
 	local vertices: { Vector3 } = {}
 	for i = 1, #doc.verts, 3 do
 		table.insert(vertices, Vector3.new(doc.verts[i], doc.verts[i + 1], doc.verts[i + 2]))
@@ -139,11 +176,8 @@ function HoleData.parse(doc: any, par: number): HoleData
 		ids[i] = surfaceId(name)
 	end
 	local triangles: { number } = table.clone(doc.tris)
-	for i = 1, #triangles, 4 do
-		triangles[i] += 1
-		triangles[i + 1] += 1
-		triangles[i + 2] += 1
-		triangles[i + 3] = ids[triangles[i + 3] + 1]
+	for i = 4, #triangles, 4 do
+		triangles[i] = ids[triangles[i]]
 	end
 
 	local colliders: { ColliderData } = {}
@@ -187,7 +221,7 @@ function HoleData.parse(doc: any, par: number): HoleData
 	end
 
 	return {
-		par = par,
+		par = hole.par,
 		gravity = doc.gravity or 1,
 		tee = vec(doc.tee),
 		teeLook = vec(doc.look),
@@ -202,6 +236,7 @@ function HoleData.parse(doc: any, par: number): HoleData
 		colliders = colliders,
 		movers = movers,
 		zones = zones,
+		ground = if hole.terrain then parseGround(hole.terrain) else nil,
 	}
 end
 

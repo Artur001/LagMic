@@ -71,18 +71,20 @@ local function hole(props)
 		movers = props.movers or {},
 		zones = props.zones or {},
 	}
-	return HoleData.parse(host.jsonDecode(host.jsonEncode(plain(doc))), 3)
+	return HoleData.parse(
+		host.jsonDecode(host.jsonEncode({ par = 3, physics = plain(doc), terrain = props.terrain }))
+	)
 end
 
 -- Collects triangles. Corners counter-clockwise seen from the side the ball is on.
 local function meshBuilder()
 	local mesh = { verts = {}, tris = {}, surfaces = { "Turf", "Wall", "Ice" } }
-	local ids = { Turf = 0, Wall = 1, Ice = 2 }
+	local ids = { Turf = 1, Wall = 2, Ice = 3 }
 	local function vertex(p)
 		table.insert(mesh.verts, p.X)
 		table.insert(mesh.verts, p.Y)
 		table.insert(mesh.verts, p.Z)
-		return #mesh.verts / 3 - 1
+		return #mesh.verts / 3
 	end
 	function mesh.quad(a, b, c, d, surface)
 		local i, j, k, l = vertex(a), vertex(b), vertex(c), vertex(d)
@@ -818,6 +820,41 @@ test("mesh: thin closed boxes hold the ball at top speed, bridges can be passed 
 		return nil
 	end)
 	check(under.pos.Z < -2, `did not pass under the bridge: {under.pos}`)
+end)
+
+test("land around the hole: grass is out of bounds, the pond splashes, the sea has no edge", function()
+	-- 10 x 10 columns: a shelf at -2 on the left, a pond bed at -9 on the right
+	local top = {}
+	for _ = 1, 10 do
+		for i = 1, 10 do
+			table.insert(top, if i <= 5 then -20 else -90)
+		end
+	end
+	local function drop(x, sea)
+		local world = World.new(hole({
+			colliders = { solid({ pos = v3(0, -0.5, 0), size = v3(1.5, 1, 1.5) }) },
+			terrain = { x0 = -18, z0 = -18, nx = 10, nz = 10, top = top, water = -4, sea = sea },
+		}))
+		local ball = BallSim.newBall(v3(x, 3, 1))
+		ball.vel = v3(0, 1, 0)
+		ball.state = BallSim.MOVING
+		local events = {}
+		run(world, ball, 150, events, 0, function(_, b)
+			return if b.state == BallSim.HAZARD then false else nil
+		end)
+		return ball, events
+	end
+	local ball, events = drop(-10)
+	equal(count(events, "Out"), 1, "out on the grass")
+	check(math.abs(ball.pos.Y + 1.7) < 0.4, `stopped at height {ball.pos.Y}`)
+	ball, events = drop(12)
+	equal(count(events, "Splash"), 1, "splash in the pond")
+	check(ball.pos.Y < -4 and ball.pos.Y > -5, `splashed at height {ball.pos.Y}`)
+	_, events = drop(60, true)
+	equal(count(events, "Splash"), 1, "splash far out at sea")
+	_, events = drop(60, false)
+	equal(count(events, "Splash") + count(events, "Out"), 1, "nothing there: falls until it is lost")
+	equal(count(events, "Splash"), 0, "no sea, no splash")
 end)
 
 test("speed: one ball is cheap enough for a full server", function()

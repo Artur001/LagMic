@@ -109,9 +109,12 @@ local FACE_COS = 0.94
 -- A ball pushed this far through a face is still pushed back out of the front.
 local BEHIND = -0.5
 
+local GROUND_CELL, NO_LAND = HoleData.GROUND_CELL, HoleData.NO_LAND
+
 local surfaceList = Surfaces.list
 local dot, cross, magnitude = vector.dot, vector.cross, vector.magnitude
-local abs, sqrt, max, min, clamp, ceil = math.abs, math.sqrt, math.max, math.min, math.clamp, math.ceil
+local abs, sqrt, max, min, clamp, ceil, floor =
+	math.abs, math.sqrt, math.max, math.min, math.clamp, math.ceil, math.floor
 
 function BallSim.newBall(pos: Vector3): Ball
 	return {
@@ -404,6 +407,38 @@ local function comeToRest(ball: Ball, tick: number, events: { Event }?)
 	emit(events, "Rest", tick, ball.pos, ball.groundNormal, 0, ball.groundSurface)
 end
 
+-- Height of the land below a point, NO_LAND where there is none.
+local function groundHeight(ground: HoleData.GroundData, x: number, z: number): number
+	local u = (x - ground.x0) / GROUND_CELL
+	local v = (z - ground.z0) / GROUND_CELL
+	local i, j = floor(u), floor(v)
+	local nx = ground.nx
+	if i < 0 or j < 0 or i >= nx - 1 or j >= ground.nz - 1 then
+		return NO_LAND
+	end
+	local heights = ground.heights
+	local k = j * nx + i + 1
+	local a, b, c, d = heights[k], heights[k + 1], heights[k + nx], heights[k + nx + 1]
+	if min(a, b, c, d) == NO_LAND then
+		return NO_LAND
+	end
+	u -= i
+	v -= j
+	return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v
+end
+
+-- Did the ball fall onto the land or into the water around the hole?
+local function fellOff(ground: HoleData.GroundData, pos: Vector3): EventKind?
+	if pos.Y > ground.highest + 1 then
+		return nil
+	end
+	local land = groundHeight(ground, pos.X, pos.Z)
+	if pos.Y < ground.water and land < ground.water and (land ~= NO_LAND or ground.sea) then
+		return "Splash"
+	end
+	return if pos.Y < land + 0.3 then "Out" else nil
+end
+
 -- Portals, cannons, water, bounds. Returns true when the ball left the MOVING state.
 local function applyZones(world: World, ball: Ball, tick: number, events: { Event }?): boolean
 	local pos = ball.pos
@@ -412,6 +447,13 @@ local function applyZones(world: World, ball: Ball, tick: number, events: { Even
 	if pos.Y < data.killY or pos.X < lo.X or pos.X > hi.X or pos.Z < lo.Z or pos.Z > hi.Z or pos.Y > hi.Y then
 		toHazard(ball, "Out", tick, events, 1)
 		return true
+	end
+	if data.ground and ball.airTicks > 0 then
+		local fell = fellOff(data.ground, pos)
+		if fell then
+			toHazard(ball, fell, tick, events, if fell == "Splash" then Surfaces.byName.Water.id else 1)
+			return true
+		end
 	end
 
 	local lock = ball.zoneLock
