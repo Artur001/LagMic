@@ -81,10 +81,18 @@ function Game:state(name: string): any
 	return self.server.game.ReplicatedStorage.Match:GetAttribute(name)
 end
 
--- Runs until the match is in this phase.
+-- Runs until the match is in this phase and nobody looks at the loading screen any more.
 function Game:reach(phase: string, timeout: number?): boolean
 	return self:runUntil(function()
-		return self:state("Phase") == phase
+		if self:state("Phase") ~= phase then
+			return false
+		end
+		for _, person in self.people do
+			if person:arrives() then
+				return false
+			end
+		end
+		return true
 	end, timeout)
 end
 
@@ -144,6 +152,13 @@ end
 function Person:started(): boolean
 	local scripts = self.client.player and self.client.player:FindFirstChild("PlayerScripts")
 	return scripts ~= nil and scripts:FindFirstChild("Client") ~= nil
+end
+
+-- Whether this client still sees the loading screen.
+function Person:arrives(): boolean
+	local gui = self.client.player and self.client.player:FindFirstChild("PlayerGui")
+	return not self.client.disconnected
+		and (not self:started() or (gui ~= nil and gui:FindFirstChild("Loading") ~= nil))
 end
 
 function Person:hole(): any

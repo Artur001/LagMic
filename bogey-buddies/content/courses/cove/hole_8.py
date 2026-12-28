@@ -43,6 +43,11 @@ def slippery_when_wet(h):
     afloat(h, "bay_soap", -13, -27, turn=200)
     h.stand("bay_palm_a", -12, -93, turn=120, scale=1.1)
     h.stand("bay_duck", 15, -87, turn=150)
+    # Somebody is having a bath of its own between the soap and the long walk.
+    afloat(h, "bay_whale", 11.5, -40, turn=-28, scale=0.9)
+    afloat(h, "bay_ripples", 11.5, -40, scale=0.75)
+    afloat(h, "bay_suds", -13, 3, turn=30)
+    afloat(h, "bay_suds", 4, 12, turn=200, scale=1.1)
     bathroom(h, (0, -45), ("bay_mug", 27, 10), ("bay_shampoo", -30, -10))
     h.effect("bubbles", (-9, 1, -40))
     h.sound("bay", (0, 0, -40), range=100)

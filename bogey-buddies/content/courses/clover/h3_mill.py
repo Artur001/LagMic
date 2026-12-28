@@ -28,5 +28,7 @@ def mill_street(h):
     h.stand("paper_sun", 14, -70, 180, 0.9)
     h.stand("field_cabbage", -16, -20, 95)
     farm.grow(h, 8, trees=6, bushes=4, flowers=5)
+    h.corner("corner_barrow", -11.2, -1.7, 200)
+    h.corner("button_snail", 8.2, 2.4, 205, tint="6EC5FF")
     farm.sky(h, ("a", -30, 8, -74, 15, 1.1), ("b", 36, 4, -58, 0, 1.1), ("c", 10, 12, -100, 5, 1.0))
     h.sound("windmill", (0, 8, -24), range=40)

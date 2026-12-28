@@ -11,11 +11,13 @@ local Art = require(script.Parent.Parent.Art)
 local BallSim = require(Shared.Physics.BallSim)
 local Codec = require(Shared.Netcode.Codec)
 local Content = require(Shared.Content)
+local Curtain = require(script.Parent.Parent.Curtain)
 local Frame = require(script.Parent.Parent.Frame)
 local HoleBuilder = require(script.Parent.Parent.World.HoleBuilder)
 local HoleData = require(Shared.Physics.HoleData)
 local HoleSim = require(Shared.Netcode.HoleSim)
 local PhysicsConfig = require(Shared.Physics.PhysicsConfig)
+local Preload = require(script.Parent.Parent.Preload)
 local Quality = require(script.Parent.Parent.Quality)
 local Remotes = require(Shared.Remotes)
 local Signal = require(Shared.Signal)
@@ -102,6 +104,16 @@ local function open(serial: number)
 	end
 	local loaded = ready or prepare(id, slot, BUDGET_NOW)
 	loaded.built.options.budgetMs = BUDGET_NOW
+	if Curtain.isDown() and State.get("Phase") ~= "Podium" then -- there the clubhouse lifts it
+		Curtain.wait(loaded.built, loaded.doc.course)
+		if State.get("Phase") ~= "Podium" then
+			Curtain.lift()
+		end
+		if State.get("HoleSerial") ~= serial then
+			loaded.built:destroy() -- the others have gone on, and the next hole is on its way already
+			return
+		end
+	end
 
 	local course = Content.course(loaded.doc.course)
 	local hole: Hole = {
@@ -129,13 +141,17 @@ local function open(serial: number)
 	Holes.opened:fire(hole)
 end
 
--- Builds the next hole while this one is played.
+-- Builds the next hole while this one is played, and fetches what it needs.
 local function lookAhead()
 	local hole = Holes.current
 	local id = State.get("NextHoleId")
 	if hole and not prepared and type(id) == "string" and id ~= "" and id ~= hole.id and hole.built.done then
 		local budget = if State.get("Phase") == "Play" then BUDGET_AHEAD else BUDGET_PAUSE
-		prepared = prepare(id, 1 - State.get("Slot"), budget)
+		local coming = prepare(id, 1 - State.get("Slot"), budget)
+		prepared = coming
+		if coming.built:wait() then
+			Preload.hole(coming.built.model, coming.doc.course, Art.get())
+		end
 	end
 end
 

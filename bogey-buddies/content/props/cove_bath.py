@@ -3,10 +3,13 @@
 import math
 
 import numpy as np
+import shapely
 from golfkit.gadgets import PENDULUM_AXLE
 from golfkit.props import prop
 from golfkit.shading import BRASS, CORK, CREAM, INK, RED, SKY, SUN, TIN, WOOD
 from golfkit.shapes import block, limb, lump, orb, rod, rounded
+
+from .cove_ships import foot_parts, webbed_foot
 
 CORAL, NAVY, LAGOON, PLANK, GOLD = "FF6B5A", "1E3A5F", "1FA6A0", "D9A066", "FFC83D"
 PORCELAIN, SPONGE = "F6FAFB", "FFD94A"
@@ -72,8 +75,7 @@ def soap(p):
     """A bar of soap standing on its edge in a dish, stamped with a duck's foot. 7 wide."""
     p.box((7.0, 4.2, 2.0), at=(0, 3.0, 0), rot=(-9, 0, 0), bevel=0.75, tint=True, color="FF9DB0", look="gloss", material="SmoothPlastic",
           parts=[block((7.0, 3.0, 1.9)), block((5.7, 4.2, 1.9)), *(rod(0.65, 1.9, (2.85 * x, 1.45 * y, 0), (90, 0, 0)) for x in (1, -1) for y in (1, -1))])
-    for a in (-32, 0, 32):
-        p.box((0.5, 1.9, 0.2), at=(1.0 * math.sin(math.radians(a)), 2.95, -1.05), rot=(-9, 0, a), bevel=0.08, color="FFF3F5")
+    p.prism(webbed_foot(1.1), 0.2, at=(0, 3.1, -1.02), rot=(-9, 0, 0), bevel=0.06, color="FFF3F5", parts=foot_parts(1.1, 0.2))
     p.box((8.2, 0.7, 3.6), at=(0, 0.45, 0), bevel=0.3, taper=1.08, color=PORCELAIN, look="gloss", material="SmoothPlastic")
 
 
@@ -86,6 +88,69 @@ def bubbles(p):
         p.ball(r, at=(x, y, z), detail=3 if r > 0.6 else 2, look="glass" if glassy else "gloss", material=None if glassy else "SmoothPlastic",
                color="D8F6FF" if glassy else "FDFEFF", decor=bob if y > 2 else 0)
         p.ball(r * 0.2, at=(x - r * 0.4, y + r * 0.62, z - r * 0.62), detail=1, color="FFFFFF", decor=bob if y > 2 else 0, parts=False)
+
+
+@prop("bay_suds", file="cove")
+def suds(p):
+    """A raft of foam on the water, 9 wide: a lacy rim, white hills, a few glassy bubbles. It rises and sinks a little."""
+    p.handmade = 0
+    bob = p.decor("Slide", (0, 0, 0), (0.5, 0.12, 0), period=7)
+    lace = [(0, 0, 2.3), (2.4, 0.7, 1.5), (-2.3, -0.5, 1.7), (0.7, -1.9, 1.3), (-1.0, 1.9, 1.35), (3.7, -0.4, 0.75), (-3.9, 0.6, 0.8), (1.8, 2.4, 0.7)]
+    with p.group(decor=bob):
+        for grow, high, tone in ((0.55, 0.05, "BFEAF2"), (0.1, 0.16, "F4FCFB")):
+            shape = shapely.union_all([shapely.Point(x, z).buffer(r + grow, quad_segs=4) for x, z, r in lace]).buffer(-0.12).buffer(0.12)
+            stands = [rod(r + grow, 0.12, (x, z, 0), (90, 0, 0)) for x, z, r in lace[:3]]
+            p.prism(shape.simplify(0.08), 0.14, at=(0, high - 0.07, 0), axis="y", bevel=0.05, color=tone, look="gloss", material="SmoothPlastic", parts=stands if high > 0.1 else False)
+        hills = ((0, 0, 1.15), (1.5, 0.4, 0.8), (-1.5, -0.3, 0.9), (0.4, -1.3, 0.65), (-0.6, 1.2, 0.7), (2.9, 0.3, 0.5), (-2.9, 0.3, 0.45))
+        for i, (x, z, r) in enumerate(hills):
+            p.ball((r, r * 0.8, r), at=(x, 0.12, z), detail=2 if r > 0.6 else 1, color="FDFEFF", look="gloss", material="SmoothPlastic", parts=i < 2)
+        for x, y, z, r in ((0.8, 1.0, 0.5, 0.42), (-0.7, 0.9, -0.8, 0.5), (3.4, 0.4, -0.9, 0.34)):
+            p.ball(r, at=(x, y, z), detail=1, look="glass", color="D8F6FF", parts=False)
+
+
+@prop("bay_ripples", file="cove")
+def ripples(p):
+    """Rings on the water around something that stands or swims in it: strokes of foam at 6 and 8.5 from the middle, breathing."""
+    p.handmade = 0
+    for radius, count, phase, wide in ((6.0, 5, 0.0, 0.3), (8.5, 6, 0.5, 0.22)):
+        breath = p.decor("Swing", (0, 0, 0), (0, 1, 0), period=9 + radius, amount=0.12, phase=phase)
+        for i in range(count):
+            a0 = 2 * math.pi * (i + phase) / count
+            span = np.linspace(a0, a0 + (0.72 + 0.12 * (i % 3)) * 2 * math.pi / count, 8)
+            thick = wide * np.sin(np.linspace(0.12, math.pi - 0.12, 8))
+            rim = [(r * math.sin(a), r * math.cos(a)) for r, a in [*zip(radius + thick, span), *zip((radius - thick)[::-1], span[::-1])]]
+            middle, long = float(span.mean()), radius * float(span[-1] - span[0])
+            p.prism(rim, 0.08, at=(0, 0, 0), axis="y", bevel=0, color="DFF6FA", look="gloss", material="SmoothPlastic", decor=breath,
+                    parts=[block((long * 0.8, 1.4 * wide, 0.08), (radius * math.sin(middle), radius * math.cos(middle), 0), (0, 0, -math.degrees(middle)))] if radius < 7 else False)
+
+
+@prop("bay_whale", file="cove")
+def whale(p):
+    """A whale sewn from a washcloth, taking a bath of its own: towel on its head, bubbles from the blowhole, and a tail that
+    slaps the water. 13 long, 6 wide, its waterline at y = 0, its nose towards -Z."""
+    skin, belly = "FF7F6E", "FFF1DC"  # coral: a blue one is lost on the water
+    p.blob([lump((0, 0.6, -1.6), (3.0, 2.9, 3.4)), limb((0, 0.7, 1.2), (0, 0.7, 5.2), 2.2, 0.8)], melt=1.1, triangles=1000, color=skin, gradient=("EE5F58", "FF9C82"), look="fabric", material="Fabric",
+           parts=[orb((3.0, 2.9, 3.4), (0, 0.6, -1.6)), orb((2.2, 2.0, 3.0), (0, 0.6, 1.6)), orb((1.2, 1.1, 2.2), (0, 0.7, 4.2))])
+    p.blob([lump((0, -0.35, -2.0), (2.85, 1.9, 3.35))], triangles=300, color=belly, look="fabric", material="Fabric", parts=[orb((2.85, 1.9, 3.35), (0, -0.35, -2.0))])
+    smile = [(2.62 * math.sin(math.radians(a)), 1.12 + 0.55 * (a / 62) ** 2, -2.0 - 3.12 * math.cos(math.radians(a))) for a in range(-62, 63, 8)]
+    p.stitches(smile, pitch=0.62, length=0.42, width=0.15, color=NAVY)
+    for s in p.mirror("x"):
+        p.button(0.5, at=(2.52, 1.9, -3.0), rot=(0, 28, -78), color=INK)
+        p.ball((0.42, 0.3, 0.2), at=(2.36, 1.25, -3.7), rot=(0, -52, 0), detail=2, color="FF9DB0", parts=False)
+        flap = p.decor("Swing", (2.6, 0.2, -0.8), (0, 0, 1), period=3.4, amount=0.22)
+        p.ball((1.5, 0.26, 0.8), at=(3.6, 0.35, -0.5), rot=(0, 24, 16), detail=2, color=skin, look="fabric", material="Fabric", decor=flap)
+    tail = p.decor("Swing", (0, 0.7, 4.8), (1, 0, 0), period=2.8, amount=0.3)
+    with p.group(decor=tail):
+        p.tube([(0, 0.7, 4.6), (0, 1.2, 5.9), (0, 2.3, 6.6)], [0.85, 0.62, 0.42], color=skin, look="fabric", material="Fabric")
+        for s in (1, -1):
+            p.ball((1.45, 0.3, 0.72), at=(1.1 * s, 2.65, 6.75), rot=(20, 24 * s, 16 * s), detail=2, color=skin, look="fabric", material="Fabric")
+    # A rolled hand towel, as in the sauna.
+    with p.group(at=(0, 3.45, -2.5), rot=(-10, 14, 0)):
+        for x, tone in ((-1.0, CREAM), (-0.33, "3FA7D6"), (0.33, CREAM), (1.0, "3FA7D6")):
+            p.cylinder(0.52, 0.68, at=(x, 0.1, 0), axis="x", segments=18, bevel=0.1, color=tone, look="fabric", material="Fabric")
+    rise = p.decor("Slide", (0, 0, 0), (0, 0.9, 0), period=3.2)
+    for i, (x, y, z, r) in enumerate(((0, 4.2, -0.4, 0.42), (0.55, 5.1, -0.2, 0.55), (-0.5, 5.7, -0.6, 0.4), (0.2, 6.6, -0.3, 0.7), (-0.75, 7.3, 0.1, 0.32))):
+        p.ball(r, at=(x, y, z), detail=2, look="glass", color="D8F6FF", decor=rise, parts=i % 2 == 1)
 
 
 @prop("bay_sponge", file="cove")

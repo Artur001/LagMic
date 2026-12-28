@@ -34,8 +34,9 @@ def _belt(h, lane, start, speed):
         h.solid("Box", "Conveyor", frames.to_frame(bed), (5, 0.5, 2.04), power=speed)
 
 
-def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, around=2.0, daisies=7):
-    """Trees far from the lane, bushes nearer, flowers in clumps, one lucky clover for those who look."""
+def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, around=2.0, daisies=7, wool=True):
+    """Trees far from the lane, bushes nearer, flowers in clumps, one lucky clover for those who look.
+    `wool` is for holes that have triangles to spare: a tree of wool costs twice a felt one."""
     # What the hole has put up by hand keeps its place.
     for record, size in h.prop_sizes():
         x, _, z = record["at"][:3]
@@ -69,6 +70,10 @@ def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, aroun
     if pumpkins:
         h.scatter("pumpkin", pumpkins, clumps=1, scale=(0.7, 1.2), keep_off=2.5, seed=seed + 3, region=region)
     h.scatter("lucky_clover", 1, scale=(0.8, 0.9), keep_off=2.5, seed=seed + 4)
+    # Every other round tree is a ball of wool.
+    round_trees = [record for record, _ in h.land.strewn if record["prop"] == "tree_a"]
+    for record in round_trees[::2] if wool else ():
+        record["prop"], record["scale"] = "tree_wool", round(record.get("scale", 1) * 0.95, 3)
 
 
 def sky(h, *places):

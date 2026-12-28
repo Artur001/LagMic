@@ -47,7 +47,9 @@ def up_to_the_loft(h):
     h.stand("number_sign_7", -8.4, -7, 160)
     h.stand("field_cabbage", 15, -36, 90)
     h.stand("sunflowers", -9.5, -30, 160)
-    farm.grow(h, 25, trees=6, bushes=4, flowers=5, pumpkins=3, daisies=0)
+    farm.grow(h, 25, trees=6, bushes=4, flowers=2, pumpkins=2, daisies=0)
+    h.corner("corner_barrow", 10.7, -2.7, 155)
+    h.corner("corner_mole", -10.7, -1.2, 210, lie=True)
     farm.sky(h, ("a", -44, 12, -84, 15, 1.1), ("b", 40, 8, -40, 0, 1.2), ("c", 16, 16, -136, 5, 1.0))
     # Our own flight: the planned one ends up behind the roof.
     h.flyover = [

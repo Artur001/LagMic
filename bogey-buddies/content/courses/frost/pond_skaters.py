@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, horizon, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp, tracks
 from .machines import skater
 
 
@@ -31,5 +31,8 @@ def pond_skaters(h):
         street_lamp(h, *at, turn=90)
     horizon(h, ("far_village", 34), ("far_peaks", -26))
     forest(h, 5, seed=5)
+    h.corner("corner_skis", -11, 0, 195)
+    h.corner("corner_angel", 12.5, 0.5, 200, lie=True)
+    tracks(h, ("boots", [(-10.5, 2.2), (-9, 6), (-3, 9), (5, 7.5), (9.5, 5), (10.5, 2.5)]), ("bird", [(-14, 6), (-11, 4), (-9, 4.5), (-8, 2.5)]))
     snowfall(h, (0, 8, -35))
     h.sound("snow", (0, 3, -35), range=60)

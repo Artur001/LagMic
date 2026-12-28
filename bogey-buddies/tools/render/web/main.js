@@ -86,11 +86,15 @@ async function lookMaterial(look) {
 		load("metal", THREE.NoColorSpace), load("emissive", THREE.SRGBColorSpace),
 	]);
 	const soft = look.soft; // shadows and other pictures with alpha
+	const faded = look.transparency > 0.01;
 	return renderer.litMaterial(GLSL.PART_VERTEX, GLSL.LOOK_FRAGMENT, {
 		colorMap: { value: color }, normalMap: { value: normal ?? color }, roughMap: { value: rough ?? color },
 		metalMap: { value: metal ?? color }, emissiveMap: { value: emissive ?? color },
 		mapsOn: { value: new THREE.Vector4(normal ? 1 : 0, rough ? 1 : 0, metal ? 1 : 0, emissive ? 1 : 0) },
-	}, soft ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {});
+	}, {
+		...((soft || faded) && { transparent: true, depthWrite: false }),
+		...(soft && { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+	});
 }
 
 // Scene ---------------------------------------------------------------------------------------------------------------

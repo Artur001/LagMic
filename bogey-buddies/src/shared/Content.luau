@@ -40,6 +40,7 @@ export type Course = {
 	accent: string,
 	titleFont: string,
 	lighting: { [string]: { [string]: any } },
+	painted: { sky: string, [string]: any }?, -- a sky of our own and the light that goes with it, see Theme.luau
 	terrainColors: { [string]: string },
 }
 

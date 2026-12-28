@@ -75,5 +75,7 @@ def duck_pond(h):
     h.stand("number_sign_6", 7, -8, 200)
     h.stand("sunflowers", 13, -12, 160)
     farm.grow(h, 21, trees=5, bushes=4, flowers=5)
+    h.corner("corner_letter", -11.2, -2.2, 200)
+    h.corner("corner_garden", 11.7, -1.2, 150, lie=True)
     farm.sky(h, ("a", -40, 9, -84, 15, 1.1), ("b", 34, 6, -56, 0, 1.2), ("c", 4, 12, -96, 5, 1.0))
     h.sound("water_flow", (x, 0, z), range=45)

@@ -79,8 +79,8 @@ def party(p):
     ]
     put(p, strand(np.array(loop), 0.012, 5), color="FFFDF5")
     parts = [
-        rod(r, 0.15, (0.09 * max(0, k - 1) / 3, -0.01 + k * 0.145, 0), color=c)
-        for k, (r, c) in enumerate(((0.255, "FF5D8F"), (0.2, "FFD629"), (0.145, "FF5D8F"), (0.09, "FFD629")))
+        rod(0.27 - 0.0345 * k, 0.09, (0.09 * (k / 7) ** 2, -0.045 + 0.088 * k, 0), color="FF5D8F" if k % 2 == 0 else "FFD629")
+        for k in range(8)
     ]
     put(p, None, parts, look="gloss", material="SmoothPlastic")
 
@@ -426,10 +426,10 @@ def umbrella(p):
         p,
         None,
         [
-            rod(0.42, 0.05, (0, 0.425, 0), color="FF5D8F"),
-            rod(0.33, 0.05, (0, 0.47, 0), color="FF9A3D"),
-            rod(0.23, 0.05, (0, 0.52, 0), color="FF5D8F"),
-            rod(0.13, 0.06, (0, 0.57, 0), color="FF9A3D"),
+            orb((0.42, 0.21, 0.42), (0, 0.44, 0), color="FF5D8F"),
+            orb((0.424, 0.213, 0.2), (0, 0.44, 0), color="FF9A3D"),  # wide stripes over the top
+            orb((0.2, 0.213, 0.424), (0, 0.44, 0), color="FF9A3D"),
+            rod(0.43, 0.03, (0, 0.43, 0), color="FFF3E0"),
         ],
     )
 

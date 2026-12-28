@@ -22,9 +22,12 @@ tune(
     Atmosphere={"Density": 0.3, "Haze": 1.5, "Color": "9A86CC", "Decay": "5A4596"},
     Bloom={"Intensity": 0.6, "Size": 26, "Threshold": 1.5},
     ColorCorrection={"Brightness": 0.02, "Contrast": 0.1, "Saturation": 0.12, "TintColor": "FFF4EC"},
-    Sky={
-        "SkyboxFt": "sky_manor_ft", "SkyboxBk": "sky_manor_bk", "SkyboxLf": "sky_manor_lf", "SkyboxRt": "sky_manor_rt",
-        "SkyboxUp": "sky_manor_up", "SkyboxDn": "sky_manor_dn", "StarCount": 0, "SunAngularSize": 0, "MoonAngularSize": 0,
+    # Moon, stars, clouds and mist are in the paint (textures/skies.py).
+    painted={
+        "sky": "manor",
+        "Atmosphere": {"Density": 0.26, "Haze": 0},
+        "Clouds": {"Enabled": False},
+        "Sky": {"StarCount": 0, "MoonAngularSize": 0},
     },
     terrainColors={"LeafyGrass": "5E9A78", "Grass": "5F9670", "Ground": "8D7FB4", "Rock": "4A4078"},
 )  # fmt: skip

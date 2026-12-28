@@ -161,6 +161,11 @@ local ART_INDEX = {
 	images = {
 		icons = { file = "core", mesh = "image_icons" },
 		sky_night_bk = { file = "core", mesh = "image_sky_night_bk" },
+		sky_night_dn = { file = "core", mesh = "image_sky_night_dn" },
+		sky_night_ft = { file = "core", mesh = "image_sky_night_ft" },
+		sky_night_lf = { file = "core", mesh = "image_sky_night_lf" },
+		sky_night_rt = { file = "core", mesh = "image_sky_night_rt" },
+		sky_night_up = { file = "core", mesh = "image_sky_night_up" },
 	},
 }
 
@@ -185,7 +190,7 @@ end
 --   baked          a turn that Studio applied to the corners inside the meshes instead of to the parts
 --   rename         function(name) -> name of the part, name of a Model around it (or nil)
 --   index          another art index than the hand-made one
---   omit, resize   by mesh name: leave it out, or multiply its size
+--   omit, resize   by mesh or picture name: leave it out, or multiply its size (meshes only)
 local function import(file, options)
 	options = options or {}
 	local index = options.index or ART_INDEX
@@ -220,7 +225,7 @@ local function import(file, options)
 	end
 	for _, group in { index.looks, index.images } do
 		for name, entry in group do
-			if entry.file == file then
+			if entry.file == file and not (options.omit and options.omit[name]) then
 				local surface = node("SurfaceAppearance", "SurfaceAppearance", nil, {
 					ColorMapContent = { "Content", `rbxassetid://{name}` },
 				})
@@ -1238,17 +1243,19 @@ local NIGHT = {
 	lighting = {
 		Lighting = { ClockTime = 0, Ambient = "102040", ShadowSoftness = 0.8 },
 		Atmosphere = { Density = 0.5 },
-		Clouds = { Enabled = false },
-		Sky = {},
+		Clouds = { Cover = 0.8 },
+		Sky = { StarCount = 1500 },
 		Workspace = { GlobalWind = { 1, 2, 3 } },
+	},
+	painted = {
+		sky = "night",
+		Atmosphere = { Density = 0.2, Haze = 0 },
+		Clouds = { Enabled = false },
+		Sky = { StarCount = 0 },
 	},
 	terrainColors = { Grass = "4F7D5C", Slate = "2B2350" },
 }
-for _, side in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
-	NIGHT.lighting.Sky[`Skybox{side}`] = "sky_night_bk"
-end
 local PLAIN_DAY = { id = "clover", lighting = {}, terrainColors = {} }
-
 -- Everything a theme can change, as one comparable text per property.
 local function moodOf(env)
 	local Lighting, terrain = env.game:GetService("Lighting"), env.workspace.Terrain
@@ -1260,7 +1267,15 @@ local function moodOf(env)
 	end
 	note(Lighting, { "ClockTime", "Ambient", "ShadowSoftness", "GlobalShadows", "Brightness" })
 	note(Lighting:FindFirstChildOfClass("Atmosphere"), { "Density", "Haze" })
-	note(Lighting:FindFirstChildOfClass("Sky"), { "SkyboxBk", "SkyboxUp", "StarCount" })
+	note(Lighting:FindFirstChildOfClass("Sky"), {
+		"SkyboxBk",
+		"SkyboxDn",
+		"SkyboxFt",
+		"SkyboxLf",
+		"SkyboxRt",
+		"SkyboxUp",
+		"StarCount",
+	})
 	note(terrain:FindFirstChildOfClass("Clouds"), { "Enabled", "Cover" })
 	note(terrain, { "WaterColor", "WaterWaveSize" })
 	note(env.workspace, { "GlobalWind" })
@@ -1291,7 +1306,9 @@ test("themes: nothing is left of the course before", function()
 		local night = moodOf(env)
 		equal(Lighting.ClockTime, 0)
 		equal(Lighting.Ambient, Color3.fromHex("102040"))
-		equal(Lighting:FindFirstChildOfClass("Sky").SkyboxUp, "rbxassetid://sky_night_bk")
+		equal(Lighting:FindFirstChildOfClass("Sky").SkyboxUp, "rbxassetid://sky_night_up")
+		equal(night["Clouds.Enabled"], "false", "the clouds are in the paint")
+		equal(Lighting:FindFirstChildOfClass("Atmosphere").Haze, 0)
 		equal(env.workspace.GlobalWind, Vector3.new(1, 2, 3))
 		equal(env.workspace.Terrain:GetMaterialColor(env.Enum.Material.Slate), Color3.fromHex("2B2350"))
 		Theme.apply(PLAIN_DAY, true)
@@ -1320,16 +1337,27 @@ test("themes: nothing is left of the course before", function()
 	noErrors(session)
 end)
 
-test("themes: without the pictures of the sky the usual sky is shown", function()
-	local session, client = launch({ content = { artIndex = ART_INDEX, looks = LOOKS } })
-	client:exec(function(env)
-		local Theme = worldModule(env, "Theme")
-		Theme.configure(worldModule(env, "ArtLibrary").get(), false)
-		Theme.apply(NIGHT, true)
-		local sky = env.game:GetService("Lighting"):FindFirstChildOfClass("Sky")
-		equal(sky.SkyboxBk, env.Instance.new("Sky").SkyboxBk)
-	end)
-	noErrors(session)
+test("themes: a painted sky and its light need all six pictures", function()
+	local imports = { nothing = {}, incomplete = { import("core", { omit = { sky_night_dn = true } }) } }
+	for label, workspace in imports do
+		local session, client =
+			launch({ workspace = workspace, content = { artIndex = ART_INDEX, looks = LOOKS } })
+		client:exec(function(env)
+			local Theme = worldModule(env, "Theme")
+			local plain = env.Instance.new("Sky")
+			Theme.configure(worldModule(env, "ArtLibrary").get(), false)
+			Theme.apply(NIGHT, true)
+			local mood = moodOf(env)
+			for _, side in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+				equal(mood[`Sky.Skybox{side}`], plain[`Skybox{side}`], label)
+			end
+			equal(mood["Sky.StarCount"], "1500", "the stars of the usual sky")
+			equal(mood["Clouds.Enabled"], "true")
+			near(tonumber(mood["Atmosphere.Density"]), 0.5, 1e-4)
+			near(tonumber(mood["Atmosphere.Haze"]), 1, 1e-4)
+		end)
+		noErrors(session)
+	end
 end)
 
 -- ------------------------------------------------------------ the real thing

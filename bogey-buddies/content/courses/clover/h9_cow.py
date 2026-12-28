@@ -24,6 +24,8 @@ def clockwork_cow(h):
     green.circle(x, z, 10.5)
     green.rail(outline.circle(x, z, 13), 2.4)
     green.cup(x, z)
+    # From behind the green one sees her spotted back, the tail with the bow and every ball that comes out of the can.
+    h.gallery = (7, 1.9, -104, 0, 164, 0)
     farm.island(h, around=[deck, green], shape=outline.rect(-6, -58, 42, 44))
     # The cow. The middle of her belly is the middle of the spiral.
     foot = belly.at(belly.length)
@@ -37,7 +39,11 @@ def clockwork_cow(h):
     h.stand("number_sign_9", -8.4, -7, 160)
     h.stand("sunflowers", -11, -22, 170)
     h.stand("field_cabbage", 16, -20, 85)
-    farm.grow(h, 41, trees=7, bushes=4, flowers=5, daisies=4)
+    farm.grow(h, 41, trees=7, bushes=4, flowers=4, daisies=4, wool=False)
+    h.land.clear(3, 9, 9)
+    h.corner("button_snail", 8.4, 3, 170, tint="6EC5FF")
+    h.corner("corner_letter", 10.7, -3.2, 155)
+    h.corner("corner_garden", -11.2, -1.2, 205, lie=True)
     farm.sky(h, ("a", -50, 12, -84, 15, 1.2), ("b", 38, 10, -50, 0, 1.2), ("c", 6, 18, -128, 5, 1.1))
     h.effect("steam", (cx + 8, cy + 22, cz + 12), 0.7)
     # Our own flight: the planned one goes too close to her back.

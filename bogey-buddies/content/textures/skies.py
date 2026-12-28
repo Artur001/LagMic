@@ -1,14 +1,23 @@
 """Painted skies: colours for every direction, cut into the six pictures of a Roblox skybox.
 
-A sky is a function that gets unit vectors and returns colours, so there is no seam to hide. Layers of cloud have soft but
-clear edges, like sheets of coloured paper with light between them.
+A sky is a function that gets unit vectors and returns colours, so there is no seam to hide. The night skies are layers of
+cloud with soft but clear edges, like sheets of coloured paper with light between them. In the day skies, solid clouds and
+far hills stand before the painted colours (stages.py), veiled by more air the farther away they are.
+
+The islands of the game float and the camera looks down at them, so most of what a player sees of a sky is the part from
+60 degrees below the horizon to 10 above. The lighting tables of the courses switch Haze and Clouds off when these pictures
+are there: air and clouds are in the paint.
 """
 
 import numpy as np
 
+from . import diorama
 from .fields import mix, ramp, rgb, smoothstep
+from .stages import STAGES, sun
 
 PIXELS = 1024
+SAMPLES = 40  # rays of light per pixel
+DEEPER = 1.35
 SKIES = {}
 
 # Seen from inside. Whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of the
@@ -143,7 +152,7 @@ def disc_cover(away, radius, pixels):
 
 
 @sky
-def nebula(d):
+def nebula(d, _side):
     a, b, c = Clouds(3), Clouds(8), Clouds(21)
     n = d.shape[0]
     bend = np.stack([a.noise(d * 1.6 + s) for s in (0, 31, 67)], axis=-1)
@@ -205,7 +214,7 @@ def nebula(d):
 
 
 @sky
-def manor(d):
+def manor(d, _side):
     a, b = Clouds(5), Clouds(14)
     n, rise = d.shape[0], d[..., 1]
     color = ramp(rise, (-1, "1A1440"), (-0.35, "2A2058"), (-0.02, "6A4796"), (0.06, "6E4C9C"), (0.28, "4A3687"),
@@ -243,5 +252,121 @@ def manor(d):
     return mix(color, mix(np.float32(rgb("7E5CAB")), rgb("D9A6CF"), lit), (0.5 * mist)[..., None])
 
 
+def rise_of(d):
+    """Degrees above the horizon."""
+    return np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1)))
+
+
+def glow(color, d, middle, paint, size, strength):
+    """Soft light around a direction; `size` in degrees."""
+    away = np.degrees(np.arccos(np.clip(d @ middle, -1, 1)))
+    return mix(color, rgb(paint), (strength * np.exp(-((away / size) ** 2)))[..., None])
+
+
+def before(color, d, name, side, gain=1.75, reach=2600.0, veil=0.9, air=None):
+    """Puts the solid things of a sky before its colours. `reach` is the distance after which two thirds of a thing are lost
+    in the air, `veil` the most that can be lost; `gain` is how bright the light on them looks."""
+    light, cover, away = diorama.render(name, STAGES[name], SIDES, color.shape[0], SAMPLES)[side]
+    shown = (1 - np.exp(-gain * light / np.maximum(cover, 0.02)[..., None])) ** (1 / 2.2)
+    lost = veil * (1 - np.exp(-away / reach))
+    # The feet of the far hills are lost in mist.
+    lost = 1 - (1 - lost) * (1 - smoothstep(-1.5, -7, rise_of(d)) * smoothstep(850, 1200, away))
+    shown = mix(shown, color if air is None else air, lost[..., None])
+    return mix(color, shown, cover[..., None])
+
+
+@sky
+def clover(d, side):
+    rise = rise_of(d)
+    color = ramp(rise, (-90, "86C9F0"), (-40, "A2D6F2"), (-12, "CFE9F0"), (0, "F6F0DA"), (5, "EFF2E2"), (14, "C4E6F2"),
+                 (32, "8ACDF4"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
+    color = glow(color, d, sun(14.5, 12), "FFF9E4", 30, 0.7)
+    return before(color, d, "clover", side)
+
+
+@sky
+def frost(d, side):
+    rise = rise_of(d)
+    warm = toward(113, 4)  # below the sun
+    color = ramp(rise, (-90, "A9A4DE"), (-45, "BDB4E4"), (-14, "DCC8E8"), (-2, "F6D2DC"), (3, "FFDCCB"), (9, "FBC3CB"),
+                 (20, "D3B3E2"), (42, "92A3E4"), (90, "5F7CD0"))  # fmt: skip
+    cold = ramp(rise, (-90, "A9A4DE"), (-45, "B6B2E6"), (-14, "C6C2EA"), (-2, "E3CDE6"), (3, "F2CFDD"), (9, "D9BDE2"),
+                (20, "B3AEE6"), (42, "8BA0E2"), (90, "5F7CD0"))  # fmt: skip
+    flat = d[..., [0, 2]] / np.maximum(np.hypot(d[..., 0], d[..., 2]), 0.05)[..., None]
+    color = mix(cold, color, (0.5 + 0.5 * flat @ (warm[[0, 2]] / np.hypot(warm[0], warm[2])))[..., None])
+    color = glow(color, d, warm, "FFE3B8", 26, 0.75)
+    color = glow(color, d, sun(9.5, 38), "FFF1DC", 22, 0.6)
+    # The glass of the globe: a pale curve high above, with two gleams.
+    middle = toward(-50, 52)
+    x, y, near = around(d, middle, 0)
+    turn, away = np.arctan2(y, x), np.degrees(np.arccos(np.clip(d @ middle, -1, 1)))
+    rim = np.exp(-(((away - 34) / 1.1) ** 2)) * 0.16 + smoothstep(18, 34, away) * smoothstep(35, 34, away) * 0.12
+    for size, wide, start, end, strength in ((28.5, 1.7, 1.75, 2.75, 0.55), (28.5, 1.4, 1.35, 1.6, 0.45)):
+        off = np.maximum(np.maximum(start - turn, turn - end) * size, 0)
+        rim = np.maximum(rim, strength * smoothstep(wide, wide * 0.35, np.hypot(away - size, off)) * near)
+    color = mix(color, rgb("FFFFFF"), (rim * smoothstep(8, 22, rise))[..., None])
+    return before(color, d, "frost", side, reach=2300)
+
+
+@sky
+def cove(d, side):
+    rise = rise_of(d)
+    light = sun(16.4, 14)
+    color = ramp(rise, (-90, "137E96"), (-30, "1F93A6"), (-9, "49AEB6"), (-2.5, "A9D3CB"), (0, "F6DFC4"), (7, "FFD3AE"),
+                 (17, "F4C6AE"), (30, "B5D0C6"), (50, "72C3C9"), (90, "3FA6BC"))  # fmt: skip
+    color = air = glow(color, d, light, "FFE6B4", 42, 0.6)
+    # The bathroom: four walls of big tiles, seen through steam. A place on a wall is (across, up), one is its half width.
+    reach = np.maximum(np.maximum(np.abs(d[..., 0]), np.abs(d[..., 2])), 1e-3)
+    on_side = np.abs(d[..., 0]) > np.abs(d[..., 2])
+    across = np.where(on_side, d[..., 2] * np.sign(d[..., 0]), -d[..., 0] * np.sign(d[..., 2])) / reach
+    up = d[..., 1] / reach
+    tile = 0.2
+    gap = np.minimum(*(0.5 - np.abs((v / tile) % 1 - 0.5) for v in (across, up - 0.02))) * tile
+    seen = smoothstep(0.0, 0.05, up) * smoothstep(0.95, 0.25, up)
+    joint = smoothstep(0.013, 0.004, gap)
+    edge = smoothstep(0.03, 0.013, gap) * (1 - joint)
+    high = ((up - 0.02) / tile) % 1
+    color = mix(color, rgb("FFFFFF"), (0.13 * seen * edge * (high > 0.5))[..., None])
+    color = mix(color, rgb("5FA9B0"), (0.07 * seen * edge * (high <= 0.5) + 0.11 * seen * joint)[..., None])
+    corner = np.exp(-(((1 - np.abs(across)) / 0.05) ** 2))
+    color = mix(color, rgb("7FB4B6"), (0.12 * seen * corner)[..., None])
+    # The window with the sun behind its misty glass
+    wall = on_side & (d[..., 0] < 0)
+    x, y = across - light[2] / light[0], up - light[1] / -light[0]
+    half, sill = 0.30, -0.27
+    inside = np.where(y > 0.08, half - np.hypot(x, y - 0.08), np.minimum(half - np.abs(x), y - sill))
+    inside = np.where(wall, inside, -1)
+    frame = smoothstep(-0.046, -0.038, inside) * smoothstep(0.012, 0.0, inside)
+    bars = np.minimum(np.abs(x), np.abs(y - 0.08)) * (inside > 0) + (inside <= 0)
+    frame = np.maximum(frame, smoothstep(0.016, 0.009, bars))
+    pane = ramp(y, (-0.27, "FFE2B4"), (0.1, "FFF0CC"), (0.4, "FFE9C6"))
+    pane = mix(pane, rgb("FFFFF2"), np.exp(-((np.hypot(x, y) / 0.13) ** 2))[..., None])
+    color = mix(color, pane, (0.85 * smoothstep(0.0, 0.01, inside))[..., None])
+    color = mix(color, rgb("FFF4E2"), (0.8 * frame)[..., None])
+    return before(color, d, "cove", side, reach=3000, air=air)
+
+
+@sky
+def clubhouse(d, side):
+    rise = rise_of(d)
+    light = sun(17.75, 18)
+    warm = ramp(rise, (-90, "6E5AAE"), (-40, "8D6CB8"), (-10, "D58FB4"), (0, "FFC79C"), (6, "FFB48E"), (14, "F49AA0"),
+                (28, "C583BE"), (50, "7C68BC"), (90, "4C4A9A"))  # fmt: skip
+    cool = ramp(rise, (-90, "6E5AAE"), (-40, "7C66B8"), (-10, "A983C4"), (0, "E6A6BE"), (6, "D797C2"), (14, "B284C6"),
+                (28, "8A72C2"), (50, "605AAC"), (90, "4C4A9A"))  # fmt: skip
+    flat = d[..., [0, 2]] / np.maximum(np.hypot(d[..., 0], d[..., 2]), 0.05)[..., None]
+    color = mix(cool, warm, smoothstep(-0.9, 0.95, flat @ (light[[0, 2]] / np.hypot(light[0], light[2])))[..., None])
+    color = glow(color, d, light, "FFD9A0", 24, 0.8)
+    away = np.degrees(np.arccos(np.clip(d @ light, -1, 1)))
+    color = mix(color, ramp(rise, (-4, "FFC98A"), (11, "FFF0C4")), smoothstep(7.2, 6.9, away)[..., None])
+    dark = float(d[d.shape[0] // 2, d.shape[1] // 2] @ light)  # no star on the bright side
+    if dark < 0.5:
+        color = stars(color, d, 420, 0.11, 7, ("FFF3DC", "FFFFFF", "E3DAFF"), glow=0.3, low=24)
+        color = stars(color, d, 26, 0.7, 19, ("FFE7A3", "FFF6E0"), points=5, glow=0.25, low=26)
+    return before(color, d, "clubhouse", side, reach=1900)
+
+
 def paint(name, side, pixels=PIXELS):
-    return np.clip(SKIES[name](directions(side, pixels)), 0, 1)
+    color = np.clip(SKIES[name](directions(side, pixels), side), 0, 1)
+    # The exposure of the game lifts the middle tones: what shall look pale blue by day has to be painted deeper.
+    return color**DEEPER if name in STAGES else color

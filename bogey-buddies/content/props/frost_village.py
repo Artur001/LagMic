@@ -236,7 +236,7 @@ def porridge_bowl(p):
 def spoon(p):
     """A tin spoon big enough to putt over: 18.6 long along Z, its floor at y = 0. The solids are here too."""
     p.handmade = 0
-    p.box((3.7, 0.5, 18.6), at=(0, -0.25, 0), look="metallic", color="C9D6E4", material="Metal")
+    p.box((3.7, 0.5, 18.6), at=(0, -0.22, 0), look="metallic", color="C9D6E4", material="Metal")
     p.solid("Box", "Metal", (3.7, 0.5, 18.6), at=(0, -0.25, 0))
     for side in (-1, 1):
         p.cylinder(0.24, 18.6, at=(side * 1.7, 0.3, 0), axis="z", look="metallic", color="E3ECF5", material="Metal")

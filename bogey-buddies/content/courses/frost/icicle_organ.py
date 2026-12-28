@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, horizon, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp, tracks
 from .machines import organ_row
 
 
@@ -37,5 +37,8 @@ def icicle_organ(h):
     street_lamp(h, -9, -30, turn=-90)
     horizon(h, ("far_village", -24), ("far_peaks", 26))
     forest(h, 6, seed=9)
+    h.corner("corner_igloo", 11.5, 0.5, 195)
+    h.corner("corner_mitten", -11.5, 2, 160)
+    tracks(h, ("boots", [(10, -3), (8.5, 2), (4, 8), (-4, 9), (-9, 5)]), ("bird", [(9, 5), (6, 5.5), (3, 11)]))
     snowfall(h, (0, 8, -25))
     h.sound("snow", (-10, 3, -30), range=70)

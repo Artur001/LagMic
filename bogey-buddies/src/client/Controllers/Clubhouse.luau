@@ -15,6 +15,7 @@ local Avatars = require(Client.Avatars)
 local Board = require(Client.Avatars.Club.Board)
 local Camera = require(script.Parent.Camera)
 local Content = require(ReplicatedStorage.Shared.Content)
+local Curtain = require(Client.Curtain)
 local Device = require(Client.Device)
 local Evening = require(Client.Avatars.Club.Evening)
 local Figurines = require(Client.Avatars.Club.Figurines)
@@ -23,6 +24,7 @@ local HoleBuilder = require(Client.World.HoleBuilder)
 local Holes = require(script.Parent.Holes)
 local Kit = require(Client.UI.Kit)
 local Others = require(Client.UI.Others)
+local Preload = require(Client.Preload)
 local Quality = require(Client.Quality)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local State = require(script.Parent.State)
@@ -72,11 +74,17 @@ local function prepare(budget: number)
 	if built then
 		built.options.budgetMs = budget
 	elseif doc then
-		Clubhouse.built = HoleBuilder.build(doc, ORIGIN, Art.get(), {
+		local new = HoleBuilder.build(doc, ORIGIN, Art.get(), {
 			course = Evening,
 			weak = Quality.level == 1,
 			budgetMs = budget,
 		})
+		Clubhouse.built = new
+		task.spawn(function()
+			if new:wait() then
+				Preload.hole(new.model, "clubhouse", Art.get())
+			end
+		end)
 	end
 end
 
@@ -241,6 +249,13 @@ local function open()
 	end
 	prepare(BUDGET_NOW)
 	local built = Clubhouse.built :: HoleBuilder.BuiltHole
+	if Curtain.isDown() then
+		Curtain.wait(built, "clubhouse")
+		if State.get("Phase") ~= "Podium" then
+			return -- the next course has begun, its first hole lifts the curtain
+		end
+		Curtain.lift()
+	end
 	Clubhouse.open = true
 	clock, showTime, room = 0, 0, nil
 	Theme.apply(Evening, true)

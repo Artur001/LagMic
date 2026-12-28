@@ -332,6 +332,7 @@ function Shot.placeWithArt(placePath: string?): any
 			k = children,
 			p = {
 				Anchored = true,
+				MeshId = `bogey://mesh/{name}`,
 				CFrame = { "CFrame", center[1], center[2], center[3], 1, 0, 0, 0, 1, 0, 0, 0, 1 },
 				Size = {
 					"Vector3",

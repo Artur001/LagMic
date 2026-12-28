@@ -11,6 +11,13 @@ tune(
     Lighting={"ClockTime": 16.4, "Brightness": 3.0},
     Atmosphere={"Density": 0.2, "Haze": 0.7, "Color": "FFE2C4", "Glare": 0.4},
     Terrain={"WaterColor": "0894A0", "WaterTransparency": 0.12, "WaterReflectance": 0.06},
+    # The bathroom in the evening sun, with its steam and foam, is painted (textures/skies.py).
+    painted={
+        "sky": "cove",
+        "Atmosphere": {"Density": 0.2, "Offset": 0, "Haze": 0, "Glare": 0},
+        "Clouds": {"Enabled": False},
+        "Sky": {"SunAngularSize": 0},
+    },
 )
 
 

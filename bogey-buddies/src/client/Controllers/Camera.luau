@@ -54,6 +54,7 @@ local START_PITCH = math.rad(28)
 -- hole's name needs room as well.
 local RAISE, RAISE_PHONE = 0.07, 0.125
 local FLIGHT, EPOCH_LIMIT = 3.1, 6 -- seconds
+local ENOUGH = 30 -- seconds that have to be left for a flight in the middle of a hole
 local BLEND = 0.55
 local CUT_DISTANCE = 220 -- further than this the picture jumps instead of gliding
 local CELEBRATION = 1.2
@@ -85,6 +86,7 @@ local route: { Vector3 } = {}
 local eyes: { Vector3 }, targets: { Vector3 } = {}, {}
 local low, high = Vector3.zero, Vector3.zero -- box around the way, for the free camera
 local flightTime = 0
+local isNew = true -- on this server, until the first hole has opened
 local scenery: SeeThrough.SeeThrough? = nil
 
 local freePlace, freeSpeed = Vector3.zero, Vector3.zero
@@ -691,8 +693,13 @@ local function flyover(hole: Holes.Hole): boolean
 	local rows = hole.doc.flyover
 	if not rows or #rows < 2 or calm() then
 		return false
-	elseif State.get("Phase") ~= "Play" or Holes.clock(hole) / PhysicsConfig.TICK_RATE > EPOCH_LIMIT then
-		return false -- the others play already
+	elseif State.get("Phase") ~= "Play" then
+		return false
+	elseif Holes.clock(hole) / PhysicsConfig.TICK_RATE > EPOCH_LIMIT then
+		-- The others play already. Whoever has only just joined does not know the hole yet, if there is time for that.
+		if not isNew or (State.timeLeft() or math.huge) < ENOUGH then
+			return false
+		end
 	end
 	table.clear(eyes)
 	table.clear(targets)
@@ -719,9 +726,11 @@ local function begin(hole: Holes.Hole)
 	focus = hole.origin + hole.data.tee + Vector3.new(0, PhysicsConfig.BALL_RADIUS, 0)
 	lastBall, glide, speed, trauma = nil, 0, 0, 0
 	turned, wantedYaw, wasReady = false, nil, true
+	local flies = flyover(hole)
+	isNew = false
 	if Camera.mode == "Show" then
 		return
-	elseif flyover(hole) then
+	elseif flies then
 		flightTime = 0
 		become("Fly")
 		blendLeft = 0

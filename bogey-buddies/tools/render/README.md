@@ -1,6 +1,6 @@
 # Preview renderer
 
-Pictures of holes, props and the running game without Roblox Studio. Setup once: `cd tools/render && npm install`.
+Pictures of holes, props and the running game without Roblox Studio. Setup once: `cd tools/render && npm ci && npx playwright install chromium`.
 
 ## Content
 

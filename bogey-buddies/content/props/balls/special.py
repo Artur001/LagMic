@@ -290,11 +290,11 @@ def chess(p):
 
     put(p, globe.mesh(height, metal, brass), look="metallic")
     plain(p, orb(R, color="F1E3C4"), look="gloss")
-    spots_ = [unit((math.cos(a), h, math.sin(a))) for a, h in zip(np.arange(6) * math.pi / 3, [0.5, -0.5] * 3)]
-    squares = [frame_at(at, lift=-0.05) for at in spots_]
+    spots_ = [unit((math.cos(a), h, math.sin(a))) for a, h in zip((np.arange(10) + 0.5) * math.pi / 5, [0.42, -0.42] * 5)]
+    squares = [frame_at(at, lift=-0.045) for at in spots_]
     plain(
         p,
-        *(block((0.33, 0.1, 0.33), at, rot, "3A2A26") for at, rot in squares),
+        *(block((0.23, 0.1, 0.23), at, rot, "3A2A26") for at, rot in squares),
         dome(UP, 0.17, "D9A441", 0.014, "Metal"),
         dome(DOWN, 0.17, "D9A441", 0.014, "Metal"),
         look="gloss",
@@ -629,7 +629,10 @@ def porcelain(p):
     plain(
         p,
         orb(R, color="F7FAFF"),
-        *(dome(s, 0.15, "2450B0", 0.01, wide=1.9) for s in (AHEAD, -AHEAD)),
+        # A fish on two sides: body, tail fin, eye.
+        *(dome((-0.1 * z, 0, z), 0.13, "2450B0", 0.01, wide=1.8) for z in (1, -1)),
+        *(dome((0.62 * z, 0, z), 0.15, "2450B0", 0.01, wide=0.5) for z in (1, -1)),
+        *(dome((-0.4 * z, 0.05, z), 0.035, "FFFFFF", 0.02) for z in (1, -1)),
         hoop((1, 0, 0), 0.014, "F2BE45", 0.003),
         look="gloss",
     )

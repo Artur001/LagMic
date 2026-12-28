@@ -119,7 +119,7 @@ def clock(p):
     wood, light, trim = "A8603F", "D08A55", "4B3A8F"
     for side in p.mirror("x"):
         p.box((2.0, 11.4, 4.6), foot=(5.25, -0.6, 0), bevel=0.25, color=wood, solid="Wood")
-        p.box((2.7, 1.8, 5.4), foot=(5.35, -0.6, 0), bevel=0.25, color=trim, solid="Wood")
+        p.box((2.3, 1.8, 5.4), foot=(5.55, -0.6, 0), bevel=0.25, color=trim, solid="Wood")
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, -2.35), bevel=0.12, color=light)
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, 2.35), bevel=0.12, color=light, parts=False)
         turn = p.decor("Spin", (7.0, 6.6, 0), (1, 0, 0), period=9)

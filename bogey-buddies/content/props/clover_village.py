@@ -175,5 +175,5 @@ def daisies(p):
     p.handmade = 0
     for x, z, size in ((-1.3, 0.4, 0.5), (0.2, -0.9, 0.62), (1.4, 0.5, 0.46), (0.0, 1.2, 0.4)):
         petals = [(size * r * math.cos(a), size * r * math.sin(a)) for r, a in zip([1, 0.55] * 7, np.arange(14) * math.pi / 7)]
-        p.prism(petals, 0.14, at=(x, 0.16, z), axis="y", bevel=0, color="FFFDF6", parts=[rod(size * 0.9, 0.14, rot=(90, 0, 0))])
-        p.ball((size * 0.36, 0.14, size * 0.36), at=(x, 0.24, z), detail=1, color=SUN)
+        p.prism(petals, 0.14, at=(x, 0.16, z), axis="y", bevel=0, color="FFFDF6", parts=[rod(size * 0.9, 0.14, rot=(90, 0, 0))] if size > 0.4 else False)
+        p.ball((size * 0.36, 0.14, size * 0.36), at=(x, 0.24, z), detail=1, color=SUN, parts=size > 0.48)

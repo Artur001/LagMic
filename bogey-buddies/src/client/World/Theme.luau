@@ -5,6 +5,11 @@
 	A course file only names what it wants to be different. Everything a course can change is listed here with its usual
 	value and is written every time, so nothing is left over from the course before.
 
+	A course may have a painted sky: `painted = { sky = "clover", Atmosphere = {...}, ... }`. Its six pictures are called
+	sky_clover_ft, _bk, _lf, _rt, _up and _dn in the art files. Only when all six are there, they are shown and the other
+	values in `painted` take the place of the ones in `lighting`: air and clouds are in the paint already. Until then the
+	course has Roblox's own sky.
+
 		Theme.configure(library, isSlowDevice) -- at the start, and again whenever one of them changes
 		Theme.apply(course, false) -- glides over within a second; true switches at once
 ]]
@@ -18,7 +23,7 @@ local Content = require(ReplicatedStorage.Shared.Content)
 local Values = require(script.Parent.Values)
 
 local GLIDE = TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-local SKY_SIDES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
+local SKY_SIDES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 
 local plainSky = Instance.new("Sky")
 
@@ -133,36 +138,43 @@ local function decode(value: any, usual: any): any
 	return value
 end
 
--- A course names its sky pictures as they are called in the art files. Without all six the usual sky is better.
-local function resolveSky(sky: { [string]: any })
-	local pictures = library
-	for _, side in SKY_SIDES do
-		local name = sky[side]
-		if not string.find(name, "^rbxasset") then
-			sky[side] = if pictures then pictures:image(name) else nil
-		end
+-- The six pictures of the painted sky by property, or nil while one of them is missing.
+local function picturesOf(course: Content.Course): { [string]: string }?
+	if not library or not course.painted then
+		return nil
 	end
+	local pictures = {}
 	for _, side in SKY_SIDES do
-		if sky[side] == nil then
-			for _, other in SKY_SIDES do
-				sky[other] = USUAL.Sky[other]
-			end
-			return
+		local picture = library:image(`sky_{course.painted.sky}_{string.lower(side)}`)
+		if not picture then
+			return nil
 		end
+		pictures[`Skybox{side}`] = picture
 	end
+	return pictures
 end
 
-local function valuesOf(course: Content.Course, section: string): { [string]: any }
+local function valuesOf(
+	course: Content.Course,
+	section: string,
+	pictures: { [string]: string }?
+): { [string]: any }
 	local values = table.clone(USUAL[section])
-	for property, value in course.lighting[section] or {} do
-		if values[property] == nil then
-			warn(`{course.id}: a course cannot change {section}.{property}`)
-		else
-			values[property] = decode(value, values[property])
+	local function change(wishes: { [string]: any }?)
+		for property, value in wishes or {} do
+			if values[property] == nil then
+				warn(`{course.id}: a course cannot change {section}.{property}`)
+			else
+				values[property] = decode(value, values[property])
+			end
 		end
 	end
-	if section == "Sky" then
-		resolveSky(values)
+	change(course.lighting[section])
+	if pictures then
+		change((course.painted :: any)[section])
+		if section == "Sky" then
+			change(pictures)
+		end
 	end
 	if weak then
 		for property, value in WEAK[section] or {} do
@@ -217,8 +229,9 @@ function Theme.apply(course: Content.Course, instant: boolean?)
 		tween:Cancel()
 	end
 	table.clear(running)
+	local pictures = picturesOf(course)
 	for section, target in targets() do
-		show(target, valuesOf(course, section), instant)
+		show(target, valuesOf(course, section, pictures), instant)
 	end
 	paintLand(course.terrainColors)
 end

@@ -40,6 +40,8 @@ def toadstool_bounce(h):
     h.stand("signpost_farm", -9, -9, 165, 0.9)
     h.stand("sunflowers", 15, -12, 190)
     farm.grow(h, 12, trees=8, bushes=4, flowers=5)
+    h.corner("corner_mole", 11.2, -2.2, 150, lie=True)
+    h.corner("corner_garden", -11.7, -0.2, 215, lie=True)
     h.place("balloon_sheep", (28, 9, -92, 0, 160, 0), 0.9, decor=farm.float_(h))
     farm.sky(h, ("a", -34, 8, -74, 15, 1.1), ("b", 50, 6, -28, 0, 1.2), ("c", 30, 6, -100, 0, 1.0))
     h.sound("meadow", (0, 3, -33), range=60)

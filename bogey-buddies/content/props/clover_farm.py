@@ -325,12 +325,19 @@ def milk_can(p):
         ],
         axis="z",
         at=(0, 1.6, 0),
-        segments=28,
+        segments=48,
         bevel=0.1,
-        color=TIN,
-        look="metallic",
+        color="DCE4EE",
+        gradient=("A9B6C6", "F2F6FB"),
+        look="gloss",
         parts=False,
     )
+    # Pressed rings, and milk that somebody has spilled while filling her up.
+    for z, r in ((1.0, 6.24), (3.9, 6.3)):
+        p.torus(r, 0.17, at=(0, 1.6, z), axis="z", segments=48, color="B9C6D6", look="gloss", parts=False)
+    for a, wide, long in ((62, 0.8, 1.9), (78, 0.55, 1.1), (100, 0.7, 1.6), (128, 0.6, 1.2), (152, 0.8, 1.9), (30, 0.6, 1.3), (8, 0.7, 1.7)):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.ball((wide, 0.16, long), at=(6.24 * c, 1.6 + 6.24 * s, 4.7 - long * 0.7), rot=(0, 0, a - 90), detail=2, color="FFFDF6", look="gloss", parts=False)
     plain = {"mesh": False, "material": "SmoothPlastic"}
     for a in range(-30, 211, 24):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
@@ -343,7 +350,7 @@ def milk_can(p):
             **plain,
         )
         p.box((2.2, 0.7, 0.9), at=(4.6 * c, 1.6 + 4.6 * s, -4.5), rot=(0, 0, a - 90), color=SKY, **plain)
-    p.torus(4.9, 0.34, at=(0, 1.6, -4.4), axis="z", segments=28, color=SKY, parts=False)
+    p.torus(4.9, 0.34, at=(0, 1.6, -4.4), axis="z", segments=48, color=SKY, parts=False)
     p.light((0, 4.5, -4), "DFF1FF", range=16, brightness=0.8)
 
 

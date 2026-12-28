@@ -44,5 +44,8 @@ def walk_the_plank(h):
     afloat(h, "bay_gull", 27, -9, turn=120)
     afloat(h, "bay_buoy", -22, -12)
     h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 7, clumps=3, scale=(0.6, 1.0))
+    for x, z, turn, scale in ((-13, 1, 20, 1.0), (13.5, 7, 100, 0.8), (-3, 12.5, 200, 1.1)):
+        afloat(h, "bay_suds", x, z, turn=turn, scale=scale)
+    afloat(h, "bay_ripples", -9.3, -14, scale=0.55)
     bathroom(h, (0, -30), ("bay_shampoo", 24, 10), ("bay_towel", -12))
     h.sound("bay", (0, 0, -30), range=90)

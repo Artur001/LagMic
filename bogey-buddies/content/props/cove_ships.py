@@ -4,9 +4,11 @@ the lighthouse of thread reels and the duck captain."""
 import math
 
 import numpy as np
+import shapely
+import shapely.affinity
 from golfkit.props import prop
 from golfkit.shading import BRASS, CORK, CREAM, INK, RED, SUN, TIN, WOOD
-from golfkit.shapes import block, heart, limb, lump, orb, rod, rounded, star
+from golfkit.shapes import block, heart, limb, lump, orb, rod, rounded, star, triangle
 
 from .cove_paper import facet
 
@@ -21,6 +23,27 @@ def _peg(p, at, rot=(0, 0, 0), size=1.0, color=PLANK):
         for s in (1, -1):
             p.box((0.42, 2.0, 0.26), at=(0, -0.6, 0.17 * s), rot=(5 * s, 0, 0), bevel=0.06, color=color, look="timber", material="Wood")
         p.cylinder(0.16, 0.56, at=(0, -0.35, 0), axis="x", segments=8, look="metallic", color=TIN, parts=False)
+
+
+def webbed_foot(size=1.0):
+    """The mark of the bath pirates, one shape: three round toes with the web hanging between them, and a short heel. 3 wide."""
+    toes = [(1.75 * math.sin(math.radians(a)), 1.75 * math.cos(math.radians(a)) - 1.0) for a in (-42, 0, 42)]
+    heel = (0, -1.25)
+    shape = shapely.union_all([shapely.LineString([heel, toe]).buffer(0.17) for toe in toes] + [shapely.Point(toe).buffer(0.33) for toe in toes])
+    web = shapely.Polygon([heel, *toes])
+    for a, b in zip(toes, toes[1:]):  # the web is scalloped between two toes
+        middle = ((a[0] + b[0]) * 0.55, (a[1] + b[1]) / 2 + 0.36)
+        web = web.difference(shapely.Point(middle).buffer(0.44))
+    foot = shape.union(web).union(shapely.Point(heel).buffer(0.3)).buffer(0.08).buffer(-0.08).simplify(0.015)
+    return shapely.affinity.scale(foot, size, size, origin=(0, 0))
+
+
+def foot_parts(size=1.0, deep=0.14):
+    """The same for the version without art: two webs as triangles, three round toes, a heel."""
+    toes = [(1.75 * size * math.sin(math.radians(a)), (1.75 * math.cos(math.radians(a)) - 1.0) * size) for a in (-42, 0, 42)]
+    heel = (0, -1.35 * size)
+    webs = [part for a, b in zip(toes, toes[1:]) for part in triangle([heel, b, a], deep)]
+    return [*webs, *(rod(0.42 * size, deep, (x, y, 0), (90, 0, 0)) for x, y in toes)]
 
 
 def _sail(p, width, height, at, color, belly=1.0, patch=None):
@@ -68,7 +91,7 @@ def big_cork(p):
     for x, y, r in ((1.3, 1.1, 0.34), (-1.5, 0.7, 0.26), (0.6, -1.5, 0.3), (-0.9, -0.9, 0.36), (-0.2, 1.7, 0.24)):
         p.ball(r, at=(x, 2.5 + y, -2.52), detail=1, color="A97845", parts=False)
     for z in (-0.35, 0.25):
-        p.torus(2.82 - 0.08 * z, 0.17, at=(0, 2.5, z), axis="z", segments=28, color=STRING, parts=[rod(2.95, 0.3, (0, 0, 0), (90, 0, 0))] if z < 0 else False)
+        p.torus(2.82 - 0.08 * z, 0.17, at=(0, 2.5, z), axis="z", segments=28, color=STRING, parts=[rod(2.95, 0.3)] if z < 0 else False)
     with p.group(at=(0.4, 5.3, -0.4), rot=(24, -14, -12)):
         p.sheet(rounded(2.7, 2.0, 0.3), 0.14, at=(1.3, 0.5, 0), color=CREAM, curl=8, cell=0.5, parts=[block((2.7, 2.0, 0.14))])
         p.prism(heart(0.62), 0.12, at=(1.45, 0.45, -0.12), bevel=0.04, color=CORAL, parts=[block((0.62, 0.62, 0.1), (0, -0.02, 0), (0, 0, 45)), rod(0.31, 0.1, (0.22, 0.2, 0), (90, 0, 0)), rod(0.31, 0.1, (-0.22, 0.2, 0), (90, 0, 0))])
@@ -99,17 +122,15 @@ def ship(p):
 
 @prop("bay_mast", file="cove")
 def mast(p):
-    """A mast of the big ship: a broom handle, two patched sails held by clothes-pegs, a thread reel as crow's nest."""
+    """A mast of the big ship: a broom handle, two sails held by clothes-pegs, a thread reel as crow's nest."""
     p.cylinder(0.48, 21, foot=(0, -0.3, 0), segments=14, color=PLANK, look="timber", material="Wood")
-    for y, w, h, patch in ((17.4, 7.6, 4.4, None), (12.4, 10.4, 5.2, (0.45, 0.62, CORAL))):
+    for y, w, h in ((17.4, 7.6, 4.4), (12.4, 10.4, 5.2)):
         p.cylinder(0.28, w + 1.6, at=(0, y + 0.25, -0.5), axis="x", segments=10, bevel=0.1, color="B5793E", material="Wood")
-        _sail(p, w, h, (0, y, -0.62), CREAM, belly=1.25, patch=patch)
+        _sail(p, w, h, (0, y, -0.62), CREAM, belly=1.25)
         for x in (-0.38, 0.38):
             _peg(p, (x * w, y + 0.75, -0.55), size=0.85, color=RED if x < 0 else SUN)
     # Skull and bones would be rude; the pirates fly a duck's foot.
-    with p.group(at=(0, 9.6, -2.05)):
-        for a in (-32, 0, 32):
-            p.box((0.5, 1.7, 0.14), at=(1.0 * math.sin(math.radians(a)), -0.2, 0), rot=(0, 0, a), bevel=0.06, color=NAVY)
+    p.sheet(webbed_foot(1.25), 0.14, at=(0, 9.7, -1.95), color=NAVY, cell=0.5, warp=lambda q: q + np.stack([0 * q[:, 0], 0 * q[:, 0], 0.021 * q[:, 0] ** 2], 1), parts=foot_parts(1.25))
     p.lathe([(0.7, 18.3), (1.35, 18.3), (1.35, 18.7), (0.95, 18.85), (0.95, 19.6), (1.35, 19.75), (1.35, 20.15), (0.7, 20.15)], segments=18, color=CORAL,
             parts=[rod(1.35, 0.4, (0, 18.5, 0)), rod(0.95, 1.1, (0, 19.2, 0)), rod(1.35, 0.4, (0, 19.95, 0))])
     p.sheet([(0, 0), (0, 1.4), (3.4, 0.7)], 0.14, at=(0.1, 20.3, 0), wave=(0.25, 1.6), color=RED, parts=[block((1.8, 1.1, 0.14), (0.9, 0.7, 0)), block((1.3, 0.6, 0.14), (2.4, 0.7, 0.08), (0, 8, 0))])

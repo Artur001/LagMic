@@ -235,13 +235,17 @@ def place(id, name, maker):
     return register
 
 
-def tune(id, terrainColors=None, **changes):
+def tune(id, terrainColors=None, painted=None, **changes):
     """Changes the data of a course: tune("clover", name="...", flag="FF0000", Lighting={"ClockTime": 15}). Names with a
-    capital letter are groups of light values; only the given values change."""
+    capital letter are groups of light values; only the given values change. `painted` names the course's own sky and what
+    else is different under it: painted={"sky": "clover", "Atmosphere": {"Haze": 0}}. Players who have no pictures yet see
+    the usual sky and only the other values."""
     if id not in COURSES:
         raise ValueError(f"there is no course {id!r}; choose one of {', '.join(COURSES)}")
     data = _tuned.setdefault(id, deepcopy(COURSES[id]))
     data["terrainColors"].update(terrainColors or {})
+    if painted:
+        data["painted"] = painted
     for key, value in changes.items():
         if key in data["lighting"]:
             data["lighting"][key].update(value)

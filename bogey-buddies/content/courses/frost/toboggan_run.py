@@ -3,7 +3,7 @@ import math
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .dress import forest, horizon, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp, tracks
 from .tracks import IceBeam, IcePipe
 
 
@@ -52,5 +52,7 @@ def toboggan_run(h):
     street_lamp(h, x + 6, z + 11, turn=180)
     horizon(h, ("far_village", -24), ("far_peaks", 26))
     forest(h, 5, seed=8)
+    h.corner("corner_breakfast", -13, 0, 160)
+    tracks(h, ("runners", [(9, -11), (12, -14), (15, -20)]), ("boots", [(-11, 1.8), (-7, 7), (0, 8.5), (6, 6), (8.5, 2)]))
     snowfall(h, (4, 12, -40))
     h.sound("snow", (0, 6, -50), range=70)

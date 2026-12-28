@@ -221,7 +221,7 @@ class Glb:
         """Adds a mesh as its own node. `at` is where its origin stands."""
         attributes = {"POSITION": self._numbers(mesh.vertices, _FLOAT, limits=True)}
         if mesh.normals is not None:
-            attributes["NORMAL"] = self._numbers(mesh.normals, _FLOAT)
+            attributes["NORMAL"] = self._numbers(_unit(mesh), _FLOAT)
         if mesh.uvs is not None:
             # Our pictures count from the bottom, glTF from the top.
             attributes["TEXCOORD_0"] = self._numbers(np.asarray(mesh.uvs) * [1, -1] + [0, 1], _FLOAT)
@@ -302,6 +302,24 @@ class Glb:
         self.doc["images"].append({"name": name, "mimeType": kind, "bufferView": self._view(data)})
         self.doc["textures"].append({"name": name, "sampler": 0, "source": len(self.doc["images"]) - 1})
         return {"index": len(self.doc["textures"]) - 1}
+
+
+def _unit(mesh):
+    """The normals of a mesh, each exactly one long: where faces cancel out they come out shorter, and importers mind."""
+    normals = np.asarray(mesh.normals, float)
+    long = np.linalg.norm(normals, axis=1)
+    lost = np.flatnonzero(long < 1e-3)  # nothing left to stretch: take the direction of a triangle that touches it
+    if len(lost):
+        normals = normals.copy()
+        corners = mesh.vertices[mesh.faces]
+        faces = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+        size = np.linalg.norm(faces, axis=1)
+        for i in lost:
+            around = np.flatnonzero((mesh.faces == i).any(axis=1))
+            best = around[np.argmax(size[around])] if len(around) else None
+            normals[i] = faces[best] if best is not None and size[best] > 0 else (0, 1, 0)
+        long = np.linalg.norm(normals, axis=1)
+    return normals / long[:, None]
 
 
 def _packed(maps):

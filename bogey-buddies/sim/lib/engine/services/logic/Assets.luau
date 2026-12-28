@@ -65,7 +65,8 @@ return function(engine)
 		elseif className == "Sound" then
 			return string.match(id, "^rbxassetid://%d+$") ~= nil
 		end
-		return string.match(id, "^rbx%a+://.") ~= nil
+		-- bogey:// are our own files in a place made by Shot.placeWithArt
+		return string.match(id, "^rbx%a+://.") ~= nil or string.match(id, "^bogey://.") ~= nil
 	end
 
 	-- className: "Sound" or "Animation"

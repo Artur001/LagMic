@@ -10,7 +10,7 @@ CORAL = "FF6B5A"
 def fire_in_the_hole(h):
     deck = h.deck()
     # A wide funnel to the red cannon. On its right a ruler leads over the water to the golden one, which is a much better shot.
-    deck.polygon([(-8.5, 1), (8.6, 1), (8.6, -15.5), (0.4, -15.5), (-0.8, -26), (-4.8, -26), (-8.5, -15)])
+    deck.polygon([(-8.5, 1), (8.6, 1), (8.6, -15.5), (1.7, -15.5), (-1.2, -24.8), (-4.8, -24.8), (-8.5, -15)])
     deck.tee(-3, -3)
     green = h.deck()
     green.circle(0, -72, 11)

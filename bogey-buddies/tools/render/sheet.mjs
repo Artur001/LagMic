@@ -6,7 +6,7 @@ import process from "node:process";
 
 import { parseArguments, parseSize, UsageError } from "./lib/cli.mjs";
 import { Content } from "./lib/content.mjs";
-import { buildJob } from "./lib/jobs.mjs";
+import { buildJob, moodOf } from "./lib/jobs.mjs";
 import * as M from "./lib/matrix.mjs";
 import { addStudioFloor, boundsOfWorld, propView, STUDIO_LIGHT } from "./lib/shelf.mjs";
 import { Studio } from "./lib/studio.mjs";
@@ -57,7 +57,7 @@ async function main() {
 	const names = chooseProps(content, options, words);
 	if (!names.length) throw new UsageError("no props match");
 	const [width, height] = parseSize(options.size, [260, 260]);
-	const lighting = options.course ? content.course(options.course)?.lighting : STUDIO_LIGHT;
+	const mood = options.course ? moodOf(content, content.course(options.course)) : { lighting: STUDIO_LIGHT };
 
 	const stages = [];
 	for (const name of names) {
@@ -75,7 +75,7 @@ async function main() {
 		}
 	}
 	const columns = Math.min(options.columns ?? 4, names.length) * 2;
-	const job = buildJob(content, stages, { lighting, columns, time: options.time ?? 0 });
+	const job = buildJob(content, stages, { ...mood, columns, time: options.time ?? 0 });
 	const out = path.resolve(options.out ?? "build/render/sheet.png");
 	const studio = await Studio.open();
 	try {

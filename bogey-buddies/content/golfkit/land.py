@@ -199,6 +199,7 @@ class Land:
         self.ponds = outline.shapely.unary_union(list(ponds)) if len(ponds) else None
         self.water = water
         self.taken = []  # (x, z, radius) of everything standing on the land
+        self.strewn = []  # (record in hole._props, radius) of what scatter() has placed
         self._around = [d for d in hole.decks if around is None or d in around]
         self._more = [shape] if shape is not None and not isinstance(shape, (list, tuple)) else list(shape or ())
         self._wishes = list(hills)
@@ -355,6 +356,17 @@ class Land:
     def height_at(self, x, z):
         return float(self.height([(x, z)])[0])
 
+    def lying(self, x, z, turn=0.0, reach=2.0):
+        """The frame of something flat that lies on the slope at (x, z), `reach` studs to each side."""
+        east, west = self.height_at(x + reach, z), self.height_at(x - reach, z)
+        south, north = self.height_at(x, z + reach), self.height_at(x, z - reach)
+        up = np.array([west - east, 2 * reach, north - south]) / math.hypot(west - east, 2 * reach, north - south)
+        a = math.radians(turn)
+        side = up[0] * math.cos(a) - up[2] * math.sin(a)
+        back = up[0] * math.sin(a) + up[2] * math.cos(a)
+        middle = (east + west + north + south) / 4
+        return x, middle, z, math.degrees(math.atan2(back, up[1])), turn, math.degrees(-math.asin(side))
+
     # Scenery ----------------------------------------------------------------------------------------------------------
 
     def scatter(
@@ -425,10 +437,18 @@ class Land:
                 names[pick[i]], frame, round(float(factor[i]), 2), tint=color, solid=False, detail=bool(small)
             )
             self.taken.append((x, z, radius[i]))
+            self.strewn.append((self.hole._props[-1], radius[i]))
             placed.append(frame)
             if len(placed) == count:
                 break
         return placed
+
+    def clear(self, x, z, radius):
+        """Takes away what scatter() has placed within this circle."""
+        gone = [record for record, own in self.strewn if math.dist((x, z), record["at"][:3:2]) < radius + own]
+        self.hole._props = [record for record in self.hole._props if not any(record is other for other in gone)]
+        self.strewn = [(record, own) for record, own in self.strewn if not any(record is other for other in gone)]
+        self.taken.append((x, z, radius))
 
     # Output -----------------------------------------------------------------------------------------------------------
 

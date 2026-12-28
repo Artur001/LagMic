@@ -8,6 +8,7 @@ from golfkit.shading import BRASS, CORK, CREAM, INK, LEAF, RED, SKY, SUN, TIN, W
 from golfkit.shapes import block, limb, lump, orb, rod, star
 
 from .cove_paper import facet
+from .cove_ships import foot_parts, webbed_foot
 
 CORAL, NAVY, LAGOON, SAND = "FF6B5A", "1E3A5F", "1FA6A0", "F2D49B"
 PINK, LILAC = "FF9DB0", "B79BE8"
@@ -271,3 +272,13 @@ def wave(p):
         for x, s in ((-1.7, 0.8), (0, 1.0), (1.7, 0.75)):
             p.torus(0.5 * s, 0.17 * s, at=(x, 0.28 * s, 0), axis="z", color="F4FCFB", segments=14, parts=[rod(0.6 * s, 0.4)])
             p.ball((1.0 * s, 0.26, 0.4), at=(x + 0.4, 0.02, 0.1), detail=2, color="D7F3EF")
+
+
+@prop("bay_steps", file="cove")
+def steps(p):
+    """Four prints of the captain's feet on the felt, 9 long along Z. The ball rolls over them unhindered."""
+    p.handmade = 0
+    for i in range(4):
+        side = 0.75 if i % 2 else -0.75
+        with p.group(at=(side, 0.02, 3.9 - 2.6 * i), rot=(0, -9 * (1 if side > 0 else -1), 0)):
+            p.prism(webbed_foot(0.62), 0.05, at=(0, 0, 0), rot=(-90, 0, 0), bevel=0, color="0B6B60", material="Fabric", parts=foot_parts(0.62, 0.05))

@@ -94,6 +94,7 @@ return function(engine, Instances, options)
 
 	function Players.receivedAll(client)
 		client.loaded = true
+		client.defaultLoadingScreen = false
 		Instances.fire(client.game[RAW], "Loaded")
 		local container = client.byId[`{client.playerId}.PlayerScripts`]
 		for _, child in table.clone(client.services.StarterPlayer.children) do

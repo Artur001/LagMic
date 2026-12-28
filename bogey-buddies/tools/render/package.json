@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Pictures of holes, props and scenes without Roblox Studio",
   "devDependencies": {
+    "playwright": "1.63.0",
     "three": "0.188.0"
   }
 }

@@ -93,8 +93,16 @@ def bush_a(p):
         "6DBE4F",
         520,
     )
-    for x, y, z, c in ((-1.4, 1.5, -0.8, CREAM), (0.3, 2.0, -1.1, SUN), (1.6, 1.4, -0.95, CREAM)):
-        p.cylinder(0.24, 0.18, segments=10, bevel=0.05, at=(x, y, z), rot=(-50, 0, 0), color=c, parts=[orb(0.22)])
+    # Sewn together from two halves, with a patch where it wore thin.
+    halves = (((0, 1.2), (1.7, 1.5)), ((-1.5, 0.8), (1.1, 1.0)), ((1.5, 0.9), (1.2, 1.1)))
+    seam = []
+    for x in np.linspace(-2.4, 2.5, 12):
+        tops = [y + tall * math.sqrt(1 - ((x - at) / wide) ** 2) for (at, y), (wide, tall) in halves if abs(x - at) < wide]
+        seam.append((x, max(tops) + 0.16, 0))
+    p.stitches(seam, pitch=0.72, length=0.44, width=0.16, color="D8F0B8", parts=False)
+    p.box((1.25, 0.16, 1.1), at=(1.35, 1.5, -1.12), rot=(-52, -14, 10), bevel=0.05, color="A5CF52", material="Fabric", parts=False)
+    for x, y, z, c, tilt in ((-1.55, 1.25, -0.98, CREAM, -62), (0.1, 1.62, -1.36, SUN, -58), (1.35, 1.56, -1.2, RED, -52)):
+        p.cylinder(0.36, 0.2, segments=12, bevel=0.06, at=(x, y, z), rot=(tilt, 0, 0), color=c, parts=[rod(0.34, 0.24)])
 
 
 @prop("bush_b", file="clover")
@@ -110,6 +118,10 @@ def bush_b(p):
             color=BERRY,
             parts=i % 2 == 0,
         )
+    for turn in (0, 90):
+        arc = [(1.86 * math.cos(a), 1.35 + 1.6 * math.sin(a), 0) for a in np.linspace(0.15, math.pi - 0.15, 7)]
+        with p.group(rot=(0, turn + 20, 0)):
+            p.stitches(arc, pitch=0.86, length=0.5, width=0.14, color="C9E8A8", parts=False)
 
 
 @prop("bush_c", file="clover")

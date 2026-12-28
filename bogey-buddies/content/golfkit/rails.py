@@ -599,10 +599,10 @@ def rope_wrap():
     for k in range(3):
         half, low, high = 0.5, -1.3, 0.05
         square = [(-half, low), (half, low), (half, high), (-half, high)]
-        loop = forms.round_corners(np.array(square), 0.24, 3, closed=True)
+        loop = forms.round_corners(np.array(square), 0.24, 2, closed=True)
         path = np.column_stack([loop[:, 0], loop[:, 1], np.full(len(loop), (k - 1) * 0.2 + 0.03 * (k % 2))])
-        turns.append((tinted(forms.tube(path, 0.105, closed=True, segments=7), "E7CF9A", dark=0.14), None))
-    knot = _moved(forms.ball((0.2, 0.17, 0.24), detail=3), -0.05, 0.13, 0, ry=25)
+        turns.append((tinted(forms.tube(path, 0.105, closed=True, segments=6), "E7CF9A", dark=0.14), None))
+    knot = _moved(forms.ball((0.2, 0.17, 0.24), detail=2), -0.05, 0.13, 0, ry=25)
     block = beam_part(
         (0, -1.35, 0.3), (0, -1.35, -0.3), (1, 0, 0), (0, 1, 0), (-0.56, 0.56), (0, 1.46), Paint("DDBF85", "Fabric")
     )

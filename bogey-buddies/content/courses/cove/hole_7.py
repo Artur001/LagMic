@@ -46,5 +46,11 @@ def broadside(h):
     afloat(h, "bay_buoy", -30, -40)
     afloat(h, "bay_buoy", 31, -46)
     h.scatter(["bay_starfish"], 4, clumps=2, scale=(0.6, 1.0))
+    # The captain has been here before: his footprints lead from the beach to the cup.
+    for x, z, turn in ((-5.2, -68.5, 38), (-11, -76, 38)):
+        h.place("bay_steps", isle.at(x, z, turn), solid=False)
+    h.stand("bay_sandcastle", 15.5, -88, turn=170)
+    afloat(h, "bay_suds", -14, 7, turn=30, scale=1.1)
+    afloat(h, "bay_suds", 15, 5, turn=120, scale=0.9)
     bathroom(h, (0, -40), ("bay_mug", 26, 12), ("bay_shampoo", -55), ("bay_towel", -20))
     h.sound("bay", (0, 0, -40), range=100)

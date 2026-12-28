@@ -1,12 +1,13 @@
 // Pictures of a hole, a prop or the clubhouse. `node tools/render/hole.mjs --help` lists the options, README.md explains them.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { parseArguments, parseSize, UsageError } from "./lib/cli.mjs";
-import { Content } from "./lib/content.mjs";
-import { buildJob, SKY_SIDES } from "./lib/jobs.mjs";
+import { Content, projectRoot } from "./lib/content.mjs";
+import { buildJob, moodOf } from "./lib/jobs.mjs";
 import * as M from "./lib/matrix.mjs";
 import { OVERLAY_NAMES, overlayFor } from "./lib/overlay.mjs";
 import { Studio } from "./lib/studio.mjs";
@@ -42,10 +43,9 @@ function loadSubject(content, name) {
 	return found;
 }
 
-// The sky pictures a course names, once all six are there.
-function skyPictures(content, course) {
-	const files = SKY_SIDES.map((side) => course?.lighting?.Sky?.[side]).map((name) => (name ? content.image(name) : null));
-	return files.every(Boolean) ? files : undefined;
+// The light of the clubhouse is not in assets/ but in the game's own code.
+function evening() {
+	return JSON.parse(execFileSync("rosim", ["tools/render/lib/evening.luau"], { cwd: projectRoot, encoding: "utf8" }));
 }
 
 export function planPicture(argv) {
@@ -58,7 +58,7 @@ export function planPicture(argv) {
 	const [width, height] = parseSize(options.size);
 	const time = options.time ?? 0;
 	const isHole = Boolean(subject.art);
-	const course = options.course ? (options.course.endsWith(".json") ? content.read(path.resolve(options.course)) : content.course(options.course)) : content.course(subject.course);
+	const course = options.course ? (options.course.endsWith(".json") ? content.read(path.resolve(options.course)) : content.course(options.course)) : subject.course === "clubhouse" ? evening() : content.course(subject.course);
 	const builder = new WorldBuilder(content, { version, time });
 	const ball = options.ball?.map(Number);
 
@@ -80,7 +80,9 @@ export function planPicture(argv) {
 	if (wrong) throw new UsageError(`unknown overlay "${wrong}" (known: ${OVERLAY_NAMES.join(", ")})`);
 	const overlay = options.overlay && isHole ? overlayFor(subject, options.overlay, frameOn, time) : undefined;
 	const stage = { world: builder.world, overlay, views: views.map((v) => ({ ...v, width, height, label: single ? undefined : v.label })) };
-	const job = buildJob(content, [stage], { lighting: course?.lighting ?? (isHole ? undefined : STUDIO_LIGHT), terrainColors: course?.terrainColors, skyPictures: skyPictures(content, course), time });
+	// Whoever sees plain parts has not imported the pictures of the sky either.
+	const { lighting = isHole ? undefined : STUDIO_LIGHT, skyPictures } = moodOf(content, course, version === "mesh");
+	const job = buildJob(content, [stage], { lighting, terrainColors: course?.terrainColors, skyPictures, time });
 	const out = path.resolve(options.out ?? `build/render/${subject.id ?? subject.name}.png`);
 	return { job, out, missing: builder.world.missing };
 }

@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, horizon, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp, tracks
 
 
 @hole("frost_4", "Ski Jump", par=2, hint="Go for it! The snow is soft.")
@@ -39,5 +39,8 @@ def ski_jump(h):
     street_lamp(h, 11.5, -98, turn=-60)
     horizon(h, ("far_village", 26), ("far_peaks", -24))
     forest(h, 6, seed=2)
+    h.corner("corner_tray", -9, 1.5, 205, lie=True)
+    h.corner("corner_mitten", 10, 3, 175)
+    tracks(h, ("runners", [(-13, -14), (-12, -6), (-9.6, -0.5)]), ("runners", [(11, -11.5), (14, -16)]), ("boots", [(9, -4), (8.5, 1), (4, 8), (-2, 10)]))
     snowfall(h, (0, 12, -45), (0, 2, -80))
     h.sound("snow", (0, 3, -45), range=70)

@@ -47,6 +47,13 @@ local Evening: Content.Course = {
 		Sky = { StarCount = 900, SunAngularSize = 20, MoonAngularSize = 12 },
 		Workspace = { GlobalWind = { 4, 0, 2 } },
 	},
+	-- The setting sun, its clouds and the first stars are in the paint.
+	painted = {
+		sky = "clubhouse",
+		Atmosphere = { Density = 0.22, Offset = 0, Haze = 0, Glare = 0 },
+		Clouds = { Enabled = false },
+		Sky = { StarCount = 0, SunAngularSize = 0, MoonAngularSize = 0 },
+	},
 	terrainColors = {},
 }
 

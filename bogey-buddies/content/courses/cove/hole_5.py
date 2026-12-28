@@ -34,7 +34,6 @@ def sponge_ferry(h):
     h.stand("bay_palm_c", green[0] + 8.5, green[1] - 9.5, turn=40)
     h.stand("bay_duck", -10.5, -58, turn=200)
     h.stand("bay_bubbles", -9, -52.5, scale=0.9)
-    afloat(h, "bay_bubbles", 14.5, -31, scale=1.2)
     afloat(h, "bay_tap", 33, -44, turn=95, scale=2.2, up=-1)
     h.place("bay_stream", (19.8, h.land.water + 16.2, -42.8, 0, 0, 0), scale=1.85, solid=False)
     for x, z, name, scale in ((-26.5, -14, "bay_coral_a", 1.3), (-27.5, -21, "bay_coral_b", 1.3), (-24, -30, "bay_coral_a", 1.1), (-13, -26, "bay_coral_b", 1.1)):
@@ -42,6 +41,8 @@ def sponge_ferry(h):
     afloat(h, "bay_paper_boat", 24, -18, turn=-35, scale=1.1)
     h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 3, clumps=2, scale=(0.6, 1.0))
     h.effect("bubbles", (14.5, 1, -31))
+    for x, z, turn, scale in ((13.5, -3, 20, 1.0), (-4, 12, 200, 1.1)):
+        afloat(h, "bay_suds", x, z, turn=turn, scale=scale)
     bathroom(h, (0, -35), ("bay_duck", 23, -30), ("bay_towel", 2))
     h.sound("bay", (0, 0, -30), range=90)
     h.sound("water_flow", (24, 0, -45), range=45)

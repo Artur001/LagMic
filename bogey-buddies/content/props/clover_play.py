@@ -200,8 +200,8 @@ def big_trampoline(p):
     p.solid("Cylinder", "Trampoline", (0.72, 7.6, 7.6), at=(0, 0.0, 0), rot=(0, 0, 90))
     p.cylinder(3.3, 0.2, at=(0, 0.22, 0), color="44497A", bevel=0.05, segments=40)
     for radius, color in ((2.5, SUN), (1.9, "44497A")):
-        p.cylinder(radius, 0.12, at=(0, 0.27 + (2.5 - radius) * 0.03, 0), bevel=0.02, segments=36, color=color)
-    p.prism(star(1.25), 0.08, at=(0, 0.35, 0), axis="y", bevel=0.02, color="FFF3D0", parts=[rod(0.85, 0.08, rot=(90, 0, 0))])
+        p.cylinder(radius, 0.12, at=(0, 0.27 + (2.5 - radius) * 0.05, 0), bevel=0.02, segments=36, color=color)
+    p.prism(star(1.25), 0.08, at=(0, 0.38, 0), axis="y", bevel=0.02, color="FFF3D0", parts=[rod(0.85, 0.08, rot=(90, 0, 0))])
     p.torus(
         3.62,
         0.36,

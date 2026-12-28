@@ -14,6 +14,6 @@ course.tune(
     },
     ColorCorrection={"Contrast": 0.08, "Saturation": 0.0, "TintColor": "FFF8FF"},
     Bloom={"Intensity": 0.8, "Size": 28, "Threshold": 1.3},
-    Sky={f"Skybox{side}": f"sky_nebula_{side.lower()}" for side in ("Ft", "Bk", "Lf", "Rt", "Up", "Dn")},
+    painted={"sky": "nebula", "Sky": {"StarCount": 0}},
     terrainColors={"Slate": "B7AEDC", "Rock": "5B4C96", "Basalt": "6E64A8"},
 )

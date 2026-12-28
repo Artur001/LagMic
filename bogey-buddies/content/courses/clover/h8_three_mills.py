@@ -46,6 +46,8 @@ def three_mills(h):
     h.stand("field_cabbage", -30, -31, 75)
     h.stand("field_wheat", -13, -24, 60)
     farm.grow(h, 31, trees=7, bushes=4, flowers=5, daisies=2)
+    h.corner("corner_picnic", 11.7, -5, 200, lie=True)
+    h.corner("button_snail", -8.4, 4.6, 200)
     farm.sky(h, ("a", -36, 10, -96, 15, 1.1), ("b", 34, 8, -40, 0, 1.2), ("c", -84, 6, -50, 85, 1.0))
     h.sound("windmill", (0, 8, -15), range=40)
     h.sound("windmill", (-28, 12, -59), range=40)

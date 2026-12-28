@@ -10,6 +10,7 @@ seconds, the light takes minutes, so it is kept in build/skies/ until something 
 
 import hashlib
 import inspect
+import itertools
 import math
 from pathlib import Path
 
@@ -174,68 +175,84 @@ class Stage:
 
     # Clouds -----------------------------------------------------------------------------------------------------------
 
-    def cotton(self, seed, flat):
-        """A cloud about 2 wide and 1 high, pressed together from balls of cotton; its flat side is at height 0."""
-        key = (seed, flat)
+    def cotton(self, kind, seed, color):
+        """Cotton pressed together from balls; its flat side is at height 0. "cloud": about 2 wide, 1 high and 1 deep.
+        "heap": round on the map, about 2 wide and 0.8 high."""
+        key = (kind, seed, color)
         if key in self.meshes:
             return self.meshes[key]
         rng = np.random.default_rng([seed, 77])
         balls = []
-        for i in range(rng.integers(5, 8)):  # a row at the bottom, large in the middle
-            x = (i + 0.5) / 6.5 * 2 - 1 + rng.uniform(-0.06, 0.06)
-            size = 0.46 * (1 - 0.55 * x * x) * rng.uniform(0.85, 1.12)
-            balls.append((x, size * 0.62, rng.uniform(-0.22, 0.22), size))
-        for _ in range(4):  # heads on top
-            x = rng.uniform(-0.45, 0.45)
-            size = 0.34 * rng.uniform(0.8, 1.2)
-            balls.append((x, 0.46 + 0.2 * rng.uniform(0, 1) * (1 - abs(x)), rng.uniform(-0.15, 0.15), size))
-        for _ in range(7):  # small ones at the edge
-            x = rng.uniform(-1.05, 1.05)
-            balls.append((x, rng.uniform(0.1, 0.3), rng.choice([-1, 1]) * rng.uniform(0.25, 0.42), rng.uniform(0.16, 0.25)))
-        shape = join(*(moved(ball(size, "FFFFFF", sides=24), (x, y, z)) for x, y, z, size in balls))
+        if kind == "cloud":
+            count = 5
+            for i in range(count):  # a row at the bottom, large in the middle
+                x = (i + 0.5) / count * 2 - 1
+                size = (0.44 - 0.24 * abs(x) ** 1.5) * rng.uniform(0.9, 1.15)
+                balls.append((x * 0.82, size * 0.55, rng.uniform(-0.12, 0.12), size))
+            for x in (rng.uniform(-0.45, -0.15), rng.uniform(0.1, 0.42)):  # two heads
+                size = rng.uniform(0.3, 0.42)
+                balls.append((x, 0.42 + 0.35 * size, rng.uniform(-0.1, 0.1), size))
+            for _ in range(5):  # small ones in front and behind
+                size = rng.uniform(0.17, 0.26)
+                balls.append((rng.uniform(-0.8, 0.8), size * 0.7, rng.choice([-1, 1]) * rng.uniform(0.25, 0.38), size))
+        else:
+            for ring, count, size in ((0.0, 1, 0.52), (0.44, 5, 0.40), (0.78, 9, 0.25)):
+                for i in range(count):
+                    a = (i + rng.uniform(-0.25, 0.25)) / count * 2 * math.pi
+                    r = ring * rng.uniform(0.9, 1.1)
+                    ball_size = size * rng.uniform(0.8, 1.15)
+                    balls.append((r * math.cos(a), ball_size * 0.45 + 0.12 * (1 - ring), r * math.sin(a), ball_size))
+        shape = join(*(moved(ball(size, color, sides=24), (x, y, z)) for x, y, z, size in balls))
         thing = self.solid(shape)
         remesh = thing.modifiers.new("one piece", "REMESH")
-        remesh.mode, remesh.voxel_size, remesh.use_smooth_shade = "VOXEL", 0.032, True
+        remesh.mode, remesh.voxel_size, remesh.use_smooth_shade = "VOXEL", 0.03, True
         soft = thing.modifiers.new("soft", "SMOOTH")
-        soft.factor, soft.iterations = 0.5, 9
+        soft.factor, soft.iterations = 0.5, 5
         mesh = self.bpy.data.meshes.new_from_object(thing.evaluated_get(self.bpy.context.evaluated_depsgraph_get()))
         self.bpy.data.objects.remove(thing)
-        count = len(mesh.vertices)
-        points = np.empty(count * 3, np.float32)
+        points = np.empty(len(mesh.vertices) * 3, np.float32)
         mesh.vertices.foreach_get("co", points)
         points = points.reshape(-1, 3)
-        points[:, 2] = np.where(points[:, 2] > 0.12, points[:, 2], 0.12 + (points[:, 2] - 0.12) * 0.3) * flat
+        points[:, 2] = np.where(points[:, 2] > 0.1, points[:, 2], 0.1 + (points[:, 2] - 0.1) * 0.35)
         mesh.vertices.foreach_set("co", points.ravel())
         mesh.update()
         self.meshes[key] = mesh
         return mesh
 
-    def cloud(self, at, width, seed, turn=0.0, color="FFFFFF", flat=1.0, deep=1.0):
-        """`at` is the middle of its flat side, `turn` how it is turned on the map; `deep` squeezes it from front to back."""
-        thing = self._add("cloud", self.cotton(seed % 9, flat))
+    def cloud(self, at, width, seed, turn=0.0, color="FFFFFF", flat=1.0, deep=1.0, kind="cloud"):
+        """`at` is the middle of its flat side, `turn` how it is turned on the map; `flat` squeezes it from above, `deep`
+        from front to back."""
+        thing = self._add("cloud", self.cotton(kind, seed % 7, color))
         thing.location = self._swap(at)
-        thing.scale = (width / 2, width / 2 * deep, width / 2)
+        thing.scale = (width / 2, width / 2 * deep, width / 2 * flat)
         thing.rotation_euler = (0, 0, math.radians(turn))
-        thing.material_slots[0].link = "OBJECT"
-        thing.material_slots[0].material = self.material(color)
 
-    def sea_of_clouds(self, depth, seed, size=0.42, gaps=0.2, near=0.0, far=2600.0, color="FFFFFF", flat=0.8, least=46.0):
-        """Clouds all around below the horizon. Far ones are larger, so that no tiny pattern runs along the horizon."""
+    def sea_of_clouds(self, depth, seed, gaps=0.35, far=1300.0, color="FFFFFF", least=62.0, growth=0.2, top=-3.0, flat=0.85):
+        """Heaps of cotton all around, `depth` below the eye, with wide openings except at the far end; `gaps` is the open share. Far ones are
+        larger, so that no tiny pattern runs along the horizon, and flatter: they stay below `top` degrees."""
         rng = np.random.default_rng([seed, 5])
-        away = near
+        waves = rng.uniform(0, 2 * np.pi, (6, 2))
+        pace = rng.uniform(1.6, 3.4, 6)
+
+        def open_here(x, z):
+            spread = 1.4 * depth + 0.5 * math.hypot(x, z)
+            p = np.sin((x * np.cos(waves[:, 0]) + z * np.sin(waves[:, 0])) / spread * pace + waves[:, 1])
+            return 0.5 + 0.29 * p.sum() < gaps and math.hypot(x, z) < 0.68 * far
+
+        away = 0.0
         while away < far:
-            width = least + size * away
-            count = max(1, round(2 * math.pi * max(away, 0.1) / (width * 0.72)))
+            width = least + growth * away
+            count = max(1, round(2 * math.pi * away / (width * 0.8)))
             for i in range(count):
-                if rng.random() < gaps:
-                    continue
                 angle = (i + rng.uniform(-0.3, 0.3)) / count * 2 * math.pi
-                r = away + rng.uniform(-0.25, 0.25) * width
-                at = (r * math.sin(angle), -depth + rng.uniform(-0.12, 0.12) * width, -r * math.cos(angle))
-                # Seen from the middle the long side runs across.
-                turn = -math.degrees(angle) + rng.uniform(-35, 35)
-                self.cloud(at, width * rng.uniform(0.85, 1.35), int(rng.integers(0, 9)), turn, color, flat)
-            away += width * 0.62
+                r, wide = away + rng.uniform(-0.2, 0.2) * width, width * rng.uniform(0.8, 1.45)
+                if open_here(r * math.sin(angle), r * math.cos(angle)):
+                    continue
+                foot = -depth + rng.uniform(-0.1, 0.1) * least
+                room = (math.tan(math.radians(top)) * max(r, 1) - foot) / (0.5 * wide)
+                at = (r * math.sin(angle), foot, -r * math.cos(angle))
+                self.cloud(at, wide, int(rng.integers(0, 7)), rng.uniform(0, 360), color, max(0.15, min(flat, room)), kind="heap")
+            away += width * 0.66
 
     # Land -------------------------------------------------------------------------------------------------------------
 
@@ -249,7 +266,7 @@ class Stage:
         count, steps = 1440, 26
         angle = np.arange(count) / count * 2 * np.pi
         middle = (np.arange(bumps) + rng.uniform(-0.3, 0.3, bumps)) / bumps * 2 * np.pi
-        size, wide = rng.uniform(flat, 1, bumps), rng.uniform(0.75, 1.35, bumps) * np.pi / bumps * 1.35
+        size, wide = rng.uniform(flat, 1, bumps), rng.uniform(0.75, 1.35, bumps) * np.pi / bumps * 1.15
         off = (angle[:, None] - middle + np.pi) % (2 * np.pi) - np.pi
         height = np.sum((size * np.exp(-((off / wide) ** 2))) ** 3, 1) ** (1 / 3)
         height = math.tan(math.radians(crest[0])) + height * (math.tan(math.radians(crest[1])) - math.tan(math.radians(crest[0])))
@@ -306,16 +323,17 @@ class Stage:
         picture = scene.render.image_settings
         picture.file_format, picture.color_depth, picture.color_mode = "OPEN_EXR", "32", "RGBA"
         ruler = self._ruler()
-        found = {}
-        for name, (middle, right, down) in sides.items():
+        found = {name: [] for name in sides}
+        for kind, name in itertools.product(("light", "distance"), sides):
+            middle, right, down = sides[name]
+            layer.material_override = ruler if kind == "distance" else None
             axes = [self._swap(np.array(v, float)) for v in (right, [-c for c in down], [-c for c in middle])]
             camera.matrix_world = Matrix(np.block([[np.array(axes).T, np.zeros((3, 1))], [np.zeros((1, 3)), 1]]).tolist())
-            layer.material_override = None
-            light = self._picture(samples, whole, spare)
-            layer.material_override = ruler
-            away = self._picture(8, whole, spare)
-            cover = np.clip(light[..., 3], 0, 1)
-            found[name] = light[..., :3], cover, away[..., 0] / np.maximum(away[..., 3], 1e-3) * 1000
+            table = self._picture(8 if kind == "distance" else samples, whole, spare)
+            if kind == "light":
+                found[name] += [table[..., :3], np.clip(table[..., 3], 0, 1)]
+            else:
+                found[name].append(table[..., 0] / np.maximum(table[..., 3], 1e-3) * 1000)
         return found
 
     def _ruler(self):

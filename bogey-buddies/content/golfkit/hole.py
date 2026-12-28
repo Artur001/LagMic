@@ -277,6 +277,15 @@ class Hole:
             raise RuntimeError("call hole.island() before hole.scatter()")
         return self.land.scatter(props, count, **where)
 
+    def corner(self, prop, x, z, turn=180.0, scale=1.0, lie=False, up=0.0, **more):
+        """Puts a small group beside the tee, by itself turned towards the players. What scatter() has strewn there
+        before makes room, so the rest of the land stays as it was. With lie=True it leans with the slope: for cloths,
+        tracks and other flat things."""
+        size = get_prop(prop).size
+        self.land.clear(x, z, max(size[0], size[2]) / 2 * scale)
+        frame = self.land.lying(x, z, turn) if lie else (x, self.ground(x, z), z, 0.0, turn, 0.0)
+        self.place(prop, (frame[0], frame[1] + up, *frame[2:]), scale, **{"solid": False, **more})
+
     def prop_sizes(self):
         """Every placed prop together with its size at scale 1."""
         return [(record, get_prop(record["prop"]).size) for record in self._props]

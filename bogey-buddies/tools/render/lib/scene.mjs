@@ -41,12 +41,13 @@ function addMeshPart(world, content, part, surfaces) {
 	}
 	const surface = surfaces.get(surfaceKey(part.mesh, part.cframe));
 	const look = ownPicture(surface?.picture, "look");
+	const clear = part.transparency.toFixed(2);
 	// The middle of the part is the middle of the mesh's box.
 	const factor = Math.max(...part.size) / Math.max(...entry.size);
 	world.meshes.push({
 		mesh: part.mesh, file,
 		at: M.chain(part.cframe, M.scaling(factor), M.translation(...M.scale(entry.center, -1))),
-		look: look ?? `material:${part.material}:${part.transparency.toFixed(2)}:${part.reflectance.toFixed(2)}`,
+		look: look ? `${look}@${clear}` : `material:${part.material}:${clear}:${part.reflectance.toFixed(2)}`,
 		color: look ? surface.color : part.color,
 	});
 	return true;

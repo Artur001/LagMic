@@ -16,4 +16,11 @@ tune(
     },
     Atmosphere={"Density": 0.3, "Color": "C3DBF8", "Decay": "D5DDF2", "Haze": 1.0, "Glare": 0.5},
     ColorCorrection={"Contrast": 0.12, "Saturation": 0.14, "TintColor": "FFF9F2"},
+    # The pink morning, its air and its clouds are in the paint (textures/skies.py).
+    painted={
+        "sky": "frost",
+        "Atmosphere": {"Density": 0.24, "Offset": 0, "Haze": 0, "Glare": 0},
+        "Clouds": {"Enabled": False},
+        "Sky": {"SunAngularSize": 0},
+    },
 )

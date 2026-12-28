@@ -3,7 +3,7 @@ import math
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, horizon, street_lamp
+from .dress import forest, horizon, street_lamp, tracks
 
 
 @hole("frost_6", "The Snow Globe", par=2, hint="In through the little door.")
@@ -34,6 +34,9 @@ def snow_globe(h):
     h.light((0, 9, -31), "FFE2B0", range=30, brightness=1.2)
     horizon(h)
     forest(h, 7, seed=6)
+    h.corner("corner_tray", -9.5, 1.5, 200, lie=True)
+    h.corner("corner_skis", 10, 1.5, 165)
+    tracks(h, ("runners", [(-13, -5), (-12, -2), (-10, 0)]), ("boots", [(9.4, 3.6), (6, 7), (-1, 8), (-5, 11)]))
     h.effect("snow_gust", (0, 13, -31), scale=2)
     h.effect("magic_dust", (0, 8, -31), scale=1.5)
     h.sound("snow", (0, 3, -20), range=60)
