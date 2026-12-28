@@ -24,6 +24,7 @@ PLAIN_LOOKS = {
     "metallic": {"material": "Metal", "reflectance": 0.12},
     "neon": {"material": "Neon"},
     "glass": {"material": "Glass", "transparency": 0.45, "reflectance": 0.08},
+    "clear": {"material": "SmoothPlastic", "transparency": 0.72, "reflectance": 0.1},
 }
 # The Roblox material that comes closest, for parts and for meshes whose texture is missing.
 ROBLOX = {

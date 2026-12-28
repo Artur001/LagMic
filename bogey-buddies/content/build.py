@@ -300,7 +300,8 @@ def main():
             course.write_course(id, done)
     if not options.no_art:
         files = {row["file"] for row in prop_rows if "file" in row} | {course.course_of(name) for name in holes}
-        files -= {"core"} if (ASSETS / "art" / "bogey_core.glb").exists() and not _changed(prop_rows, "core") else set()
+        files |= {"core"}  # the pictures are in there, and no prop says when they change
+        files -= {"core"} if (ASSETS / "art" / "bogey_core.glb").exists() and not _core_is_old() else set()
         write_art(files)
 
     if rows:
@@ -315,14 +316,12 @@ def main():
     sys.exit(1 if failed else 0)
 
 
-def _changed(rows, file):
-    """Whether a prop of this art file is newer than the art file."""
-    made = (ASSETS / "art" / f"bogey_{file}.glb").stat().st_mtime
-    names = [name for name in props.names() if props._builders[name][1] == file]
-    return any(
-        not (STORE / "props" / f"{n}.pkl").exists() or (STORE / "props" / f"{n}.pkl").stat().st_mtime > made
-        for n in names
-    )
+def _core_is_old():
+    """Whether one of the shared props, or one of the pictures that travel with them, is newer than their art file."""
+    made = (ASSETS / "art" / "bogey_core.glb").stat().st_mtime
+    sources = [STORE / "props" / f"{name}.pkl" for name in props.names() if props._builders[name][1] == "core"]
+    sources += [*(ASSETS / "textures").iterdir(), *(ASSETS / "images").iterdir(), ASSETS / "looks.json"]
+    return any(not path.exists() or path.stat().st_mtime > made for path in sources)
 
 
 if __name__ == "__main__":
