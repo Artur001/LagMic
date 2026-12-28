@@ -360,6 +360,38 @@ test("reduced motion: no squashing, no swinging", function()
 	game:finish()
 end)
 
+test("reduced motion: a ball that is put back is drawn where it lies", function()
+	local game, ana = start()
+	ana:controller("Settings").set("reduceMotion", true)
+	game:run(1)
+	local Code = ana:act(function(env)
+		return env.Enum.KeyCode
+	end)
+	local function apart()
+		return (core(ana:controller("Balls").model(1)).Position - ana:hole().origin - ana:ball().pos).Magnitude
+	end
+	for _, case in { { "R", 1 }, { "T", 0.1 } } do
+		local key, seconds = case[1], case[2]
+		check(
+			game:runUntil(function()
+				return ana:canShoot()
+			end, 10),
+			"Ana can shoot"
+		)
+		local before = ana:ball().pos
+		check(ana:shoot(FORWARD, 0.35), "a shot")
+		game:run(1.2)
+		check((ana:ball().pos - before).Magnitude > 4, "the ball did not roll")
+		ana.client:keyDown(Code[key])
+		game:run(seconds)
+		ana.client:keyUp(Code[key])
+		game:run(2)
+		check((ana:ball().pos - before).Magnitude < 1, `{key} did not put it back`)
+		check(apart() < 0.2, `after {key} it is drawn {apart()} studs away`)
+	end
+	game:finish()
+end)
+
 test("previews for the shop turn while somebody looks at them", function()
 	local game, ana = start()
 	local Balls = ana:controller("Balls")

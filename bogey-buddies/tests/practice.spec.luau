@@ -651,6 +651,19 @@ test("the words and buttons do not lie on each other, on a phone with the larges
 	end
 end)
 
+test("no button lies on another one in a headset, whatever the shape of its picture", function()
+	for _, viewport in { { 1280, 720 }, { 1000, 1000 }, { 1280, 1280 }, { 1832, 1920 }, { 2064, 2208 } } do
+		local game, ana = waiting({ input = "Gamepad", vr = true, viewport = viewport })
+		game:run(4) -- the ribbon has gone
+		begin(game, ana)
+		game:run(1)
+		for _, problem in ana.client:checkLayout() do
+			check(problem.kind ~= "covered", `{viewport[1]}x{viewport[2]}: {problem.message}`)
+		end
+		game:finish()
+	end
+end)
+
 -- The two small things that came with it ----------------------------------------------------
 
 test("behind the score card the camera looks down on the cup", function()

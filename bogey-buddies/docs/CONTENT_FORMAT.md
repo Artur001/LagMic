@@ -177,6 +177,10 @@ The game adds the cup, the flag, the balls and the tee marker by itself.
 
 Same fields as `art`. The origin is on the ground in the middle of the prop, its front faces −Z.
 
+`"cave": [x, y, z, rx, ry, rz]` *opt.*: a round room that is open to the front; middle and radii of its wall, which is only
+there in the back half. It becomes see-through when the wall is between ball and camera; other props do when their box is.
+Such a prop is placed without a `scale`.
+
 ## Looks
 
 `assets/looks.json`: name → `{ "texture": "turf", "material": "Grass", "studs": 8, "transparency": 0, "reflectance": 0 }`.

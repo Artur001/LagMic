@@ -48,6 +48,8 @@ Place it with `hole.place("sheep_a", lane.at(12, side=9, turn=180), scale=1.2)`;
 - Random numbers come from `p.random` only, so that a prop looks the same in every build.
 - `p.handmade = 0` switches off the slight crookedness of the whole prop. Do that where the ball touches it or where pieces
   have to join up.
+- `p.cave = (middle, radii)` is for a round room that is open to the front: where its wall is. Props between ball and camera
+  become see-through; this one only when its wall is, and not as soon as the ball rolls into it.
 
 ## Solids
 

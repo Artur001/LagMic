@@ -7,12 +7,19 @@
 	above it (SightLine), and a ball on nothing cannot be aimed.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Content = require(ReplicatedStorage.Shared.Content)
 local HoleBuilder = require(script.Parent.Parent.World.HoleBuilder)
 local Quality = require(script.Parent.Parent.Quality)
+
+-- A round room that is open to the front (-Z): only the back half has a wall. Whoever looks in or is in it sees it all.
+type Cave = { middle: CFrame, radii: Vector3 }
 
 type Group = {
 	parts: { BasePart },
 	small: boolean, -- a prop: fades even while the ball is inside its box, for example in a tunnel
+	cave: Cave?,
 	hit: boolean,
 	target: number,
 	amount: number,
@@ -46,12 +53,24 @@ local LARGE, WIDE = 2, 0.9
 local AROUND = 120
 -- Boxes are bigger than what is in them.
 local MESH_SHARE, ROUND_SHARE = 0.8, 0.85
+local CAVE_EDGE = -0.2 -- the wall of a cave reaches a little further to the front than half way round
 local SEARCH_EVERY = 1
+local CROWD_REACH, CROWD_STEP = 26, 6 -- studs around the place, and between the lines to it
 
 local dot, magnitude, abs = vector.dot, vector.magnitude, vector.abs
 
-local function newGroup(small: boolean): Group
-	return { parts = {}, small = small, hit = false, target = 0, amount = 0, written = 0 }
+local function newGroup(small: boolean, cave: Cave?): Group
+	return { parts = {}, small = small, cave = cave, hit = false, target = 0, amount = 0, written = 0 }
+end
+
+local function caveOf(marker: HoleBuilder.PropMarker): Cave?
+	local cave = Content.prop(marker.prop).cave
+	return if cave
+		then {
+			middle = marker.cframe * CFrame.new(cave[1], cave[2], cave[3]),
+			radii = Vector3.new(cave[4], cave[5], cave[6]),
+		}
+		else nil
 end
 
 function SeeThrough.new(built: HoleBuilder.BuiltHole): SeeThrough
@@ -102,7 +121,7 @@ function SeeThrough._search(self: SeeThrough)
 		for _, part in marker.model:GetDescendants() do
 			if part:IsA("BasePart") and not self.known[part] then
 				if not group then
-					group = newGroup(true)
+					group = newGroup(true, caveOf(marker))
 					table.insert(self.groups, group :: Group)
 				end
 				self:_add(part, group :: Group)
@@ -167,6 +186,30 @@ local function cuts(frame: CFrame, half: Vector3, from: Vector3, to: Vector3, in
 	return true
 end
 
+-- Does the line go through the wall of the cave?
+local function cutsWall(cave: Cave, from: Vector3, to: Vector3): boolean
+	local a = cave.middle:PointToObjectSpace(from) / cave.radii
+	local way = cave.middle:PointToObjectSpace(to) / cave.radii - a
+	local square, along = dot(way, way), dot(a, way)
+	local root = along * along - square * (dot(a, a) - 1)
+	if square < 1e-6 or root <= 0 then
+		return false
+	end
+	for side = -1, 1, 2 do
+		local share = (side * math.sqrt(root) - along) / square -- of the line, where it meets the round shape
+		if share > 0 and share < 1 and a.Z + way.Z * share > CAVE_EDGE then
+			return true
+		end
+	end
+	return false
+end
+
+-- Is this thing between the two places? `inside` as for `cuts`.
+local function between(entry: Entry, from: Vector3, to: Vector3, inside: boolean): boolean
+	local cave = entry.group.cave
+	return if cave then cutsWall(cave, from, to) else cuts(entry.part.CFrame, entry.half, from, to, inside)
+end
+
 local function show(group: Group, dt: number)
 	local target = group.target
 	if group.written == target then
@@ -183,6 +226,30 @@ local function show(group: Group, dt: number)
 			part.LocalTransparencyModifier = amount
 		end
 	end
+end
+
+-- How much stands between these cameras and a place they show, over the whole width of the picture. Takes a moment: for a
+-- camera that chooses its way once.
+function SeeThrough.crowd(self: SeeThrough, star: Vector3, eyes: { Vector3 }): number
+	local near: { Entry } = {}
+	for _, entry in self.entries do
+		if magnitude(entry.part.Position - star) < CROWD_REACH + entry.radius then
+			table.insert(near, entry)
+		end
+	end
+	local count = 0
+	for _, eye in eyes do
+		local side = (star - eye):Cross(Vector3.yAxis).Unit * CROWD_STEP
+		for across = -2, 2 do
+			local to = star + side * across
+			for _, entry in near do
+				if between(entry, eye, to, true) then
+					count += 1
+				end
+			end
+		end
+	end
+	return count
 end
 
 --[[
@@ -210,7 +277,7 @@ function SeeThrough.update(self: SeeThrough, dt: number, ball: Vector3?, camera:
 				local near = math.clamp(dot(away, way) / length, 0, 1)
 				if
 					magnitude(away - way * near) < entry.radius
-					and cuts(part.CFrame, entry.half, ball, camera, group.small)
+					and between(entry, ball, camera, group.small)
 				then
 					group.hit = true
 				end

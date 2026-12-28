@@ -261,6 +261,7 @@ def pumpkin_hall(p):
     """The back half of a hollow paper pumpkin around a floor of radius 18, 27 studs high. A carved face lets the
     moon in: the players stand inside and look at its grin from behind. The front is cut down to a low rim."""
     p.handmade = 0
+    p.cave = ((0, MIDDLE, 0), (0.93 * SHELL, HIGH, 0.93 * SHELL))
     _shell(p, -100, 100, -27, 62, 45, 8, PUMPKIN)
     _shell(p, 100, 158, -27, -17, 14, 1, PUMPKIN)
     _shell(p, -158, -100, -27, -17, 14, 1, PUMPKIN)

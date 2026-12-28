@@ -54,6 +54,8 @@ local PRACTICE_CHEER = 0.35 -- share of the confetti for a practice ball in the 
 local CHEER = 0.16 -- seconds between the drop and the celebration
 local DUO_SECONDS = 3 -- two friends finish within this time
 local ACE_SECONDS = 2.8
+local ACE_TURN = 0.5 -- radians around the cup in this time
+local ACE_STARTS = { 0, 0.6, -0.6, 1.2, -1.2 } -- how far from where the camera is now
 local ALWAYS = { "putt", "bounce", "land", "kick", "sparks", "splash", "drop", "poof", "back", "confetti" }
 
 -- What the engineer of a course may call things that throw a ball back.
@@ -187,17 +189,31 @@ local function aceMoment(cup: Vector3)
 	local start = workspace.CurrentCamera.CFrame
 	local away = (start.Position - cup) * Vector3.new(1, 0, 1)
 	local angle = if away.Magnitude > 0.5 then math.atan2(away.Z, away.X) else 0
+	local function eyeAt(from: number, turn: number, eased: number): Vector3
+		local around = angle + from + turn * eased
+		local far = 16 + 5 * eased
+		return cup + Vector3.new(math.cos(around) * far, 6.5 + 1.5 * eased, math.sin(around) * far)
+	end
+	-- A palm or the spectators may stand here, and nothing a little further round.
+	local best, from, turn = math.huge, 0, ACE_TURN
+	for _, offset in ACE_STARTS do
+		for _, way in { ACE_TURN, -ACE_TURN } do
+			local eyes = { eyeAt(offset, way, 0), eyeAt(offset, way, 0.5), eyeAt(offset, way, 1) }
+			local cost = Camera.crowd(cup + Vector3.new(0, 2, 0), eyes) + math.abs(offset)
+			if cost < best then
+				best, from, turn = cost, offset, way
+			end
+		end
+	end
 	showing = true
 	Camera.show(function(t)
 		local eased = 1 - (1 - math.min(t / ACE_SECONDS, 1)) ^ 2
-		local around = angle + 0.5 * eased
-		local far = 16 + 5 * eased
-		local eye = cup + Vector3.new(math.cos(around) * far, 6.5 + 1.5 * eased, math.sin(around) * far)
 		if t >= ACE_SECONDS - 0.02 then
 			showing = false
 		end
-		return CFrame.lookAt(eye, cup + Vector3.new(0, 3 + 2.5 * eased, 0)), 66 - 6 * eased
-	end, ACE_SECONDS)
+		return CFrame.lookAt(eyeAt(from, turn, eased), cup + Vector3.new(0, 3 + 2.5 * eased, 0)),
+			66 - 6 * eased
+	end, ACE_SECONDS, cup + Vector3.yAxis)
 
 	local effect = dim or Instance.new("ColorCorrectionEffect")
 	effect.Name = "Ace"

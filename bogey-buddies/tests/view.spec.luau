@@ -147,6 +147,124 @@ test("what stands around the whole hole hides nothing: the rim of the bath tub",
 	equal(ana:controller("Camera").hidden, false)
 end)
 
+test("manor_6: the giant pumpkin is there for whoever plays in it, and see-through from behind", function()
+	local game, ana = open("manor_6", true)
+	local function fades()
+		for _, marker in ana:hole().built.props do
+			if marker.prop == "haunt_pumpkin_hall" then
+				local most = 0
+				for _, part in marker.model:GetDescendants() do
+					if part:IsA("BasePart") then
+						most = math.max(most, part.LocalTransparencyModifier)
+					end
+				end
+				return most
+			end
+		end
+		return error("there is no pumpkin")
+	end
+	local cup = ana:hole().data.cupPos
+	place(game, ana, cup + Vector3.new(-5, 0.55, 2))
+	game:run(3)
+	local Camera = ana:controller("Camera")
+	for turn = -60, 60, 30 do
+		ana:act(function()
+			Camera.yaw = math.rad(turn)
+		end)
+		game:run(1)
+		check(fades() < 0.05, `turned by {turn} degrees it fades: {fades()}`)
+	end
+	ana:act(function()
+		Camera.yaw = math.rad(180)
+	end)
+	game:run(1)
+	check(fades() < 0.05, `the camera is still inside, and it fades: {fades()}`)
+	ana:act(function()
+		Camera.zoom(2)
+	end)
+	game:run(1.5)
+	check(fades() > 0.5, `from behind it hides the ball: {fades()}`)
+	game:finish()
+end)
+
+-- Share of the picture, a grid of lines through its middle part, that something of the scenery close to the camera fills.
+local function covered(person)
+	local camera = person.client.workspace.CurrentCamera
+	local frame = camera.CFrame
+	local high = math.tan(math.rad(camera.FieldOfView / 2))
+	local wide = high * camera.ViewportSize.X / camera.ViewportSize.Y
+	local boxes = {}
+	for _, marker in person:hole().built.props do
+		for _, part in marker.model:GetDescendants() do
+			if
+				part:IsA("BasePart")
+				and part.Transparency < 0.5
+				and part.LocalTransparencyModifier < 0.3
+				and part.Size.X < 100 -- not the bath tub, everything is in its box
+			then
+				table.insert(boxes, part)
+			end
+		end
+	end
+	local hit, all = 0, 0
+	for right = -0.7, 0.71, 0.2 do
+		for up = -0.5, 0.31, 0.2 do
+			all += 1
+			local way = frame:VectorToWorldSpace(Vector3.new(right * wide, up * high, -1).Unit)
+			for _, part in boxes do
+				local inside = false
+				for reach = 1, 9, 0.5 do
+					local at = part.CFrame:PointToObjectSpace(frame.Position + way * reach)
+					local half = part.Size * 0.35
+					if math.abs(at.X) < half.X and math.abs(at.Y) < half.Y and math.abs(at.Z) < half.Z then
+						inside = true
+						break
+					end
+				end
+				if inside then
+					hit += 1
+					break
+				end
+			end
+		end
+	end
+	return hit / all
+end
+
+for _, id in { "cove_1", "cove_2", "manor_1", "manor_2", "clover_1" } do
+	test(`{id}: nothing stands in front of the camera after a hole in one`, function()
+		local game, ana = open(id, true)
+		local data = ana:hole().data
+		local back = (data.tee - data.cupPos) * Vector3.new(1, 0, 1)
+		place(game, ana, data.cupPos + back.Unit * 3 + Vector3.new(0, 0.55, 0))
+		game:run(0.5)
+		check(
+			game:runUntil(function()
+				return ana:canShoot()
+			end, 8),
+			"the ball lies before the cup"
+		)
+		game:run(1)
+		check(ana:shoot(-back.Unit, 0.12), "a tap")
+		local Camera = ana:controller("Camera")
+		check(
+			game:runUntil(function()
+				return Camera.mode == "Show"
+			end, 8),
+			"the camera shows it"
+		)
+		local worst = 0
+		for _ = 1, 9 do
+			game:run(0.25)
+			if Camera.mode == "Show" then
+				worst = math.max(worst, covered(ana))
+			end
+		end
+		check(worst < 0.2, `{math.round(worst * 100)} % of the picture is covered`)
+		game:finish()
+	end)
+end
+
 test("the sentence that explains the shot is never behind the notch", function()
 	local notch = { left = 59, right = 59, bottom = 21 }
 	for _, id in { "clover_1", "frost_1", "cove_1", "manor_1" } do

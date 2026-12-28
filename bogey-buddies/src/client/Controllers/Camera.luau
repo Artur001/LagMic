@@ -99,6 +99,7 @@ local trauma, shakeClock = 0, 0
 
 local script_: ((number) -> (CFrame?, number?))? = nil
 local scriptTime, scriptEnd = 0, 0
+local scriptStar: Vector3? = nil -- what it shows
 local pending: thread? = nil
 
 local seat: Seat.Seat? = nil -- only in a headset
@@ -352,11 +353,17 @@ end
 
 --[[
 	Hands the camera to a function for a while. It is called every frame with the seconds since the start and returns a
-	CFrame and, if wanted, a field of view. It ends after `seconds`, or when the function returns nil.
+	CFrame and, if wanted, a field of view. It ends after `seconds`, or when the function returns nil. Scenery between the
+	camera and `star` becomes see-through.
 ]]
-function Camera.show(shot: (number) -> (CFrame?, number?), seconds: number)
-	script_, scriptTime, scriptEnd = shot, 0, seconds
+function Camera.show(shot: (number) -> (CFrame?, number?), seconds: number, star: Vector3?)
+	script_, scriptTime, scriptEnd, scriptStar = shot, 0, seconds, star
 	become("Show", nil, 0.7)
+end
+
+-- How much scenery would be in the picture of cameras at these places (see SeeThrough).
+function Camera.crowd(star: Vector3, places: { Vector3 }): number
+	return if scenery then scenery:crowd(star, places) else 0
 end
 
 -- Ends Camera.show early.
@@ -716,6 +723,8 @@ local function update(dt: number)
 		elseif mode == "Cup" then
 			local cup = cupPlace()
 			ball = if cup then cup + Vector3.yAxis else nil -- above the rim, or the lane itself would be in the way
+		elseif mode == "Show" then
+			ball = scriptStar
 		end
 		-- A little below its middle: a rail that hides the lower half of the ball is in the way, too.
 		scenery:update(dt, if ball then ball - Vector3.new(0, 0.25, 0) else nil, place.Position, rail)

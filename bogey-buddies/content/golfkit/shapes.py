@@ -220,6 +220,8 @@ class PropBuilder:
         self.random = np.random.default_rng(zlib.crc32(name.encode()))
         # The whole mesh is pushed out of true by this share of its size. Set to 0 where the ball touches it.
         self.handmade = 0.006
+        # For a round room that is open to the front: middle and radii of its wall, ((x, y, z), (x, y, z)).
+        self.cave = None
         self.solids = []
         self._items, self._decor = [], []
         self._lights, self._effects, self._sounds = [], [], []
@@ -931,6 +933,8 @@ class PropBuilder:
             "effects": self._effects,
             "sounds": self._sounds,
         }
+        if self.cave:
+            doc["cave"] = frames.rounded([value for row in self.cave for value in row])
         return Prop(self.name, self.file, tuple(float(s) for s in size), self.solids, meshes, doc)
 
     def _pieces(self):
