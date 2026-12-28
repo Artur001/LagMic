@@ -53,7 +53,7 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
 - **A console.** Rumble, the pictures of the buttons and the edge of a real TV.
 - **A cheap phone.** The graphics chip and the heat after half an hour.
 - Studio can show most of it: the row of buttons above the picture switches between phones, tablets, consoles and a headset, also in the
-  middle of a test. If the row is missing: **File > Beta Features > New Device Simulator**.
+  middle of a test. If the row is missing: **File > Beta Features > New Device Simulator**, then restart Studio.
 
 ## What you have to set once
 

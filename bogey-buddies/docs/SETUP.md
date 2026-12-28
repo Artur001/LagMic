@@ -79,17 +79,18 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
    | The line says | What to do |
    |---|---|
    | `Art: the painted colours are right` | all is well, go on with number 5 |
-   | `Art: the painted colours are too pale` (or `too dark`) | press **Stop** and delete the models called `bogey_…` in **Workspace**. Double-click the file `tools/paint.html`, choose what the line says and then all 15 `.glb` files. It makes repaired files with the same names in your folder for downloads: import those |
-   | `Art: the painted colours are missing` | delete the models and import them again. In the settings of the import **Ignore Vertex Colors** has to be off |
-   | `Art: … meshes are ready` | all is well |
+   | `Art: the painted colours are too pale` (or `too dark`) | press **Stop** and delete the models called `bogey_…` in **Workspace** (if the line names some, only those). Double-click the file `tools/paint.html`, choose what the line says and then all 15 `.glb` files. It makes repaired files with the same names in your folder for downloads. **From now on import only those**, never again the ones in `assets/art`. First the same three, then press **Play** again: now the line has to say `right` |
+   | `Art: the painted colours are missing` | press **Stop**, delete the models and import them again. In the settings of the import **Ignore Vertex Colors** has to be off |
+   | `Art: Studio did not let the game look at the painted colours` | press **Stop**, turn on **File > Experience Settings > Security > Allow Mesh / Image APIs**, press **Play** and read the line again. Turn the switch off afterwards |
+   | `Art: … meshes are ready` | these files have arrived. Look for the line about the painted colours too |
    | `… not imported yet: bogey_cove` | import that file. During the trial twelve names are missing, that is right |
    | `… did not arrive and stay plain parts (such as … in bogey_cove)` | import that file again |
    | `… do not fit and stay plain parts` | delete that model and import the file again |
    | `Art: no imported files` | the import did not reach this place. Look for models called `bogey_…` in **Workspace** |
    | `Art: Roblox does not show … meshes and … pictures (yet)` | wait a few hours, Roblox is still checking them |
 
-5. Press **Stop** and import the other twelve files the same way. A red sign, or a file without a tick? Import the others first and then that file
-   alone. If it fails again, take a picture of the message.
+5. Press **Stop** and import the other twelve files the same way. (Had to repair the colours? Then take them from your folder for downloads.) A red
+   sign, or a file without a tick? Import the others first and then that file alone. If it fails again, take a picture of the message.
 6. **Make it light for phones** (once after every import): open the Command Bar with **Ctrl+9** (Mac: **Cmd+9**), paste this line and press **Enter**.
    If Enter only makes a new line there, press **Run**.
 
@@ -101,6 +102,10 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
 8. Press **Stop**, then **File > Publish**. **Look before you click:** if the window offers **Invite** and **Continue**, or asks about age-restricted
    content, close it. That is the way to open the game for everybody (step 6). Use **File > Save to Roblox** instead. If it only asks for a name for
    this version, type anything, for example `art`, and press **Publish**.
+9. **Then check it once:** start your game in the Roblox app, not in Studio. Do you see the new models? Good. Still the simple version after a few
+   hours? Then Roblox has perhaps only saved your work and not published it. In Studio open **Window > Version History** and look whether the newest
+   version is a published one. If not: **File > Publish with Notes**, type anything and press **Publish**. If that window talks about age-restricted
+   content, close it.
 
 **Best wait a few hours before you invite anybody.** Roblox checks every upload. You see everything at once, but other people only when the check is
 over. Until then the game shows them its simple version of each piece; it notices that by itself. Look once in the Roblox app, not in Studio, what others
@@ -131,6 +136,9 @@ see. Was a piece refused? Then the game keeps the simple version of that one thi
 3. Are they on your list of early testers? In Studio: **Manage Collaborators**, at the top right.
 4. Do they use the app?
 5. Are they under 16? Then the parental controls have to allow previews.
+6. Are they on an Xbox or a PlayStation? Is the console ticked in step 2, number 4? Roblox also wants the whole questionnaire about the content for
+   consoles: Creator Dashboard > your game > **Publish settings > Content ratings > Get a rating**. The answers are in [PLATFORMS.md](PLATFORMS.md).
+   We could not try whether a console can join a preview at all. Does it not work tonight? Then this friend can play on a phone or a computer.
 
 **Playing among yourselves:** in the game open the menu, page **Private room**, and press **Open a room**. You get a code with six
 digits. Friends type it in on the same page. Whoever opened the room picks course, mode, number of holes, clock and robots. We could not
@@ -154,7 +162,7 @@ after steps 3 and 5. For the last three you need a friend.
 |---|---|
 | The start | the loading picture lifts within about ten seconds, and **Window > Output** shows no red lines |
 | Every course: vote for the next one after each match, or pick one in a private room | land, water, sky and air are there, nothing is black or see-through |
-| A phone: choose an iPhone with a notch in the row of devices above the picture in Studio, then **Play** | the ring lies exactly around the ball, and the pull starts there |
+| A phone: choose an iPhone with a notch in the row of devices above the picture in Studio, then **Play**. (No such row? **File > Beta Features > New Device Simulator**, then close Studio and open it again) | the ring lies exactly around the ball, and the pull starts there |
 | The winners | they stand on the steps with their names above their heads. **Walk around** works, and on the next hole the usual names are back |
 | Sounds | putting, rolling, water, the cup, music |
 | Your friend on a phone, Wi-Fi off for three seconds | the game goes on by itself |

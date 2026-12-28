@@ -43,7 +43,8 @@ Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
 1. `src/first/Loading.client.luau` shows our name and a ball that rolls to the cup, drawn without a single picture.
 2. The place arrives, `init.client.luau` starts the controllers. `Holes` builds the first hole, `Preload` fetches its meshes and
    pictures (`ContentProvider:PreloadAsync`), and `Curtain` tells the loading screen how far that is (its attribute `Share`). Icons, particle pictures, balls, hats and
-   toys are fetched before anything uses them (`Preload.basics`, at most 4 s), course covers and patches after the curtain went up.
+   toys are fetched before anything uses them (`Preload.basics`, at most 4 s), course covers and patches after the curtain went up. What Roblox does not hand out is
+   replaced by plain parts, see below.
 3. The curtain goes up (attribute `Lifting`), and only then `Holes.opened` fires: the flight, the name of the hole and the music start
    when somebody can see and hear them. During the podium the clubhouse takes the place of the hole.
 
@@ -205,9 +206,17 @@ sign over the cup) uses the size of `GuiService:GetInsetArea(Enum.ScreenInsets.N
 `Shared/Mastery` knows the bold line of every hole (`solver.bold` in the hole file, otherwise one below par), counts the stamps in a profile (`stamps`) and knows which holes
 somebody has finished before (`known`).
 
-**What Roblox does not hand out.** Uploads that are still being checked, or were refused, are invisible to everybody but the owner. `Preload` notices them and calls
-`library:withdraw`; from then on `library:has` says no, and the plain parts stand in as if the piece had never been imported. `library.edition` goes up each time, and everything that
-keeps finished things (`PropCache`, toys, figures, balls) has it in its key. A hole or the clubhouse that was built too early is built again once, in place, with the same simulation.
+**What Roblox does not hand out.** Uploads that are still being checked, or were refused, are invisible to everybody but the owner. `Preload` asks for each piece, and 1.5 s later once more
+for the refused ones. What stays refused is withdrawn (`library:withdraw`): `library:has` says no, and the plain parts stand in as if the piece had never been imported. Things that are needed at
+once (icons, effects, balls, hats, toys) are taken out after the first refusal already and come back if the second answer has them. At every podium `Preload.again` asks for everything that is
+withheld, and what has been approved in the meantime comes back (`library:giveBack`). `library.edition` goes up with every change; whoever keeps finished things (`PropCache`, toys, figures,
+balls) keeps the edition beside them and makes them again when it has changed.
+
+A hole or the clubhouse that was built too early is built again once, in place, while people play: with the same simulation, and the land and the water stay (`built:destroy(true)`).
+`Holes.rebuilt` tells everybody who holds something of the first version (weather, sounds, camera).
+
+The icons are one sheet of pictures (`content/textures/icons.py`). Where each one is on it stands in `assets/images/icons.json`, in the place as `Content.Icons`; an icon that is not in that
+list, and all of them while the sheet is missing, are drawn from plain shapes (`UI/Kit/Shapes`).
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits until `Preload.basics` is through, `Art.get(true)` does not),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).

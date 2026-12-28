@@ -27,6 +27,7 @@ local WHITE = Color3.new(1, 1, 1)
 local PLAIN: ArtTypes.Look = { material = "SmoothPlastic" }
 local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
 local PAINT_TOLERANCE = 0.05
+local PAINT_HELP = "docs/SETUP.md, step 3, says what to do"
 local SURFACE_PATIENCE = 3 -- seconds to wait for materials that Studio left out
 
 -- Colours of the looks whose picture brings its own, for the time without it.
@@ -73,6 +74,8 @@ type Held = {
 	surfaces: { [string]: SurfaceAppearance },
 }
 
+type Sample = { root: string, part: MeshPart, paint: Color3 } -- a cube of an import, whose painted colour is known
+
 type Data = {
 	index: Index,
 	looks: { [string]: ArtTypes.Look },
@@ -83,7 +86,7 @@ type Data = {
 	misfits: { [string]: boolean }, -- meshes that were found but do not fit
 	carriers: { [string]: MeshPart },
 	surfaces: { [string]: SurfaceAppearance }, -- by look
-	sample: { part: MeshPart, paint: Color3 }?, -- something whose painted colour is known
+	samples: { Sample }, -- one of every import
 	held: Held,
 	edition: number, -- goes up when something was taken out or came back; whoever keeps copies has to make them again
 }
@@ -169,7 +172,7 @@ function ArtLibrary.new(
 			misfits = {},
 			carriers = {},
 			surfaces = {},
-			sample = nil,
+			samples = {},
 			held = { meshes = {}, carriers = {}, surfaces = {} },
 			edition = 0,
 		} :: Data,
@@ -233,9 +236,9 @@ function ArtLibrary._read(self: ArtLibrary, import: Instance)
 		return
 	end
 	self.imported[file] = true
-	local paint = self.index.files[file].paint
-	if cube and paint then
-		self.sample = { part = cube, paint = Values.color(paint) }
+	local known = self.index.files[file]
+	if cube and known.paint then
+		table.insert(self.samples, { root = known.root, part = cube, paint = Values.color(known.paint) })
 	end
 
 	local fit = self:_fit(file, probes)
@@ -493,16 +496,8 @@ function ArtLibrary.summary(self: ArtLibrary): string
 	return text
 end
 
---[[
-	What became of the painted colours. The art files hold them as sRGB numbers, and nobody but Studio can say whether it
-	takes them that way. Every file has cubes in a colour that the index knows, and inside Studio a script may look into
-	the meshes of its owner. Nothing comes back when there is nothing to look at.
-]]
-function ArtLibrary.paint(self: ArtLibrary): string?
-	local sample = self.sample
-	if not sample then
-		return nil
-	end
+-- "right" or what is wrong with the colour of this cube. Nothing comes back when Studio does not let a script look.
+local function judge(sample: Sample): string?
 	local ok, mesh = pcall(function()
 		return AssetService:CreateEditableMeshAsync(Content.fromUri(sample.part.MeshId))
 	end)
@@ -513,14 +508,46 @@ function ArtLibrary.paint(self: ArtLibrary): string?
 	local color = if ids[1] then mesh:GetColor(ids[1]) else nil
 	mesh:Destroy()
 	if not color or math.min(color.R, color.G, color.B) > 0.99 then
-		return "Art: the painted colours are missing. Import the files again, with Ignore Vertex Colors switched off"
+		return "missing"
 	end
 	local wanted = sample.paint
 	local lighter = (color.R + color.G + color.B - wanted.R - wanted.G - wanted.B) / 3
-	if math.abs(lighter) < PAINT_TOLERANCE then
-		return "Art: the painted colours are right"
+	return if math.abs(lighter) < PAINT_TOLERANCE
+		then "right"
+		elseif lighter > 0 then "too pale"
+		else "too dark"
+end
+
+--[[
+	What became of the painted colours. The art files hold them as sRGB numbers, and nobody but Studio can say whether it
+	takes them that way. Every file has cubes in a colour that the index knows, and inside Studio a script may look into
+	the meshes of its owner. Nothing comes back when nothing was imported.
+]]
+function ArtLibrary.paint(self: ArtLibrary): string?
+	if #self.samples == 0 then
+		return nil
 	end
-	return `Art: the painted colours are too {if lighter > 0 then "pale" else "dark"}. docs/SETUP.md, step 3, says what to do`
+	local files: { [string]: { string } } = { right = {}, missing = {}, ["too pale"] = {}, ["too dark"] = {} }
+	local seen = 0
+	for _, sample in self.samples do
+		local verdict = judge(sample)
+		if verdict then
+			seen += 1
+			table.insert(files[verdict], sample.root)
+		end
+	end
+	if seen == 0 then
+		return `Art: Studio did not let the game look at the painted colours. {PAINT_HELP}`
+	end
+	for _, fault in { "missing", "too pale", "too dark" } do
+		local wrong = files[fault]
+		if #wrong > 0 then
+			table.sort(wrong)
+			local where = if #wrong == seen then "" else ` in {table.concat(wrong, ", ")}`
+			return `Art: the painted colours are {fault}{where}. {PAINT_HELP}`
+		end
+	end
+	return "Art: the painted colours are right"
 end
 
 local function waitForArt(): Instance?

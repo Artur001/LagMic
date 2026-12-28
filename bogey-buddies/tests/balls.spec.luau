@@ -360,33 +360,30 @@ test("reduced motion: no squashing, no swinging", function()
 	game:finish()
 end)
 
-test("reduced motion: a ball that is put back is drawn where it lies", function()
+test("reduced motion: a ball that is put back while it rolls is drawn where it lies", function()
 	local game, ana = start()
 	ana:controller("Settings").set("reduceMotion", true)
 	game:run(1)
-	local Code = ana:act(function(env)
-		return env.Enum.KeyCode
-	end)
-	local function apart()
-		return (core(ana:controller("Balls").model(1)).Position - ana:hole().origin - ana:ball().pos).Magnitude
+	local function rests()
+		return ana:canShoot()
 	end
-	for _, case in { { "R", 1 }, { "T", 0.1 } } do
-		local key, seconds = case[1], case[2]
-		check(
-			game:runUntil(function()
-				return ana:canShoot()
-			end, 10),
-			"Ana can shoot"
-		)
-		check(ana:shoot(FORWARD, 0.22), "a shot")
-		game:run(1.2)
-		local before = ana:ball().pos
-		ana.client:keyDown(Code[key])
-		game:run(seconds)
-		ana.client:keyUp(Code[key])
-		game:run(3)
-		check(before.Z - ana:ball().pos.Z < -2, `{key} did not put it back`)
-		check(apart() < 0.2, `after {key} it is drawn {apart()} studs away`)
+	check(ana:shoot(-FORWARD, 0.1), "a short shot")
+	game:run(0.5)
+	check(game:runUntil(rests, 8), "it does not come to rest")
+	local before = ana:ball().pos
+	check(ana:shoot(FORWARD, 0.3), "a longer one")
+	game:run(1.1) -- it has hit nothing: after a bounce it is drawn in any case
+	check(
+		before.Z - ana:ball().pos.Z > 12 and not rests(),
+		"it does not roll, or a jump back would be too short"
+	)
+	game:service("Balls").putBack(game:service("Racers").byId(1))
+	game:run(1.5)
+	check((ana:ball().pos - before).Magnitude < 0.1, "it is not where it was before the shot")
+	local model = ana:controller("Balls").model(1)
+	for _, part in { core(model), folderOf(ana):FindFirstChild("Ball1").Carrier } do
+		local apart = (part.Position - ana:hole().origin - ana:ball().pos).Magnitude
+		check(apart < 1, `{part.Name} is drawn {apart} studs away`)
 	end
 	game:finish()
 end)

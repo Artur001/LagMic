@@ -390,33 +390,47 @@ end)
 
 test("Studio tells whether it took the painted colours as they were meant", function()
 	local wanted = Color3.fromHex("804020")
-	local function answer(colors, studio)
+	-- `colors`: of the cubes of both files, or of core and of clover. `false`: scripts may not look into meshes.
+	local function answer(colors, clover, studio)
 		local meshColors = {}
 		for letter in PROBES do
-			meshColors[`bogey://mesh/probe_{letter}`] = colors
+			meshColors[`bogey://mesh/core_{letter}`] = colors
+			meshColors[`bogey://mesh/clover_{letter}`] = clover or colors
+		end
+		local models = {}
+		for _, file in { "core", "clover" } do
+			local model = import(file)
+			for _, part in model.k do
+				part.p.MeshId = string.gsub(part.p.MeshId, "/probe_", `/{file}_`)
+			end
+			table.insert(models, model)
 		end
 		local session, client = launch({
-			workspace = { import("core"), import("clover") },
+			workspace = models,
 			content = { artIndex = ART_INDEX, looks = LOOKS },
-			options = { studio = studio ~= false, meshColors = meshColors },
+			options = { studio = studio ~= false, meshColors = if colors then meshColors else false },
 		})
 		client:exec(function(env)
 			worldModule(env, "ArtLibrary").get()
 		end)
 		session:run(1)
 		noErrors(session)
-		return said(session, "Art: the painted")
+		return said(session, "Art: the painted") or said(session, "Art: Studio")
 	end
+	local help = ". docs/SETUP.md, step 3, says what to do"
 	equal(answer({ wanted, wanted }), "Art: the painted colours are right")
 	equal(answer({ Color3.fromRGB(130, 62, 33) }), "Art: the painted colours are right") -- a little rounded
-	local pale = answer({ Color3.fromHex("BC8963") }) -- taken for linear numbers, as glTF has it
-	check(string.find(pale, "too pale. docs/SETUP.md, step 3", 1, true), pale)
-	local dark = answer({ Color3.fromHex("370D04") })
-	check(string.find(dark, "too dark. docs/SETUP.md, step 3", 1, true), dark)
+	local pale = Color3.fromHex("BC8963") -- taken for linear numbers, as glTF has it
+	equal(answer({ pale }), `Art: the painted colours are too pale{help}`)
+	equal(answer({ Color3.fromHex("370D04") }), `Art: the painted colours are too dark{help}`)
 	for _, nothing in { {}, { Color3.new(1, 1, 1) } } do
-		check(string.find(answer(nothing), "colours are missing", 1, true))
+		equal(answer(nothing), `Art: the painted colours are missing{help}`)
 	end
-	equal(answer({ wanted }, false), nil, "players are not told, and may not look")
+	-- Repaired files and old ones side by side
+	equal(answer({ wanted }, { pale }), `Art: the painted colours are too pale in bogey_clover{help}`)
+	equal(answer({ pale }, { wanted }), `Art: the painted colours are too pale in bogey_core{help}`)
+	equal(answer(false), `Art: Studio did not let the game look at the painted colours{help}`)
+	equal(answer({ wanted }, nil, false), nil, "players are not told, and may not look")
 end)
 
 test("a stretched or mirrored import is not used at all", function()

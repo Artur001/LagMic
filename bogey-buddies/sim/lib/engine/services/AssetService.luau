@@ -3,7 +3,8 @@
 	AssetService: facts about uploaded sounds, a SurfaceAppearance made from pictures, and the vertex colours of a mesh. The
 	rest is not simulated. logic/Assets.luau decides which ids exist and how long sounds are.
 	Slow or failing with session.options.assets, see logic/WebCall.luau.
-	session.options.meshColors: { [mesh id] = { Color3, ... } }; meshes that are not listed are white.
+	session.options.meshColors: { [mesh id] = { Color3, ... } }; meshes that are not listed are white. `false`: scripts may not
+	look into meshes, as in an experience without "Allow Mesh / Image APIs".
 ]]
 
 local MAX_IDS = 30
@@ -63,8 +64,12 @@ return function(engine)
 			if not Assets.loads(content.Uri) then
 				engine.fail(`AssetService:CreateEditableMeshAsync: {content.Uri} is not available`)
 			end
+			local colors = engine.session.options.meshColors
+			if colors == false then
+				engine.fail("AssetService:CreateEditableMeshAsync: Mesh / Image APIs are not allowed here")
+			end
 			local mesh = engine.new(peer, "EditableMesh")
-			local colors = engine.session.options.meshColors or {}
+			colors = colors or {}
 			engine.raw(mesh).meshColors = colors[content.Uri] or { engine.datatypes.Color3.new(1, 1, 1) }
 			return mesh
 		end,
