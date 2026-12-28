@@ -528,6 +528,36 @@ test("coins and wins go by the places of the podium", function()
 	game:finish()
 end)
 
+test("the card says the place of the podium, and never first behind a robot", function()
+	local game = launch({ studio = false })
+	local ana, ben = join(game, "Ana"), join(game, "Ben")
+	waitLoaded(ana)
+	waitLoaded(ben)
+	check(game:reach("Play", 10), "no match")
+	game.server:exec(function(env)
+		local Match = game:service("Match")
+		local setup, first, second = Match.setup(), racerOf(ana), racerOf(ben)
+		local robot = { name = "Robot", record = env.Instance.new("Folder"), holes = {} }
+		for number in setup.holes do
+			robot.holes[number] = { outcome = "Holed", strokes = 1, score = 1 }
+			first.holes[number] = { outcome = "Holed", strokes = 3, score = 3 }
+			second.holes[number] = { outcome = "Holed", strokes = 4, score = 4 }
+		end
+		Match.matchEnded:fire({
+			{ racer = robot, place = 1, total = 9, strokes = 9, holesPlayed = 9 },
+			{ racer = first, place = 2, total = 27, strokes = 27, holesPlayed = 9 },
+			{ racer = second, place = 3, total = 36, strokes = 36, holesPlayed = 9 },
+		}, setup)
+	end)
+	game:run(1)
+	equal(last(ana, "Reward").reasons[1].text, "Best of the people", "the best one behind a robot")
+	equal(last(ben, "Reward").reasons[1].text, "3rd place", "the other one, as on the podium")
+	equal(profileOf(ana).stats.wins, 1, "it is a win all the same")
+	check(string.find(game:state("Tonight"), "Ana", 1, true), "and written on the board")
+	check(not string.find(game:state("Tonight"), "Robot", 1, true), "robots are not on the board")
+	game:finish()
+end)
+
 test("saved help counts from the first hole on", function()
 	local game = launch({ studio = false })
 	local ana = join(game, "Ana", { userId = 561 })

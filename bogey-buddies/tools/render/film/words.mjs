@@ -12,7 +12,7 @@ const pop = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x 
 const image = (file) => `data:image/png;base64,${fs.readFileSync(path.join(projectRoot, file)).toString("base64")}`;
 let logo = null;
 
-const LETTERS = "font-family:'Fredoka One';font-weight:400;color:#fff;-webkit-text-stroke:14px #2b2540;paint-order:stroke fill;text-align:center;white-space:nowrap";
+const LETTERS = "font-family:FredokaOne;font-weight:400;color:#fff;-webkit-text-stroke:14px #2b2540;paint-order:stroke fill;text-align:center;white-space:nowrap";
 
 // A line of words that hops in letter by letter (seconds since it began) and leaves before `end`.
 function words(text, y, size, t, end = Infinity) {
@@ -26,7 +26,7 @@ function words(text, y, size, t, end = Infinity) {
 	return `<div style="position:absolute;left:0;width:1280px;top:${y}px;font-size:${size}px;line-height:1.2;opacity:${leave.toFixed(2)};${LETTERS};filter:drop-shadow(0 5px 0 rgba(43,37,64,.55))">${letters.join("")}</div>`;
 }
 
-export function caption({ text, from = 0.1, until = Infinity, y = 585, size = 62 }, t) {
+export function caption({ text, from = 0.1, until = Infinity, y = 565, size = 88 }, t) {
 	return words(text, y, size, t - from, until - from);
 }
 
@@ -35,7 +35,7 @@ export function title({ text, from = 0, second = 0.94 }, t) {
 	const size = Math.max(0.001, pop((t - from) / 0.42));
 	const breath = 1 + 0.008 * Math.sin((t - from) * 2.6);
 	const sign = `<img src="${logo}" style="position:absolute;left:260px;top:86px;width:760px;transform:scale(${(size * breath).toFixed(4)}) rotate(${((1 - clamp((t - from) / 0.42)) * -9).toFixed(2)}deg);filter:drop-shadow(0 14px 18px rgba(20,16,40,.45))">`;
-	return (t < from ? "" : sign) + words(text, 500, 76, t - from - second);
+	return (t < from ? "" : sign) + words(text, 492, 92, t - from - second);
 }
 
 // Where the screens of the three devices are, in points: [x, y, width, height].

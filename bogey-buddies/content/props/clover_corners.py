@@ -39,18 +39,64 @@ def corner_picnic(p):
         for k in range(4):
             if (i + k) % 2 == 0:
                 x, z = -2.72 + 1.36 * i, -2.1 + 1.4 * k
-                p.box((1.34, 0.12, 1.38), at=(x, 0.26, z), bevel=0.04, color=RED, material="Fabric", parts=i in (0, 2, 4) and k in (0, 2))
+                p.box(
+                    (1.34, 0.12, 1.38),
+                    at=(x, 0.26, z),
+                    bevel=0.04,
+                    color=RED,
+                    material="Fabric",
+                    parts=i in (0, 2, 4) and k in (0, 2),
+                )
     # The basket with its lid half open, and what is in it.
     with p.group(at=(1.5, 0.3, 0.9), rot=(0, 24, 0)):
-        p.box((2.6, 1.3, 1.8), foot=(0, 0, 0), taper=1.12, bevel=0.2, look="hay", color="E0B878", material="WoodPlanks", grain="x")
+        p.box(
+            (2.6, 1.3, 1.8),
+            foot=(0, 0, 0),
+            taper=1.12,
+            bevel=0.2,
+            look="hay",
+            color="E0B878",
+            material="WoodPlanks",
+            grain="x",
+        )
         p.box((1.36, 0.22, 1.9), at=(-0.98, 1.62, 0), rot=(0, 0, 38), color="B27C48", material="Wood")
-        p.tube([(0, 1.2, -0.95), (0, 2.1, -0.6), (0, 2.3, 0), (0, 2.1, 0.6), (0, 1.2, 0.95)], 0.14, color="B27C48", parts=False)
+        p.tube(
+            [(0, 1.2, -0.95), (0, 2.1, -0.6), (0, 2.3, 0), (0, 2.1, 0.6), (0, 1.2, 0.95)],
+            0.14,
+            color="B27C48",
+            parts=False,
+        )
         p.capsule(0.42, 2.0, at=(0.62, 1.5, 0.15), rot=(20, 0, 0), axis="z", color="D9964A")
         p.ball(0.4, at=(0.2, 1.42, -0.62), detail=2, color=LEAF, look="gloss", parts=False)
-    p.lathe([(0.34, 0), (0.46, 0.7), (0.38, 0.7), (0.3, 0.12), (0, 0.12)], at=(-0.7, 0.3, 0.9), bevel=0.03, segments=14, color=SKY, parts=[rod(0.44, 0.7, (0, 0.35, 0))])
+    p.lathe(
+        [(0.34, 0), (0.46, 0.7), (0.38, 0.7), (0.3, 0.12), (0, 0.12)],
+        at=(-0.7, 0.3, 0.9),
+        bevel=0.03,
+        segments=14,
+        color=SKY,
+        parts=[rod(0.44, 0.7, (0, 0.35, 0))],
+    )
     p.cylinder(1.0, 0.14, at=(-1.7, 0.38, -0.7), segments=18, color="FFFDF6")
-    p.prism([(-0.62, -0.45), (0.7, -0.45), (-0.62, 0.7)], 0.5, at=(-1.7, 0.7, -0.7), rot=(0, 30, 0), axis="y", bevel=0.08, color="F3D9A4", parts=[block((0.9, 0.7, 0.5))])
-    p.prism([(-0.66, -0.5), (0.78, -0.5), (-0.66, 0.78)], 0.14, at=(-1.7, 0.7, -0.7), rot=(0, 30, 0), axis="y", bevel=0.04, color=LEAF, parts=False)
+    p.prism(
+        [(-0.62, -0.45), (0.7, -0.45), (-0.62, 0.7)],
+        0.5,
+        at=(-1.7, 0.7, -0.7),
+        rot=(0, 30, 0),
+        axis="y",
+        bevel=0.08,
+        color="F3D9A4",
+        parts=[block((0.9, 0.7, 0.5))],
+    )
+    p.prism(
+        [(-0.66, -0.5), (0.78, -0.5), (-0.66, 0.78)],
+        0.14,
+        at=(-1.7, 0.7, -0.7),
+        rot=(0, 30, 0),
+        axis="y",
+        bevel=0.04,
+        color=LEAF,
+        parts=False,
+    )
     # One behind the other, with a crumb.
     for i, (x, z) in enumerate(((0.3, -1.5), (1.1, -1.8), (1.9, -2.0))):
         with p.group(at=(x, 0.42, z), rot=(0, 18, 0)):
@@ -68,20 +114,44 @@ def _ripple(q):
 @prop("corner_garden", file="clover")
 def corner_garden(p):
     """A watering can, a rake and two bags of seed beside a bed with three brave seedlings, 7 wide."""
-    p.prism(softened([(-3.3, -1.5), (1.4, -1.7), (1.7, 0.9), (-3.0, 1.2)], 0.5), 0.36, axis="y", at=(-0.2, 0.12, 0.6), color=EARTH, gradient=("6E4A2C", "A97948"), material="Ground", parts=[block((4.8, 2.7, 0.36), (-0.8, -0.3, 0))])
+    p.prism(
+        softened([(-3.3, -1.5), (1.4, -1.7), (1.7, 0.9), (-3.0, 1.2)], 0.5),
+        0.36,
+        axis="y",
+        at=(-0.2, 0.12, 0.6),
+        color=EARTH,
+        gradient=("6E4A2C", "A97948"),
+        material="Ground",
+        parts=[block((4.8, 2.7, 0.36), (-0.8, -0.3, 0))],
+    )
     for x in (-2.3, -0.9, 0.5):
         with p.group(at=(x, 0.25, 0.7), rot=(0, 25 * x, 0)):
             p.cylinder(0.1, 0.9, foot=(0, 0, 0), segments=6, color=STEM, parts=False)
             for side in (-1, 1):
-                p.ball((0.46, 0.12, 0.26), at=(side * 0.38, 0.95, 0), rot=(0, 0, side * 24), detail=1, color="86CF57", parts=[block((0.8, 0.16, 0.42))])
+                p.ball(
+                    (0.46, 0.12, 0.26),
+                    at=(side * 0.38, 0.95, 0),
+                    rot=(0, 0, side * 24),
+                    detail=1,
+                    color="86CF57",
+                    parts=[block((0.8, 0.16, 0.42))],
+                )
     # The watering can.
     with p.group(at=(2.2, 0, -1.2), rot=(0, 32, 0), color=SKY, look="gloss"):
         p.frustum(1.0, 0.84, 1.7, foot=(0, 0.02, 0), segments=18)
         p.torus(0.88, 0.1, at=(0, 1.7, 0), segments=16, color=CREAM, parts=False)
         p.cylinder(0.7, 0.1, at=(0, 1.72, 0), segments=14, color="2F7FB8", parts=False)
-        p.tube([(-0.7, 0.45, 0), (-1.5, 0.9, 0), (-2.0, 1.95, 0)], [0.28, 0.22, 0.18], parts=[rod(0.2, 1.9, (-1.4, 1.2, 0), (0, 0, 40))])
+        p.tube(
+            [(-0.7, 0.45, 0), (-1.5, 0.9, 0), (-2.0, 1.95, 0)],
+            [0.28, 0.22, 0.18],
+            parts=[rod(0.2, 1.9, (-1.4, 1.2, 0), (0, 0, 40))],
+        )
         p.frustum(0.24, 0.52, 0.36, at=(-2.15, 2.12, 0), rot=(0, 0, 32), segments=14, color=SUN)
-        p.tube([(0.8, 0.5, 0), (1.55, 0.95, 0), (1.3, 1.95, 0), (0.5, 2.3, 0), (-0.45, 1.75, 0)], 0.14, parts=[rod(0.13, 1.5, (1.25, 1.2, 0))])
+        p.tube(
+            [(0.8, 0.5, 0), (1.55, 0.95, 0), (1.3, 1.95, 0), (0.5, 2.3, 0), (-0.45, 1.75, 0)],
+            0.14,
+            parts=[rod(0.13, 1.5, (1.25, 1.2, 0))],
+        )
     # The rake lies across the bed, teeth up: do not step on it.
     with p.group(at=(-0.6, 0.55, -1.5), rot=(0, 12, 4)):
         p.cylinder(0.14, 5.6, axis="x", segments=8, color=WOOD, material="Wood")
@@ -92,7 +162,13 @@ def corner_garden(p):
         with p.group(at=(x, 0, z), rot=(4, turn, -3)):
             p.box((1.35, 1.75, 0.85), foot=(0, 0, 0), bevel=0.2, color=SACK, material="Fabric")
             p.box((1.2, 0.3, 0.6), at=(0, 1.8, 0), bevel=0.1, color=color, parts=False)
-            p.prism([(-0.34, 0.3), (0.34, 0.3), (0, -0.5)], 0.14, at=(0, 0.85, -0.45), color=color, parts=[block((0.44, 0.44, 0.14), (0, 0.08, 0), (0, 0, 45))])
+            p.prism(
+                [(-0.34, 0.3), (0.34, 0.3), (0, -0.5)],
+                0.14,
+                at=(0, 0.85, -0.45),
+                color=color,
+                parts=[block((0.44, 0.44, 0.14), (0, 0.08, 0), (0, 0, 45))],
+            )
             p.ball((0.2, 0.2, 0.08), at=(0, 1.25, -0.46), detail=1, color=LEAF, parts=False)
 
 
@@ -100,17 +176,55 @@ def corner_garden(p):
 def corner_mole(p):
     """Two molehills. The mole looks out of one of them, and through a periscope at the ball out of the other. 6 wide."""
     earth = dict(color=EARTH, gradient=("6E4A2C", "B98A58"), material="Ground")
-    p.blob([lump((0, 0, 0), (1.7, 1.25, 1.6)), lump((-1.0, -0.1, 0.5), (0.9, 0.7, 0.9)), lump((0.9, -0.1, -0.7), (0.8, 0.6, 0.8))], at=(-1.5, 0, 0), floor=0, melt=0.4, bumpy=0.12, triangles=300, parts=[orb((1.8, 1.3, 1.7))], **earth)
-    p.blob([lump((0, 0, 0), (1.15, 0.8, 1.1)), lump((0.7, -0.1, 0.4), (0.7, 0.45, 0.7))], at=(1.9, 0, 0.7), floor=0, melt=0.4, bumpy=0.12, triangles=180, parts=[orb((1.25, 0.85, 1.2))], **earth)
+    p.blob(
+        [
+            lump((0, 0, 0), (1.7, 1.25, 1.6)),
+            lump((-1.0, -0.1, 0.5), (0.9, 0.7, 0.9)),
+            lump((0.9, -0.1, -0.7), (0.8, 0.6, 0.8)),
+        ],
+        at=(-1.5, 0, 0),
+        floor=0,
+        melt=0.4,
+        bumpy=0.12,
+        triangles=300,
+        parts=[orb((1.8, 1.3, 1.7))],
+        **earth,
+    )
+    p.blob(
+        [lump((0, 0, 0), (1.15, 0.8, 1.1)), lump((0.7, -0.1, 0.4), (0.7, 0.45, 0.7))],
+        at=(1.9, 0, 0.7),
+        floor=0,
+        melt=0.4,
+        bumpy=0.12,
+        triangles=180,
+        parts=[orb((1.25, 0.85, 1.2))],
+        **earth,
+    )
     with p.group(at=(-1.5, 1.15, -0.25)):
         p.ball((0.78, 0.86, 0.74), at=(0, 0.3, 0), detail=3, color="4B4556", gradient=("37323F", "5D566B"))
         p.capsule(0.3, 0.9, at=(0, 0.22, -0.66), axis="z", color="5D566B", parts=False)
         p.ball(0.3, at=(0, 0.26, -1.1), detail=2, color=PINK, look="gloss")
         for _ in p.mirror("x"):
             p.ball((0.36, 0.2, 0.42), at=(0.86, -0.16, -0.5), rot=(-20, 20, 0), detail=2, color=PINK)
-            p.torus(0.24, 0.07, at=(0.27, 0.6, -0.66), axis="z", segments=12, color=BRASS, parts=[rod(0.26, 0.12, color=INK)])
+            p.torus(
+                0.24,
+                0.07,
+                at=(0.27, 0.6, -0.66),
+                axis="z",
+                segments=12,
+                color=BRASS,
+                parts=[rod(0.26, 0.12, color=INK)],
+            )
             p.ball((0.1, 0.12, 0.08), at=(0.27, 0.6, -0.68), detail=1, color="FFFFFF", parts=False)
-        p.lathe([(0.8, 0), (0.78, 0.14), (0.5, 0.22), (0.42, 0.62), (0, 0.7)], at=(0, 0.92, 0.05), rot=(-6, 0, 8), segments=14, bevel=0.04, color=SUN, parts=[rod(0.8, 0.16, (0, 0.08, 0)), rod(0.48, 0.5, (0, 0.38, 0))])
+        p.lathe(
+            [(0.8, 0), (0.78, 0.14), (0.5, 0.22), (0.42, 0.62), (0, 0.7)],
+            at=(0, 0.92, 0.05),
+            rot=(-6, 0, 8),
+            segments=14,
+            bevel=0.04,
+            color=SUN,
+            parts=[rod(0.8, 0.16, (0, 0.08, 0)), rod(0.48, 0.5, (0, 0.38, 0))],
+        )
     with p.group(at=(1.9, 0.5, 0.7)):
         p.cylinder(0.24, 1.9, foot=(0, 0, 0), segments=12, color="B9C3CF", look="metallic")
         p.cylinder(0.3, 0.95, at=(0, 1.95, -0.25), axis="z", segments=12, color="B9C3CF", look="metallic")
@@ -129,21 +243,61 @@ def corner_letter(p):
     for y in (0.65, 1.35):
         p.box((2.1, 0.24, 0.2), at=(-1.95, y, 0), parts=y < 1, **paint)
     for x in (-2.45, -1.95, -1.45):
-        p.prism([(-0.17, 0), (0.17, 0), (0.17, 1.5), (0, 1.72), (-0.17, 1.5)], 0.18, at=(x, 0.1, -0.12), parts=[block((0.34, 1.6, 0.18), (0, 0.8, 0))], **paint)
+        p.prism(
+            [(-0.17, 0), (0.17, 0), (0.17, 1.5), (0, 1.72), (-0.17, 1.5)],
+            0.18,
+            at=(x, 0.1, -0.12),
+            parts=[block((0.34, 1.6, 0.18), (0, 0.8, 0))],
+            **paint,
+        )
     with p.group(at=(-0.7, 0, 0), rot=(0, 52, 0)):  # the gate stands open
         for y in (0.55, 1.25):
             p.box((1.6, 0.22, 0.2), at=(0.85, y, 0), color=SUN, material="Wood", parts=False)
         for x in (0.25, 0.85, 1.45):
-            p.box((0.32, 1.3, 0.18), at=(x, 0.9, -0.1), color=SUN, material="Wood", parts=x == 0.85 and [block((1.6, 1.1, 0.2))])
+            p.box(
+                (0.32, 1.3, 0.18),
+                at=(x, 0.9, -0.1),
+                color=SUN,
+                material="Wood",
+                parts=x == 0.85 and [block((1.6, 1.1, 0.2))],
+            )
     p.box((1.5, 0.14, 1.0), at=(0.1, 0.12, -1.1), rot=(0, 6, 0), color="B98A58", material="Fabric")
-    p.prism([(0.3 * math.cos(a), 0.3 * math.sin(a)) for a in (k * math.tau / 10 for k in range(10))], 0.1, axis="y", at=(0.1, 0.2, -1.1), color=RED, parts=False)
+    p.prism(
+        [(0.3 * math.cos(a), 0.3 * math.sin(a)) for a in (k * math.tau / 10 for k in range(10))],
+        0.1,
+        axis="y",
+        at=(0.1, 0.2, -1.1),
+        color=RED,
+        parts=False,
+    )
     with p.group(at=(2.7, 0, 0.2), rot=(0, 20, 0)):
         p.box((0.42, 2.7, 0.42), foot=(0, -0.1, 0), color=WOOD, material="Wood")
-        shape = [(-0.72, 0), (0.72, 0), (0.72, 0.7), *((0.72 * math.cos(a), 0.7 + 0.72 * math.sin(a)) for a in (math.radians(d) for d in range(20, 180, 20))), (-0.72, 0.7)]
-        p.prism(shape, 2.0, at=(0, 2.6, 0), color=RED, look="gloss", bevel=0.12, parts=[block((1.44, 0.75, 2.0), (0, 0.37, 0)), rod(0.72, 2.0, (0, 0.72, 0), (90, 0, 0))])
+        shape = [
+            (-0.72, 0),
+            (0.72, 0),
+            (0.72, 0.7),
+            *((0.72 * math.cos(a), 0.7 + 0.72 * math.sin(a)) for a in (math.radians(d) for d in range(20, 180, 20))),
+            (-0.72, 0.7),
+        ]
+        p.prism(
+            shape,
+            2.0,
+            at=(0, 2.6, 0),
+            color=RED,
+            look="gloss",
+            bevel=0.12,
+            parts=[block((1.44, 0.75, 2.0), (0, 0.37, 0)), rod(0.72, 2.0, (0, 0.72, 0), (90, 0, 0))],
+        )
         p.prism([(x * 0.86, 0.08 + y * 0.88) for x, y in shape], 0.12, at=(0, 2.6, -1.02), color="B93E22", parts=False)
         p.box((1.0, 0.66, 0.12), at=(0.12, 3.2, -1.2), rot=(12, 0, 10), color="FFFDF6")
-        p.prism([(-0.14, 0), (0.14, 0), (0.14, 0.9), (0.72, 0.9), (0.72, 1.4), (-0.14, 1.4)], 0.14, at=(-0.8, 3.0, 0), rot=(0, 90, 0), color=SUN, parts=[block((0.6, 0.5, 0.14), (0.3, 1.15, 0)), block((0.24, 1.2, 0.14), (0, 0.6, 0))])
+        p.prism(
+            [(-0.14, 0), (0.14, 0), (0.14, 0.9), (0.72, 0.9), (0.72, 1.4), (-0.14, 1.4)],
+            0.14,
+            at=(-0.8, 3.0, 0),
+            rot=(0, 90, 0),
+            color=SUN,
+            parts=[block((0.6, 0.5, 0.14), (0.3, 1.15, 0)), block((0.24, 1.2, 0.14), (0, 0.6, 0))],
+        )
 
 
 @prop("corner_barrow", file="clover")
@@ -152,18 +306,48 @@ def corner_barrow(p):
     with p.group(at=(-0.5, 0, 0)):
         p.torus(0.72, 0.2, at=(-2.2, 0.88, 0), axis="z", segments=18, color=INK, parts=[rod(0.9, 0.36)])
         p.cylinder(0.3, 0.44, at=(-2.2, 0.88, 0), axis="z", segments=10, color=SUN)
-        p.prism([(-1.5, 0.95), (1.1, 0.95), (1.7, 2.3), (-2.3, 2.3)], 2.5, color=RED, bevel=0.14, look="gloss", parts=[block((3.2, 1.35, 2.5), (-0.2, 1.62, 0))])
+        p.prism(
+            [(-1.5, 0.95), (1.1, 0.95), (1.7, 2.3), (-2.3, 2.3)],
+            2.5,
+            color=RED,
+            bevel=0.14,
+            look="gloss",
+            parts=[block((3.2, 1.35, 2.5), (-0.2, 1.62, 0))],
+        )
         p.box((3.5, 0.3, 2.1), at=(-0.3, 2.28, 0), bevel=0.1, color=EARTH, material="Ground")
         for _ in p.mirror("z"):
-            p.tube([(-2.2, 0.88, 0.6), (0.6, 1.0, 0.95), (3.1, 1.75, 1.1)], 0.15, smooth=False, color=WOOD, material="Wood", parts=[rod(0.15, 3.4, (1.5, 1.3, 1.0), (0, 0, -75))])
+            p.tube(
+                [(-2.2, 0.88, 0.6), (0.6, 1.0, 0.95), (3.1, 1.75, 1.1)],
+                0.15,
+                smooth=False,
+                color=WOOD,
+                material="Wood",
+                parts=[rod(0.15, 3.4, (1.5, 1.3, 1.0), (0, 0, -75))],
+            )
             p.box((0.26, 1.1, 0.26), at=(0.9, 0.5, 0.95), rot=(0, 0, 10), color=WOOD, material="Wood", parts=False)
-        for i, (x, z, tall, color) in enumerate(((-1.6, 0.5, 1.5, SUN), (-0.9, -0.5, 1.9, PINK), (-0.1, 0.45, 1.7, "FFFDF6"), (0.6, -0.4, 1.4, BERRY))):
+        for i, (x, z, tall, color) in enumerate(
+            ((-1.6, 0.5, 1.5, SUN), (-0.9, -0.5, 1.9, PINK), (-0.1, 0.45, 1.7, "FFFDF6"), (0.6, -0.4, 1.4, BERRY))
+        ):
             p.cylinder(0.12, tall, foot=(x, 2.35, z), segments=6, color=STEM, parts=i < 3)
-            p.lathe([(0, 0), (0.4, 0.2), (0.44, 0.55), (0.28, 1.0), (0, 0.7)], at=(x, 2.25 + tall, z), segments=9, bevel=0, color=color, parts=[orb((0.42, 0.52, 0.42), (0, 0.45, 0))] if i < 3 else False)
+            p.lathe(
+                [(0, 0), (0.4, 0.2), (0.44, 0.55), (0.28, 1.0), (0, 0.7)],
+                at=(x, 2.25 + tall, z),
+                segments=9,
+                bevel=0,
+                color=color,
+                parts=[orb((0.42, 0.52, 0.42), (0, 0.45, 0))] if i < 3 else False,
+            )
             p.ball((0.16, 0.5, 0.3), at=(x + 0.25, 2.8, z), rot=(0, 40 * i, -24), detail=1, color="5DAA45", parts=False)
     for x, turn in ((2.5, 24), (3.4, -8)):
         with p.group(at=(x, 0, -1.7), rot=(0, turn, 0)):
-            p.lathe([(0.36, 0.1), (0.36, 1.0), (0.46, 1.6), (0.36, 1.6), (0.3, 1.0), (0, 0.9)], segments=12, bevel=0.03, color=SKY, look="gloss", parts=[rod(0.4, 1.5, (0, 0.85, 0))])
+            p.lathe(
+                [(0.36, 0.1), (0.36, 1.0), (0.46, 1.6), (0.36, 1.6), (0.3, 1.0), (0, 0.9)],
+                segments=12,
+                bevel=0.03,
+                color=SKY,
+                look="gloss",
+                parts=[rod(0.4, 1.5, (0, 0.85, 0))],
+            )
             p.ball((0.38, 0.34, 0.66), at=(0, 0.3, -0.34), detail=2, color=SKY, look="gloss")
 
 

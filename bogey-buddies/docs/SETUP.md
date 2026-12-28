@@ -8,7 +8,8 @@ You need a PC or Mac, [Roblox Studio](https://create.roblox.com/) (free) and you
 | 2 | put it online, only for you | 10 minutes |
 | 3 | bring in the real models, textures and pictures | about 20 minutes, once |
 | 4 | play with up to 10 friends | 5 minutes |
-| 5, 6, 7, 8 | own sounds and music, more players, other languages, badges | when you like |
+| 5 | bring in our own sounds and music. Worth it | 5 minutes, once |
+| 6, 7, 8 | more players, other languages, badges | when you like |
 
 **In a hurry?** Steps 0, 1, 2 and 4 are enough to play today. The game then shows a simpler version of everything, built from
 ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
@@ -62,7 +63,8 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
 1. **Do you want to keep the art to yourself? Decide now, it cannot be changed later.** Normally every Roblox creator may use the
    pictures and models that somebody uploads. To prevent that: [Creator Dashboard](https://create.roblox.com/dashboard/creations) > your name at
    the top right > **Settings > Advanced > Asset Privacy** > turn on **Opt-in to restrict assets on creation**.
-2. Open your published game in Studio. **File > Import**, go to the folder `assets/art` and select **all 13** `.glb` files.
+2. Open your published game in Studio. **File > Import**, go to the folder `assets/art` and select **all** `.glb` files: click the first one, hold
+   **Shift**, click the last one.
 3. Leave the settings as they are (*Add to Workspace* must be on) and press **Import**. This can take a while. Everything lands
    somewhere in the world, in rows. That is fine: the game finds it, tidies it away and uses it. Do not rename or move anything.
 4. Press **Play** and open **Window > Output**. A line that starts with `Art:` says what was found:
@@ -109,9 +111,9 @@ game uses its simple version for that one thing.
 digits. Friends type it in on the same page. Whoever opened the room picks course, mode, number of holes, clock and robots. We could not
 try rooms in a preview: if yours does not open, play in the normal server until the game is released (step 6).
 
-## 5. Our own sounds and music (optional)
+## 5. Our own sounds and music
 
-Until you do this, the game plays sounds and music from Roblox's free library.
+Until you do this, the game plays sounds and music from Roblox's free library, and a few sounds are missing.
 
 1. In Studio open **Window > Asset Manager**, press **Import** and select all `.ogg` files in `audio/out` (10 files, free).
 2. When they are done (a green tick), select them all in the Asset Manager, right-click, **Insert**.

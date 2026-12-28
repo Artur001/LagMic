@@ -2,6 +2,7 @@
 --[[
 	The score card: everybody, hole by hole. Hold Tab, press View on a gamepad or tap the ranking; between
 	two holes it comes by itself, and goes as soon as everybody has pressed the arrow. Rows slide when somebody overtakes.
+	Below them one line says how close the nearest rival is, so that nobody has to work it out.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,9 +28,11 @@ local Scores = {
 local ORDER = 20
 local PADDING = 12
 local HEADER = 40
+local RIVAL = 25 -- height of the line about the rival
+local RIVAL_TEXT, RIVAL_SMALL = 16, 13 -- its letters below the rows, and in the header
 local DOUBLE_DROP = 7 -- how much lower the number of a golden hole stands, below its "x2"
 local FINGER = 44 -- what can be tapped is at least this large, however small the rest gets
-local SMALLEST_ROW, LARGEST_ROW = 21, 46
+local SMALLEST_ROW, LARGEST_ROW = 21, 47
 local PLACE, TOTAL, TO_PAR, FRIEND = 26, 64, 46, 50
 local LONGEST_WAIT = 2.2 -- seconds until the card comes after a hole
 local CELL = 32 -- a hole's column is at least this wide
@@ -70,6 +73,10 @@ local close: Kit.Button
 local goOn: Kit.Button -- in the place of the cross between two holes
 local help: Kit.Button -- how much help the player wants, one tap for the next level
 local outside: TextButton -- a tap beside the card closes it
+local rivalLine: Frame
+local rivalWords: TextLabel
+local rivalFace: any
+local rivalIcon: Kit.Icon
 local rows: { [State.Record]: Row } = {}
 local heads: { TextLabel } = {}
 local headMark: Frame
@@ -309,6 +316,28 @@ local function build(): Kit.Screen
 		Visible = false,
 		Parent = holesArea,
 	})
+	rivalFace = Kit.avatar(nil, 20, { LayoutOrder = 1 })
+	rivalIcon = Kit.icon("arrow_up", { size = 15, colour = Kit.theme.muted }, { LayoutOrder = 2 })
+	rivalWords = Kit.text("strong", "", { Name = "Words", TextSize = RIVAL_TEXT, LayoutOrder = 3 })
+	rivalLine = make("Frame", {
+		Name = "Rival",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, 4),
+		Size = UDim2.new(1, 0, 0, RIVAL),
+		Visible = false,
+		Parent = body,
+	}, {
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 7),
+		}),
+		rivalFace.gui,
+		rivalIcon.gui,
+		rivalWords,
+	})
 	close = Kit.button({
 		icon = "cross",
 		round = true,
@@ -359,11 +388,14 @@ local function freeSpace(): Vector2
 end
 
 -- Sizes for this number of people and holes on this screen.
-local function layout(count: number, people: number)
+local function layout(count: number, people: number, foot: number)
 	local panel = body.Parent :: Frame
 	local free = freeSpace()
-	local size =
-		math.clamp((free.Y - Kit.display.top - 16) / (HEADER + people * SMALLEST_ROW + 2 * PADDING), 0.5, 1)
+	local size = math.clamp(
+		(free.Y - Kit.display.top - 16) / (HEADER + people * SMALLEST_ROW + foot + 2 * PADDING),
+		0.5,
+		1
+	)
 	sheetScale.Scale = size
 	sheet.Size = UDim2.fromScale(1 / size, 1 / size)
 	local width = math.min(free.X / size - 20, FULL_WIDTH)
@@ -372,7 +404,7 @@ local function layout(count: number, people: number)
 	goOn.gui.Size = close.gui.Size
 	local height = (free.Y - 16) / size - top
 	rowHeight = math.clamp(
-		math.floor((height - HEADER - 2 * PADDING) / math.max(people, 1)),
+		math.floor((height - HEADER - foot - 2 * PADDING) / math.max(people, 1)),
 		SMALLEST_ROW,
 		LARGEST_ROW
 	)
@@ -383,11 +415,11 @@ local function layout(count: number, people: number)
 	local inner = width - 2 * PADDING
 	local area = inner - PLACE - nameWidth - right - 4
 	cellWidth = math.max(area / math.max(count, 1), if timed then 44 else CELL)
-	panel.Size = UDim2.fromOffset(width, HEADER + people * rowHeight + 2 * PADDING)
+	panel.Size = UDim2.fromOffset(width, HEADER + people * rowHeight + foot + 2 * PADDING)
 	panel.Position = UDim2.new(0.5, 0, 0, top + math.max((height - panel.Size.Y.Offset) * 0.3, 0))
 	title.Size = UDim2.fromOffset(PLACE + nameWidth - 36, HEADER - 2)
 	holesArea.Position = UDim2.fromOffset(PLACE + nameWidth, 0)
-	holesArea.Size = UDim2.new(0, area, 1, 4)
+	holesArea.Size = UDim2.new(0, area, 1, 4 - foot)
 	holesArea.CanvasSize = UDim2.fromOffset(cellWidth * count, 0)
 	-- In Party the last hole counts double: gold from top to bottom, before anybody has played it.
 	local golden = Rules.golden(Racer.mode(), count, count)
@@ -556,6 +588,77 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	end
 end
 
+--[[
+	Whoever is nearest to the own result, people before practice opponents, and how it stands: words, record, and 1 when
+	they are ahead, -1 when they are behind, 0 when it is even. nil when there is nobody to compare with.
+]]
+local function rival(): (string?, State.Record?, number)
+	local me = State.me()
+	local place = me and me:GetAttribute("Place") :: number? or 0
+	if not me or place == 0 or State.get("Phase") == "Podium" then
+		return nil, nil, 0
+	end
+	local mine = me:GetAttribute("Total") :: number? or 0
+	local best: State.Record? = nil
+	local nearest, gap = math.huge, 0
+	for _, record in State.records() do
+		local theirs = record:GetAttribute("Place") :: number? or 0
+		local difference = mine - (record:GetAttribute("Total") :: number? or 0)
+		-- Guests who missed most of the holes stand behind others with more strokes: no honest number for that.
+		local fair = theirs > 0 and math.sign(difference) == math.sign(place - theirs)
+		if record ~= me and fair then
+			local far = math.abs(difference) + (if record:GetAttribute("Bot") then 1000000 else 0)
+			-- Equally far: whoever is ahead, there is something to win.
+			if far < nearest or (far == nearest and difference > gap) then
+				best, nearest, gap = record, far, difference
+			end
+		end
+	end
+	if not best then
+		return nil, nil, 0
+	end
+	local name = Racer.name(best)
+	if gap == 0 then
+		return `You are level with {name}`, best, 0
+	end
+	local amount = tostring(math.abs(gap))
+	if Racer.mode().scoring == "Time" then
+		local tenths = math.abs(gap)
+		amount = if tenths >= 1000
+			then string.format("%d:%02d minutes", tenths // 600, tenths % 600 // 10)
+			elseif tenths >= 100 then `{tenths // 10} seconds`
+			else string.format("%.1f seconds", tenths / 10)
+	end
+	return if gap > 0 then `You are {amount} behind {name}` else `{name} is {amount} behind you`,
+		best,
+		math.sign(gap)
+end
+
+local RIVAL_ICONS = { [-1] = "arrow_down", [0] = "minus", [1] = "arrow_up" }
+
+-- `below`: under the rows. With many people on a small screen there is no room, then it takes the place of the mode's name.
+local function fillRival(words: string?, record: State.Record?, side: number, below: boolean)
+	rivalLine.Visible = words ~= nil and below
+	local inHeader = words ~= nil and not below
+	modeIcon.gui.Visible = not inHeader
+	title.TextWrapped = inHeader
+	title.TextSize = if inHeader then RIVAL_SMALL else 18
+	title.Position = UDim2.fromOffset(if inHeader then 4 else 36, 0)
+	title.Size = UDim2.fromOffset(PLACE + nameWidth - (if inHeader then 6 else 36), HEADER - 2)
+	if inHeader then
+		title.Text = words :: string
+	elseif words and record then
+		rivalWords.Text = words
+		rivalFace.set(Racer.who(record))
+		rivalIcon.set(RIVAL_ICONS[side])
+	end
+end
+
+-- Whether another line fits without making everything smaller.
+local function hasRoom(people: number): boolean
+	return freeSpace().Y - Kit.display.top - 16 >= HEADER + people * SMALLEST_ROW + RIVAL + 2 * PADDING
+end
+
 -- Stands in the own row; when the rows are too low for a finger, beside the button that closes the card.
 local function placeHelp(row: Row)
 	local level = Settings.get("help")
@@ -601,15 +704,18 @@ local function refresh()
 	for _, record in list do
 		rows[record] = rows[record] or newRow(record)
 	end
-	local wanted = `{count} {#list} {State.get("Mode")} {freeSpace()} {Kit.display.top}`
+	local words, nearest, side = rival()
+	local foot = if words and hasRoom(#list) then RIVAL else 0
+	local wanted = `{count} {#list} {State.get("Mode")} {freeSpace()} {Kit.display.top} {foot}`
 	if wanted ~= builtFor then
 		builtFor = wanted
-		layout(count, #list)
+		layout(count, #list, foot)
 	end
 
 	local mode = Racer.mode()
 	modeIcon.set(mode.icon)
 	title.Text = mode.name
+	fillRival(words, nearest, side, foot > 0)
 	goOn.gui.Visible = betweenHoles() and not State.mine("GoesOn")
 	local below = if double.Visible and now == count then DOUBLE_DROP else 0
 	headMark.Position =

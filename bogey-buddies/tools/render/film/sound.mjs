@@ -12,8 +12,10 @@ const run = promisify(execFile);
 const RATE = 48000;
 const TRACK = { file: "music_podium", start: 0.25, bar: 1.875 };
 const MUSIC_GAIN = 10 ** (-8 / 20);
+const EFFECTS_GAIN = 0.65;
 const DUCK = 0.35; // the part of the music that goes away under a loud sound
 const RING_OUT = 0.45; // seconds in which a sound may outlast its cut
+const ON_SCREEN = new Set(["notify", "coin", "vote"]); // belong to cards that only the pictures with the whole interface show
 const LOUDNESS = -14; // LUFS
 const audio = (name) => path.join(projectRoot, "audio/out", name);
 const ffmpeg = (...words) => run("ffmpeg", ["-hide_banner", "-y", ...words.map(String)], { maxBuffer: 1 << 29, encoding: "buffer" });
@@ -48,7 +50,7 @@ async function loudness(file) {
 	return { lufs: Number(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:\s)/.exec(text)[1]), peak: Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(text)[1]) };
 }
 
-// cuts: { start (seconds), first, last (pictures), takes: [{ sounds }] }
+// cuts: { start (seconds), first, last (pictures), takes: [{ sounds }], crowd (more sounds) }
 export async function mixSound(cuts, out) {
 	const length = cuts.at(-1).last / 30;
 	const index = JSON.parse(fs.readFileSync(audio("sfx_index.json"), "utf8")).sounds;
@@ -58,11 +60,13 @@ export async function mixSound(cuts, out) {
 	for (const cut of cuts) {
 		const end = cut.last / 30;
 		// Several devices play the same moment: once is enough.
-		for (const { at, name, region, volume, speed } of cut.takes[0].sounds) {
-			if (!region || cut.start + at >= end) continue;
+		const played = cut.takes[0].sounds.filter(({ name, region }) => region && (cut.screens || !ON_SCREEN.has(name)));
+		const crowd = (cut.crowd ?? []).map((sound) => ({ speed: 1, region: index[sound.name].regions[0], ...sound }));
+		for (const { at, name, region, volume, speed } of [...played, ...crowd]) {
+			if (cut.start + at >= end) continue;
 			const { file } = index[name];
 			if (!files.has(file)) files.set(file, await decode(file));
-			lay(sounds, files.get(file), { from: region[0], to: region[1], at: cut.start + at, gain: volume, speed, until: end + (end < length ? RING_OUT : 0) });
+			lay(sounds, files.get(file), { from: region[0], to: region[1], at: cut.start + at, gain: volume * EFFECTS_GAIN, speed, until: end + (end < length ? RING_OUT : 0) });
 		}
 	}
 	const track = await decode(TRACK.file);
@@ -79,7 +83,7 @@ export async function mixSound(cuts, out) {
 	for (let i = 0; i < sounds.length; i += 2) {
 		const now = Math.max(Math.abs(sounds[i]), Math.abs(sounds[i + 1]));
 		level = Math.max(now, level * (1 - 1 / (0.12 * RATE)));
-		const room = 1 - DUCK * Math.min(1, level / 0.5);
+		const room = 1 - DUCK * Math.min(1, level / 0.35);
 		const end = Math.min(1, (sounds.length - i) / 2 / RATE / 0.7);
 		for (const side of [0, 1]) mix.writeFloatLE((sounds[i + side] + music[i + side] * room) * end, (i + side) * 4);
 	}

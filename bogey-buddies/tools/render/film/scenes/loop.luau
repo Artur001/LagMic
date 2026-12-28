@@ -26,7 +26,8 @@ film:cut("loop", 4, {
 		end
 	end,
 	camera = function(t)
-		return look(middle + V.new(20 - t, 0, 1 - t * 2), middle + V.new(0, -0.5, ease(t, 0.8, 1.9, 0, -4))), 60
+		return look(middle + V.new(20 - t, 0, 1 - t * 2), middle + V.new(0, -0.5, ease(t, 0.8, 1.9, 0, -4))),
+			60
 	end,
 })
 film:cut("ace", 3, {

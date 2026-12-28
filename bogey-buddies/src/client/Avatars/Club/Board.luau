@@ -1,15 +1,20 @@
 --!strict
 --[[
-	The chalk board in the clubhouse: how the last match ended, and who won most often this week. It stays there while
-	everybody walks around, for all who want to look twice.
+	The chalk board in the clubhouse: how the last match ended, with everybody's title, and who won most often: tonight on
+	this server, and this week in the whole world. The world list leaves out private rooms and matches with a lot of help,
+	so in a private room there is only the evening. The board stays there while everybody walks around, for all who want to
+	look twice.
 ]]
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Content = require(ReplicatedStorage.Shared.Content)
 local Kit = require(script.Parent.Parent.Parent.UI.Kit)
 local Racer = require(script.Parent.Parent.Parent.UI.Racer)
 local State = require(script.Parent.Parent.Parent.Controllers.State)
+local Titles = require(ReplicatedStorage.Shared.Titles)
 
 local make = Kit.make
 
@@ -20,8 +25,11 @@ local DENSITY = 50 -- pixels per stud
 local CHALK, PALE, SLATE = Color3.fromHex("FFF8E9"), Color3.fromHex("BFD8CC"), Color3.fromHex("3B7263")
 local GOLD = Color3.fromHex("FFD66B")
 local ROWS, BEST = 12, 6
+local SHARED_BEST = 3 -- names per list when there are two of them
 local TOP = 82 -- where the first line begins
 local LEFT_WIDTH = 338
+local LOW, HIGH = 20, 50 -- rows of the last match, for twelve people and for a few
+local TWO_LINES = 42 -- a row as high as this has room for the words of the title
 
 local function text(words: string, size: number, colour: Color3, props: Kit.Props): TextLabel
 	local all: Kit.Props = {
@@ -45,7 +53,8 @@ local function line(
 	place: number,
 	name: string,
 	result: string,
-	mine: boolean
+	mine: boolean,
+	title: Titles.Title?
 )
 	local row = make("Frame", {
 		Name = "Row",
@@ -54,7 +63,9 @@ local function line(
 		Size = UDim2.fromOffset(width, height),
 		Parent = parent,
 	})
+	local words = title ~= nil and height >= TWO_LINES
 	local size = math.min(height - 2, 28)
+	local side = if #result < 3 then 34 else 72 -- for the result
 	local colour = if mine then GOLD else CHALK
 	text(tostring(place), size, if place <= 3 then GOLD else PALE, {
 		Size = UDim2.new(0, 34, 1, 0),
@@ -64,9 +75,27 @@ local function line(
 	text(name, size, colour, {
 		AutoLocalize = false,
 		Position = UDim2.fromOffset(42, 0),
-		Size = UDim2.new(1, -42 - 72, 1, 0),
+		Size = if words
+			then UDim2.new(1, -42 - side, 0, 29)
+			else UDim2.new(1, -42 - side - (if title then 30 else 0), 1, 0),
 		Parent = row,
 	})
+	if title then
+		local picture = if words then 16 else math.min(height - 3, 22)
+		Kit.icon(title.icon, { size = picture, colour = PALE, plain = true }, {
+			Name = "TitleIcon",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = if words then UDim2.fromOffset(42, 37) else UDim2.new(1, -side - 26, 0.5, 0),
+			Parent = row,
+		})
+		if words then
+			text(title.text, 16, PALE, {
+				Position = UDim2.fromOffset(63, 28),
+				Size = UDim2.new(1, -63, 0, 18),
+				Parent = row,
+			})
+		end
+	end
 	text(result, size, colour, {
 		Position = UDim2.new(1, -70, 0, 0),
 		Size = UDim2.new(0, 70, 1, 0),
@@ -85,7 +114,7 @@ local function lastMatch(sheet: Instance)
 	})
 	local mode = Racer.mode()
 	local records = Racer.sorted()
-	local height = math.clamp((HEIGHT * DENSITY - TOP - 14) / math.max(#records, 1), 20, 34)
+	local height = math.clamp((HEIGHT * DENSITY - TOP - 14) / math.max(#records, 1), LOW, HIGH)
 	for index, record in records do
 		local place = record:GetAttribute("Place") :: number? or 0
 		if index <= ROWS and place > 0 then
@@ -97,48 +126,88 @@ local function lastMatch(sheet: Instance)
 				place,
 				Racer.name(record),
 				Racer.standing(record, mode),
-				Racer.isMe(record)
+				Racer.isMe(record),
+				(Titles.read(record:GetAttribute("Title")))
 			)
 		end
 	end
 end
 
-local function bestOfWeek(sheet: Instance)
+type Winner = { userId: number, name: string, wins: number }
+
+-- What Services/Rewards/Tonight wrote.
+local function tonight(): { Winner }
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, State.get("Tonight") or "[]")
+	return if ok and type(list) == "table" then list else {}
+end
+
+-- One list of winners under its heading. Whoever has the same number of wins shares the place.
+local function winners(sheet: Instance, heading: string, list: { Winner }, most: number, top: number)
 	local x = LEFT_WIDTH + 34
 	local width = WIDTH * DENSITY - x - 18
-	text("Wins this week", 26, GOLD, {
-		Position = UDim2.fromOffset(x + 6, 28),
+	local height = if most > SHARED_BEST then 36 else 31
+	text(heading, 26, GOLD, {
+		Position = UDim2.fromOffset(x + 6, top),
 		Size = UDim2.fromOffset(width, 34),
 		Parent = sheet,
 	})
-	local note = text("Win a match and your name stands here!", 22, PALE, {
-		Position = UDim2.fromOffset(x + 6, TOP + 4),
-		Size = UDim2.fromOffset(width - 6, 90),
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Visible = false,
-		Parent = sheet,
-	})
-	local ok, answer = State.request("Board", "WinsWeek")
-	if not sheet:IsDescendantOf(workspace) then
-		return -- the next match has begun meanwhile
-	end
-	local rows = if ok and type(answer) == "table" then answer.rows or {} else {}
-	note.Visible = #rows == 0
-	local me = game:GetService("Players").LocalPlayer.UserId
-	for index = 1, math.min(#rows, BEST) do
-		local row = rows[index]
+	local place = 1
+	for index = 1, math.min(#list, most) do
+		local winner = list[index]
+		place = if index > 1 and winner.wins == list[index - 1].wins then place else index
 		line(
 			sheet,
-			UDim2.fromOffset(x, TOP + (index - 1) * 36),
+			UDim2.fromOffset(x, top + (if most > SHARED_BEST then TOP - 28 else 36) + (index - 1) * height),
 			width,
-			36,
-			row.place,
-			row.name,
-			tostring(row.value),
-			row.userId == me
+			height,
+			place,
+			winner.name,
+			tostring(winner.wins),
+			winner.userId == Players.LocalPlayer.UserId
 		)
 	end
+end
+
+local function note(sheet: Instance, words: string)
+	local x = LEFT_WIDTH + 34
+	text(words, 22, PALE, {
+		Name = "Note",
+		Position = UDim2.fromOffset(x + 6, TOP + 4),
+		Size = UDim2.fromOffset(WIDTH * DENSITY - x - 24, 120),
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Parent = sheet,
+	})
+end
+
+-- `week`: of the whole world, nil while it is on its way.
+local function bestPlayers(sheet: Instance, week: { Winner }?)
+	local evening = tonight()
+	if (State.get("HostId") or 0) ~= 0 then
+		winners(sheet, "Tonight", evening, BEST, 28)
+		if #evening == 0 then
+			note(sheet, "Every win against other people is written down here.")
+		end
+	elseif #evening > 0 and week and #week > 0 then
+		winners(sheet, "Tonight", evening, SHARED_BEST, 24)
+		winners(sheet, "Wins this week", week, SHARED_BEST, 178)
+	elseif #evening > 0 then
+		winners(sheet, "Tonight", evening, BEST, 28)
+	else
+		winners(sheet, "Wins this week", week or {}, BEST, 28)
+		if week and #week == 0 then
+			note(sheet, "The list of this week is still empty.")
+		end
+	end
+end
+
+local function askForWeek(): { Winner }
+	local ok, answer = State.request("Board", "WinsWeek")
+	local list: { Winner } = {}
+	for index, row in if ok and type(answer) == "table" then answer.rows or {} else {} do
+		list[index] = { userId = row.userId, name = row.name, wins = row.value }
+	end
+	return list
 end
 
 -- `frame`: middle of the board, its front looks at the people.
@@ -175,9 +244,52 @@ function Board.new(frame: CFrame, parent: Instance)
 		Size = UDim2.new(0, 3, 1, -60),
 		Parent = sheet,
 	})
+	local left = make(
+		"Frame",
+		{ Name = "LastMatch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = sheet }
+	)
+	local right = make(
+		"Frame",
+		{ Name = "Winners", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = sheet }
+	)
 	slate.Parent = parent
-	lastMatch(sheet)
-	task.spawn(bestOfWeek, sheet)
+
+	local week: { Winner }? = nil
+	local stale = false
+	local function draw()
+		stale = false
+		left:ClearAllChildren()
+		right:ClearAllChildren()
+		lastMatch(left)
+		bestPlayers(right, week)
+	end
+	-- The titles and the winner of this match can arrive a moment later.
+	local function touch()
+		if not stale then
+			stale = true
+			task.defer(draw)
+		end
+	end
+	local titled = State.racerChanged:connect(function(record: State.Record, attribute: string)
+		if attribute == "Title" and record:GetAttribute("Title") ~= "" then
+			touch()
+		end
+	end)
+	local match: any = ReplicatedStorage:FindFirstChild("Match")
+	local won = match:GetAttributeChangedSignal("Tonight"):Connect(touch)
+	slate.Destroying:Once(function()
+		titled.disconnect()
+		won:Disconnect()
+	end)
+	draw()
+	if (State.get("HostId") or 0) == 0 then
+		task.spawn(function()
+			week = askForWeek()
+			if slate:IsDescendantOf(workspace) then
+				touch()
+			end
+		end)
+	end
 end
 
 return Board

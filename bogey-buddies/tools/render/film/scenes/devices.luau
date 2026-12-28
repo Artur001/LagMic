@@ -5,9 +5,33 @@ local Film = assert(host.compile(host.readFile("tools/render/film/film.luau"), "
 local film = Film.start({
 	hole = "clover_5",
 	cast = {
-		{ "Mia", skin = "melon", hat = "pirate", trail = "comet", viewport = { 1366, 768 }, input = "MouseAndKeyboard", films = true },
-		{ "Leo", skin = "ladybird", hat = "propeller", trail = "stars", viewport = { 1280, 720 }, input = "Gamepad", films = true },
-		{ "Zoe", skin = "disco", hat = "duck", trail = "rainbow", viewport = { 844, 390 }, input = "Touch", films = true },
+		{
+			"Mia",
+			skin = "melon",
+			hat = "pirate",
+			trail = "comet",
+			viewport = { 1366, 768 },
+			input = "MouseAndKeyboard",
+			films = true,
+		},
+		{
+			"Leo",
+			skin = "ladybird",
+			hat = "propeller",
+			trail = "stars",
+			viewport = { 1280, 720 },
+			input = "Gamepad",
+			films = true,
+		},
+		{
+			"Zoe",
+			skin = "disco",
+			hat = "duck",
+			trail = "rainbow",
+			viewport = { 844, 390 },
+			input = "Touch",
+			films = true,
+		},
 	},
 })
 film:cut("together", 6, {

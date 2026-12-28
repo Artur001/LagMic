@@ -249,7 +249,7 @@ test("a match: platform, podium, clubhouse and back again", function()
 		check((eye - CLUBHOUSE).Magnitude < 60, `{person.name} looks at something else`)
 	end
 	game:run(2)
-	check(ana.client:findText("Wins this week"), "the board is empty")
+	check(ana.client:findText("Tonight"), "the board does not say who won tonight")
 	game:run(6)
 	equal(ana:controller("Camera").mode, "Show", "a phone shows the winners as long as the cards are there")
 	ana.client:tap(ana.client:findText("Walk around"))

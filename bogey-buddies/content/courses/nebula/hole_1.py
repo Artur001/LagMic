@@ -51,7 +51,12 @@ def lift_off(h):
     # Beside the tee.
     h.corner("moon_flag", 9.6, -1.5, 160, tint=dust("lilac"))
     h.corner("moon_helmet", -9.5, 1.5, 205, tint=dust("lilac"))
-    tracks(h, "lilac", ("boots", [(-6.5, 8.5), (0, 8), (5.5, 5), (7.6, 0.2)]), ("round", [(-9.5, -9), (-11.5, -4), (-10, -1)]))
+    tracks(
+        h,
+        "lilac",
+        ("boots", [(-6.5, 8.5), (0, 8), (5.5, 5), (7.6, 0.2)]),
+        ("round", [(-9.5, -9), (-11.5, -4), (-10, -1)]),
+    )
     sky(
         h,
         [

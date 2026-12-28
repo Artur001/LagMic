@@ -684,7 +684,8 @@ local function update(dt: number)
 			ball = focus
 			rail, Camera.hidden = findRoom(hole, dt)
 		elseif mode == "Cup" then
-			ball = cupPlace()
+			local cup = cupPlace()
+			ball = if cup then cup + Vector3.yAxis else nil -- above the rim, or the lane itself would be in the way
 		end
 		-- A little below its middle: a rail that hides the lower half of the ball is in the way, too.
 		scenery:update(dt, if ball then ball - Vector3.new(0, 0.25, 0) else nil, place.Position, rail)

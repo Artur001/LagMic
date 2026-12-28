@@ -27,7 +27,8 @@ local HISTORY = 2.5 -- seconds of a trail that a cut may begin with
 local AHEAD = 7 -- seconds before the end of the flight over the hole
 local SCREENS = { Hud = true, HudTop = true, HudNews = true, Aim = true, AimButtons = true, Toasts = true }
 -- Our own sounds as somebody has them who has put them into the place: name, a made-up number.
-local SOUNDS = { sfx_main = 9001, sfx_loops = 9002, ambience = 9003, music_podium = 9004, music_clubhouse = 9005 }
+local SOUNDS =
+	{ sfx_main = 9001, sfx_loops = 9002, ambience = 9003, music_podium = 9004, music_clubhouse = 9005 }
 
 local Film = { CFrame = CFrame, Vector3 = Vector3, BEAT = BEAT }
 Film.__index = Film
@@ -40,7 +41,9 @@ local function dress(film: any, person: any, wishes: any)
 	local Racers = film.game:service("Racers")
 	local player = film.game.server.game.Players:FindFirstChild(person.name)
 	local racer = player and Racers.of(player)
-	for attribute, id in { Skin = wishes.skin, Hat = wishes.hat, Trail = wishes.trail, Celebration = wishes.celebration } do
+	for attribute, id in
+		{ Skin = wishes.skin, Hat = wishes.hat, Trail = wishes.trail, Celebration = wishes.celebration }
+	do
 		Racers.set(racer, attribute, id)
 	end
 end
@@ -200,7 +203,13 @@ end
 	Hits the ball so that it ends as `wanted` (default "sunk", see Flight.find), as close to this line as possible. Waits up to
 	`patience` seconds for the right moment of the obstacles. Returns the seconds the ball will need and what happens to it.
 ]]
-function Film:sink(name: string, heading: number, power: number, wanted: any?, patience: number?): (number, { any })
+function Film:sink(
+	name: string,
+	heading: number,
+	power: number,
+	wanted: any?,
+	patience: number?
+): (number, { any })
 	local person = self.people[name]
 	for _ = 0, (patience or 6) * 10 do
 		if person:canShoot() then
@@ -278,7 +287,8 @@ local function describe(film: any, eye: any, cut: any, t: number, options: any):
 		camera.FieldOfView = fov or 60
 	end
 	local scene = Shot.scene(client, 0)
-	local line: any = { time = scene.time, camera = scene.camera, emitters = scene.emitters, beams = scene.beams }
+	local line: any =
+		{ time = scene.time, camera = scene.camera, emitters = scene.emitters, beams = scene.beams }
 
 	local looks = {}
 	for _, look in scene.looks do
@@ -353,7 +363,12 @@ local function heard(film: any, eye: any, from: number, start: number): { any }
 	local log = film.game.session.soundLog
 	for index = from, #log do
 		local entry = log[index]
-		if entry.peer == eye.client and film.sounds[entry.soundName] and not entry.looped and entry.volume > 0 then
+		if
+			entry.peer == eye.client
+			and film.sounds[entry.soundName]
+			and not entry.looped
+			and entry.volume > 0
+		then
 			table.insert(list, {
 				at = entry.time - start,
 				name = entry.soundName,

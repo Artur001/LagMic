@@ -44,7 +44,10 @@ film:cut("swap", 3, {
 		end
 	end,
 	camera = function(t)
-		local eye = ball + aside * ease(t, 0, 1.4, 5.5, 3.6) - line * ease(t, 0, 1.4, 4, 2.4) + V.new(0, 2.2, 0)
+		local eye = ball
+			+ aside * ease(t, 0, 1.4, 5.5, 3.6)
+			- line * ease(t, 0, 1.4, 4, 2.4)
+			+ V.new(0, 2.2, 0)
 		return look(eye, ball + V.new(0, 0.6, 0) + line * 0.7), 52
 	end,
 })

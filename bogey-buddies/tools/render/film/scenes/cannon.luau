@@ -26,7 +26,11 @@ film:cut("boom", 2, {
 	focus = (cup + muzzle) / 2,
 	gui = "tags",
 	camera = function(t)
-		return look(muzzle + V.new(7, -1.2, -9 - t), muzzle + V.new(0, ease(t, 0.05, 0.7, 0.5, 5), ease(t, 0.05, 0.7, 1, -7))), 62
+		return look(
+			muzzle + V.new(7, -1.2, -9 - t),
+			muzzle + V.new(0, ease(t, 0.05, 0.7, 0.5, 5), ease(t, 0.05, 0.7, 1, -7))
+		),
+			62
 	end,
 })
 local follow = Film.follower(0.05)

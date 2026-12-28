@@ -56,7 +56,12 @@ local function holeOut(game, person)
 		Balls.act(racer, "Place", { pos = Balls.hole.data.cupPos + Vector3.new(0, 0.51, 3) })
 	end)
 	game:run(0.5)
-	check(person:shoot(-AHEAD * -1, 0.12), `{person.name} cannot tap it in`)
+	check(
+		game:runUntil(function()
+			return person:canShoot() and person:shoot(AHEAD, 0.12)
+		end, 5),
+		`{person.name} cannot tap it in`
+	)
 	check(
 		game:runUntil(function()
 			return person:mine("Status") == "Holed"
@@ -66,13 +71,22 @@ local function holeOut(game, person)
 end
 
 -- Ana has finished, Ben still plays (and is awake).
-local function waiting(options, launch)
-	local game = Game.launch(launch)
+local function waiting(options, mode)
+	local game = Game.launch()
+	if mode then
+		game.server:exec(function(env)
+			env.require(env.game:GetService("ReplicatedStorage").Shared.Config).FIRST_MODE = mode
+		end)
+	end
 	local ana = game:join("Ana", options)
 	local ben = game:join("Ben")
 	check(game:reach("Play", 20), "no hole")
 	holeOut(game, ana)
 	return game, ana, ben
+end
+
+local function watchButton(ana)
+	return ana.client.player.PlayerGui.Hud.Root.Practice.Watch
 end
 
 local function offered(game, ana)
@@ -131,7 +145,7 @@ test("it is offered after the celebration, never starts by itself, and works on 
 				ana.client:mouseUp()
 			end,
 			function(ana)
-				ana.client:tap(ana:gui("Practice").Watch)
+				ana.client:tap(watchButton(ana))
 			end,
 		},
 		Keyboard = {
@@ -166,7 +180,7 @@ test("it is offered after the celebration, never starts by itself, and works on 
 				ana.client:touchEnd(1)
 			end,
 			function(ana)
-				ana.client:tap(ana:gui("Practice").Watch)
+				ana.client:tap(watchButton(ana))
 			end,
 		},
 		Gamepad = {
@@ -442,6 +456,7 @@ test("somebody who came too late may try the hole, too", function()
 	equal(cem:mine("Strokes"), 0, "strokes")
 	holeOut(game, ben)
 	check(game:reach("HoleResult", 10), "the hole does not end")
+	game:run(0.3)
 	equal(cem:controller("Practice").active, false, "active after the end")
 	game:finish()
 end)
@@ -526,6 +541,49 @@ test("nothing piles up over many practice balls and holes", function()
 		handlers,
 		"connections"
 	)
+	game:finish()
+end)
+
+-- The two small things that came with it ----------------------------------------------------
+
+test("behind the score card the camera looks down on the cup", function()
+	local game, ana, ben = waiting()
+	holeOut(game, ben)
+	check(game:reach("HoleResult", 10), "the hole does not end")
+	game:run(1.5)
+	local least = 90
+	for _ = 1, 30 do
+		game:run(0.1)
+		if game:state("Phase") == "HoleResult" then
+			local look = ana.client.workspace.CurrentCamera.CFrame.LookVector
+			least = math.min(least, math.deg(math.asin(-look.Y)))
+		end
+	end
+	check(least >= 34.5, `it looks down by {least} degrees only`)
+	game:finish()
+end)
+
+test("the item button calls for a thumb only while the item can be used", function()
+	local game, ana = waiting(nil, "Party")
+	local gui = ana.client.player.PlayerGui.Hud.Root:FindFirstChild("UseItem", true)
+	local function face()
+		return gui.Visible, gui.BackgroundTransparency, tostring(gui.BackgroundColor3)
+	end
+	game:run(0.5)
+	local shown, faded, colour = face()
+	check(shown, "the item is gone from the screen")
+	check(faded > 0.4, `it is not see-through: {faded}`)
+	check(
+		game:runUntil(function()
+			return ana:state("HoleNumber") == 2 and ana:canShoot()
+		end, 200),
+		"the next hole does not begin"
+	)
+	game:run(1)
+	local shownNow, fadedNow, colourNow = face()
+	check(shownNow, "no item on the next hole")
+	check(fadedNow < 0.1, `it is still see-through: {fadedNow}`)
+	check(colourNow ~= colour, "it has the same colour as while it rests")
 	game:finish()
 end)
 

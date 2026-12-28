@@ -16,11 +16,13 @@ local PatchPicture = require(UI.PatchPicture)
 local Device = require(script.Parent.Parent.Device)
 local Frame = require(script.Parent.Parent.Frame)
 local Kit = require(UI.Kit)
+local Missions = require(ReplicatedStorage.Shared.Missions)
 local Modes = require(ReplicatedStorage.Shared.Modes)
 local Racer = require(UI.Racer)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Scores = require(script.Parent.Scores)
 local State = require(script.Parent.State)
+local Store = require(UI.Pages.Store)
 local Titles = require(ReplicatedStorage.Shared.Titles)
 local Toasts = require(script.Parent.Toasts)
 local others = require(UI.Others)
@@ -44,6 +46,7 @@ local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS = 4 -- lines about where the coins come from
 local PATCH, PATCH_OF_TWO = 70, 58 -- size of a cloth patch that was just earned
 local LINE = 18 -- height of a line about coins
+local GOAL = 38 -- height of the next goal of the day
 local FACES = 6 -- small avatars on a vote card
 
 type Card = {
@@ -64,6 +67,7 @@ type Reward = {
 	medal: string?,
 	patches: { string }?, -- new ones
 }
+type Goal = { gui: Frame, icon: Kit.Icon, words: TextLabel, count: TextLabel }
 -- Everything that exists while the podium is on the screen.
 type Show = {
 	screen: Kit.Screen,
@@ -80,6 +84,8 @@ type Show = {
 	honour: Kit.Chip, -- the title for something they did
 	lines: Frame,
 	patches: Frame,
+	column: Frame,
+	goal: Goal,
 	coins: Kit.Price,
 	medal: Kit.Chip,
 	level: TextLabel,
@@ -154,6 +160,35 @@ local function clearLines(current: Show)
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+end
+
+-- The goal of the day that is nearest to done, if the card has room for it: a reason for one more match.
+local function showGoal(current: Show)
+	local profile = Store.profile
+	local best: Missions.Template?, share, progress = nil, -1, 0
+	for _, mission in if profile then profile.missions.list else {} do
+		local template = Missions.get(mission.id)
+		local done = mission.progress / math.max(mission.goal, 1)
+		if template and done < 1 and done > share then
+			best, share, progress = template, done, mission.progress
+		end
+	end
+	local goal = current.goal
+	goal.gui.Visible = false
+	local used = 0
+	for _, child in current.column:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			used += child.AbsoluteSize.Y / current.scale.Scale / Kit.display.factor + 5
+		end
+	end
+	local room = current.column.AbsoluteSize.Y / current.scale.Scale / Kit.display.factor
+	local patched = #current.patches:GetChildren() > 0
+	if best and not patched and used + GOAL <= room then
+		goal.icon.set(best.icon)
+		goal.words.Text = best.text
+		goal.count.Text = `{progress} of {best.goal}`
+		goal.gui.Visible = true
 	end
 end
 
@@ -320,6 +355,37 @@ local function newResult(parent: Instance): (Frame, any)
 		Parent = column,
 	}, { make("UIListLayout", { Padding = UDim.new(0, 1) }) })
 	local coins = Kit.price(0, { Name = "Coins", LayoutOrder = 4, Visible = false, Parent = column }, 28)
+	local goal: Goal = {
+		gui = Kit.card({
+			Name = "Goal",
+			LayoutOrder = 5,
+			Size = UDim2.new(1, 0, 0, GOAL),
+			Visible = false,
+			Parent = column,
+		}),
+		icon = Kit.icon("star", { size = 20 }, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 8, 0.5, 0),
+		}),
+		words = Kit.text("body", "", {
+			Name = "Words",
+			TextSize = 13,
+			TextWrapped = true,
+			AutomaticSize = Enum.AutomaticSize.None,
+			Position = UDim2.fromOffset(35, 0),
+			Size = UDim2.new(1, -35 - 52, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}),
+		count = Kit.text("strong", "", {
+			Name = "Count",
+			TextSize = 13,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.new(0, 44, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}),
+	}
+	goal.icon.gui.Parent, goal.words.Parent, goal.count.Parent = goal.gui, goal.gui, goal.gui
 	-- Sewn over the corner of the paper.
 	local patches = make("Frame", {
 		Name = "Patches",
@@ -352,6 +418,8 @@ local function newResult(parent: Instance): (Frame, any)
 			honour = honour,
 			lines = lines,
 			patches = patches,
+			column = column,
+			goal = goal,
 			coins = coins,
 			medal = medal,
 			level = level,
@@ -694,17 +762,24 @@ local function fit(current: Show)
 	)
 	current.scale.Scale = size
 	current.sheet.Size = UDim2.fromScale(1 / size, 1 / size)
-	-- A phone has nothing to spare in the middle, there the winners stand: the title goes into the top bar.
+	-- A phone has nothing to spare in the middle, there the winners stand: the title goes into the top bar. On a television,
+	-- where everything is larger, too.
 	local compact = Kit.display.isCompact()
-	current.title.Parent = if compact then current.head.root else current.sheet
+	local inBar = compact or Device.screen == "TV"
+	current.title.Parent = if inBar then current.head.root else current.sheet
 	-- Where the panel with the own result takes much of the width, the title goes beside it.
 	local width = free.X / size
 	local middle = if width < 1000 and not current.walking
 		then (EDGE + RESULT_WIDTH + width) / 2
 		else width / 2
 	Kit.spring(current.title, {
-		Position = if compact
-			then UDim2.new(0.5, -MENU / 2, 0, if current.titleHidden then -90 else 4)
+		Position = if inBar
+			then UDim2.new(
+				0.5,
+				if compact then -MENU / 2 else 0,
+				0,
+				if current.titleHidden or current.walking then -90 else 4
+			)
 			else UDim2.fromOffset(middle, top / size - 2),
 	}, 0.5)
 	-- What a finger has to hit does not get smaller.
@@ -831,6 +906,8 @@ local function open()
 		coins = parts.coins,
 		medal = parts.medal,
 		patches = parts.patches,
+		column = parts.column,
+		goal = parts.goal,
 		level = parts.level,
 		bar = parts.bar,
 		walk = nil,
@@ -902,6 +979,7 @@ local function open()
 		decide(current)
 		task.wait(LEVEL_LATER)
 		if show == current then
+			showGoal(current)
 			showLevel(current)
 		end
 	end
@@ -955,6 +1033,7 @@ function Podium.init()
 			reward = sum
 			if show and show.arrived then
 				showReward(show)
+				showGoal(show)
 			end
 		end
 	end)

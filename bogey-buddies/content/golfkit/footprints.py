@@ -119,7 +119,10 @@ def _curve(points, step=0.9):
         fine = []
         for p0, p1, p2, p3 in zip(ends, ends[1:], ends[2:], ends[3:]):
             t = np.linspace(0, 1, 12, endpoint=False)[:, None]
-            fine.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t**2 + (3 * p1 - p0 - 3 * p2 + p3) * t**3))
+            fine.append(
+                0.5
+                * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t**2 + (3 * p1 - p0 - 3 * p2 + p3) * t**3)
+            )
         fine = np.concatenate([*fine, points[-1:]])
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
     at = np.linspace(0, way[-1], max(2, round(way[-1] / step)))

@@ -34,6 +34,6 @@ def tracks(h, name, *ways):
     """Tracks in the dust, each (kind, points): see footprints.walk(). The plain version has none, its ground is rough."""
     light, dark = (np.array(rgb(color)) for color in MOONS[name][0])
     # The picture of the ground makes it darker than its colour says; prints are plain paint.
-    edge, hollow = hex_of(light * 0.78), hex_of(dark * 0.5)
+    edge, hollow = hex_of(light * 0.78), hex_of(dark * 0.6)
     for kind, points in ways:
         footprints.walk(h, points, kind, color=hollow, edge=edge, plain=0, size=1.1)

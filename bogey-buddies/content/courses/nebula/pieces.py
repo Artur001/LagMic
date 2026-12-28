@@ -114,9 +114,7 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
             if i == 0:
                 look = "turf"
                 sunk = corners - (0, 0.03, 0)  # where it runs into a deck, only one of the two floors may be seen
-                h.scenery(
-                    "tunnel_floor", Mesh(look, sunk, faces, normals, corners[:, [0, 2]] / 8), color=floor[k % 2]
-                )
+                h.scenery("tunnel_floor", Mesh(look, sunk, faces, normals, corners[:, [0, 2]] / 8), color=floor[k % 2])
                 under = corners - inside * 0.4
                 tone = np.tile([*shade(floor[1], -0.12), 1.0], (4, 1))
                 h.scenery("tunnel_under", Mesh("painted", under, faces[:, ::-1], -normals, None, tone))

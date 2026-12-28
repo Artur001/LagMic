@@ -41,9 +41,20 @@ def _steps(p, string, **style):
     """Three steps down at the back, between two boards."""
     for i in range(3):
         with p.group(grain="x", **style):
-            p.box((4.4 - 0.1 * i, 0.4, 1.15), at=(0, -0.75 - 0.72 * i, DEPTH / 2 + 0.52 + 1.0 * i), rot=(0, 0.6 * (i - 1), 0))
+            p.box(
+                (4.4 - 0.1 * i, 0.4, 1.15),
+                at=(0, -0.75 - 0.72 * i, DEPTH / 2 + 0.52 + 1.0 * i),
+                rot=(0, 0.6 * (i - 1), 0),
+            )
     for x in p.mirror("x"):
-        p.box((0.36, 0.8, 4.3), at=(1.95, -1.75, DEPTH / 2 + 1.35), rot=(35.5, 0, 0), color=string, material="Wood", parts=x > 0)
+        p.box(
+            (0.36, 0.8, 4.3),
+            at=(1.95, -1.75, DEPTH / 2 + 1.35),
+            rot=(35.5, 0, 0),
+            color=string,
+            material="Wood",
+            parts=x > 0,
+        )
 
 
 def _rope(share, sag=1.7, top=TOP - 0.5):
@@ -94,7 +105,15 @@ def _farm(p):
         p.button(0.42, at=(SIDE, 2.0, FRONT - 0.42), rot=(-90, 0, 12 * x), color=SUN, parts=False)
 
     for _ in p.mirror("x"):
-        p.box((0.8, TOP, 0.8), at=(SIDE, TOP / 2 - 0.1, FRONT), color=CREAM, material="Wood", taper=0.82, wobble=0.004, parts=[block((0.74, TOP, 0.74))])
+        p.box(
+            (0.8, TOP, 0.8),
+            at=(SIDE, TOP / 2 - 0.1, FRONT),
+            color=CREAM,
+            material="Wood",
+            taper=0.82,
+            wobble=0.004,
+            parts=[block((0.74, TOP, 0.74))],
+        )
         p.box((1.15, 0.5, 1.15), at=(SIDE, 0.22, FRONT), color=RED)
         with p.group(at=(SIDE, TOP, FRONT)):
             p.cylinder(0.62, 0.22, at=(0, 0.04, 0), bevel=0.05, segments=20, color=INK)
@@ -156,14 +175,22 @@ def gallery_frost(p):
             p.box((0.26, 1.7, 0.42), at=(SIDE, 1.4, 0.1), color=(PINE, CREAM, CANDY)[i], parts=False)
 
     # Old skis instead of pales; two of them cross in the middle.
-    ski = shapely.Polygon([(-0.27, -1.0), (0.27, -1.0), (0.27, 0.72), (0.16, 1.0), (0, 1.1), (-0.16, 1.0), (-0.27, 0.72)])
+    ski = shapely.Polygon(
+        [(-0.27, -1.0), (0.27, -1.0), (0.27, 0.72), (0.16, 1.0), (0, 1.1), (-0.16, 1.0), (-0.27, 0.72)]
+    )
     for i, x in enumerate((-6.2, -4.7, -3.2, 3.2, 4.7, 6.2)):
         with p.group(at=(x, 1.2, FRONT - 0.2), rot=(0, 0, p.random.uniform(-3, 3))):
             p.prism(ski, 0.18, bevel=0.05, color=(CANDY, CREAM, PINE)[i % 3], parts=[block((0.54, 2.0, 0.2))])
             p.box((0.6, 0.3, 0.14), at=(0, -0.1, -0.14), color=(CREAM, CANDY, SUN)[i % 3], parts=False)
     for i, lean in enumerate((38, -38)):
         with p.group(at=(0, 1.35, FRONT - 0.22 - 0.2 * i), rot=(0, 0, lean)):
-            p.prism(shapely.affinity.scale(ski, 1, 1.22, origin=(0, 0)), 0.18, bevel=0.06, color=(SUN, CANDY)[i], parts=[block((0.54, 2.5, 0.2))])
+            p.prism(
+                shapely.affinity.scale(ski, 1, 1.22, origin=(0, 0)),
+                0.18,
+                bevel=0.06,
+                color=(SUN, CANDY)[i],
+                parts=[block((0.54, 2.5, 0.2))],
+            )
     p.cylinder(0.32, 0.24, at=(0, 1.35, FRONT - 0.56), axis="z", segments=12, color=CREAM, parts=False)
 
     for _ in p.mirror("x"):
@@ -193,12 +220,28 @@ def _candy_pole(p):
     p.cylinder(0.4, TOP, at=(0, TOP / 2 - 0.1, 0), segments=14, color=CREAM)
     for i in range(6):
         band = [rod(0.44, 0.8)] if i % 2 == 0 else False
-        p.cylinder(0.43, 0.62, at=(0, 1.0 + 1.3 * i, 0), rot=(0, 35, 0), segments=14, bevel=0, color=CANDY, parts=band, warp=_slant)
+        p.cylinder(
+            0.43,
+            0.62,
+            at=(0, 1.0 + 1.3 * i, 0),
+            rot=(0, 35, 0),
+            segments=14,
+            bevel=0,
+            color=CANDY,
+            parts=band,
+            warp=_slant,
+        )
     p.blob([lump((0, 0.1, 0), (0.95, 0.42, 0.9))], triangles=90, parts=False, **SNOW)
     p.cylinder(0.6, 0.2, at=(0, TOP, 0), segments=18, color="8C5F41", parts=False)
     p.ball(0.72, at=(0, TOP + 0.66, 0), detail=3, color="FFD98A", look="neon")
     p.torus(0.66, 0.2, at=(0, TOP + 1.0, 0), segments=14, color=CREAM, parts=[rod(0.8, 0.34)])
-    p.lathe([(0.7, 0), (0.62, 0.45), (0.36, 0.78), (0, 0.9)], at=(0, TOP + 1.05, 0), segments=14, color=CANDY, parts=[orb((0.7, 0.85, 0.7))])
+    p.lathe(
+        [(0.7, 0), (0.62, 0.45), (0.36, 0.78), (0, 0.9)],
+        at=(0, TOP + 1.05, 0),
+        segments=14,
+        color=CANDY,
+        parts=[orb((0.7, 0.85, 0.7))],
+    )
     p.ball(0.28, at=(0, TOP + 2.05, 0), detail=2, color=CREAM)
 
 
@@ -212,7 +255,17 @@ def _slant(q):
 def _mitten(p, color, side, shown):
     """A mitten that hangs on the line by its cuff."""
     p.prism(rounded(0.7, 0.34, 0), 0.3, at=(0, -0.2, 0), bevel=0, color=CREAM if color != CREAM else CANDY, parts=False)
-    hand = [(-0.36, -0.2), (0.36, -0.2), (0.4, -0.5), (0.68, -0.3), (0.84, -0.46), (0.42, -0.98), (0.2, -1.24), (-0.2, -1.24), (-0.4, -0.95)]
+    hand = [
+        (-0.36, -0.2),
+        (0.36, -0.2),
+        (0.4, -0.5),
+        (0.68, -0.3),
+        (0.84, -0.46),
+        (0.42, -0.98),
+        (0.2, -1.24),
+        (-0.2, -1.24),
+        (-0.4, -0.95),
+    ]
     p.prism([(side * x, y) for x, y in hand], 0.32, bevel=0.06, color=color, material="Fabric",
             parts=[block((0.74, 1.15, 0.26), (0, -0.6, 0))] if shown else False)  # fmt: skip
 
@@ -236,7 +289,15 @@ def gallery_cove(p):
     for x in p.mirror("x"):
         p.cylinder(0.2, 5.4, at=(4.7, 2.4, FRONT), axis="x", segments=12, color="C08A52", material="Wood")
         blade = rounded(2.4, 0.72, 0.33)
-        p.prism(blade, 0.34, at=(1.45, 2.24, FRONT), rot=(0, 0, 0), color=CORAL if x > 0 else CREAM, material="Wood", parts=[block((2.6, 0.72, 0.34))])
+        p.prism(
+            blade,
+            0.34,
+            at=(1.45, 2.24, FRONT),
+            rot=(0, 0, 0),
+            color=CORAL if x > 0 else CREAM,
+            material="Wood",
+            parts=[block((2.6, 0.72, 0.34))],
+        )
         p.cylinder(0.2, DEPTH - 1.4, at=(SIDE, 2.4, 0.1), axis="z", segments=12, color="C08A52", material="Wood")
         for y in (0.7, 1.5):
             for z in (-1, 1):
@@ -246,8 +307,22 @@ def gallery_cove(p):
         for lean in (-1, 1):
             for side in (-1, 1):
                 x = side * (2.2 + i * 0.92)
-                p.prism(rounded(0.1, 2.15, 0), 0.1, at=(x, 1.3, FRONT), rot=(0, 0, lean * -28), bevel=0, color=SAND, parts=False)
-    p.tube([(-SIDE, 0.4, FRONT), (0, 0.22, FRONT), (SIDE, 0.4, FRONT)], 0.17, color="D9B87C", material="Fabric", parts=[block((WIDTH - 1, 0.3, 0.3), (0, 0.3, FRONT))])
+                p.prism(
+                    rounded(0.1, 2.15, 0),
+                    0.1,
+                    at=(x, 1.3, FRONT),
+                    rot=(0, 0, lean * -28),
+                    bevel=0,
+                    color=SAND,
+                    parts=False,
+                )
+    p.tube(
+        [(-SIDE, 0.4, FRONT), (0, 0.22, FRONT), (SIDE, 0.4, FRONT)],
+        0.17,
+        color="D9B87C",
+        material="Fabric",
+        parts=[block((WIDTH - 1, 0.3, 0.3), (0, 0.3, FRONT))],
+    )
     for x, color in ((-6.0, GOLD), (-3.9, CORAL), (3.7, CREAM), (5.8, CORAL)):
         p.ball(0.3, at=(x, 0.42, FRONT - 0.12), detail=2, color=color, parts=False)
     # The life ring in the middle.
@@ -290,7 +365,13 @@ def _ship_lamp(p):
         p.cylinder(0.48, 1.05, at=(0, 0.66, 0), bevel=0.1, segments=14, color="FFD98A", look="neon")
         for _ in p.repeat_circle(4, radius=0.56, start=45):
             p.cylinder(0.07, 1.1, at=(0, 0.66, 0), segments=6, color=BRASS, parts=False)
-        p.lathe([(0.72, 0), (0.6, 0.3), (0.24, 0.52), (0.2, 0.72), (0, 0.76)], at=(0, 1.2, 0), segments=12, color=NAVY, parts=[rod(0.68, 0.3, (0, 0.14, 0)), rod(0.3, 0.4, (0, 0.45, 0))])
+        p.lathe(
+            [(0.72, 0), (0.6, 0.3), (0.24, 0.52), (0.2, 0.72), (0, 0.76)],
+            at=(0, 1.2, 0),
+            segments=12,
+            color=NAVY,
+            parts=[rod(0.68, 0.3, (0, 0.14, 0)), rod(0.3, 0.4, (0, 0.45, 0))],
+        )
 
 
 def _signal_flag(p, i):
@@ -331,7 +412,9 @@ def gallery_manor(p):
         for i, x in enumerate((-6.0, -4.5, -3.2, 3.2, 4.5, 6.0)):
             _baluster(p, (x, 0.6, FRONT), (-3, 2, -1, 4, -2, 3)[i], i in (0, 1, 4, 5))
     # Velvet over the middle, with a hem of gold and a moth that has been at it.
-    folds = [(x, 0.62 + 0.42 * abs(math.sin(math.pi * (x + 2.7) / 1.8)) ** 0.6) for x in [i * 0.15 - 2.7 for i in range(37)]]
+    folds = [
+        (x, 0.62 + 0.42 * abs(math.sin(math.pi * (x + 2.7) / 1.8)) ** 0.6) for x in [i * 0.15 - 2.7 for i in range(37)]
+    ]
     cloth = [*folds, (2.7, 2.36), (-2.7, 2.36)]
 
     def fall(q):
@@ -344,7 +427,14 @@ def gallery_manor(p):
     p.box((5.7, 0.4, 0.86), at=(0, 2.5, FRONT - 0.08), bevel=0.16, color=BERRY, material="Fabric")
     for x in (-2.7, -0.9, 0.9, 2.7):
         p.ball(0.17, at=(x, 0.72, FRONT - 0.46), detail=1, color=BRASS, look="metallic", parts=False)
-        p.lathe([(0.22, 0), (0, 0.42)], bevel=0, segments=8, at=(x, 0.22, FRONT - 0.46), color=FLAME, parts=[orb(0.24, (0, 0.2, 0))] if abs(x) > 1 else False)
+        p.lathe(
+            [(0.22, 0), (0, 0.42)],
+            bevel=0,
+            segments=8,
+            at=(x, 0.22, FRONT - 0.46),
+            color=FLAME,
+            parts=[orb(0.24, (0, 0.2, 0))] if abs(x) > 1 else False,
+        )
     moth = star(0.5, 0.42, 4)
     p.prism(moth, 0.14, at=(1.1, 1.75, FRONT - 0.6), rot=(0, 0, 20), color=PLUM, parts=False)  # a patch where it ate
     p.stitches([(0.72, 1.95, FRONT - 0.7), (1.5, 1.6, FRONT - 0.7)], up=(0, 0, -1), color=BONE, parts=False)
@@ -353,8 +443,26 @@ def gallery_manor(p):
         p.box((0.8, 3.0, 0.8), at=(SIDE, 1.4, BACK), rot=(2, 0, -2), color=BONE, material="Marble")
         p.ball((0.52, 0.46, 0.52), at=(SIDE + 0.05, 3.15, BACK), detail=2, color=PLUM)
         with p.group(at=(SIDE, 0, FRONT), rot=(1, 0, -2.5 if x > 0 else 1.5)):
-            shaft = [(0.62, -0.1), (0.62, 0.4), (0.42, 0.62), (0.36, 4.0), (0.48, 4.2), (0.34, 4.5), (0.32, 7.7), (0.62, 8.2), (0.66, 8.5)]
-            p.lathe(shaft, segments=12, bevel=0, color=BONE, gradient=("B5AAC0", "F3ECDA"), parts=[rod(0.42, 8.5, (0, 4.2, 0))], material="Marble")
+            shaft = [
+                (0.62, -0.1),
+                (0.62, 0.4),
+                (0.42, 0.62),
+                (0.36, 4.0),
+                (0.48, 4.2),
+                (0.34, 4.5),
+                (0.32, 7.7),
+                (0.62, 8.2),
+                (0.66, 8.5),
+            ]
+            p.lathe(
+                shaft,
+                segments=12,
+                bevel=0,
+                color=BONE,
+                gradient=("B5AAC0", "F3ECDA"),
+                parts=[rod(0.42, 8.5, (0, 4.2, 0))],
+                material="Marble",
+            )
             _pumpkin_lamp(p)
     _lights(p, FLAME)
     _line(p, "8E7FC0", 0.08)
@@ -375,22 +483,53 @@ def _pumpkin_lamp(p):
             p.ball((0.46, 0.68, 0.5), detail=2, color=PUMPKIN, gradient=("D9622A", "FFA552"), parts=False)
         p.ball((0.92, 0.72, 0.92), color=PUMPKIN, mesh=False)
         for x in (-0.32, 0.32):
-            p.prism([(-0.17, -0.13), (0.17, -0.13), (0, 0.2)], 0.2, at=(x, 0.14, -0.86), color="FFE27A", look="neon", parts=[block((0.24, 0.24, 0.2), rot=(0, 0, 45))])
-        p.prism(softened([(-0.42, 0.02), (0.42, 0.02), (0.24, -0.24), (-0.24, -0.24)], 0.06), 0.2, at=(0, -0.16, -0.88), color="FFE27A", look="neon", parts=[block((0.7, 0.2, 0.2))])
+            p.prism(
+                [(-0.17, -0.13), (0.17, -0.13), (0, 0.2)],
+                0.2,
+                at=(x, 0.14, -0.86),
+                color="FFE27A",
+                look="neon",
+                parts=[block((0.24, 0.24, 0.2), rot=(0, 0, 45))],
+            )
+        p.prism(
+            softened([(-0.42, 0.02), (0.42, 0.02), (0.24, -0.24), (-0.24, -0.24)], 0.06),
+            0.2,
+            at=(0, -0.16, -0.88),
+            color="FFE27A",
+            look="neon",
+            parts=[block((0.7, 0.2, 0.2))],
+        )
         p.cylinder(0.14, 0.6, at=(0.05, 0.85, 0), rot=(0, 0, -14), segments=8, color="4F7D5C", parts=[rod(0.14, 0.5)])
 
 
 def _night_paper(p, i):
     """Bats, moons and stars cut from paper."""
     if i % 2 == 0:
-        wing = [(0, -0.35), (0.3, -0.62), (0.52, -0.42), (0.82, -0.66), (1.05, -0.12), (0.5, 0.06), (0.22, -0.02), (0.16, 0.2), (0, 0.06)]
+        wing = [
+            (0, -0.35),
+            (0.3, -0.62),
+            (0.52, -0.42),
+            (0.82, -0.66),
+            (1.05, -0.12),
+            (0.5, 0.06),
+            (0.22, -0.02),
+            (0.16, 0.2),
+            (0, 0.06),
+        ]
         bat = wing + [(-x, y) for x, y in reversed(wing[1:-1])]
         p.prism(bat, 0.18, at=(0, -0.42, 0), color=(PLUM, BERRY)[i // 2 % 2], bevel=0,
                 parts=[block((1.9, 0.44, 0.18), (0, -0.24, 0)), block((0.4, 0.62, 0.24), (0, -0.2, 0))])  # fmt: skip
         for x in (-0.1, 0.1):
             p.ball(0.08, at=(x, -0.5, -0.1), detail=1, color=FLAME, parts=False)
     else:
-        p.prism(star(0.55, 0.52, soft=0), 0.18, at=(0, -0.6, 0), color=(MINT, FLAME)[i // 2 % 2], bevel=0, parts=[block((0.68, 0.68, 0.18), rot=(0, 0, 45))])
+        p.prism(
+            star(0.55, 0.52, soft=0),
+            0.18,
+            at=(0, -0.6, 0),
+            color=(MINT, FLAME)[i // 2 % 2],
+            bevel=0,
+            parts=[block((0.68, 0.68, 0.18), rot=(0, 0, 45))],
+        )
 
 
 # Neon Nebula: a tin toy with a key in its side ------------------------------------------------------------------------
@@ -419,7 +558,9 @@ def gallery_nebula(p):
     p.cylinder(0.16, WIDTH - 1.2, at=(0, 0.45, FRONT), axis="x", segments=12, **tin)
     for x in p.mirror("x"):
         p.cylinder(0.26, DEPTH - 1.4, at=(SIDE, 2.35, 0.1), axis="z", segments=16, **tin)
-        p.cylinder(0.12, DEPTH - 1.5, at=(SIDE + 0.2, 2.35, 0.1), axis="z", segments=8, color=CYAN, look="neon", parts=False)
+        p.cylinder(
+            0.12, DEPTH - 1.5, at=(SIDE + 0.2, 2.35, 0.1), axis="z", segments=8, color=CYAN, look="neon", parts=False
+        )
         for _ in p.array(2, (0, 0, 2.6)):
             _spring(p, (SIDE, 0.35, 0.1), False)
     for x in (-6.0, -4.4, -2.8, 2.8, 4.4, 6.0):
@@ -436,7 +577,17 @@ def gallery_nebula(p):
         p.cylinder(0.4, 3.0, at=(SIDE, 1.4, BACK), segments=16, color=PINK, look="gloss")
         p.ball(0.5, at=(SIDE, 3.1, BACK), detail=3, **tin)
         with p.group(at=(SIDE, 0, FRONT)):
-            shaft = [(0.7, -0.1), (0.66, 0.45), (0.36, 0.8), (0.3, 4.2), (0.42, 4.35), (0.42, 4.65), (0.28, 4.8), (0.26, 7.9), (0.5, 8.5)]
+            shaft = [
+                (0.7, -0.1),
+                (0.66, 0.45),
+                (0.36, 0.8),
+                (0.3, 4.2),
+                (0.42, 4.35),
+                (0.42, 4.65),
+                (0.28, 4.8),
+                (0.26, 7.9),
+                (0.5, 8.5),
+            ]
             p.lathe(shaft, segments=12, bevel=0, parts=[rod(0.34, 8.5, (0, 4.2, 0))], **tin)
             p.torus(0.42, 0.11, at=(0, 4.5, 0), segments=12, color=PINK, look="neon", parts=[rod(0.46, 0.26)])
             _star_lamp(p)
@@ -450,21 +601,54 @@ def gallery_nebula(p):
 def _spring(p, foot, shown):
     """A tin spring: a saw-tooth outline that is turned, which looks like one from two studs away."""
     turns = 4
-    saw = [(radius, 0.1 + 1.85 * (i + shift) / turns) for i in range(turns) for radius, shift in ((0.14, 0), (0.27, 0.5))]
-    p.lathe([*saw, (0.14, 1.95)], at=foot, segments=8, bevel=0, color=HULL, look="metallic", parts=[rod(0.2, 1.9, (0, 0.98, 0))] if shown else False)
+    saw = [
+        (radius, 0.1 + 1.85 * (i + shift) / turns) for i in range(turns) for radius, shift in ((0.14, 0), (0.27, 0.5))
+    ]
+    p.lathe(
+        [*saw, (0.14, 1.95)],
+        at=foot,
+        segments=8,
+        bevel=0,
+        color=HULL,
+        look="metallic",
+        parts=[rod(0.2, 1.9, (0, 0.98, 0))] if shown else False,
+    )
 
 
 def _star_lamp(p):
     """A star that glows, on a dish."""
-    p.lathe([(0.3, 0), (0.95, 0.35), (0.9, 0.48), (0.2, 0.25), (0, 0.25)], at=(0, TOP - 0.1, 0), segments=14, bevel=0.04, color=PINK, look="gloss", parts=[rod(0.85, 0.24, (0, 0.3, 0))])
-    p.prism(star(0.95, 0.56), 0.5, at=(0, TOP + 1.2, 0), bevel=0.1, color="FFE27A", look="neon", parts=[block((1.05, 1.05, 0.44)), block((1.05, 1.05, 0.4), rot=(0, 0, 45))])
+    p.lathe(
+        [(0.3, 0), (0.95, 0.35), (0.9, 0.48), (0.2, 0.25), (0, 0.25)],
+        at=(0, TOP - 0.1, 0),
+        segments=14,
+        bevel=0.04,
+        color=PINK,
+        look="gloss",
+        parts=[rod(0.85, 0.24, (0, 0.3, 0))],
+    )
+    p.prism(
+        star(0.95, 0.56),
+        0.5,
+        at=(0, TOP + 1.2, 0),
+        bevel=0.1,
+        color="FFE27A",
+        look="neon",
+        parts=[block((1.05, 1.05, 0.44)), block((1.05, 1.05, 0.4), rot=(0, 0, 45))],
+    )
 
 
 def _tin_charm(p, i):
     """Pennants with a planet or a star between them, all glow."""
     if i % 2 == 0:
         color = (CYAN, PINK, LIME, ORANGE)[i // 2 % 4]
-        p.prism([(-0.5, 0.02), (0.5, 0.02), (0, -1.1)], 0.13, bevel=0.04, color=color, look="gloss", parts=[block((0.6, 0.6, 0.14), (0, -0.4, 0), (0, 0, 45))] if i % 4 == 0 else False)
+        p.prism(
+            [(-0.5, 0.02), (0.5, 0.02), (0, -1.1)],
+            0.13,
+            bevel=0.04,
+            color=color,
+            look="gloss",
+            parts=[block((0.6, 0.6, 0.14), (0, -0.4, 0), (0, 0, 45))] if i % 4 == 0 else False,
+        )
     else:
         p.ball(0.36, at=(0, -0.62, 0), detail=2, color=(ORANGE, CREAM)[i // 2 % 2], look="gloss")
         p.torus(0.54, 0.07, at=(0, -0.62, 0), rot=(24, 0, 18), segments=9, color=CYAN, look="neon", parts=False)

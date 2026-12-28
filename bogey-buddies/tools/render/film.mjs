@@ -76,10 +76,14 @@ function timeline() {
 
 const numbered = (folder, kind, n, ending) => path.join(folder, `${kind}${String(n).padStart(4, "0")}.${ending}`);
 
+// Changes with everything that decides how a recording looks: the art, the pictures and the renderer itself.
 function artKey() {
-	const folder = path.join(projectRoot, "assets/art");
-	const files = fs.readdirSync(folder).filter((file) => file.endsWith(".glb"));
-	return digest(...files.map((file) => fs.readFileSync(path.join(folder, file))), fs.readFileSync(path.join(projectRoot, "assets/looks.json")));
+	const files = ["assets/art", "assets/textures", "assets/images", "tools/render/lib", "tools/render/web"].flatMap((folder) =>
+		fs.readdirSync(path.join(projectRoot, folder), { recursive: true }).map((file) => path.join(projectRoot, folder, file)),
+	);
+	const hash = crypto.createHash("sha1").update(fs.readFileSync(path.join(projectRoot, "assets/looks.json")));
+	for (const file of files.sort()) if (fs.statSync(file).isFile()) hash.update(fs.readFileSync(file));
+	return hash.digest("hex");
 }
 
 // One job per recording: which of its pictures are needed at what size.
@@ -253,7 +257,7 @@ async function cutFilm(cuts, jobs, options) {
 	);
 	const gif = options.draft ? inWork("draft.gif") : path.join(projectRoot, "docs/pictures/play.gif");
 	const from = cuts.find((cut) => cut.id === GIF.from).start;
-	await ffmpeg("-ss", from + (GIF.after ?? 0), "-t", GIF.seconds, "-i", film, "-filter_complex",
+	await ffmpeg("-ss", from, "-t", GIF.seconds, "-i", film, "-filter_complex",
 		`fps=${GIF.fps},scale=480:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF.colors}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, gif);
 	for (const file of [film, gif]) console.log(`${path.relative(projectRoot, file)}  ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
 }

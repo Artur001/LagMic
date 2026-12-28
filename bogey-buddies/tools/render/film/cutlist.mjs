@@ -2,7 +2,8 @@
 
 export const SCENES = ["cannon", "cow", "ski", "mirror", "loop", "party", "devices", "podium", "title"];
 
-// beats: fewer than the scene has recorded, if wanted. screens: which recording runs on which device.
+// beats: fewer than the scene has recorded, if wanted. screens: which recording runs on which device. crowd: sounds of the spectators
+// on top of what the game plays.
 export const FILM = [
 	{ scene: "cannon", cut: "boom" },
 	{ scene: "cannon", cut: "splash" },
@@ -20,9 +21,16 @@ export const FILM = [
 		scene: "devices",
 		cut: "together",
 		screens: { tv: "together_leo", laptop: "together_mia", phone: "together_zoe" },
-		caption: { text: "Phone, TV or laptop!", from: 0.2, y: 642, size: 48 },
+		caption: { text: "Phone, TV or laptop!", from: 0.2, y: 640, size: 58 },
 	},
-	{ scene: "podium", cut: "winners" },
+	{
+		scene: "podium",
+		cut: "winners",
+		crowd: [
+			{ name: "cheer", at: 0.05, volume: 0.7 },
+			{ name: "clap_big", at: 0.6, volume: 0.6 },
+		],
+	},
 	{ scene: "title", cut: "title", title: { text: "Grab your friends!", from: 0.12 } },
 ];
 
@@ -33,4 +41,4 @@ export const MUSIC = [
 ];
 
 // The part of the film that becomes docs/pictures/play.gif.
-export const GIF = { from: "splash", after: 0, seconds: 5, fps: 15, colors: 128 };
+export const GIF = { from: "boom", seconds: 5.6, fps: 15, colors: 128 };

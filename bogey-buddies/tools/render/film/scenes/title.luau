@@ -26,7 +26,8 @@ film:cut("title", 8, {
 	end,
 	camera = function(t)
 		local angle = math.rad(ease(t, -2, 6, 75, 50))
-		return look(middle + V.new(math.sin(angle) * 52, 15, math.cos(angle) * 52), middle + V.new(0, 9, 0)), 60
+		return look(middle + V.new(math.sin(angle) * 52, 15, math.cos(angle) * 52), middle + V.new(0, 9, 0)),
+			60
 	end,
 })
 film:done()

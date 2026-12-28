@@ -115,7 +115,14 @@ def star_machine(h):
                 h.place("bumper_star", at, tint=STARS[row, i])
             else:
                 h.place("glow_peg", at, tint=(CYAN, LIME, PINK)[(row + i) % 3])
-    glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 8, low=1.5, posts=False, neon=[PINK, None, PINK])
+    glass_wall(
+        h,
+        [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)],
+        8,
+        low=1.5,
+        posts=False,
+        neon=[PINK, None, PINK],
+    )
 
     # A slanted rail at the left foot turns balls that slide down the side back to the middle.
     beam(h, on(LEFT - 0.3, -33.5, -0.4), on(-16.4, FOOT + 0.2, -0.4), 0.9, 2.1, "C9D2F0", solid="Wall")

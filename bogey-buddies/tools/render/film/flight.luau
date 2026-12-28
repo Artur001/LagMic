@@ -59,12 +59,20 @@ end
 
 -- The shot nearest to this one that ends as wanted, if it is hit at `tick`: heading, power, seconds, events; or nil.
 -- `wanted` is "sunk", "lost", "rests" or a function that gets what play() returns.
-function Flight:find(heading: number, power: number, tick: number, wanted: any, from: any?): (number?, number?, number?, { any }?)
+function Flight:find(
+	heading: number,
+	power: number,
+	tick: number,
+	wanted: any,
+	from: any?
+): (number?, number?, number?, { any }?)
 	for _, force in FORCES do
 		for _, turn in TURNS do
 			local tried = math.clamp(power * (1 + force), 0.02, 1)
 			local ending, seconds, events, ball = self:play(heading + turn, tried, tick, from)
-			local fits = if type(wanted) == "function" then wanted(ending, seconds, events, ball) else ending == wanted
+			local fits = if type(wanted) == "function"
+				then wanted(ending, seconds, events, ball)
+				else ending == wanted
 			if fits then
 				return heading + turn, tried, seconds, events
 			end
