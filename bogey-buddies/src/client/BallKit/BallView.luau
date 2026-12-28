@@ -464,7 +464,6 @@ function BallView.step(
 		view.since = if state == SUNK then SUNK_SECONDS else 0
 	end
 	view.since += dt
-	local arrived = not view.seen
 	view.seen, view.centre = true, centre
 	view.velocity = if state == MOVING then ball.vel else ZERO
 
@@ -548,7 +547,7 @@ function BallView.step(
 		shown -= view.hitNormal * (radius * flat)
 	end
 
-	local alive = arrived
+	local alive = jumped
 		or travelled > 1e-5
 		or flat ~= 0
 		or shiver > 0
@@ -594,7 +593,7 @@ function BallView.step(
 	end
 
 	-- Trail and name hang on the carrier.
-	if arrived or travelled > 1e-5 then
+	if jumped or travelled > 1e-5 then
 		count += 1
 		parts[count] = view.carrier
 		frames[count] = Values.standing(centre, if grounded then normal else UP, view.way)

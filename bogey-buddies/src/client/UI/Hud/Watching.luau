@@ -16,7 +16,8 @@ local make = Kit.make
 local BUTTON = 48
 local WIDTH = 280
 local ASIDE = 28 -- on a phone there are three buttons on the right while a ball is played
-local VR_ASIDE = 60 -- the picture in a headset is narrow, and the buttons on the right need their place
+-- The picture in a headset is narrow, and the buttons on the right need their place. While a ball is played they are three.
+local VR_ASIDE, VR_PLAY_ASIDE = 60, 100
 local EDGE, ABOVE = 20, 76 -- from the lower edge of the screen, without and with the line below it
 
 export type Shown = {
@@ -185,8 +186,8 @@ function Watching.new(
 	local offered, waitedFor = false, 0
 	local mirrored = false
 	local function dodge()
-		local aside = if not Kit.display.isCompact() then 0 elseif mirrored then ASIDE else -ASIDE
-		fun.Position = UDim2.new(0.5, aside, 1, -EDGE)
+		local aside = if Device.vr then VR_PLAY_ASIDE elseif Kit.display.isCompact() then ASIDE else 0
+		fun.Position = UDim2.new(0.5, if mirrored then aside else -aside, 1, -EDGE)
 	end
 	Kit.display.changed:connect(dodge)
 	dodge()

@@ -252,6 +252,7 @@ test("what Roblox does not hand out is replaced by its simple version", function
 	equal(ana:hole().id, first)
 	check(ana:hole().built.done, "the hole is finished")
 	check(plainParts(ana) > 20, "plain parts stand in")
+	game:run(5) -- until the next hole is there, too
 	nothingMissing(ana, set, "first hole")
 	playOn(game, ana, second)
 	game:run(1)
@@ -461,7 +462,11 @@ test("one bad moment costs nobody the art, and what is approved later comes back
 	game.session.options.badAssets = {}
 	arrive(game, ana, 30)
 	game:run(3)
-	equal(library(ana).edition, 0, "something was taken out")
+	local held = library(ana).held
+	equal(next(held.meshes) or next(held.carriers), nil, "something was taken out")
+	equal(#shows(ana, { ["bogey://mesh/clover_1_deck1_felt"] = true }), 1, "the lane that everybody sees")
+	check(#shows(ana, { ["bogey://image/icons"] = true }) > 0, "nobody sees our icons")
+	check(#shows(ana, { ["bogey://mesh/ball_classic"] = true }) > 0, "nobody sees our ball")
 
 	game = Game.launch({ seed = SEED, place = place, badAssets = list })
 	game:service("Match").house.holes = 1

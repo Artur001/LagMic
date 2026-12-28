@@ -102,32 +102,45 @@ local function ask(
 	return refused, there
 end
 
--- Waits until all of it is there or refused. Returns true when nothing was refused, `progress` hears about it from 0 to 1.
+-- For the library, which asks about one file after the other.
+local function among(set: { [string]: boolean }): (content: string) -> boolean
+	return function(content)
+		return set[plain(content)] == true
+	end
+end
+
+--[[
+	Waits until all of it is there or refused. One bad moment of the connection must not cost anybody the art of a whole
+	evening, so what was refused is asked for once more. `inUse`: somebody may need these things before that second answer,
+	and does without them. `progress` hears about it from 0 to 1. Returns what is refused.
+]]
 local function fetch(
 	library: ArtLibrary.ArtLibrary,
 	list: { Instance },
+	inUse: boolean,
 	progress: ((share: number) -> ())?
-): (boolean, (content: string) -> boolean)
-	local refused = ask(list, progress)
+): (content: string) -> boolean
+	local refused, there = ask(list, progress)
 	if next(refused) ~= nil then
-		-- One bad moment of the connection must not cost anybody the art of a whole evening.
+		local isRefused = among(refused)
+		if inUse then
+			library:withdraw(isRefused)
+		end
 		task.wait(AGAIN)
 		local rest = {}
 		for _, item in list do
-			if refused[plain(idOf(item))] then
+			if isRefused(idOf(item)) then
 				table.insert(rest, item)
 			end
 		end
-		refused = ask(rest)
+		refused, there = ask(rest)
+		if inUse then
+			library:giveBack(among(there))
+		else
+			library:withdraw(among(refused))
+		end
 	end
-	local function isRefused(content: string): boolean
-		return refused[plain(content)] == true
-	end
-	if next(refused) == nil then
-		return true, isRefused
-	end
-	library:withdraw(isRefused)
-	return false, isRefused
+	return among(refused)
 end
 
 -- Asks once more for everything that was refused so far, and gives back what is there now.
@@ -138,30 +151,35 @@ function Preload.again(library: ArtLibrary.ArtLibrary)
 		table.insert(items, asLabel(picture))
 	end
 	local _, there = ask(items)
-	if next(there) ~= nil then
-		library:giveBack(function(content)
-			return there[plain(content)] == true
-		end)
-	end
+	library:giveBack(among(there))
 end
 
--- What the game needs on every hole: the pictures of the interface and of the materials, and the balls. Nobody can play with
--- a ball that is not there.
+-- What the game needs on every hole: the pictures of the interface, the effects and the materials, and the balls. Nobody can
+-- play with a ball that is not there.
 function Preload.basics(library: ArtLibrary.ArtLibrary)
-	local list = pictures(library, called(library, SOON))
+	local materials = {}
 	for look in library.index.looks do
 		local picture = library:lookPicture(look)
 		if picture then
-			table.insert(list, asLabel(picture))
+			table.insert(materials, asLabel(picture))
 		end
 	end
-	table.move(library:sources(THINGS), 1, 1000, #list + 1, list :: any)
-	fetch(library, list)
+	local waiting = 3
+	local function get(list: { Instance }, inUse: boolean)
+		fetch(library, list, inUse)
+		waiting -= 1
+	end
+	task.spawn(get, pictures(library, called(library, SOON)), true)
+	task.spawn(get, library:sources(THINGS) :: any, true)
+	task.spawn(get, materials, false) -- the first hole is built with them right now, and looks after that itself
+	while waiting > 0 do
+		task.wait()
+	end
 end
 
 -- Pictures that are seen after a few minutes.
 function Preload.rest(library: ArtLibrary.ArtLibrary)
-	fetch(library, pictures(library, called(library, LATER)))
+	fetch(library, pictures(library, called(library, LATER)), false)
 end
 
 -- What a hole needs, and the sky of its course. Returns false when some of its meshes or materials cannot be had: then it has
@@ -178,12 +196,10 @@ function Preload.hole(
 	end
 	local list, own = pictures(library, names), contents(model) -- the first ones are fetched first
 	table.move(own, 1, #own, #list + 1, list)
-	local complete, isRefused = fetch(library, list, progress)
-	if not complete then
-		for _, item in own do
-			if isRefused(idOf(item)) then
-				return false
-			end
+	local isRefused = fetch(library, list, false, progress)
+	for _, item in own do
+		if isRefused(idOf(item)) then
+			return false
 		end
 	end
 	return true
