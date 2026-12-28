@@ -50,8 +50,9 @@ local FOV = 70
 local NEAREST, FARTHEST = 6, 40
 local FLATTEST, STEEPEST = math.rad(8), math.rad(80)
 local START_PITCH = math.rad(28)
--- The ball sits a little below the middle, so that more of the way ahead is in the picture.
-local RAISE = 0.07
+-- The ball sits a little below the middle, so that more of the way ahead is in the picture. On a phone the pill with the
+-- hole's name needs room as well.
+local RAISE, RAISE_PHONE = 0.07, 0.125
 local FLIGHT, EPOCH_LIMIT = 3.1, 6 -- seconds
 local BLEND = 0.55
 local CUT_DISTANCE = 220 -- further than this the picture jumps instead of gliding
@@ -324,15 +325,15 @@ function Camera.endShow()
 	end
 end
 
+-- What the camera looks at to have the ball in the picture.
+local function above(ball: Vector3, away: number): Vector3
+	return ball + Vector3.new(0, away * (if Device.screen == "Phone" then RAISE_PHONE else RAISE), 0)
+end
+
 -- Where the camera would stand in Play, whatever is shown now.
 local function playFrame(at: Vector3): CFrame
 	local away = distance * room
-	return View.behind(
-		at + Vector3.new(0, away * RAISE, 0),
-		Camera.yaw,
-		math.clamp(pitch + lift, FLATTEST, STEEPEST),
-		away
-	)
+	return View.behind(above(at, away), Camera.yaw, math.clamp(pitch + lift, FLATTEST, STEEPEST), away)
 end
 
 -- The own ball on the screen in the coordinates of InputObject.Position, and its radius in pixels. While the camera
@@ -398,8 +399,7 @@ local function findRoom(hole: Holes.Hole, dt: number)
 	local rail = false
 	local function free(extra: number): number
 		local steep = math.clamp(pitch + extra, FLATTEST, STEEPEST)
-		local eye =
-			View.behind(ball + Vector3.new(0, distance * RAISE, 0), Camera.yaw, steep, distance).Position
+		local eye = View.behind(above(ball, distance), Camera.yaw, steep, distance).Position
 		local share, low_ = SightLine.trace(hole.world, ball, eye)
 		rail = rail or low_
 		return share
