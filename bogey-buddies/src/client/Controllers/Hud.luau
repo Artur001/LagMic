@@ -428,13 +428,13 @@ function Hud.start()
 			onReward(payload)
 		end
 	end)
+	-- The camera has to decide first whether it flies over the hole.
 	Holes.opened:connect(function(hole)
 		stale = true
-		-- The camera has to decide first whether it flies over the hole.
 		task.defer(introduce, hole)
 	end)
 	if Holes.current then
-		introduce(Holes.current)
+		task.defer(introduce, Holes.current)
 	end
 	local me = State.me()
 	if me then

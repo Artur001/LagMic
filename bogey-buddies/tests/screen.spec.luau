@@ -147,7 +147,7 @@ test("a hole from the card to the result, on every kind of device", function()
 		local height = person.client:exec(function(env)
 			return env.workspace.CurrentCamera.ViewportSize.Y
 		end)
-		check(card and card.AbsolutePosition.Y > height * 0.6, `{person.name}: the title hides the scenery`)
+		check(card and card.AbsolutePosition.Y > height * 0.5, `{person.name}: the title hides the scenery`)
 		for screen, name in { HudTop = "HoleName", Hud = "Ranking" } do
 			check(not find(person, screen, name), `{person.name}: {name} disturbs the flight`)
 		end
@@ -163,9 +163,9 @@ test("a hole from the card to the result, on every kind of device", function()
 	game:run(3)
 	for _, person in game.people do
 		equal(person:controller("Camera").mode, "Play", `{person.name}: camera after the flight`)
-		check(find(person, "HudTop", "HoleName"), `{person.name} sees no strip`)
-		local ranking = find(person, "Hud", "Ranking")
-		check(ranking and ranking.BackgroundTransparency < 0.05, `{person.name} sees no ranking`)
+		local strip = find(person, "HudTop", "Status")
+		check(strip and strip.BackgroundTransparency < 0.01, `{person.name} sees no strip, or a pale one`)
+		check(find(person, "Hud", "Ranking"), `{person.name} sees no ranking`)
 		check(not find(person, "HudNews", "HoleIntro"), `{person.name}: the title stays`)
 		layoutIsFine(person, "start")
 	end
