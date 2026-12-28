@@ -389,6 +389,8 @@ class Land:
         tint      a colour, or a list to choose from
         Returns the frames of what was placed.
         """
+        if count < 1:
+            return []
         names = [names] if isinstance(names, str) else list(names)
         random = np.random.default_rng([seed, *self.hole.id.encode(), *"".join(names).encode()])
         region = self.shape if region is None else region & self.shape

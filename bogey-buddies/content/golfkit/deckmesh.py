@@ -314,7 +314,7 @@ def _sweep(look, foot, out, profile, normals=None, colors=None):
     faces = np.concatenate([np.column_stack([p, p + 1, p + wide + 1]), np.column_stack([p, p + wide + 1, p + wide])])
     along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(foot, axis=0), axis=1))])
     around = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(profile, axis=0), axis=1))])
-    studs = look_info(look)[0]
+    studs = look_info(look)[0] or 1.0  # plain looks have no picture whose size matters
     # The grain of wood runs along the band.
     uvs = np.stack(np.meshgrid(along, around, indexing="ij"), -1).reshape(-1, 2)[:, ::-1] / studs if studs else None
     if colors is not None:

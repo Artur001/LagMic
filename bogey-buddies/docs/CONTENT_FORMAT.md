@@ -93,7 +93,7 @@ start, `dwell` is the share of a cycle a slide waits at the ends. A solid or pie
 in its rest position.
 
 **Zones** are boxes: `Water`, `Out`, `Wind` (pushes along the front, `power` studs/s²), `Portal` (to the zone `link`, leaves along
-that zone's front), `PortalExit`, `Cannon` (fires along its own front with speed `power`, or from the exit `link`), `Magnet`,
+that zone's front), `PortalExit`, `Cannon` (fires along its own front with speed `power`; with a `link`, from that exit and with the exit's `power`), `Magnet`,
 `Gravity` (multiplier `power`).
 
 ### solver

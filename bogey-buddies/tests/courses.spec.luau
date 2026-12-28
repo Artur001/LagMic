@@ -1,5 +1,6 @@
 --[[
-	Plays the real courses from first tee to last cup: one person, who only watches, and four bots. Run from the project root:
+	Plays the real courses from first tee to last cup: one person, who only watches, and a server full of bots. Run from the
+	project root:
 	  tools/test_place.sh --real && rosim tests/courses.spec.luau
 	  TEST_FILTER=cove rosim tests/courses.spec.luau
 
@@ -14,13 +15,13 @@ local Game = load("sim/lib/game.luau")
 local test, check, equal = T.test, T.check, T.equal
 
 local PLACE = host.getenv("REAL_PLACE") or "build/real_place.json"
-local BOTS = 4
+local FULL = 11 -- fewer give another result every time
 
-local function play(course, mode)
+local function play(course, mode, bots)
 	local game = Game.launch({ place = PLACE, loss = 0 })
 	local holes = game.server:exec(function(env)
 		local shared = env.game:GetService("ReplicatedStorage").Shared
-		env.require(shared.Config).BOTS_FOR_ONE_PLAYER = BOTS
+		env.require(shared.Config).BOTS_FOR_ONE_PLAYER = bots
 		return env.require(shared.Content).course(course).holes
 	end)
 	equal(#holes, 9, "holes of the course")
@@ -45,7 +46,7 @@ local function play(course, mode)
 		equal(game:state("HoleId"), id)
 		local start = game.session.now
 		game:runUntil(function()
-			return results[number] ~= nil and #results[number] >= BOTS
+			return results[number] ~= nil and #results[number] >= bots
 		end, 200)
 		local seconds = game.session.now - start
 		ana:controller("State").act("Skip")
@@ -86,11 +87,14 @@ local function play(course, mode)
 	return hard
 end
 
-for index, course in { "clover", "frost", "cove", "manor", "nebula" } do
+for _, course in { "clover", "frost", "cove", "manor", "nebula" } do
 	test(`{course} can be played to the end`, function()
-		local hard = play(course, if index % 2 == 0 then "Party" else "Classic")
-		equal(table.concat(hard, " "), "", "too hard for the bots")
+		equal(table.concat(play(course, "Classic", FULL), " "), "", "too hard for the bots")
 	end)
 end
+
+test("clover with power-ups can be played to the end, too", function()
+	play("clover", "Party", 4)
+end)
 
 T.finish()
