@@ -28,6 +28,7 @@ local theme = Kit.theme
 
 local ORDER = 40
 local TURN_PAGE = "BogeyMenuPage"
+local TALLEST = 528 -- room for the six tabs and five friends; more paper than that stays empty on most pages
 
 type Entry = {
 	id: string,
@@ -192,7 +193,7 @@ local function build(): Window
 		then math.floor(math.min(room.X * 0.82, 600))
 		else math.floor(math.clamp(size.X / 2 - margin - 16, 560, 660))
 	local top = Kit.display.top
-	local height = math.floor(math.min(room.Y - top - bottom, 640))
+	local height = math.floor(math.min(room.Y - top - bottom, TALLEST))
 	local padding = if narrow then 7 else 14
 	local tabHeight = math.min((height - 2 * padding + 1) / #PAGES, if narrow then 54 else 72)
 	local railWidth = if narrow then 50 else 74

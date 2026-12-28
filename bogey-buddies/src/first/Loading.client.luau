@@ -18,8 +18,10 @@ local LONGEST = 14 -- seconds after everything has arrived
 local ARRIVED = 0.3 -- how much of the way is done when the place has arrived; the rest is up to the game
 local USUAL = 4 -- seconds this usually takes
 local ROLL, DROP, LIFT = 0.35, 0.22, 0.5 -- the end: into the cup, and up it goes
-local WIDTH, HEIGHT = 900, 500 -- the size in which it is drawn
-local LANE, LANE_HEIGHT, BALL = 470, 54, 38
+local WIDTH, HEIGHT = 700, 390 -- the size in which it is drawn
+local LETTERS = 100 -- Roblox draws no larger ones; the UIScale enlarges the whole picture
+local LANE, LANE_HEIGHT, BALL = 370, 42, 30
+local START, CUP = 28 - LANE / 2, LANE / 2 - 32 -- where the ball begins and where it drops, from the middle of the lane
 
 local hex = Color3.fromHex
 local PAPER, WOOD, INK = hex("FFF8E9"), hex("8E5730"), hex("3B2C3F")
@@ -93,22 +95,22 @@ end
 -- Something that hops: it moves up and down around `y`.
 type Hopper = { object: GuiObject, y: number }
 
+local EYES = 13 -- how far they are from the middle
 local eyes: { GuiObject } = {} -- they look at the rolling ball
 
 -- The ball with a face that stands for the first O.
 local function face(parent: Instance): Frame
-	local ball = circle("Ball", PAPER, 92, 0, 4, 3, parent)
-	circle("Side", WOOD, 100, 0, 11, 1, parent)
-	for _, x in { -17, 17 } do
-		local eye = circle("Eye", INK, 14, x, -2, 4, ball)
-		eye.Size = UDim2.fromOffset(13, 19)
-		circle("Light", PAPER, 5, 2, -4, 5, eye)
-		circle("Cheek", hex("FFB3A7"), 13, x * 1.75, 13, 4, ball)
+	local ball = circle("Ball", PAPER, 72, 0, 3, 3, parent)
+	circle("Side", WOOD, 78, 0, 9, 1, parent)
+	for _, x in { -EYES, EYES } do
+		local eye = circle("Eye", INK, 10, x, 0, 4, ball)
+		circle("Light", PAPER, 4, 1.5, -3, 5, eye)
+		circle("Cheek", hex("FFB3A7"), 10, x * 1.75, 10, 4, ball)
 		table.insert(eyes, eye)
 	end
-	local mouth = circle("Mouth", INK, 16, 0, 15, 4, ball)
-	mouth.Size = UDim2.fromOffset(17, 9)
-	circle("Tongue", RED, 7, 0, 2, 5, mouth)
+	local mouth = circle("Mouth", INK, 13, 0, 12, 4, ball)
+	mouth.Size = UDim2.fromOffset(13, 7)
+	circle("Tongue", RED, 5, 0, 1.5, 5, mouth)
 	return ball
 end
 
@@ -117,7 +119,7 @@ local function letter(text: string, colour: Color3, turn: number, order: number,
 	local holder = make("Frame", {
 		Name = text,
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(if isBall then 100 else 0, 130),
+		Size = UDim2.fromOffset(if isBall then 78 else 0, LETTERS),
 		AutomaticSize = if isBall then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		LayoutOrder = order,
 		Parent = parent,
@@ -139,7 +141,7 @@ local function letter(text: string, colour: Color3, turn: number, order: number,
 			BackgroundTransparency = 1,
 			FontFace = FONT,
 			Text = text,
-			TextSize = 128,
+			TextSize = LETTERS,
 			TextColor3 = ink,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromScale(0, 1),
@@ -147,11 +149,11 @@ local function letter(text: string, colour: Color3, turn: number, order: number,
 			ZIndex = layer,
 			Parent = holder,
 		}, {
-			make("UIStroke", { Color = edge, Thickness = 5, LineJoinMode = Enum.LineJoinMode.Round }),
+			make("UIStroke", { Color = edge, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round }),
 		})
 		return { object = label, y = y }
 	end
-	return { copy("Side", WOOD, WOOD, 8, 1), copy("Front", colour, PAPER, 0, 3) }
+	return { copy("Side", WOOD, WOOD, 6, 1), copy("Front", colour, PAPER, 0, 3) }
 end
 
 local gui: ScreenGui = make("ScreenGui", {
@@ -188,15 +190,15 @@ for row, word in string.split(NAME, " ") do
 	local line = make("Frame", {
 		Name = word,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, (row - 1) * 140),
-		Size = UDim2.new(1, 0, 0, 130),
+		Position = UDim2.fromOffset(0, (row - 1) * 109),
+		Size = UDim2.new(1, 0, 0, LETTERS),
 		Parent = stage,
 	}, {
 		make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 8),
 		}),
 	})
 	for index, text in string.split(string.upper(word), "") do
@@ -210,23 +212,23 @@ local lane: Frame = make("Frame", {
 	BackgroundColor3 = LANE_FELT,
 	BorderSizePixel = 0,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 355),
+	Position = UDim2.new(0.5, 0, 0, 278),
 	Size = UDim2.fromOffset(LANE, LANE_HEIGHT),
 	Parent = stage,
 }, {
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-	make("UIStroke", { Color = PAPER, Thickness = 6 }),
+	make("UIStroke", { Color = PAPER, Thickness = 5 }),
 })
 stitches(14, UDim.new(0.5, 0), lane)
-local cup = circle("Cup", INK, 40, LANE / 2 - 40, 5, 2, lane)
-cup.Size = UDim2.fromOffset(46, 26)
+local cup = circle("Cup", INK, BALL, CUP, 4, 2, lane)
+cup.Size = UDim2.fromOffset(36, 20)
 local pole = make("Frame", {
 	Name = "Pole",
 	BackgroundColor3 = PAPER,
 	BorderSizePixel = 0,
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(1, -40, 0.5, 6),
-	Size = UDim2.fromOffset(5, 92),
+	Position = UDim2.new(0.5, CUP, 0.5, 5),
+	Size = UDim2.fromOffset(4, 72),
 	ZIndex = 5,
 	Parent = lane,
 })
@@ -234,16 +236,16 @@ make("Frame", {
 	Name = "Flag",
 	BackgroundColor3 = RED,
 	BorderSizePixel = 0,
-	Position = UDim2.fromOffset(4, 2),
-	Size = UDim2.fromOffset(44, 28),
+	Position = UDim2.fromOffset(3, 1),
+	Size = UDim2.fromOffset(34, 22),
 	ZIndex = 5,
 	Parent = pole,
-}, { make("UICorner", { CornerRadius = UDim.new(0, 5) }) })
+}, { make("UICorner", { CornerRadius = UDim.new(0, 4) }) })
 local shadow = circle("Shadow", FELT_DARK, BALL, 0, 0, 3, lane)
 shadow.Size = UDim2.fromOffset(BALL, BALL * 0.55)
 local ball = circle("Rolling", PAPER, BALL, 0, 0, 4, lane)
-for _, dimple in { { -8, -7, 7 }, { 7, -9, 7 }, { 10, 5, 7 }, { -3, 9, 7 }, { 0, -1, 9 } } do
-	local isMark = dimple[3] == 9
+for _, dimple in { { -6, -6, 5 }, { 6, -7, 5 }, { 8, 4, 5 }, { -3, 8, 5 }, { 0, -1, 7 } } do
+	local isMark = dimple[3] == 7
 	circle("Dimple", if isMark then RED else hex("DCD3C4"), dimple[3], dimple[1], dimple[2], 5, ball)
 end
 local ballScale: UIScale = make("UIScale", { Parent = ball })
@@ -251,21 +253,20 @@ local ballScale: UIScale = make("UIScale", { Parent = ball })
 local function fit()
 	local size = gui.AbsoluteSize
 	if size.X > 0 then
-		local fitting = math.clamp(math.min(size.X / (WIDTH + 90), size.Y / (HEIGHT + 60)), 0.3, 4)
+		local fitting = math.clamp(math.min(size.X / (WIDTH + 70), size.Y / (HEIGHT + 46)), 0.3, 5)
 		scale.Scale = fitting
 		for _, seam in seams do
-			seam.Size = UDim2.new(1, 0, 0, math.max(math.round(5 * fitting), 2))
+			seam.Size = UDim2.new(1, 0, 0, math.max(math.round(4 * fitting), 2))
 		end
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 local function rollTo(share: number)
-	local from, to = -LANE / 2 + 36, LANE / 2 - 40
-	local x = from + (to - from) * share
-	ball.Position = UDim2.new(0.5, x, 0.5, -4)
-	ball.Rotation = math.deg((x - from) / (BALL / 2))
-	shadow.Position = UDim2.new(0.5, x + 3, 0.5, 11)
+	local x = START + (CUP - START) * share
+	ball.Position = UDim2.new(0.5, x, 0.5, -3)
+	ball.Rotation = math.deg((x - START) / (BALL / 2))
+	shadow.Position = UDim2.new(0.5, x + 2, 0.5, 8)
 end
 rollTo(0)
 
@@ -299,16 +300,16 @@ local wave = RunService.RenderStepped:Connect(function(dt)
 	for index, hoppers in letters do
 		-- They hop in one after the other, then bob like balls on water.
 		local age = math.max(time - 0.04 * index, 0)
-		local hop = if calm then 0 else math.exp(-6 * age) * math.cos(14 * age) * 60
-		local bob = if calm then 0 else math.sin(3 * time - 0.55 * index) * 4
+		local hop = if calm then 0 else math.exp(-6 * age) * math.cos(14 * age) * 46
+		local bob = if calm then 0 else math.sin(3 * time - 0.55 * index) * 3
 		for _, hopper in hoppers do
 			hopper.object.Position = UDim2.fromOffset(0, hopper.y + bob - hop)
 		end
 	end
 	local blinks = time % 2.7 > 2.58
 	for side, eye in eyes do
-		eye.Position = UDim2.new(0.5, (if side % 2 == 1 then -17 else 17) + 7 * shown - 2, 0.5, 1)
-		eye.Size = UDim2.fromOffset(13, if blinks then 3 else 19)
+		eye.Position = UDim2.new(0.5, (if side % 2 == 1 then -EYES else EYES) + 5 * shown - 2, 0.5, 1)
+		eye.Size = UDim2.fromOffset(10, if blinks then 2 else 15)
 	end
 end)
 
@@ -332,7 +333,7 @@ end
 rollTo(1)
 shadow.Visible = false
 local drop = TweenInfo.new(DROP, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-TweenService:Create(ball, drop, { Position = UDim2.new(0.5, LANE / 2 - 40, 0.5, 8) }):Play()
+TweenService:Create(ball, drop, { Position = UDim2.new(0.5, CUP, 0.5, 6) }):Play()
 TweenService:Create(ballScale, drop, { Scale = 0.1 }):Play()
 task.wait(DROP)
 ball.Visible = false

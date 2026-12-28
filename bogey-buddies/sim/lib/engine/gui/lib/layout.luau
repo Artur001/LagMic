@@ -243,11 +243,14 @@ local function preparedText(node: Node): any
 	return Text.prepare(text, rich, font.Family, font.Weight.Value, font.Style.Value == 1)
 end
 
+-- Roblox draws no larger letters, whatever TextSize says. A UIScale enlarges them further.
+local LARGEST_TEXT = 100
+
 -- The player's text size setting, for the root that is being placed. It does not apply to TextScaled.
 local textFactor = 1
 
 local function textSizeOf(node: Node, parts: Parts, scale: number): number
-	local size = node.props.TextSize
+	local size = math.min(node.props.TextSize, LARGEST_TEXT)
 	if not node.props.TextScaled then
 		size *= textFactor
 	end
