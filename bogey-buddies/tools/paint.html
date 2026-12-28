@@ -1,0 +1,120 @@
+<!doctype html>
+<!--
+	Changes the painted colours in our art files (assets/art/*.glb). Only needed when the game says after the import that the colours
+	are too pale or too dark (docs/SETUP.md, step 3). Open it with a double-click; it works without internet and uploads nothing.
+
+	Why: our files hold the colours as sRGB numbers, and Studio seems to take them that way. The glTF standard asks for linear numbers,
+	so Studio may convert them one day. "Too pale" writes linear numbers, "too dark" goes the other way.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repair the painted colours</title>
+<style>
+	:root { color-scheme: light; --ink: #2b3350; --paper: #f4ebd9; --card: #fffaf0; --green: #2f7d43; --line: #d9ccb2; }
+	* { box-sizing: border-box; }
+	body { margin: 0; padding: 32px 16px; background: var(--paper); color: var(--ink); font: 18px/1.5 system-ui, sans-serif; }
+	main { max-width: 640px; margin: 0 auto; }
+	h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+	fieldset, .drop, li { background: var(--card); border: 2px solid var(--line); border-radius: 14px; }
+	fieldset { margin: 24px 0 16px; padding: 12px 18px 16px; }
+	legend { font-weight: 700; padding: 0 6px; }
+	label.choice { display: block; padding: 6px 0; cursor: pointer; }
+	input[type="radio"] { width: 20px; height: 20px; vertical-align: -3px; margin: 0 8px 0 0; accent-color: var(--green); }
+	.drop { display: block; border-style: dashed; padding: 36px 18px; text-align: center; cursor: pointer; }
+	.drop.over, .drop:focus-within { border-color: var(--green); }
+	.drop strong { display: inline-block; background: var(--green); color: #fff; border-radius: 10px; padding: 10px 20px; margin-bottom: 8px; }
+	.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+	ul { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 8px; }
+	li { padding: 8px 16px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+	li.bad { border-color: #b3372f; }
+	a { color: var(--green); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Repair the painted colours</h1>
+	<p>Only for the case that the game says so in Studio. Your files stay on this computer.</p>
+	<fieldset>
+		<legend>1. What does the game say?</legend>
+		<label class="choice"><input type="radio" name="way" value="pale" checked>The painted colours are <b>too pale</b></label>
+		<label class="choice"><input type="radio" name="way" value="dark">The painted colours are <b>too dark</b></label>
+	</fieldset>
+	<label class="drop" id="drop">
+		<strong>2. Choose the files</strong><br>
+		all <code>.glb</code> files in the folder <code>assets/art</code>, or drop them here
+		<input type="file" id="files" accept=".glb" multiple>
+	</label>
+	<ul id="list" aria-live="polite"></ul>
+	<p id="next" hidden><b>3.</b> The new files are in your downloads. If your browser asks whether this page may save several files, say yes. In
+		Studio delete the old models called <code>bogey_…</code>, then import the new files instead.</p>
+</main>
+<script>
+	const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+	const toSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+
+	// Rewrites the colours in place and returns how many meshes had some. Knows what content/golfkit/glb.py writes.
+	function repaint(buffer, curve) {
+		const view = new DataView(buffer);
+		if (buffer.byteLength < 28 || view.getUint32(0, true) !== 0x46546c67) throw new Error("this is not a .glb file");
+		const length = view.getUint32(12, true);
+		const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)));
+		if (doc.asset?.generator !== "Bogey Buddies content kit") throw new Error("this is not one of the game's own files");
+		const table = Uint16Array.from({ length: 65536 }, (_, i) => Math.round(curve(i / 65535) * 65535));
+		const done = new Set();
+		for (const mesh of doc.meshes) {
+			for (const primitive of mesh.primitives) {
+				const index = primitive.attributes.COLOR_0;
+				if (index === undefined || done.has(index)) continue;
+				done.add(index);
+				const accessor = doc.accessors[index];
+				if (accessor.componentType !== 5123 || accessor.type !== "VEC4") throw new Error("the colours have an unknown form");
+				const start = 28 + length + doc.bufferViews[accessor.bufferView].byteOffset;
+				for (let i = 0; i < accessor.count * 4; i++) {
+					if (i % 4 !== 3) view.setUint16(start + i * 2, table[view.getUint16(start + i * 2, true)], true);
+				}
+			}
+		}
+		return done.size;
+	}
+
+	const list = document.getElementById("list");
+	const drop = document.getElementById("drop");
+	const picker = document.getElementById("files");
+
+	async function take(files) {
+		const curve = document.querySelector("input[name=way]:checked").value === "pale" ? toLinear : toSrgb;
+		for (const file of files) {
+			const row = list.appendChild(document.createElement("li"));
+			row.textContent = `${file.name} …`;
+			try {
+				const buffer = await file.arrayBuffer();
+				const count = repaint(buffer, curve);
+				const link = document.createElement("a");
+				link.href = URL.createObjectURL(new Blob([buffer], { type: "model/gltf-binary" }));
+				link.download = file.name;
+				link.textContent = "save again";
+				row.textContent = `${file.name}: ${count} meshes repainted`;
+				row.append(link);
+				link.click();
+				document.getElementById("next").hidden = false;
+				await new Promise((resolve) => setTimeout(resolve, 300));
+			} catch (problem) {
+				row.className = "bad";
+				row.textContent = `${file.name}: ${problem.message}`;
+			}
+		}
+	}
+
+	picker.addEventListener("change", () => take([...picker.files]).then(() => (picker.value = "")));
+	drop.addEventListener("dragover", (event) => { event.preventDefault(); drop.classList.add("over"); });
+	drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+	drop.addEventListener("drop", (event) => {
+		event.preventDefault();
+		drop.classList.remove("over");
+		take([...event.dataTransfer.files]);
+	});
+</script>
+</body>
+</html>

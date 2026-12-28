@@ -77,22 +77,62 @@ function Holes.clock(hole: Hole): number
 	return math.max((State.now() - hole.epoch) * PhysicsConfig.TICK_RATE, 0)
 end
 
-local function prepare(id: string, slot: number, budget: number): Prepared
-	local doc = Content.hole(id)
-	local data = HoleData.parse(doc)
-	local options: HoleBuilder.Options = {
+local function build(doc: Content.Hole, slot: number, budget: number?): HoleBuilder.BuiltHole
+	return HoleBuilder.build(doc, CFrame.new(Content.origin(slot)), Art.get(true), {
 		course = Content.course(doc.course),
 		weak = Quality.level == 1,
 		budgetMs = budget,
-	}
+	})
+end
+
+local function prepare(id: string, slot: number, budget: number): Prepared
+	local doc = Content.hole(id)
+	local data = HoleData.parse(doc)
 	return {
 		id = id,
 		slot = slot,
 		doc = doc,
 		data = data,
 		world = World.new(data),
-		built = HoleBuilder.build(doc, CFrame.new(Content.origin(slot)), Art.get(), options),
+		built = build(doc, slot, budget),
 	}
+end
+
+--[[
+	Fetches what a hole needs. Roblox does not hand out every mesh (see Preload), and nobody can play on ground that is not
+	there: then the hole is built a second time, without them. That may even be while it is played.
+]]
+local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
+	local library, first = Art.get(true), loaded.built
+	if not first:wait() then
+		return
+	end
+	if progress then
+		progress(0)
+	end
+	local edition = library.edition
+	local complete = Preload.hole(first.model, loaded.doc.course, library, progress)
+	local hole = Holes.current
+	if library.edition ~= edition and hole and hole.built == first then
+		Theme.apply(hole.course, true) -- perhaps the sky is among them
+	end
+	if complete then
+		return
+	end
+	local second = build(loaded.doc, loaded.slot, first.options.budgetMs)
+	second:wait()
+	if first:isGone() then
+		second:destroy() -- the others have gone on
+		return
+	end
+	loaded.built = second
+	hole = Holes.current
+	if hole and hole.built == first then
+		Holes.closed:fire(hole)
+		hole.built = second
+		Holes.opened:fire(hole)
+	end
+	first:destroy()
 end
 
 local function open(serial: number)
@@ -109,8 +149,11 @@ local function open(serial: number)
 	end
 	local loaded = ready or prepare(id, slot, BUDGET_NOW)
 	loaded.built.options.budgetMs = BUDGET_NOW
-	if Curtain.isDown() and State.get("Phase") ~= "Podium" then -- there the clubhouse lifts it
-		Curtain.wait(loaded.built, loaded.doc.course)
+	local isPodium = State.get("Phase") == "Podium"
+	if Curtain.isDown() and not isPodium then -- there the clubhouse lifts it
+		Curtain.wait(function(progress)
+			fetch(loaded, progress)
+		end)
 		if State.get("Phase") ~= "Podium" then
 			Curtain.lift()
 		end
@@ -118,6 +161,8 @@ local function open(serial: number)
 			loaded.built:destroy() -- the others have gone on, and the next hole is on its way already
 			return
 		end
+	elseif not ready and not isPodium then
+		task.spawn(fetch, loaded, nil)
 	end
 
 	local course = Content.course(loaded.doc.course)
@@ -154,9 +199,7 @@ local function lookAhead()
 		local budget = if State.get("Phase") == "Play" then BUDGET_AHEAD else BUDGET_PAUSE
 		local coming = prepare(id, 1 - State.get("Slot"), budget)
 		prepared = coming
-		if coming.built:wait() then
-			Preload.hole(coming.built.model, coming.doc.course, Art.get())
-		end
+		fetch(coming)
 	end
 end
 
@@ -253,9 +296,9 @@ function Holes.aim(direction: Vector3, power: number)
 end
 
 function Holes.start()
-	Theme.configure(Art.get(), Quality.level == 1)
+	Theme.configure(Art.get(true), Quality.level == 1)
 	Quality.changed:connect(function(level: number)
-		Theme.configure(Art.get(), level == 1)
+		Theme.configure(Art.get(true), level == 1)
 		if Holes.current then
 			Holes.current.built.options.weak = level == 1
 		end

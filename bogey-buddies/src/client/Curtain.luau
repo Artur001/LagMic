@@ -8,14 +8,12 @@
 local Players = game:GetService("Players")
 
 local Art = require(script.Parent.Art)
-local HoleBuilder = require(script.Parent.World.HoleBuilder)
 local Preload = require(script.Parent.Preload)
 
 local Curtain = {}
 
 local PATIENCE = 8 -- seconds
 local STANDS = 0.4 -- how much of the way is done when everything is built
-local PICTURES = { "icons", "icons_color" } -- what the interface needs at once
 
 local function screen(): Instance?
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -35,17 +33,16 @@ local function tell(share: number)
 	end
 end
 
--- Waits until this place can be shown.
-function Curtain.wait(built: HoleBuilder.BuiltHole, course: string)
+-- Waits while the first place is made ready. `job` does that, and says how much has arrived, from 0 to 1. What takes longer
+-- than anybody should wait goes on when the curtain is up.
+function Curtain.wait(job: (progress: (share: number) -> ()) -> ())
 	local deadline = os.clock() + PATIENCE
 	local ready = false
 	task.spawn(function()
-		if built:wait() then
-			tell(STANDS)
-			Preload.hole(built.model, course, Art.get(), PICTURES, function(share)
-				tell(STANDS + (0.95 - STANDS) * share)
-			end)
-		end
+		job(function(share)
+			tell(STANDS + (0.95 - STANDS) * share)
+		end)
+		Art.get() -- for the pictures of the interface
 		ready = true
 	end)
 	while not ready and Curtain.isDown() and os.clock() < deadline do
@@ -59,6 +56,7 @@ function Curtain.lift()
 	while Curtain.isDown() do
 		task.wait()
 	end
+	task.spawn(Preload.rest, Art.get(true))
 end
 
 return Curtain

@@ -70,6 +70,8 @@ class ArtFile:
         primitive = self.doc["meshes"][self.nodes[name]]["primitives"][0]
         found = primitive["attributes"]
         fields = [self._numbers(found[k]) if k in found else None for k in ("POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0")]
+        if fields[3] is not None:
+            fields[3] = np.column_stack([to_linear(fields[3][:, :3]), fields[3][:, 3]])  # the files hold sRGB
         return (*fields, self._numbers(primitive["indices"]).reshape(-1, 3))
 
 

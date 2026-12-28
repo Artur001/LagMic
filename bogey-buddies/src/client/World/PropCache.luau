@@ -62,7 +62,7 @@ function PropCache.get(library: ArtLibrary.ArtLibrary, name: string, tint: strin
 		cache = {}
 		caches[library] = cache
 	end
-	local key = `{name} {tint or ""}`
+	local key = `{library.edition} {name} {tint or ""}`
 	local template = cache[key]
 	if not template then
 		template = build(library, name, tint)

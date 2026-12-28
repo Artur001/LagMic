@@ -62,7 +62,8 @@ local function artOf(name: string): ArtTypes.Art
 end
 
 local function template(name: string, tint: Color3?): Template
-	local key = if tint then `{name} {tint:ToHex()}` else name
+	local library = Art.get()
+	local key = `{library.edition} {name} {if tint then tint:ToHex() else ""}`
 	local found = templates[key]
 	if found then
 		return found
@@ -70,7 +71,6 @@ local function template(name: string, tint: Color3?): Template
 	local art = artOf(name)
 	local paints = PieceBuilder.paints(art.paints)
 	local new: Template = { art = art, parts = {} }
-	local library = Art.get()
 	local pieces = art.pieces or {}
 	local sculpted = PieceBuilder.sculpted(pieces, library)
 	for _, piece in pieces do

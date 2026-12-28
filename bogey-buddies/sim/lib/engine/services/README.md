@@ -67,7 +67,8 @@ end
 ## What is only a stub
 - Shop: nobody owns anything, every purchase prompt is cancelled. VR: never enabled. Experience events, ratings and feedback: prompts close.
 - Particles, beams, trails and animations are not drawn and move nothing. An animation is only known to the peer that plays it.
-- `AssetService` only knows `GetAudioMetadataAsync` and `CreateSurfaceAppearanceAsync`.
+- `AssetService` only knows `GetAudioMetadataAsync`, `CreateSurfaceAppearanceAsync` and `CreateEditableMeshAsync`, and an
+  `EditableMesh` only its vertex colours (option `meshColors`: `{ [mesh id] = { Color3, ... } }`).
 - The new audio objects (`AudioPlayer` and so on), avatars, groups and bans are not simulated.
 - A method that is missing says so: `"Class:Method is not implemented in rosim"`.
 

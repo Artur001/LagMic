@@ -35,6 +35,7 @@ local Controls: any = nil
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 local filled = 0
+local edition = 0 -- of the art library
 
 local moment: BallView.Moment = {
 	dt = 0,
@@ -140,6 +141,12 @@ local function update(dt: number)
 		return
 	end
 	local practice, toy = Holes.practice, practiceView()
+	if edition ~= Art.get().edition then
+		edition = Art.get().edition
+		for _, view in views do
+			BallView.remake(view)
+		end
+	end
 	local camera = workspace.CurrentCamera
 	moment.dt, moment.time = dt, os.clock()
 	moment.calm = GuiService.ReducedMotionEnabled or Settings.get("reduceMotion") == true

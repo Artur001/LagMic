@@ -1,8 +1,9 @@
 --!nonstrict
 --[[
-	AssetService: facts about uploaded sounds, and a SurfaceAppearance made from pictures. The rest is not simulated.
-	logic/Assets.luau decides which ids exist and how long sounds are.
+	AssetService: facts about uploaded sounds, a SurfaceAppearance made from pictures, and the vertex colours of a mesh. The
+	rest is not simulated. logic/Assets.luau decides which ids exist and how long sounds are.
 	Slow or failing with session.options.assets, see logic/WebCall.luau.
+	session.options.meshColors: { [mesh id] = { Color3, ... } }; meshes that are not listed are white.
 ]]
 
 local MAX_IDS = 30
@@ -52,6 +53,36 @@ return function(engine)
 			end
 			WebCall.call(peer, "assets", "AssetService:CreateSurfaceAppearanceAsync")
 			return surface
+		end,
+
+		CreateEditableMeshAsync = function(peer, _, content)
+			if typeof(content) ~= "Content" then
+				engine.fail("AssetService:CreateEditableMeshAsync needs a Content")
+			end
+			WebCall.call(peer, "assets", "AssetService:CreateEditableMeshAsync")
+			if not Assets.loads(content.Uri) then
+				engine.fail(`AssetService:CreateEditableMeshAsync: {content.Uri} is not available`)
+			end
+			local mesh = engine.new(peer, "EditableMesh")
+			local colors = engine.session.options.meshColors or {}
+			engine.raw(mesh).meshColors = colors[content.Uri] or { engine.datatypes.Color3.new(1, 1, 1) }
+			return mesh
+		end,
+	})
+
+	engine.methods("EditableMesh", {
+		GetColors = function(_, self)
+			local ids = {}
+			for id in engine.raw(self).meshColors do
+				table.insert(ids, id)
+			end
+			return ids
+		end,
+		GetColor = function(_, self, id)
+			return engine.raw(self).meshColors[id]
+		end,
+		Destroy = function(_, self)
+			engine.raw(self).meshColors = {}
 		end,
 	})
 end

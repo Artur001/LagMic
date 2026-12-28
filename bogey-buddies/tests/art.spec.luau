@@ -61,7 +61,8 @@ local function sourceFolder(path, name)
 	return node("Folder", name, children)
 end
 
--- world: { workspace = nodes, serverStorage = nodes, content = { holes, props, courses, looks, artIndex, icons } }
+-- world: { workspace = nodes, serverStorage = nodes, content = { holes, props, courses, looks, artIndex, icons },
+--          options = { studio, meshColors } for the engine }
 local function launch(world)
 	local content = world.content or {}
 	local files = {
@@ -75,7 +76,10 @@ local function launch(world)
 	for name, value in { Looks = content.looks, Icons = content.icons } do
 		table.insert(files, dataModule(name, value))
 	end
+	local options = world.options or {}
 	local session = Engine.launch({
+		studio = options.studio,
+		meshColors = options.meshColors,
 		place = {
 			k = {
 				node("Workspace", "Workspace", world.workspace),
@@ -110,6 +114,17 @@ local function noErrors(session)
 	check(first == nil, first and `{first.message}\n{first.trace}`)
 end
 
+-- The last line in the output that begins with these words.
+local function said(session, words)
+	local found = nil
+	for _, line in session.prints do
+		if string.sub(line.message, 1, #words) == words then
+			found = line.message
+		end
+	end
+	return found
+end
+
 local function worldModule(env, name)
 	return env.require(env.game.Players.LocalPlayer.PlayerScripts.Client.World[name])
 end
@@ -129,8 +144,8 @@ local PROBES = { o = { 0, 0, 0 }, x = { 10, 0, 0 }, y = { 0, 5, 0 }, z = { 0, 0,
 local ART_INDEX = {
 	format = 1,
 	files = {
-		core = { root = "bogey_core", probes = PROBES },
-		clover = { root = "bogey_clover", probes = PROBES },
+		core = { root = "bogey_core", probes = PROBES, paint = "804020" },
+		clover = { root = "bogey_clover", probes = PROBES, paint = "804020" },
 	},
 	meshes = {
 		oak_a_body = { file = "core", at = { 30, 0, 5 }, center = { 0.2, 6, -0.1 }, size = { 9, 12, 8 } },
@@ -208,6 +223,7 @@ local function import(file, options)
 		partSize = partSize:Max(Vector3.one * 0.001):Min(Vector3.one * 2048)
 		local partName, modelName = rename(name)
 		local part = node("MeshPart", partName, children, {
+			MeshId = `bogey://mesh/{name}`,
 			CFrame = { "CFrame", cframe:GetComponents() },
 			Size = { "Vector3", partSize.X, partSize.Y, partSize.Z },
 		})
@@ -337,8 +353,70 @@ test("missing and damaged meshes are left out", function()
 		omit = { lamp_2 = true },
 		resize = { clover_1_turf = 1.1 },
 	}, { lamp_2 = true, clover_1_turf = true })
-	local line = session.prints[#session.prints].message
-	check(string.find(line, "3 meshes are ready") and string.find(line, "clover_1_turf"), line)
+	local line = said(session, "Art: ")
+	for _, words in
+		{
+			"3 meshes are ready",
+			"1 did not arrive and stay plain parts (such as lamp_2 in bogey_core): import that file again",
+			"1 do not fit and stay plain parts (such as clover_1_turf in bogey_clover): delete that import",
+		}
+	do
+		check(string.find(line, words, 1, true), `"{words}" is missing in: {line}`)
+	end
+end)
+
+test("the owner hears about every picture that is missing", function()
+	local session, client = launch({
+		workspace = { import("core", { omit = { turf = true, icons = true } }), import("clover") },
+		content = { artIndex = ART_INDEX, looks = LOOKS },
+	})
+	client:exec(function(env)
+		local library = worldModule(env, "ArtLibrary").get()
+		check(not library:hasLook("turf"))
+		equal(library:image("icons"), nil)
+	end)
+	local line = said(session, "Art: ")
+	check(
+		string.find(
+			line,
+			"2 did not arrive and stay plain parts (such as image_icons in bogey_core, look_turf",
+			1,
+			true
+		),
+		line
+	)
+	noErrors(session)
+end)
+
+test("Studio tells whether it took the painted colours as they were meant", function()
+	local wanted = Color3.fromHex("804020")
+	local function answer(colors, studio)
+		local meshColors = {}
+		for letter in PROBES do
+			meshColors[`bogey://mesh/probe_{letter}`] = colors
+		end
+		local session, client = launch({
+			workspace = { import("core"), import("clover") },
+			content = { artIndex = ART_INDEX, looks = LOOKS },
+			options = { studio = studio ~= false, meshColors = meshColors },
+		})
+		client:exec(function(env)
+			worldModule(env, "ArtLibrary").get()
+		end)
+		session:run(1)
+		noErrors(session)
+		return said(session, "Art: the painted")
+	end
+	equal(answer({ wanted, wanted }), "Art: the painted colours are right")
+	equal(answer({ Color3.fromRGB(130, 62, 33) }), "Art: the painted colours are right") -- a little rounded
+	local pale = answer({ Color3.fromHex("BC8963") }) -- taken for linear numbers, as glTF has it
+	check(string.find(pale, "too pale. docs/SETUP.md, step 3", 1, true), pale)
+	local dark = answer({ Color3.fromHex("370D04") })
+	check(string.find(dark, "too dark. docs/SETUP.md, step 3", 1, true), dark)
+	for _, nothing in { {}, { Color3.new(1, 1, 1) } } do
+		check(string.find(answer(nothing), "colours are missing", 1, true))
+	end
+	equal(answer({ wanted }, false), nil, "players are not told, and may not look")
 end)
 
 test("a stretched or mirrored import is not used at all", function()
@@ -382,7 +460,7 @@ test("the game works with nothing or one file imported", function()
 			equal(library:image("sky_night_bk"), nil)
 			equal(library:icon("coin"), nil)
 		end)
-		local line = session.prints[#session.prints].message
+		local line = said(session, "Art: ")
 		check(
 			string.find(line, if #files > 0 then "not imported yet: bogey_core" else "no imported files"),
 			line

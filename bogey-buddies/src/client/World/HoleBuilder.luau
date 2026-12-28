@@ -399,6 +399,11 @@ function BuiltHole.wait(self: BuiltHole): boolean
 	return complete
 end
 
+-- Whether it was destroyed.
+function BuiltHole.isGone(self: BuiltHole): boolean
+	return self._destroyed
+end
+
 -- Moves windmills, bridges, scenery and the flag to where they are `time` seconds after the hole started.
 function BuiltHole.update(self: BuiltHole, time: number)
 	local camera = workspace.CurrentCamera

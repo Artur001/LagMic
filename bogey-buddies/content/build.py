@@ -329,10 +329,11 @@ def tidy(began):
 
 
 def _core_is_old():
-    """Whether one of the shared props, or one of the pictures that travel with them, is newer than their art file."""
+    """Whether a shared prop, a picture that travels with them, or the program that writes art files is newer than their file."""
     made = (ASSETS / "art" / "bogey_core.glb").stat().st_mtime
     sources = [STORE / "props" / f"{name}.pkl" for name in props.names() if props._builders[name][1] == "core"]
     sources += [*(ASSETS / "textures").iterdir(), *(ASSETS / "images").iterdir(), ASSETS / "looks.json"]
+    sources.append(Path(__file__).parent / "golfkit" / "glb.py")
     return any(not path.exists() or path.stat().st_mtime > made for path in sources)
 
 

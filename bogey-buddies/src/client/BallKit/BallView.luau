@@ -174,6 +174,16 @@ function BallView.destroy(view: BallView)
 	view.folder:Destroy()
 end
 
+-- The ball is made again in the next frame, because some of its meshes cannot be had after all.
+function BallView.remake(view: BallView)
+	if view.skin then
+		Figures.destroy(view.skin)
+		view.skin = nil
+	end
+	table.clear(view.worn)
+	view.stale = true
+end
+
 -- Says whether an attribute of the record differs from what is built, and remembers it.
 local function changed(view: BallView, name: string): boolean
 	local value = view.record:GetAttribute(name)

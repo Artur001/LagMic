@@ -146,8 +146,71 @@ test("whoever joins at the podium sees the winners when the screen goes up", fun
 end)
 
 -- The real courses with all their meshes and pictures, as they are after the import.
+local function realPlace()
+	return load("sim/lib/shot.luau").placeWithArt(host.getenv("REAL_PLACE") or "build/real_place.json")
+end
+
+-- Our own meshes in the hole that this person sees: { [name] = id }, and the number of plain parts.
+local function meshesOf(person)
+	return person.client:exec(function()
+		local names, parts = {}, 0
+		for _, part in person:hole().built.model:GetDescendants() do
+			if part:IsA("MeshPart") then
+				names[part.Name] = part.MeshId
+			elseif part:IsA("Part") then
+				parts += 1
+			end
+		end
+		return names, parts
+	end)
+end
+
+-- Files that Roblox is still checking, or has refused, do not load for anybody. Without them there must still be a hole.
+test("meshes that Roblox does not hand out are replaced by plain parts", function()
+	local place = realPlace()
+	-- Which two holes come first with this seed?
+	local look = Game.launch({ seed = 7, place = place })
+	look:join("Ana")
+	look:reach("Play")
+	local first, second = look:state("HoleId"), look:state("NextHoleId")
+
+	local bad = {}
+	for name in load("sim/lib/shot.luau").artIndex().meshes do
+		for _, start in { `^{first}_land`, `^{first}_deck1`, `^{second}_land` } do
+			if string.find(name, start) then
+				table.insert(bad, `bogey://mesh/{name}`)
+			end
+		end
+	end
+	check(#bad >= 3, `there is something to take away on {first} and {second}`)
+
+	local game = Game.launch({ seed = 7, place = place, badAssets = bad })
+	local ana = game:join("Ana")
+	local took = arrive(game, ana, 30)
+	check(took < 12, `it does not take much longer: {took} s`)
+	local function checkHole(id)
+		equal(ana:hole().id, id)
+		check(ana:hole().built.done, `{id} is not finished`)
+		local names, parts = meshesOf(ana)
+		for name, content in names do
+			check(not table.find(bad, content), `{id}: nobody would see {name}`)
+		end
+		check(parts > 20, `{id}: plain parts stand in for them`)
+	end
+	checkHole(first)
+	check(
+		game:runUntil(function()
+			ana:putt()
+			return ana:hole() ~= nil and ana:hole().id == second
+		end, 120),
+		"on to the next hole"
+	)
+	game:run(1)
+	checkHole(second)
+end)
+
 test("a slow connection waits a while and not longer", function()
-	local place = load("sim/lib/shot.luau").placeWithArt(host.getenv("REAL_PLACE") or "build/real_place.json")
+	local place = realPlace()
 	local game = Game.launch({ seed = 5, place = place })
 	local ana = game:join("Ana")
 	local quick = arrive(game, ana, 30)

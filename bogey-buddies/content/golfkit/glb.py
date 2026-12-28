@@ -11,6 +11,7 @@ import io
 import json
 import os
 import struct
+from dataclasses import replace
 
 import numpy as np
 from PIL import Image
@@ -18,13 +19,16 @@ from PIL import Image
 from . import forms, frames
 from .hole import ASSETS
 from .mesh import Mesh
-from .shading import to_linear
+from .shading import rgb
 
 PROBES = {"o": (0, 0, 0), "x": (10, 0, 0), "y": (0, 5, 0), "z": (0, 0, 20)}
+PROBE_PAINT = "804020"  # colour of the cubes: the game looks at what Studio made of it
 LARGEST_FILE = 20 * 1024 * 1024  # Studio's limit for one import
 FULL_FILE = 15_000_000  # bytes; a world with more meshes than that is spread over several files
 LARGEST_MESH = 10_000  # triangles; Roblox takes 20,000, but nothing in a toy box needs that many
 
+# Roblox wants every mesh to have some volume. A flat sheet gets a foot of this width and depth, hidden in what it lies on.
+_FLAT, _FOOT_WIDE, _FOOT_DEEP = 0.01, 0.1, 0.06
 # Where the shelf of meshes begins and how it is laid out, in studs.
 _SHELF_START, _SHELF_WIDTH, _SHELF_GAP = 30.0, 320.0, 3.0
 
@@ -107,9 +111,12 @@ def _write_file(folder, file, meshes, index):
     """Writes one .glb, notes in the index what it contains and returns its size in bytes."""
     glb = Glb()
     paint = glb.material("paint", roughness=0.6)
+    cube = forms.box((1, 1, 1), 0.06)
+    cube.colors = np.tile([*rgb(PROBE_PAINT), 1.0], (len(cube.vertices), 1))
     for letter, place in PROBES.items():
-        glb.mesh(f"probe_{letter}", forms.box((1, 1, 1), 0.06), place, paint)
+        glb.mesh(f"probe_{letter}", cube, place, paint)
 
+    meshes = [_with_volume(mesh) for mesh in meshes]
     spots = _shelf([mesh.bounds for mesh in meshes])
     for mesh, at in zip(meshes, spots):
         if len(mesh.faces) > LARGEST_MESH:
@@ -126,12 +133,43 @@ def _write_file(folder, file, meshes, index):
     if file == "core":
         _add_carriers(glb, index)
 
-    index["files"][file] = {"root": f"bogey_{file}", "probes": {k: list(v) for k, v in PROBES.items()}}
+    probes = {letter: list(place) for letter, place in PROBES.items()}
+    index["files"][file] = {"root": f"bogey_{file}", "probes": probes, "paint": PROBE_PAINT}
     data = glb.to_bytes()
     if len(data) > LARGEST_FILE:
         raise ValueError(f"bogey_{file}.glb is {len(data) / 1e6:.1f} MB, Studio takes at most 20 MB")
     _replace(folder / f"bogey_{file}.glb", data)
     return len(data)
+
+
+def _with_volume(mesh):
+    """A flat sheet with a tiny foot under its largest triangle; every other mesh as it is."""
+    low, high = mesh.bounds
+    if (high - low).min() > _FLAT:
+        return mesh
+    corners = mesh.vertices[mesh.faces]
+    outward = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    size = np.linalg.norm(outward, axis=1)
+    largest = int(np.argmax(size))
+    down, own = -outward[largest] / size[largest], mesh.faces[largest]
+
+    def foot(values):
+        """The three corners of the triangle drawn together, and its middle."""
+        middle = values[own].mean(axis=0)
+        return np.vstack([middle + (values[own] - middle) * near, middle])
+
+    reach = np.linalg.norm(corners[largest] - corners[largest].mean(axis=0), axis=1).max()
+    near = min(_FOOT_WIDE / reach, 1)
+    first = len(mesh.vertices)
+    more = {
+        "vertices": foot(mesh.vertices) + down * np.array([[0.01], [0.01], [0.01], [_FOOT_DEEP]]),
+        "normals": None if mesh.normals is None else np.array([-down, -down, -down, down]),
+        "uvs": None if mesh.uvs is None else foot(np.asarray(mesh.uvs)),
+        "colors": None if mesh.colors is None else foot(np.asarray(mesh.colors)),
+    }
+    fields = {k: None if v is None else np.concatenate([getattr(mesh, k), v]) for k, v in more.items()}
+    faces = np.array([[0, 1, 2], [1, 0, 3], [2, 1, 3], [0, 2, 3]]) + first
+    return replace(mesh, faces=np.concatenate([mesh.faces, faces]), **fields)
 
 
 def _shelf(bounds):
@@ -226,8 +264,9 @@ class Glb:
             # Our pictures count from the bottom, glTF from the top.
             attributes["TEXCOORD_0"] = self._numbers(np.asarray(mesh.uvs) * [1, -1] + [0, 1], _FLOAT)
         if mesh.colors is not None:
-            linear = np.column_stack([to_linear(np.clip(mesh.colors[:, :3], 0, 1)), mesh.colors[:, 3]])
-            attributes["COLOR_0"] = self._numbers(np.round(linear * 65535), _SHORT, normalized=True)
+            # glTF asks for linear numbers. Studio seems to take them as they are, so these are sRGB (docs/RESEARCH.md). The
+            # game looks at the cubes and tells the owner if that was wrong; tools/paint.html turns the finished files round.
+            attributes["COLOR_0"] = self._numbers(np.round(np.clip(mesh.colors, 0, 1) * 65535), _SHORT, normalized=True)
         kind = _SHORT if len(mesh.vertices) < 65535 else _INT
         indices = self._numbers(mesh.faces.reshape(-1, 1), kind, target=34963)
         nodes, meshes = self.doc["nodes"], self.doc["meshes"]

@@ -4,6 +4,15 @@ const COMPONENTS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: 
 const WIDTHS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const LARGEST = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
 
+// Our files hold vertex colours as sRGB numbers, the way Studio takes them (docs/CONTENT_FORMAT.md); light is added up linearly.
+function linearColors(colors) {
+	for (let i = 0; i < colors.data.length; i++) {
+		const v = colors.data[i];
+		if (i % colors.width < 3) colors.data[i] = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+	}
+	return colors;
+}
+
 export class Glb {
 	static async load(url) {
 		const response = await fetch(url);
@@ -41,7 +50,7 @@ export class Glb {
 		return { width, count: accessor.count, data: out };
 	}
 
-	// The primitives of a mesh around its own origin: [{ position, normal, uv, color, index }].
+	// The primitives of a mesh around its own origin: [{ position, normal, uv, color (linear), index }].
 	mesh(name) {
 		const node = this.nodes.get(name);
 		if (!node || node.mesh === undefined) return null;
@@ -49,7 +58,7 @@ export class Glb {
 			position: this.accessor(p.attributes.POSITION),
 			normal: p.attributes.NORMAL === undefined ? null : this.accessor(p.attributes.NORMAL),
 			uv: p.attributes.TEXCOORD_0 === undefined ? null : this.accessor(p.attributes.TEXCOORD_0),
-			color: p.attributes.COLOR_0 === undefined ? null : this.accessor(p.attributes.COLOR_0),
+			color: p.attributes.COLOR_0 === undefined ? null : linearColors(this.accessor(p.attributes.COLOR_0)),
 			index: p.indices === undefined ? null : this.accessor(p.indices).data,
 		}));
 	}

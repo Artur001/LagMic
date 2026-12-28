@@ -69,26 +69,46 @@ type Room = { left: number, top: number, right: number, bottom: number }
 local room: Room? = nil
 local roomSince = 0
 
+local function build(file: Content.Hole, budget: number?): HoleBuilder.BuiltHole
+	return HoleBuilder.build(file, ORIGIN, Art.get(true), {
+		course = Evening,
+		weak = Quality.level == 1,
+		budgetMs = budget,
+	})
+end
+
+-- Fetches what it needs. When some meshes cannot be had it is built again without them, unless the show is on already
+-- (see Controllers/Holes).
+local function fetch(file: Content.Hole, first: HoleBuilder.BuiltHole, progress: ((share: number) -> ())?)
+	if not first:wait() then
+		return
+	end
+	if progress then
+		progress(0)
+	end
+	if Preload.hole(first.model, "clubhouse", Art.get(true), progress) then
+		return
+	end
+	local second = build(file, first.options.budgetMs)
+	second:wait()
+	if Clubhouse.built == first and not Clubhouse.open then
+		Clubhouse.built = second
+		first:destroy()
+	else
+		second:destroy()
+	end
+end
+
 local function prepare(budget: number)
-	local built = Clubhouse.built
+	local built, file = Clubhouse.built, doc
 	if built then
 		built.options.budgetMs = budget
-	elseif doc then
-		local new = HoleBuilder.build(doc, ORIGIN, Art.get(), {
-			course = Evening,
-			weak = Quality.level == 1,
-			budgetMs = budget,
-		})
+	elseif file then
+		local new = build(file, budget)
 		Clubhouse.built = new
-		task.spawn(function()
-			if new:wait() then
-				local covers = {}
-				for _, course in Content.courses() do
-					table.insert(covers, course.cover) -- for the voting cards
-				end
-				Preload.hole(new.model, "clubhouse", Art.get(), covers)
-			end
-		end)
+		if not Curtain.isDown() then
+			task.spawn(fetch, file, new, nil)
+		end
 	end
 end
 
@@ -252,14 +272,16 @@ local function open()
 		return
 	end
 	prepare(BUDGET_NOW)
-	local built = Clubhouse.built :: HoleBuilder.BuiltHole
 	if Curtain.isDown() then
-		Curtain.wait(built, "clubhouse")
+		Curtain.wait(function(progress)
+			fetch(file, Clubhouse.built :: HoleBuilder.BuiltHole, progress)
+		end)
 		if State.get("Phase") ~= "Podium" then
 			return -- the next course has begun, its first hole lifts the curtain
 		end
 		Curtain.lift()
 	end
+	local built = Clubhouse.built :: HoleBuilder.BuiltHole
 	Clubhouse.open = true
 	-- The cards of the podium may have asked for their room before the clubhouse was ready.
 	clock, showTime, roomSince = 0, 0, 0

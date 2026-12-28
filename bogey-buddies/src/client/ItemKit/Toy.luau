@@ -86,7 +86,7 @@ end
 
 -- A toy, somewhere out of sight until Toy.place is called.
 function Toy.take(name: string, tint: Color3?): Toy
-	local key = if tint then `{name} {tint:ToHex()}` else name
+	local key = `{Art.get().edition} {name} {if tint then tint:ToHex() else ""}`
 	local kept = spare[key]
 	local toy = if kept then table.remove(kept) else nil
 	local new: Toy = toy or build(name, key, tint)

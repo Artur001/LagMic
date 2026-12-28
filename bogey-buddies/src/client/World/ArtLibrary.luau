@@ -14,6 +14,7 @@
 
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ArtTypes = require(script.Parent.ArtTypes)
 local GameContent = require(ReplicatedStorage.Shared.Content)
@@ -25,6 +26,7 @@ local ICON_SIZE = 128 -- pixels
 local WHITE = Color3.new(1, 1, 1)
 local PLAIN: ArtTypes.Look = { material = "SmoothPlastic" }
 local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
+local PAINT_TOLERANCE = 0.05
 
 -- Colours of the looks whose picture brings its own, for the time without it.
 local PLAIN_COLORS = {
@@ -53,7 +55,7 @@ type CarrierEntry = { file: string, mesh: string }
 
 -- assets/art/index/
 export type Index = {
-	files: { [string]: { root: string, probes: { [string]: { number } } } },
+	files: { [string]: { root: string, probes: { [string]: { number } }, paint: string? } },
 	meshes: { [string]: MeshEntry },
 	looks: { [string]: CarrierEntry },
 	images: { [string]: CarrierEntry },
@@ -73,6 +75,8 @@ type Data = {
 	misfits: { [string]: boolean }, -- meshes that were found but do not fit
 	carriers: { [string]: MeshPart },
 	surfaces: { [string]: SurfaceAppearance }, -- by look
+	sample: { part: MeshPart, paint: Color3 }?, -- something whose painted colour is known
+	edition: number, -- goes up when something was taken out; whoever keeps copies has to make them again
 }
 
 local ArtLibrary = {}
@@ -156,6 +160,8 @@ function ArtLibrary.new(
 			misfits = {},
 			carriers = {},
 			surfaces = {},
+			sample = nil,
+			edition = 0,
 		} :: Data,
 		ArtLibrary
 	)
@@ -180,6 +186,7 @@ end
 function ArtLibrary._read(self: ArtLibrary, import: Instance)
 	local found: { { name: string, part: MeshPart } } = {}
 	local probes: { [string]: Vector3 } = {}
+	local cube: MeshPart? = nil
 	local file: string? = nil
 	for _, part in import:GetDescendants() do
 		if not part:IsA("MeshPart") then
@@ -193,6 +200,7 @@ function ArtLibrary._read(self: ArtLibrary, import: Instance)
 			local probe = nameOf(part, PROBES, import)
 			if probe then
 				probes[PROBES[probe]] = part.Position
+				cube = part
 			end
 		end
 	end
@@ -200,6 +208,10 @@ function ArtLibrary._read(self: ArtLibrary, import: Instance)
 		return
 	end
 	self.imported[file] = true
+	local paint = self.index.files[file].paint
+	if cube and paint then
+		self.sample = { part = cube, paint = Values.color(paint) }
+	end
 
 	local fit = self:_fit(file, probes)
 	for _, candidate in found do
@@ -248,6 +260,48 @@ function ArtLibrary._fit(self: ArtLibrary, file: string, found: { [string]: Vect
 		z = Values.vector(places.z),
 	}
 	return ImportFit.fromProbes(expected, { o = o, x = x, y = y, z = z })
+end
+
+--[[
+	Roblox does not hand out every file: some are still being checked, some were refused, some may not be used in this
+	game. Whatever needs one of these is shown in the simple way from now on. isRefused gets the id of a mesh or picture.
+]]
+function ArtLibrary.withdraw(self: ArtLibrary, isRefused: (content: string) -> boolean)
+	local meshes, pictures = 0, 0
+	for name, mesh in self.meshes do
+		if isRefused(mesh.source.MeshId) then
+			self.meshes[name] = nil
+			meshes += 1
+		end
+	end
+	for name, carrier in self.carriers do
+		local picture = pictureOf(carrier)
+		if picture and isRefused(picture) then
+			self.carriers[name] = nil
+			pictures += 1
+		end
+	end
+	if meshes + pictures > 0 then
+		self.edition += 1
+		warn(
+			`Art: Roblox does not show {meshes} meshes and {pictures} pictures (yet). Are they still being checked?`
+		)
+	end
+end
+
+-- The imported parts of one file, for those who fetch them in advance.
+function ArtLibrary.sources(self: ArtLibrary, file: string): { MeshPart }
+	local names, list = {}, {}
+	for name in self.meshes do
+		if self.files[name] == file then
+			table.insert(names, name)
+		end
+	end
+	table.sort(names)
+	for index, name in names do
+		list[index] = self.meshes[name].source
+	end
+	return list
 end
 
 -- Whether a mesh can be used.
@@ -322,33 +376,82 @@ end
 
 -- One line for the output window.
 function ArtLibrary.summary(self: ArtLibrary): string
-	local missing, misfits, meshes = {}, {}, 0
+	local missing, misfits, lost, meshes = {}, {}, {}, 0
+	local function called(name: string): string
+		return `{name} in {self.index.files[self.files[name]].root}`
+	end
 	for name, file in self.index.files do
 		if not self.imported[name] then
 			table.insert(missing, file.root)
 		end
 	end
-	for name in self.misfits do
-		table.insert(misfits, name)
+	for name, entry in self.index.meshes do
+		if self.meshes[name] then
+			meshes += 1
+		elseif self.misfits[name] then
+			table.insert(misfits, called(name))
+		elseif self.imported[entry.file] then
+			table.insert(lost, called(name))
+		end
 	end
-	for _ in self.meshes do
-		meshes += 1
+	for _, carriers in { self.index.looks, self.index.images } do
+		for _, entry in carriers do
+			local carrier = self.carriers[entry.mesh]
+			if self.imported[entry.file] and not (carrier and pictureOf(carrier)) then
+				table.insert(lost, called(entry.mesh))
+			end
+		end
 	end
-	table.sort(missing)
-	table.sort(misfits)
 
 	if next(self.imported) == nil then
 		return "Art: no imported files, everything is shown with plain parts (docs/SETUP.md explains the import)"
 	end
+	local function some(names: { string }): string
+		table.sort(names)
+		return table.concat(names, ", ", 1, math.min(#names, 5))
+	end
 	local text = `Art: {meshes} meshes are ready`
 	if #missing > 0 then
+		table.sort(missing)
 		text ..= `, not imported yet: {table.concat(missing, ", ")}`
 	end
+	if #lost > 0 then
+		text ..= `, {#lost} did not arrive and stay plain parts (such as {some(lost)}): import that file again`
+	end
 	if #misfits > 0 then
-		local names = table.concat(misfits, ", ", 1, math.min(#misfits, 5))
-		text ..= `, {#misfits} do not fit and stay plain parts (such as {names}): delete that import and do it again`
+		text ..= `, {#misfits} do not fit and stay plain parts (such as {some(misfits)}): delete that import and do it again`
 	end
 	return text
+end
+
+--[[
+	What became of the painted colours. The art files hold them as sRGB numbers, and nobody but Studio can say whether it
+	takes them that way. Every file has cubes in a colour that the index knows, and inside Studio a script may look into
+	the meshes of its owner. Nothing comes back when there is nothing to look at.
+]]
+function ArtLibrary.paint(self: ArtLibrary): string?
+	local sample = self.sample
+	if not sample then
+		return nil
+	end
+	local ok, mesh = pcall(function()
+		return AssetService:CreateEditableMeshAsync(Content.fromUri(sample.part.MeshId))
+	end)
+	if not ok or not mesh then
+		return nil
+	end
+	local ids = mesh:GetColors()
+	local color = if ids[1] then mesh:GetColor(ids[1]) else nil
+	mesh:Destroy()
+	if not color or math.min(color.R, color.G, color.B) > 0.99 then
+		return "Art: the painted colours are missing. Import the files again, with Ignore Vertex Colors switched off"
+	end
+	local wanted = sample.paint
+	local lighter = (color.R + color.G + color.B - wanted.R - wanted.G - wanted.B) / 3
+	if math.abs(lighter) < PAINT_TOLERANCE then
+		return "Art: the painted colours are right"
+	end
+	return `Art: the painted colours are too {if lighter > 0 then "pale" else "dark"}. docs/SETUP.md, step 3, says what to do`
 end
 
 local function waitForArt(): Instance?
@@ -383,6 +486,14 @@ local function putTogether(): ArtLibrary
 		library = ArtLibrary.new(index, looks, icons)
 	end
 	print(library:summary())
+	if RunService:IsStudio() then
+		task.spawn(function()
+			local paint = library:paint()
+			if paint then
+				print(paint)
+			end
+		end)
+	end
 	return library
 end
 
