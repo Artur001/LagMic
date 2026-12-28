@@ -39,10 +39,10 @@
 		"Atmosphere": {
 			"Density": 0,
 			"Offset": 0,
-			"Color": "3C286E",
+			"Color": "B47CFF",
 			"Decay": "140E32",
 			"Glare": 0,
-			"Haze": 0
+			"Haze": 1.6
 		},
 		"Clouds": {
 			"Enabled": false,
@@ -97,6 +97,10 @@
 	},
 	"painted": {
 		"sky": "nebula",
+		"Atmosphere": {
+			"Haze": 0,
+			"Color": "3C286E"
+		},
 		"Sky": {
 			"StarCount": 0
 		}

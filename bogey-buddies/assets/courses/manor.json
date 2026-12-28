@@ -38,7 +38,7 @@
 		"Atmosphere": {
 			"Density": 0.3,
 			"Offset": 0,
-			"Color": "9A86CC",
+			"Color": "DDA6FF",
 			"Decay": "5A4596",
 			"Glare": 0,
 			"Haze": 1.5
@@ -93,7 +93,8 @@
 		"sky": "manor",
 		"Atmosphere": {
 			"Density": 0.26,
-			"Haze": 0
+			"Haze": 0,
+			"Color": "9A86CC"
 		},
 		"Clouds": {
 			"Enabled": false

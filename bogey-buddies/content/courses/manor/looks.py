@@ -19,13 +19,13 @@ tune(
         "ClockTime": 0.6, "GeographicLatitude": 30, "Brightness": 3.1, "ExposureCompensation": 0.95,
         "Ambient": "9A8CB4", "OutdoorAmbient": "B3A4CC", "ColorShift_Top": "2A2430", "ShadowSoftness": 0.3,
     },
-    Atmosphere={"Density": 0.3, "Haze": 1.5, "Color": "9A86CC", "Decay": "5A4596"},
+    Atmosphere={"Density": 0.3, "Haze": 1.5, "Color": "DDA6FF", "Decay": "5A4596"},
     Bloom={"Intensity": 0.6, "Size": 26, "Threshold": 1.5},
     ColorCorrection={"Brightness": 0.02, "Contrast": 0.1, "Saturation": 0.12, "TintColor": "FFF4EC"},
     # Moon, stars, clouds and mist are in the paint (textures/skies.py).
     painted={
         "sky": "manor",
-        "Atmosphere": {"Density": 0.26, "Haze": 0},
+        "Atmosphere": {"Density": 0.26, "Haze": 0, "Color": "9A86CC"},
         "Clouds": {"Enabled": False},
         "Sky": {"StarCount": 0, "MoonAngularSize": 0},
     },

@@ -14,7 +14,9 @@ course.tune(
     },
     ColorCorrection={"Contrast": 0.08, "Saturation": 0.0, "TintColor": "FFF8FF"},
     Bloom={"Intensity": 0.8, "Size": 28, "Threshold": 1.3},
-    painted={"sky": "nebula", "Sky": {"StarCount": 0}},
+    # Violet haze over the grey-blue lower half of the usual sky; the painted one is complete by itself.
+    Atmosphere={"Haze": 1.6, "Color": "B47CFF"},
+    painted={"sky": "nebula", "Atmosphere": {"Haze": 0, "Color": "3C286E"}, "Sky": {"StarCount": 0}},
     terrainColors={
         "Slate": "B7AEDC",
         "Rock": "5B4C96",
