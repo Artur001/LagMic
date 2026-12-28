@@ -1123,6 +1123,36 @@ test("the camera", function()
 	silent(session)
 end)
 
+test("the camera of a phone with a notch draws behind it, but its viewport leaves the notch out", function()
+	local session = launch()
+	local ana = session:addClient({
+		name = "Ana",
+		input = "Touch",
+		viewport = { 844, 390 },
+		safeArea = { left = 47, right = 47, bottom = 21 },
+	})
+	session:run(1)
+	on(ana, function()
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = 90
+		camera.CFrame = CFrame.new(0, 50, 0)
+		equal(camera.ViewportSize, Vector2.new(844 - 47 - 47, 390 - 21))
+		local GuiService = game:GetService("GuiService")
+		local whole = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+		equal(whole.Width, 844, "the whole screen")
+		equal(whole.Height, 390, "the whole screen")
+		equal(whole.Min.X, -47, "it begins to the left of what buttons count from")
+		-- Straight ahead is the middle of the whole screen, and the 90 degrees reach from its upper to its lower edge.
+		local at = camera:WorldToViewportPoint(Vector3.new(0, 50, -10))
+		close(at, 422 - 47, 195, 10)
+		at = camera:WorldToViewportPoint(Vector3.new(0, 59, -10))
+		close(at, 422 - 47, 195 - 0.9 * 195, 10)
+		close(camera:ViewportPointToRay(422 - 47, 195).Direction, 0, 0, -1, "and back")
+	end)
+	silent(session)
+end)
+
 test("HttpService", function()
 	on(server, function()
 		local HttpService = game:GetService("HttpService")
