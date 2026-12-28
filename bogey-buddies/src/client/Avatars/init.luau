@@ -174,7 +174,7 @@ local function bubblePlace(record: State.Record): () -> Vector3?
 				return hole.origin + hole.data.cupPos + Vector3.new(aside, 1.5, 0)
 			end
 		end
-		local root = Avatars.root(if userId > 0 then Players:GetPlayerByUserId(userId) else nil)
+		local root = Avatars.root(if userId ~= 0 then Players:GetPlayerByUserId(userId) else nil)
 		return if root then root.Position + Vector3.new(0, root.Size.Y / 2 * LOOK_ABOVE + 1, 0) else nil
 	end
 end

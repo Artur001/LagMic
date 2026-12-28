@@ -30,8 +30,15 @@ Person.__index = Person
 
 -- options: those of Engine.launch, plus `place` for another place file.
 function Game.launch(options: any?): any
-	local settings: any =
-		{ place = PLACE, studio = true, latency = 0.05, jitter = 0.005, loss = 0.02, seed = 1 }
+	local settings: any = {
+		place = PLACE,
+		studio = true,
+		latency = 0.05,
+		jitter = 0.005,
+		loss = 0.02,
+		seed = 1,
+		assetLengths = { ["rbxassetid://9112766203"] = 80 }, -- the cheering crowd; we use a part of it
+	}
 	for key, value in options or {} do
 		settings[key] = value
 	end

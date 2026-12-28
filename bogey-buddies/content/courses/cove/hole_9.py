@@ -6,7 +6,7 @@ from golfkit.gadgets import PENDULUM_AXLE, launch
 
 from .machines import afloat
 
-RING = 22
+RING = 19
 MIDDLE = (0.0, -12.0 - RING)
 
 
@@ -24,36 +24,39 @@ def sway(h, at, period, phase):
 @hole("cove_9", "The Sock Kraken", par=4, hint="Once around, then feed the kraken!")
 def the_sock_kraken(h):
     ring = h.deck()
-    ring.lane((0, 0), width=9).straight(12).tee(4)
-    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(236, RING).left(84, 8, width=7).straight(1)
+    # Coming from the left: a ball hit straight along the lane meets the ring, one aimed at the kraken meets the golden cannon.
+    ring.lane((-5.5, 0, 4.5), heading=-22, width=9).straight(20).tee(4)
+    ring.rect(-2.6, -13.5, 6.4, 6.5)
+    ring.cut(outline.circle(-3.3, -5.2, 1.15))
+    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(212, RING).left(115, 7, width=6.5).widen(4.6, over=1.5).straight(1.5)
     mouth = (MIDDLE[0], 8.6, MIDDLE[1])
-    end = lane.at(-2)
+    end = lane.at(-1.2)
     isle = h.deck()
     isle.circle(0, -96, 12)
     isle.cup(0, -98)
     turn = math.degrees(math.atan2(-(mouth[0] - end[0]), -(mouth[2] - end[2])))
-    gadgets.cannon(h, (*end[:3], 0, turn, 0), target=mouth, angle=55, mark=False)
+    gadgets.cannon(h, (*end[:3], 0, turn, 0), target=mouth, angle=55, mark=False, tint="FF6B5A")
     # The kraken swallows, thinks about it, and hiccups the ball over to Treasure Island.
     gulp = h.zone("Cannon", (*mouth, 0, 0, 0), (5.4, 3.4, 5.4), power=1)
     out = (mouth[0], 10.8, mouth[2] - 0.5)
-    speed = launch(out, (0, 0, -90), 55)
-    h.link(gulp, h.zone("PortalExit", (*out, 55, 0, 0), (1.5, 1.5, 1.5), power=speed))
-    # The bold way: a spring in front of the tee, aimed at the mouth.
-    gadgets.spring(h, (0, 0, -14.2, 0, 0, 0), power=0.7)
-    for i, d in enumerate((21, 40, 59, 78)):
+    speed = launch(out, (0, 0, -88), 70)
+    h.link(gulp, h.zone("PortalExit", (*out, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
+    # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
+    gadgets.cannon(h, (-3.2, 0, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
+    for i, d in enumerate((17, 32, 47, 62)):
         sway(h, lane.at(d), 4.4, i * 0.25)
-    h.path = [(0, 0, -4), *[tuple(lane.at(d)[:3]) for d in range(2, 104, 8)], mouth, (0, 25, -60), (0, 0, -90), (0, 0, -98)]
+    h.path = [(-4, 0, 0.8), *[tuple(lane.at(d)[:3]) for d in range(2, 86, 7)], mouth, (0, 25, -60), (0, 0, -90), (0, 0, -98)]
     h.island(around=[isle], margin=15)
 
     water = h.land.water
-    h.place("bay_kraken", (MIDDLE[0], water + 0.9, MIDDLE[1], 0, 180, 0), solid=False)
+    h.place("bay_kraken", (MIDDLE[0], water + 0.9, MIDDLE[1], 0, 180, 0))
     h.place("bay_whirl", (MIDDLE[0], water + 0.15, MIDDLE[1], 0, 0, 0), solid=False)
     for angle in (200, 245):
         a = math.radians(angle)
         afloat(h, "bay_kraken_tip", MIDDLE[0] + 11 * math.cos(a), MIDDLE[1] - 11 * math.sin(a), turn=angle, scale=0.8)
     h.stand("bay_chest", -9, -111, turn=195, scale=1.4)
     h.stand("bay_coins", 4, -112, turn=20, scale=1.2)
-    h.stand("bay_coins", 15.5, -101, turn=120)
+    h.stand("bay_coins", 15.5, -101, turn=120, scale=0.8)
     h.stand("bay_palm_a", -16, -101, turn=70, scale=1.2)
     h.stand("bay_palm_b", 12.5, -109, turn=200, scale=1.2)
     h.stand("bay_duck", -15.5, -91, turn=235)

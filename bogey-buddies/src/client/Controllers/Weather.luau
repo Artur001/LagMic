@@ -21,6 +21,7 @@ local Pops = require(script.Parent.Parent.Fx.Pops)
 local Quality = require(script.Parent.Parent.Quality)
 local Scenery = require(script.Parent.Parent.Fx.Scenery)
 local Settings = require(script.Parent.Settings)
+local others = require(script.Parent.Parent.UI.Others)
 
 type Stream = Scenery.Stream
 type Rig =
@@ -259,6 +260,21 @@ function Weather.start()
 	end)
 	if Holes.current then
 		open(Holes.current)
+	end
+	local clubhouse = others("Clubhouse")
+	if clubhouse then
+		local leave: (() -> ())? = nil
+		clubhouse.opened:connect(function(built)
+			leave = Weather.dress(built)
+			Weather.air(clubhouse.course.air)
+		end)
+		clubhouse.closed:connect(function()
+			if leave then
+				leave()
+				leave = nil
+			end
+			Weather.air(nil)
+		end)
 	end
 	Frame.on("Camera", update)
 end

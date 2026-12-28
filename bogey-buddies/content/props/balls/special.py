@@ -5,18 +5,15 @@ import math
 import numpy as np
 import shapely
 import shapely.affinity
-
 from golfkit import forms, shading
 from golfkit.shading import CREAM, INK
 from golfkit.shapes import block, heart, orb, star
 
 from .globe import (
-    R,
     Globe,
+    R,
     Stamp,
-    around_axis,
     away,
-
     dome,
     either,
     frame_at,
@@ -45,7 +42,10 @@ def _rgb(*colors):
 
 def closed_eye(stamp, x, y, size=0.2, width=0.055, smile=True):
     """An eye that is shut: a bow, open upwards when it smiles in its sleep."""
-    bow = [(x + size * s, y + (0.3 if smile else -0.3) * size * (1 - s * s) * (-1 if smile else 1) * -1) for s in np.linspace(-0.6, 0.6, 7)]
+    bow = [
+        (x + size * s, y + (0.3 if smile else -0.3) * size * (1 - s * s) * (-1 if smile else 1) * -1)
+        for s in np.linspace(-0.6, 0.6, 7)
+    ]
     return stamp.line(bow, width)
 
 
@@ -54,10 +54,23 @@ def ladybird(p):
     face = Stamp((0, 0.12, -1))
     head = lambda d: away(d, face.centre) - 0.78  # noqa: E731
     belly = lambda d: away(d, (0, -1, 0.15)) - 0.72  # noqa: E731
-    dots = np.array([(0, 0.95, -0.36), (0.8, 0.62, -0.25), (-0.8, 0.62, -0.25), (0.55, 0.62, 0.62), (-0.55, 0.62, 0.62), (0.92, -0.05, 0.5), (-0.92, -0.05, 0.5)])
+    dots = np.array(
+        [
+            (0, 0.95, -0.36),
+            (0.8, 0.62, -0.25),
+            (-0.8, 0.62, -0.25),
+            (0.55, 0.62, 0.62),
+            (-0.55, 0.62, 0.62),
+            (0.92, -0.05, 0.5),
+            (-0.92, -0.05, 0.5),
+        ]
+    )
     dot = lambda d: spots(d, dots, [0.27, 0.24, 0.24, 0.25, 0.25, 0.23, 0.23])[0]  # noqa: E731
     back = lambda d: np.where((head(d) < 0) | (belly(d) < 0), 5, np.where((d[:, 1] > 0) | (d[:, 2] > 0), d[:, 0], 5))  # noqa: E731
-    cheeks = either(face.inside(shapely.affinity.translate(_oval(0.2, 0.24), 0.44, 0.02)), face.inside(shapely.affinity.translate(_oval(0.2, 0.24), -0.44, 0.02)))
+    cheeks = either(
+        face.inside(shapely.affinity.translate(_oval(0.2, 0.24), 0.44, 0.02)),
+        face.inside(shapely.affinity.translate(_oval(0.2, 0.24), -0.44, 0.02)),
+    )
     eyes = either(closed_eye(face, 0.44, 0.03, 0.22, 0.065), closed_eye(face, -0.44, 0.03, 0.22, 0.065))
     mouth = face.line([(-0.12, -0.2), (0, -0.27), (0.12, -0.2)], 0.055)
     blush = either(*(face.inside(shapely.affinity.translate(_oval(0.08, 0.06), x, -0.3)) for x in (-0.42, 0.42)))
@@ -84,7 +97,15 @@ def ladybird(p):
         for z in (-0.42, 0.05, 0.5):
             with on(p, (side * 0.42, -1, z), up=(side, 0, 0), lift=-0.035, look="gloss", color="6A5568", parts=False):
                 p.ball((0.05, 0.04, 0.085), detail=2)
-    plain(p, orb(R, color="E93B3B"), dome((0, 0.12, -1), 0.31, INK, 0.012), *(dome((x, 0.12, -1), 0.1, "FFF3DC", 0.03) for x in (-0.48, 0.48)), *(dome(at, 0.13, INK) for at in dots[[0, 3, 4]]), dome((0, -1, 0.3), 0.3, INK), look="gloss")
+    plain(
+        p,
+        orb(R, color="E93B3B"),
+        dome((0, 0.12, -1), 0.31, INK, 0.012),
+        *(dome((x, 0.12, -1), 0.1, "FFF3DC", 0.03) for x in (-0.48, 0.48)),
+        *(dome(at, 0.13, INK) for at in dots[[0, 3, 4]]),
+        dome((0, -1, 0.3), 0.3, INK),
+        look="gloss",
+    )
 
 
 @ball("paper")
@@ -121,7 +142,23 @@ def paper(p):
 def moon(p):
     face = Stamp((0, 0.05, -1), (0.12, 1, 0))
     eyes_at = face.out([(-0.36, 0.1), (0.36, 0.14)])
-    holes = unit(np.array([*eyes_at, (0.75, 0.62, 0.2), (-0.85, 0.3, 0.5), (0.1, 0.85, 0.62), (0.6, -0.55, 0.75), (-0.5, -0.8, 0.2), (0.95, -0.1, -0.1), (-0.35, 0.9, -0.2), (-0.9, -0.35, -0.3), (0.35, -0.95, -0.35), (-0.25, -0.3, 0.95)]))
+    holes = unit(
+        np.array(
+            [
+                *eyes_at,
+                (0.75, 0.62, 0.2),
+                (-0.85, 0.3, 0.5),
+                (0.1, 0.85, 0.62),
+                (0.6, -0.55, 0.75),
+                (-0.5, -0.8, 0.2),
+                (0.95, -0.1, -0.1),
+                (-0.35, 0.9, -0.2),
+                (-0.9, -0.35, -0.3),
+                (0.35, -0.95, -0.35),
+                (-0.25, -0.3, 0.95),
+            ]
+        )
+    )
     sizes = np.array([0.26, 0.26, 0.36, 0.34, 0.22, 0.38, 0.33, 0.22, 0.2, 0.18, 0.24, 0.2])
     hole = lambda d: spots(d, holes, sizes)[0]  # noqa: E731
     lids = either(closed_eye(face, -0.36, 0.08, 0.27, 0.07), closed_eye(face, 0.36, 0.12, 0.27, 0.07))
@@ -130,7 +167,16 @@ def moon(p):
     landing = Stamp((0.15, 0.35, 1), (0.2, 1, 0), 1.1)
     pole = landing.line([(-0.14, -0.26), (-0.14, 0.28)], 0.045, False)
     flag = landing.inside([(-0.12, 0.28), (0.24, 0.15), (-0.12, 0.02)])
-    globe = Globe(0.2).line(hole, 0, 0.05).line(lambda d: spots(d, holes, sizes * 0.62)[0]).line(lids).line(mouth).line(cheeks).line(pole).line(flag)
+    globe = (
+        Globe(0.2)
+        .line(hole, 0, 0.05)
+        .line(lambda d: spots(d, holes, sizes * 0.62)[0])
+        .line(lids)
+        .line(mouth)
+        .line(cheeks)
+        .line(pole)
+        .line(flag)
+    )
     lumps = forms.Noise(p.random, 0.4)
 
     def height(d):
@@ -148,7 +194,13 @@ def moon(p):
         return tones
 
     put(p, globe.mesh(height, color, crease=48))
-    plain(p, orb(R, color="EDE8D6"), *(dome(holes[i], sizes[i] * 0.48, "ABA6BE", 0.004) for i in (0, 1, 2, 3, 5, 6)), dome(face.out((0.02, -0.32))[0], 0.05, "4A4560", 0.008, wide=1.6), dome((0.2, 0.4, 1), 0.08, "E8465A", 0.01))
+    plain(
+        p,
+        orb(R, color="EDE8D6"),
+        *(dome(holes[i], sizes[i] * 0.48, "ABA6BE", 0.004) for i in (0, 1, 2, 3, 5, 6)),
+        dome(face.out((0.02, -0.32))[0], 0.05, "4A4560", 0.008, wide=1.6),
+        dome((0.2, 0.4, 1), 0.08, "E8465A", 0.01),
+    )
 
 
 @ball("marble")
@@ -174,11 +226,31 @@ def marble(p):
     for at, size in (((0.55, 0.5, -0.65), 0.028), ((0.68, 0.38, -0.62), 0.016)):
         p.ball(size, at=tuple(unit(at) * 0.475), detail=1, color="FFFFFF", look="gloss", parts=False)
     plain(p, orb(R, color="BFF3E2"), look="gloss", material="Glass")
-    plain(p, *(hoop((math.cos(a), 0.25 * s, math.sin(a)), 0.035, c, 0.004) for a, c, s in ((0.2, "1FA6A0", 1), (1.25, "FFB53E", -1), (2.3, "FFFFFF", 1))), look="gloss")
+    plain(
+        p,
+        *(
+            hoop((math.cos(a), 0.25 * s, math.sin(a)), 0.035, c, 0.004)
+            for a, c, s in ((0.2, "1FA6A0", 1), (1.25, "FFB53E", -1), (2.3, "FFFFFF", 1))
+        ),
+        look="gloss",
+    )
 
 
 CROWN = [(-0.2, -0.16), (0.2, -0.16), (0.27, 0.17), (0.12, 0.03), (0, 0.24), (-0.12, 0.03), (-0.27, 0.17)]
-KNIGHT = [(-0.17, -0.22), (0.19, -0.22), (0.16, -0.08), (0.2, 0.1), (0.1, 0.24), (0.02, 0.3), (-0.02, 0.21), (-0.13, 0.13), (-0.26, 0.0), (-0.22, -0.08), (-0.08, -0.02), (-0.14, -0.12)]
+KNIGHT = [
+    (-0.17, -0.22),
+    (0.19, -0.22),
+    (0.16, -0.08),
+    (0.2, 0.1),
+    (0.1, 0.24),
+    (0.02, 0.3),
+    (-0.02, 0.21),
+    (-0.13, 0.13),
+    (-0.26, 0.0),
+    (-0.22, -0.08),
+    (-0.08, -0.02),
+    (-0.14, -0.12),
+]
 
 
 @ball("chess")
@@ -190,7 +262,13 @@ def chess(p):
     crown = Stamp(UP, (0, 0, -1), 1.05).inside(forms.as_polygon(CROWN).buffer(0.02, quad_segs=2))
     horse = Stamp(DOWN, (0, 0, -1), 1.05).inside(forms.as_polygon(KNIGHT).buffer(0.02, quad_segs=2))
     signs = either(crown, horse)
-    globe = Globe(0.26).line(files, -0.022, 0.022, step=0.26).line(ranks, 0.022, step=0.26).line(coin, -0.09, 0).line(signs, 0, step=0.14)
+    globe = (
+        Globe(0.26)
+        .line(files, -0.022, 0.022, step=0.26)
+        .line(ranks, 0.022, step=0.26)
+        .line(coin, -0.09, 0)
+        .line(signs, 0, step=0.14)
+    )
 
     def height(d):
         inlay = np.minimum(np.abs(files(d)), ranks(d)) < 0.023
@@ -214,13 +292,29 @@ def chess(p):
     plain(p, orb(R, color="F1E3C4"), look="gloss")
     spots_ = [unit((math.cos(a), h, math.sin(a))) for a, h in zip(np.arange(6) * math.pi / 3, [0.5, -0.5] * 3)]
     squares = [frame_at(at, lift=-0.05) for at in spots_]
-    plain(p, *(block((0.33, 0.1, 0.33), at, rot, "3A2A26") for at, rot in squares), dome(UP, 0.17, "D9A441", 0.014, "Metal"), dome(DOWN, 0.17, "D9A441", 0.014, "Metal"), look="gloss")
+    plain(
+        p,
+        *(block((0.33, 0.1, 0.33), at, rot, "3A2A26") for at, rot in squares),
+        dome(UP, 0.17, "D9A441", 0.014, "Metal"),
+        dome(DOWN, 0.17, "D9A441", 0.014, "Metal"),
+        look="gloss",
+    )
 
 
 @ball("cactus")
 def cactus(p):
     ribs = 8
-    petals = [Stamp(pole, AHEAD).inside(shapely.unary_union([shapely.affinity.rotate(shapely.affinity.translate(_oval(0.13, 0.17), 0, 0.2), i * 60, origin=(0, 0)) for i in range(6)])) for pole in (UP, DOWN)]
+    petals = [
+        Stamp(pole, AHEAD).inside(
+            shapely.unary_union(
+                [
+                    shapely.affinity.rotate(shapely.affinity.translate(_oval(0.13, 0.17), 0, 0.2), i * 60, origin=(0, 0))
+                    for i in range(6)
+                ]
+            )
+        )
+        for pole in (UP, DOWN)
+    ]
     flower = either(*petals)
     middle = lambda d: math.pi / 2 - np.abs(latitude(d)) - 0.11  # noqa: E731
     sides = [Stamp(AHEAD, (0.12, 1, 0)), Stamp(-AHEAD, (-0.12, 1, 0))]
@@ -231,7 +325,14 @@ def cactus(p):
     def rib(shift):
         return lambda d: np.where(free(d), np.sin(ribs / 2 * (longitude(d) + turn) + shift) / ribs * 2 * np.cos(latitude(d)), 5)
 
-    globe = Globe(0.22).line(rib(0), step=0.22).line(rib(math.pi / 2), step=0.26).line(hearts, 0, 0.05).line(flower, -0.05, 0).line(middle, -0.05, 0)
+    globe = (
+        Globe(0.22)
+        .line(rib(0), step=0.22)
+        .line(rib(math.pi / 2), step=0.26)
+        .line(hearts, 0, 0.05)
+        .line(flower, -0.05, 0)
+        .line(middle, -0.05, 0)
+    )
 
     def height(d):
         bow = np.abs(np.sin(ribs / 2 * (longitude(d) + turn)))
@@ -263,7 +364,15 @@ def cactus(p):
             way = np.array([x, y - 0.05])
             stitch(p, one.out(way * 1.05)[0], one.out(way * 1.65)[0], 0.013, 0.008, 4, color="FF7FB0")
     plain(p, orb(R, color="5DBB63", material="Fabric"))
-    plain(p, dome(UP, 0.17, "FF7FB0", 0.03), dome(UP, 0.07, "FFCA3A", 0.045), dome(DOWN, 0.17, "FF7FB0", 0.03), dome(AHEAD, 0.15, "FFFAEE", 0.016), dome(-AHEAD, 0.15, "FFFAEE", 0.016), *(hoop((math.cos(a), 0, math.sin(a)), 0.018, "2F8A48", 0.006) for a in (0.8, 1.57, 2.36)))
+    plain(
+        p,
+        dome(UP, 0.17, "FF7FB0", 0.03),
+        dome(UP, 0.07, "FFCA3A", 0.045),
+        dome(DOWN, 0.17, "FF7FB0", 0.03),
+        dome(AHEAD, 0.15, "FFFAEE", 0.016),
+        dome(-AHEAD, 0.15, "FFFAEE", 0.016),
+        *(hoop((math.cos(a), 0, math.sin(a)), 0.018, "2F8A48", 0.006) for a in (0.8, 1.57, 2.36)),
+    )
 
 
 @ball("hedgehog")
@@ -297,7 +406,12 @@ def hedgehog(p):
             left, right = root + across, root - across
             start = out(angle - 0.03, 0.45)
             dark, light = shading.rgb(shade), shading.rgb("E9BE88")
-            for corners, color_ in (((left, ridge, tip), (dark, dark, light)), ((ridge, right, tip), (dark, dark, light)), ((start, right, ridge), (dark,) * 3), ((left, start, ridge), (dark,) * 3)):
+            for corners, color_ in (
+                ((left, ridge, tip), (dark, dark, light)),
+                ((ridge, right, tip), (dark, dark, light)),
+                ((start, right, ridge), (dark,) * 3),
+                ((left, start, ridge), (dark,) * 3),
+            ):
                 corners = np.array(corners)
                 normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
                 if normal @ corners.mean(axis=0) < 0:
@@ -312,7 +426,14 @@ def hedgehog(p):
     for x, y in ((-0.3, -0.48), (0.3, -0.48)):
         with on(p, face.out((x, y))[0], color="E0A877", parts=False):
             p.ball((0.055, 0.03, 0.045), detail=2)
-    plain(p, orb(R, color="7A4C32"), dome(AHEAD, 0.36, "F6DDB4", 0.006), dome(AHEAD, 0.06, INK, 0.04), *(dome(face.out((x, 0.17))[0], 0.045, "3A2630", 0.022, wide=1.7) for x in (-0.3, 0.3)), *(hoop(AHEAD, 0.03, "B98556", 0.016, -at) for at in (0.02, 0.2, 0.36)))
+    plain(
+        p,
+        orb(R, color="7A4C32"),
+        dome(AHEAD, 0.36, "F6DDB4", 0.006),
+        dome(AHEAD, 0.06, INK, 0.04),
+        *(dome(face.out((x, 0.17))[0], 0.045, "3A2630", 0.022, wide=1.7) for x in (-0.3, 0.3)),
+        *(hoop(AHEAD, 0.03, "B98556", 0.016, -at) for at in (0.02, 0.2, 0.36)),
+    )
 
 
 @ball("tin")
@@ -323,7 +444,9 @@ def tin(p):
     badge = Stamp(DOWN, AHEAD).inside(star(0.5, 0.52, 5))
     disc = lambda d: away(d, DOWN) - 0.66  # noqa: E731
     plate = lambda d: away(d, UP) - 0.6  # noqa: E731
-    globe = Globe(0.23).line(border, step=0.16).line(seam, -0.02, 0.02, step=0.2).line(badge).line(disc, 0, 0.06).line(plate, 0, 0.06)
+    globe = (
+        Globe(0.23).line(border, step=0.16).line(seam, -0.02, 0.02, step=0.2).line(badge).line(disc, 0, 0.06).line(plate, 0, 0.06)
+    )
 
     def height(d):
         ring = np.maximum(1 - np.abs(disc(d) - 0.03) / 0.04, 0) + np.maximum(1 - np.abs(plate(d) - 0.03) / 0.04, 0)
@@ -404,7 +527,12 @@ def peeper(p):
 
 @ball("lava")
 def lava(p):
-    plates = unit(np.array([(1, 1, 0.8), (-1, 0.9, 1), (0.9, -1, 1), (-0.8, -1, 0.9), (1, 0.8, -1), (-1, 1, -0.8), (0.8, -1, -1), (-1, -0.8, -1)]) + p.random.normal(0, 0.28, (8, 3)))
+    plates = unit(
+        np.array(
+            [(1, 1, 0.8), (-1, 0.9, 1), (0.9, -1, 1), (-0.8, -1, 0.9), (1, 0.8, -1), (-1, 1, -0.8), (0.8, -1, -1), (-1, -0.8, -1)]
+        )
+        + p.random.normal(0, 0.28, (8, 3))
+    )
     rough = forms.Noise(p.random, 0.22)
 
     def gaps(d):
@@ -434,7 +562,22 @@ def lava(p):
     plain(p, *(dome(at, 0.31, ("3B2B2F", "4A373C")[i % 2], 0.0) for i, at in enumerate(plates)), material="Slate")
 
 
-KOI = [(-0.62, 0.0), (-0.45, 0.13), (-0.2, 0.2), (0.08, 0.17), (0.32, 0.07), (0.45, 0.03), (0.72, 0.2), (0.66, 0.02), (0.76, -0.17), (0.45, -0.04), (0.3, -0.07), (0.08, -0.17), (-0.2, -0.2), (-0.45, -0.13)]
+KOI = [
+    (-0.62, 0.0),
+    (-0.45, 0.13),
+    (-0.2, 0.2),
+    (0.08, 0.17),
+    (0.32, 0.07),
+    (0.45, 0.03),
+    (0.72, 0.2),
+    (0.66, 0.02),
+    (0.76, -0.17),
+    (0.45, -0.04),
+    (0.3, -0.07),
+    (0.08, -0.17),
+    (-0.2, -0.2),
+    (-0.45, -0.13),
+]
 
 
 @ball("porcelain")
@@ -448,7 +591,10 @@ def porcelain(p):
         fish = Stamp(side, (0.0, 1, 0), 1.3)
         body = forms.spline(np.column_stack([bent(KOI), np.zeros(len(KOI))]), closed=True)[:, :2]
         dark.append(fish.inside(forms.as_polygon(body)))
-        dark += [fish.inside(forms.as_polygon(bent(q))) for q in ([(-0.22, 0.12), (0.0, 0.38), (0.1, 0.12)], [(-0.24, -0.1), (-0.1, -0.36), (0.02, -0.1)])]
+        dark += [
+            fish.inside(forms.as_polygon(bent(q)))
+            for q in ([(-0.22, 0.12), (0.0, 0.38), (0.1, 0.12)], [(-0.24, -0.1), (-0.1, -0.36), (0.02, -0.1)])
+        ]
         for x in (-0.26, -0.06, 0.14):
             y = 0.16 * math.sin(x * 4)
             light.append(fish.line([(x - 0.03, y + 0.08), (x + 0.03, y), (x - 0.03, y - 0.08)], 0.05))
@@ -480,5 +626,18 @@ def porcelain(p):
 
     put(p, globe.mesh(None, color, lambda d: -gold(d)), look="gloss")
     put(p, globe.mesh(lambda d: np.where(gold(d) < 0.002, 0.012, 0), "F2BE45", gold), look="metallic")
-    plain(p, orb(R, color="F7FAFF"), *(dome(s, 0.15, "2450B0", 0.01, wide=1.9) for s in (AHEAD, -AHEAD)), hoop((1, 0, 0), 0.014, "F2BE45", 0.003), look="gloss")
-    plain(p, *(dome((math.cos(a), h, math.sin(a)), 0.09, "7FA6E6", 0.008) for a, h in ((0, 0.9), (math.pi, 0.9), (0.6, -0.9), (3.6, -0.9))), look="gloss")
+    plain(
+        p,
+        orb(R, color="F7FAFF"),
+        *(dome(s, 0.15, "2450B0", 0.01, wide=1.9) for s in (AHEAD, -AHEAD)),
+        hoop((1, 0, 0), 0.014, "F2BE45", 0.003),
+        look="gloss",
+    )
+    plain(
+        p,
+        *(
+            dome((math.cos(a), h, math.sin(a)), 0.09, "7FA6E6", 0.008)
+            for a, h in ((0, 0.9), (math.pi, 0.9), (0.6, -0.9), (3.6, -0.9))
+        ),
+        look="gloss",
+    )

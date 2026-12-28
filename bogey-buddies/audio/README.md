@@ -19,6 +19,9 @@ You need Python 3.11 or newer with numpy, scipy and Pillow, and ffmpeg.
     python audio/build_sfx.py --wav DIR                             also write every sound as its own WAV
     python audio/build_sfx.py --only 'cup_*,coin' --sheet cup.png   only draw some sounds, build nothing
 
+After a build run `python audio/make_sounds_module.py`: it writes `src/client/Audio/Regions.luau`, which tells the game where in
+the files every sound is. The sound tests fail when the two do not fit together.
+
 The same code always gives the same files, byte for byte. The build measures every sound again after packing and
 fails with a list if one is too loud, too long, clipped, misplaced or no longer sounds as described.
 

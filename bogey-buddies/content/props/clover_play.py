@@ -25,7 +25,7 @@ def _toadstool(p, radius, height, spots, power, color=RED):
     )  # fmt: skip
     dome = [(radius * math.cos(a), brim + (height - brim) * math.sin(a)) for a in np.linspace(0, math.pi / 2, 8)]
     p.lathe(
-        [(radius * 0.5, low + 0.16), (radius * 0.86, low), (radius * 0.99, brim * 0.8), *dome[:-1], (0, height)], smooth=True, segments=26,
+        [(radius * 0.5, low + 0.16), (radius * 0.86, low), (radius * 0.99, brim * 0.8), *dome[:-1], (0, height)], smooth=True, segments=22,
         tint=True, color=color,
         parts=[rod(radius, (brim - low) * 0.9, (0, (brim + low) / 2, 0)), orb((radius * 0.995, height - brim, radius * 0.995), (0, brim, 0))],
     )  # fmt: skip
@@ -59,13 +59,13 @@ def toadstool_small(p):
     _toadstool(p, 1.5, 2.1, [(200, 12, 0.32), (80, 56, 0.28), (320, 52, 0.32)], 0.75, SUN)
 
 
-def bale(p, size, at=(0, 0, 0), rot=(0, 0, 0)):
+def bale(p, size, at=(0, 0, 0), rot=(0, 0, 0), strings=2):
     """One bale of straw with two strings, `size` wide, high and deep, standing on `at`."""
     x, y, z = size
     with p.group(at=at, rot=rot):
         p.box(size, foot=(0, 0, 0), bevel=0.24, look="hay", grain="x", material="Grass", wobble=0.02, parts=[block(size, color=STRAW)])
         for side in (-0.27, 0.27):
-            p.box((0.16, y + 0.1, z + 0.1), at=(side * x, y / 2, 0), bevel=0.05, color=RED, material="Fabric")
+            p.box((0.16, y + 0.1, z + 0.1), at=(side * x, y / 2, 0), bevel=0.05, color=RED, material="Fabric", parts=side < 0 or strings == 2)
 
 
 @prop("hay_wall", file="clover")
@@ -91,7 +91,7 @@ def hay_backstop(p):
     for row, count in ((0, 4), (1, 3), (2, 2)):
         for i in range(count):
             wide = 3.12 if row < 2 else 3.6
-            bale(p, (wide, 2.0, 2.1 - 0.1 * row), at=((i - (count - 1) / 2) * (wide + 0.06), row * 1.98, 0.02 * row), rot=(0, (-3, 2, 4, -2)[(i + row) % 4], 0))
+            bale(p, (wide, 2.0, 2.1 - 0.1 * row), at=((i - (count - 1) / 2) * (wide + 0.06), row * 1.98, 0.02 * row), rot=(0, (-3, 2, 4, -2)[(i + row) % 4], 0), strings=1)
 
 
 @prop("hay_stack", file="clover")
@@ -171,7 +171,7 @@ def big_trampoline(p):
     for radius, color in ((2.5, SUN), (1.9, "44497A")):
         p.cylinder(radius, 0.12, at=(0, 0.27 + (2.5 - radius) * 0.03, 0), bevel=0.02, segments=36, color=color)
     p.prism(star(1.25), 0.08, at=(0, 0.35, 0), axis="y", bevel=0.02, color="FFF3D0", parts=[rod(0.85, 0.08, rot=(90, 0, 0))])
-    p.torus(3.62, 0.36, at=(0, 0.14, 0), axis="y", segments=40, tint=True, color=RED, parts=[rod(3.98, 0.42, (0, 0.02, 0)), rod(3.36, 0.43, (0, 0.03, 0), color=INK)])
+    p.torus(3.62, 0.36, at=(0, 0.14, 0), axis="y", segments=28, tint=True, color=RED, parts=[rod(3.98, 0.42, (0, 0.02, 0)), rod(3.36, 0.43, (0, 0.03, 0), color=INK)])
     for i in p.repeat_circle(12, radius=3.62):
         p.box((0.62, 0.3, 0.86), at=(0, 0.33, 0), bevel=0.1, color=CREAM if i % 2 else BRASS, parts=False)
 

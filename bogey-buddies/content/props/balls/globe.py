@@ -13,10 +13,10 @@ from functools import lru_cache
 import numpy as np
 import shapely
 import shapely.ops
-from scipy.spatial import ConvexHull, cKDTree
-
 from golfkit import forms, frames, shading
 from golfkit.mesh import Mesh
+from golfkit.shapes import orb, rod
+from scipy.spatial import ConvexHull, cKDTree
 
 R = 0.5
 
@@ -100,9 +100,7 @@ class Stamp:
         points = np.atleast_2d(np.asarray(points, float)) * self.size
         angle = np.linalg.norm(points, axis=1)
         way = points / np.maximum(angle, 1e-9)[:, None]
-        return np.cos(angle)[:, None] * self.centre + np.sin(angle)[:, None] * (
-            way[:, :1] * self.right + way[:, 1:] * self.up
-        )
+        return np.cos(angle)[:, None] * self.centre + np.sin(angle)[:, None] * (way[:, :1] * self.right + way[:, 1:] * self.up)
 
     def inside(self, shape):
         """The field of a shapely shape, or of a list of corners."""
@@ -489,8 +487,6 @@ def plain(p, *stands, **style):
 
 def dome(direction, radius, color, proud=0.012, material=None, wide=1.0):
     """A spot, `radius` studs to each side: a flat egg that looks out of the ball. `wide` stretches it sideways."""
-    from golfkit.shapes import orb
-
     edge = math.sqrt(R * R - radius * radius)
     at, rot = frame_at(direction, lift=edge - R)
     return orb((radius * wide, R + proud - edge, radius), at, rot, color=color, material=material)
@@ -498,8 +494,6 @@ def dome(direction, radius, color, proud=0.012, material=None, wide=1.0):
 
 def hoop(axis, half, color, proud=0.006, at=0.0, material=None):
     """A band around the ball: a disc that looks out all around."""
-    from golfkit.shapes import rod
-
     radius = math.sqrt(max(R * R - max(abs(at) - half, 0) ** 2, 0)) + proud
     _, rot = frame_at(axis, (0, 0, -1) if abs(unit(axis)[1]) > 0.9 else (0, 1, 0))
     return rod(radius, half * 2, tuple(unit(axis) * at), rot, color=color, material=material)
@@ -508,11 +502,27 @@ def hoop(axis, half, color, proud=0.006, at=0.0, material=None):
 # Small solids with few triangles ----------------------------------------------------------------------------------
 
 
-def turned(p, profile, columns, color, radius=None, lift=None, twist=0.0, crease=35, at=(0, 0, 0), rot=(0, 0, 0), warp=None, parts=False, **style):
+def turned(
+    p,
+    profile,
+    columns,
+    color,
+    radius=None,
+    lift=None,
+    twist=0.0,
+    crease=35,
+    at=(0, 0, 0),
+    rot=(0, 0, 0),
+    warp=None,
+    smooth=False,
+    parts=False,
+    **style,
+):
     """Something turned on a lathe whose fields have colours of their own: stripes, zigzags, panels.
 
     `profile` is a list of (radius, height). `color(row, column, half)` paints the two triangles of every field.
-    `radius(row, turn)` is a factor and `lift(row, turn)` a height to add, `twist` turns every row on by that many columns.
+    `radius(row, turn)` is a factor and `lift(row, turn)` a height to add, `twist` turns every row on by that many columns. With
+    `smooth` the colours belong to the rows of corners instead and flow into each other: `color(row, column)`.
     """
     rows = len(profile)
     points = []
@@ -533,13 +543,16 @@ def turned(p, profile, columns, color, radius=None, lift=None, twist=0.0, crease
                 one, two, three = points[list(face)]
                 if np.linalg.norm(np.cross(two - one, three - one)) > 1e-7:
                     faces.append(face)
-                    tones.append(shading.rgb(color(i, j, half) if callable(color) else color))
+                    if smooth:
+                        tones.append([shading.rgb(color(corner // columns, corner % columns)) for corner in face])
+                    else:
+                        tones.append([shading.rgb(color(i, j, half) if callable(color) else color)] * 3)
     # Corners in the middle of the lathe are the same corner.
     _, first, same = np.unique(np.round(points, 6), axis=0, return_index=True, return_inverse=True)
     points, faces = points[first], same.reshape(-1)[np.array(faces)]
     flat = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     normals = _soft_normals(faces, flat, crease)
-    mesh = welded(points[faces].reshape(-1, 3), normals.reshape(-1, 3), np.repeat(np.array(tones), 3, axis=0))
+    mesh = welded(points[faces].reshape(-1, 3), normals.reshape(-1, 3), np.array(tones).reshape(-1, 3))
     p._add(mesh, [], [], at, rot, p._styled({"parts": parts, **style}))
 
 
@@ -550,12 +563,18 @@ def plate(p, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), chamfer=0.25, warp=Non
     ring = np.array(polygon.exterior.coords)[:-1]
     inner = polygon.buffer(-depth * chamfer * 0.7, join_style="mitre")
     middle = np.array(polygon.centroid.coords[0])
-    top = np.array([shapely.ops.nearest_points(inner, shapely.Point(q))[0].coords[0] for q in ring]) if not inner.is_empty else middle + (ring - middle) * 0.85
+    top = (
+        np.array([shapely.ops.nearest_points(inner, shapely.Point(q))[0].coords[0] for q in ring])
+        if not inner.is_empty
+        else middle + (ring - middle) * 0.85
+    )
     filled, triangles = forms._fill(polygon)
     index = [int(np.argmin(np.linalg.norm(ring - q, axis=1))) for q in filled]
     count = len(ring)
     heights = [0, depth * (1 - chamfer), depth]
-    layers = np.concatenate([np.column_stack([-q[:, 0], np.full(count, h), -q[:, 1]]) for q, h in zip((ring, ring, top), heights)])
+    layers = np.concatenate(
+        [np.column_stack([-q[:, 0], np.full(count, h), -q[:, 1]]) for q, h in zip((ring, ring, top), heights)]
+    )
     faces = []
     for layer in range(2):
         for i in range(count):
@@ -567,9 +586,12 @@ def plate(p, outline, depth, at=(0, 0, 0), rot=(0, 0, 0), chamfer=0.25, warp=Non
     flat = np.cross(layers[faces[:, 1]] - layers[faces[:, 0]], layers[faces[:, 2]] - layers[faces[:, 0]])
     normals = _soft_normals(faces, flat, 30)
     up = np.zeros(len(faces), bool)
-    up[-len(triangles):] = True
+    up[-len(triangles) :] = True
     wrong = up & (flat[:, 1] < 0)
-    if wrong.any() or (np.einsum("ij,ij->i", flat, layers[faces].mean(axis=1) - [-middle[0], depth / 2, -middle[1]]) < 0).mean() > 0.5:
+    if (
+        wrong.any()
+        or (np.einsum("ij,ij->i", flat, layers[faces].mean(axis=1) - [-middle[0], depth / 2, -middle[1]]) < 0).mean() > 0.5
+    ):
         faces[~up] = faces[~up][:, ::-1]
         faces[wrong] = faces[wrong][:, ::-1]
         flat = np.cross(layers[faces[:, 1]] - layers[faces[:, 0]], layers[faces[:, 2]] - layers[faces[:, 0]])

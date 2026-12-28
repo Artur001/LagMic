@@ -60,6 +60,8 @@ local TURN_SPEED = 5
 
 local size = Vector2.new(1280, 720)
 local frame = CFrame.new() -- what is shown
+local straight = CFrame.new() -- the same without making room, see Camera.aside
+local aside, wantedAside = 0, 0
 local fov = FOV
 
 local pitch, distance = START_PITCH, 16
@@ -134,7 +136,7 @@ end
 -- Changing modes -----------------------------------------------------------------------------------------------------------
 
 local function startBlend(seconds: number)
-	blendFrom, blendLeft, blendTime = frame, seconds, seconds
+	blendFrom, blendLeft, blendTime = straight, seconds, seconds
 end
 
 local function become(mode: Mode, watching: number?, seconds: number?)
@@ -287,6 +289,11 @@ function Camera.shake(strength: number)
 	if not calm() then
 		trauma = math.min(trauma + strength, 1)
 	end
+end
+
+-- Something covers this share of the screen on the right: what we look at moves into the middle of the rest.
+function Camera.aside(share: number)
+	wantedAside = math.clamp(share, 0, 0.6)
 end
 
 --[[
@@ -583,7 +590,14 @@ local function update(dt: number)
 		end
 	end
 	fov += ((angle or FOV) - fov) * (1 - math.exp(-5 * dt))
-	frame = place :: CFrame
+	straight = place :: CFrame
+	aside += (wantedAside - aside) * (1 - math.exp(-9 * dt))
+	if aside > 0.002 then
+		local half = math.tan(math.rad(fov / 2)) * size.X / size.Y
+		frame = straight * CFrame.fromOrientation(0, -math.atan(aside * half), 0)
+	else
+		frame = straight
+	end
 	present(shaken(frame, dt), fov)
 end
 

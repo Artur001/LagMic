@@ -225,9 +225,9 @@ def _cannon(name, angle):
         for x in (-1, 1):
             p.solid("Box", "Wood", (0.3, 1.7, 2.3), at=(x * 1.45, 0.85, 2.1), rot=(0, x * 22, 0))
         muzzle = 2.45
-        p.effect(
-            "cannon_fuse", at=(0, 2.0 - 1.95 * math.sin(lift) + 0.35, -0.3 + 1.95 * math.cos(lift) * 0.6), scale=0.7
-        )
+        # On top of the barrel, close to its closed end.
+        fuse = (0, 2.0 - 1.15 * math.sin(lift) + math.cos(lift), -0.3 + 1.15 * math.cos(lift) + math.sin(lift))
+        p.effect("cannon_fuse", at=fuse, scale=0.7)
         p.muzzle = (0, 2.0 + muzzle * math.sin(lift), -0.3 - muzzle * math.cos(lift))
 
     return cannon

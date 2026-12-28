@@ -16,14 +16,14 @@ def _eyes(p, x, y, z, size):
         with p.group(at=(side * x, y, z), rot=(-90 + 8, side * -14, 0)):
             p.cylinder(r, 0.2, color="FFFDF6", segments=14, bevel=0.04, parts=False)
             p.cylinder(r * 0.78, 0.26, color=INK, segments=12, bevel=0.05, parts=[rod(r * 0.95, 0.22)])
-            p.ball(r * 0.24, at=(r * 0.3, 0.12, r * 0.3), detail=1, color="FFFFFF", parts=[orb(r * 0.28)])
+            p.ball(r * 0.24, at=(r * 0.3, 0.12, r * 0.3), detail=1, color="FFFFFF", parts=False)
 
 
-def fleece(p, triangles=900):
+def fleece(p, triangles=760):
     curls = [(x, y, z) for z in (-1.0, 0, 1.0) for x, y in ((-0.85, 2.3), (0, 2.85), (0.85, 2.3))]
     p.blob(
         [lump((0, 2.0, 0), (1.2, 1.0, 1.65)), *(lump(at, 0.7) for at in curls)], melt=0.2, triangles=triangles, color=WOOL, gradient=("D9CBB4", "FFFBF2"),
-        parts=[orb((1.45, 1.3, 1.95), (0, 2.15, 0)), orb((1.0, 0.9, 1.0), (0, 2.6, -0.9)), orb((1.05, 0.95, 1.0), (0, 2.6, 0.75))],
+        parts=[orb((1.45, 1.3, 1.95), (0, 2.15, 0)), orb((1.0, 0.9, 1.0), (0, 2.6, -0.9))][:2],
     )  # fmt: skip
 
 
@@ -34,7 +34,7 @@ def head(p, at=(0, 2.75, -2.1), rot=(0, 0, 0), decor=0):
         for _ in p.mirror("x"):
             p.ball((0.48, 0.15, 0.26), at=(0.86, 0.16, 0.1), rot=(0, 0, -24), detail=2, color=SKIN)
             p.ball(0.08, at=(0.16, -0.18, -0.97), detail=1, color="2B2432", parts=False)
-        _eyes(p, 0.28, 0.2, -0.6, 0.27)
+        _eyes(p, 0.27, 0.2, -0.56, 0.18)
 
 
 def legs(p, spread=0.62, height=1.3):
@@ -166,7 +166,7 @@ def tractor(p):
                 p.cylinder(r * 0.6, wide + 0.1, axis="x", bevel=0.1, segments=18, color=SUN)
                 p.button(r * 0.3, at=(x * (wide / 2 + 0.05), 0, 0), rot=(0, 0, -90 * x), color=RED, parts=[rod(r * 0.3, 0.2)])
                 for i in p.repeat_circle(7, radius=r, axis="x"):
-                    p.box((wide + 0.04, 0.3, 0.5), bevel=0.0, color="3A3445", parts=False)
+                    p.box((wide + 0.04, 0.3, 0.5), bevel=0.06, color="3A3445", parts=False)
 
 
 @prop("cat", file="clover")

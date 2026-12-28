@@ -13,8 +13,10 @@ local Figures = require(script.Parent.Figures)
 local Glow = require(script.Parent.Glow)
 local Quality = require(script.Parent.Parent.Quality)
 local Ribbons = require(script.Parent.Ribbons)
+local others = require(script.Parent.Parent.UI.Others)
 
 type Step = (t: number, dt: number) -> ()
+type Sound = { at: number, name: string, pitch: number } -- `at`: seconds after the start
 type Stage = {
 	at: Vector3,
 	size: number,
@@ -23,6 +25,7 @@ type Stage = {
 	step: Step,
 	seconds: number,
 	age: number,
+	sounds: { Sound }, -- those still to come, the next one first
 	figures: { Figures.Figure },
 	ribbons: { Ribbons.Ribbon },
 }
@@ -152,6 +155,42 @@ local function showBow(clear: number)
 			beam.Transparency = sequence
 			beam.Enabled = clear < 0.98
 		end
+	end
+end
+
+-- What is heard, besides the jingle and the applause of Audio/News. Rockets have their sounds where they fly.
+local SOUNDS: { [string]: { Sound } } = {
+	confetti = { { at = 0, name = "confetti", pitch = 1 } },
+	starburst = {
+		{ at = 0, name = "firework_burst", pitch = 1.3 },
+		{ at = 0.3, name = "firework_crackle", pitch = 1.2 },
+	},
+	hearts = {
+		{ at = 0.05, name = "bubble_pop", pitch = 0.9 },
+		{ at = 0.3, name = "bubble_pop", pitch = 1.05 },
+		{ at = 0.55, name = "bubble_pop", pitch = 1.2 },
+	},
+	planes = {
+		{ at = 0.05, name = "swoosh_heavy", pitch = 1.6 },
+		{ at = 0.8, name = "swoosh_heavy", pitch = 1.9 },
+	},
+	balloons = { { at = 0, name = "bubble_on", pitch = 1 }, { at = 2.2, name = "bubble_pop", pitch = 1 } },
+	fountain = {
+		{ at = 0, name = "confetti", pitch = 0.9 },
+		{ at = 0.4, name = "firework_crackle", pitch = 1.3 },
+	},
+	coins = {
+		{ at = 0.1, name = "coin", pitch = 0.95 },
+		{ at = 0.3, name = "coin", pitch = 1.05 },
+		{ at = 0.5, name = "coin", pitch = 1.15 },
+	},
+	butterflies = { { at = 0, name = "unfreeze", pitch = 1.3 } },
+}
+
+local function sound(name: string, at: Vector3, pitch: number)
+	local sounds = others("Sounds")
+	if sounds then
+		sounds.play(name, { at = at, pitch = pitch })
 	end
 end
 
@@ -479,6 +518,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				start = (index - 1) * 0.5,
 				trail = 0,
 				burst = false,
+				heard = false,
 			}
 		end
 		local CLIMB = 0.75
@@ -487,6 +527,9 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 				local age = t - rocket.start
 				if age <= 0 or rocket.burst then
 					continue
+				elseif not rocket.heard then
+					rocket.heard = true
+					sound("firework_up", stage.at, 1)
 				end
 				local function course(share: number): Vector3
 					local eased = 1 - (1 - share) ^ 1.8
@@ -502,6 +545,7 @@ local ACTS: { [string]: (Stage) -> (Step, number) } = {
 					end
 					Bursts.play("flower", place, nil, rocket.paint, stage.share, stage.size)
 					Glow.flash(place, rocket.paint, 40, 2, 0.6)
+					sound("firework_burst", place, 1)
 				else
 					local up = (course(share + 0.02) - course(share)).Unit
 					Figures.place(rocket.figure, Bursts.frame(place, up), 1.6 * pop(age / 0.15) * stage.size)
@@ -532,12 +576,20 @@ local function ace(stage: Stage): (Step, number)
 			local paint = colour(stage, fired)
 			Bursts.play("flower", stage.at + way * stage.size, nil, paint, stage.share, stage.size)
 			Glow.flash(stage.at + way * stage.size, paint, 40, 1.6, 0.6)
+			sound("firework_burst", stage.at + way * stage.size, 0.9)
+			sound("firework_crackle", stage.at + way * stage.size, 1)
 		end
 	end,
 		3.2
 end
 
-local function open(act: (Stage) -> (Step, number), at: Vector3, colours: { Color3 }, options: Options)
+local function open(
+	act: (Stage) -> (Step, number),
+	at: Vector3,
+	colours: { Color3 },
+	options: Options,
+	sounds: { Sound }?
+)
 	local stage: Stage = {
 		at = at,
 		size = options.size or 1,
@@ -546,6 +598,7 @@ local function open(act: (Stage) -> (Step, number), at: Vector3, colours: { Colo
 		step = nil :: any,
 		seconds = 0,
 		age = 0,
+		sounds = table.clone(sounds or {}),
 		figures = {},
 		ribbons = {},
 	}
@@ -585,7 +638,7 @@ function Celebrations.start(id: string, at: Vector3, options: Options?)
 	for index, hex in (entry :: Catalog.Entry).colours do
 		colours[index] = Color3.fromHex(hex)
 	end
-	open(ACTS[id], at, colours, chosen)
+	open(ACTS[id], at, colours, chosen, SOUNDS[id])
 end
 
 -- Two friends finished one after the other: two ribbons in their colours wind around each other out of the cup and meet
@@ -634,6 +687,10 @@ function Celebrations.update(dt: number)
 		local stage = stages[index]
 		stage.age += dt
 		stage.step(stage.age, dt)
+		while stage.sounds[1] and stage.sounds[1].at <= stage.age do
+			local new = table.remove(stage.sounds, 1) :: Sound
+			sound(new.name, stage.at, new.pitch)
+		end
 		if stage.age >= stage.seconds then
 			close(index)
 		end

@@ -9,10 +9,10 @@ from .looks import FLESH, MINT, ORANGE, VIOLET, face, floor, mirrors, swinging, 
 @hole("manor_4", "Grandfather's Clock", par=3, hint="Tick: wait. Tock: go!")
 def grandfathers_clock(h):
     deck = floor(h)
-    lane = deck.lane(width=8).straight(40).right(85, 14, bank=9).straight(14).tee()
+    lane = deck.lane(width=8).straight(40).right(85, 14, bank=9).straight(12).left(75, 12).straight(8).tee()
     deck.circle(*lane.xz(-1), 8.5)
     lane.cup(-1)
-    deck.rail(lane.stretch(36, 76), 2)
+    deck.rail(lane.stretch(34, 80), 2.4)
     # Behind the clock its spring lies on the lane: who comes through the middle is wound up for the bend.
     gadgets.boost(h, lane.at(32), length=4, power=0.45)
     bite = lane.xz(66)
@@ -20,11 +20,11 @@ def grandfathers_clock(h):
     h.place("haunt_clock", (0, 0, -20, 0, 180, 0))
     swinging(h, lane.at(20), "haunt_pendulum", period=5, angle=17)
     x, z = lane.xz(-1)
-    h.island(shape=outline.rect(12, -72, 54, 26), wild=0.7)
+    h.island(shape=outline.rect(18, -86, 58, 28), wild=0.7)
 
     h.stand("haunt_cogs", -11.5, -27, 165, 1.4)
     h.stand("haunt_cogs", 12, -24, 200, 1.15)
-    h.stand("haunt_pages_night", 11, -84, 180, up=-2)
+    h.stand("haunt_pages_night", 20, -99, 180, up=-2)
     h.place("haunt_wall_candle", (*bite[:1], 1.3, bite[1], 0, 0, 0), solid=False)
     # The mouse keeps the time, and the ghost was hiding in the dust behind the case.
     face(h, "haunt_mouse", 8.8, -9, (0, 6), 1.5)
@@ -32,7 +32,7 @@ def grandfathers_clock(h):
     h.stand("haunt_tree_c", 30, -34, 0, 1.2)
     face(h, "haunt_armchair", 14, -39, (4, -52), 1.15)
     h.stand("haunt_teapot", 20, -36, 150, 0.9)
-    h.place("haunt_stars", (6, 27, -70, 0, 180, 0), scale=1.3)
+    h.place("haunt_stars", (12, 30, -84, 0, 180, 0), scale=1.3)
     face(h, "haunt_pumpkin_1", -9, -12, scale=1.2)
     face(h, "haunt_pumpkin_2", x + 13, z + 9, scale=1.4)
     wild_paper(h, trees=6, pumpkins=3, small=7, seed=12)
@@ -45,22 +45,24 @@ def three_mirrors(h):
     hall = floor(h)
     hall.polygon([(-5, 1), (5, 1), (5, -9), (13.8, -15), (13.8, -32), (-13.8, -32), (-13.8, -15), (-5, -9)], heading=0)
     hall.tee(0, -3)
+    # A shelf hides the best mirror from a straight ball: go around it, or play it over the side.
+    hall.cut(outline.rect(5.4, -18.5, 5, 1.8, 12))
     # A tea table in the middle, so that nobody rolls straight on without a look at the pictures.
-    hall.cut(outline.circle(0, -18, 1.7))
+    hall.cut(outline.circle(-2.5, -22, 1.6))
     top = floor(h, y=5)
     top.circle(0, -66, 9.5)
-    good = top.lane((0, -42), width=8).straight(16)
-    right = top.lane((27, -32), width=7).straight(22).left(90, 12).straight(8)
-    left = top.lane((-27, -28), width=7).straight(26).right(90, 12).straight(8)
-    top.cup(0, -66)
-    ways = ((-9.2, right, VIOLET, "haunt_sign_snail"), (0, left, ORANGE, "haunt_sign_snail"), (9.2, good, MINT, "haunt_sign_flag"))
+    good = top.lane((10.2, -41), heading=22, width=8).straight(22)
+    bend = top.lane((-26, -28), width=7).straight(26).right(90, 12).straight(8)
+    runway = top.lane((-45, -66), heading=-90, width=7).straight(22)
+    top.cup(-1.8, -70.5)
+    ways = ((-9.2, runway, VIOLET, "haunt_sign_snail"), (0, bend, ORANGE, "haunt_sign_snail"), (9.2, good, MINT, "haunt_sign_flag"))
     for x, way, tint, sign in ways:
-        mirrors(h, hall.at(x, -30.6), way.at(1.4), tint, sign)
+        mirrors(h, hall.at(x, -30.6), way.at(1.8), tint, sign)
     h.gallery = (14, 5, -82, 0, 150, 0)
-    h.island(margin=9, wild=0.6)
+    h.island(margin=9, shape=outline.rect(4, -84, 60, 14), wild=0.6)
 
-    h.place("haunt_moon_carpet", good.at(9))
-    h.place("haunt_teapot", (0, 1.25, -18, 0, 160, 0), scale=0.85, solid=False)
+    h.place("haunt_moon_carpet", good.at(7))
+    h.place("haunt_teapot", (-2.5, 1.25, -22, 0, 160, 0), scale=0.85, solid=False)
     h.stand("haunt_pages_night", 0, -88, 180, up=-3)
     h.place("haunt_moon", (24, 32, -82, 0, 180, 0))
     # He has given up scaring for today and sells tickets instead.
@@ -68,7 +70,7 @@ def three_mirrors(h):
     face(h, "haunt_candelabra", -11, -7)
     h.stand("haunt_tree_b", -19, -14, 170, 1.1)
     h.scatter(["haunt_tree_c"], 3, scale=(0.8, 1.1), keep_off=4, seed=14)
-    h.scatter(["haunt_pumpkin_1_plain", "haunt_mushrooms"], 6, scale=(0.7, 1.1), keep_off=2.5, seed=6)
+    h.scatter(["haunt_pumpkin_3_plain", "haunt_page_leaf"], 5, scale=(0.7, 1.1), keep_off=2.5, seed=6)
     h.sound("manor", (0, 8, -40), 60)
 
 
@@ -83,7 +85,8 @@ def pumpkin_belly(h):
     belly.bowl(x, z, 17, 1.5)
     belly.cup(x, z)
     h.connect(lane.at(-1), belly.at(0, -14))
-    for bx, bz in ((-8.5, -29), (8.5, -29), (-6.5, -43), (6.5, -43)):
+    # One seed lies in the straight line to the cup: the bowl has to do the work.
+    for bx, bz in ((0, -25), (-9.5, -31), (9.5, -31), (-6, -42.5), (6, -42.5)):
         gadgets.bumper(h, belly.at(bx, bz), tint="FFE9B0")
     h.gallery = (-22, 0.6, -12, 0, -45, 0)
     h.island(shape=outline.ellipse(0, -36, 33, 31), wild=0.4)

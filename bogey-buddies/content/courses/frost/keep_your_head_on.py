@@ -1,6 +1,7 @@
 from golfkit import track
 from golfkit.course import hole
 
+from .dress import forest, snowfall, street_lamp
 from .tracks import Scarf
 
 
@@ -21,4 +22,21 @@ def keep_your_head_on(h):
     exit_.cup(-1)
     green.rail(exit_.stretch(0, 40), 1.8)
     tummy.to(exit_.start())
-    h.island()
+    h.island(margin=15)
+
+    giant = (-15.5, 0, -20, 0, 180, 0)
+    h.place("giant_body", giant)
+    hop = h.decor("Slide", giant[:3], (0, 5.5, 0), 5, dwell=0.6)
+    h.place("giant_head", giant, decor=hop)
+    h.place("giant_hat", scarf.at(-4.5))
+    h.stand("snowman_builder", 9, -8, turn=120)
+    h.stand("snowman_dive", -38, 2, turn=-30)
+    h.stand("cottage_a", 15, 12, turn=100)
+    street_lamp(h, -7, 26, turn=180)
+    street_lamp(h, 8, 3, turn=90)
+    h.stand("number_sign_9", 7, -2, turn=195)
+    h.light((-15.5, 7, -20), "CDEBFF", range=26)
+    forest(h, 9, seed=11)
+    h.effect("ice_glitter", (-15.5, 6, -20), scale=2)
+    snowfall(h, (-15, 20, 0))
+    h.sound("snow", (-12, 4, 0), range=70)

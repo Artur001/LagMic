@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Toy = require(script.Parent.Toy)
+local others = require(script.Parent.Parent.UI.Others)
 
 export type Thing = {
 	record: Configuration,
@@ -127,8 +128,13 @@ local function add(record: Configuration, origin: Vector3)
 	table.insert(things, thing)
 	local source = record :: Instance
 	source:GetAttributeChangedSignal("Open"):Connect(function()
+		local back = not thing.open
 		thing.open = record:GetAttribute("Open") ~= false
 		thing.hidden = 0
+		local sounds = others("Sounds")
+		if sounds and back and thing.open then
+			sounds.play("item_spawn", { at = thing.pos })
+		end
 	end)
 	source.AncestryChanged:Connect(function()
 		thing.open = record.Parent ~= nil

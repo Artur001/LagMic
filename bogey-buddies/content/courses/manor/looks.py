@@ -58,7 +58,7 @@ def way_in(h, at, tint=MINT, sign=None):
     h.place("haunt_mirror", spot(at, turn=(0, 180, 0)), tint=tint)
     if sign:
         h.place(sign, spot(at, (0, 7.9, 0.75), (0, 180, 0)))
-    return h.zone("Portal", spot(at, (0, 0.95, 0.7)), (4.3, 1.9, 2.0))
+    return h.zone("Portal", spot(at, (0, 2.4, 1.1)), (4.3, 4.8, 2.8))
 
 
 def way_out(h, at, zone, tint=MINT, prop="haunt_mirror"):
@@ -90,8 +90,8 @@ def ghost_gate(h, at, period=5.0, phase=0.0, open_share=0.58):
     h.place("haunt_gate_ghost", at, mover=slide)
 
 
-def page_turn(h, at, period=6.0, phase=0.0, lift=26.0):
-    """A page of the giant book that turns up and down like a drawbridge; 6 wide and 8 long, hinged at `at`."""
+def page_turn(h, at, period=6.0, phase=0.0, lift=11.0):
+    """A page of the giant book that turns up and down like a drawbridge; 9 wide and 8 long, hinged at `at`."""
     half = lift / 2
     base = frames.to_matrix(at)
     swing = h.mover("Swing", at[:3], tuple(base[:3, 0]), period, amount=math.radians(half), phase=phase % 1)
@@ -114,3 +114,8 @@ def wild_paper(h, trees=7, pumpkins=4, seed=1, small=6):
     h.scatter(["haunt_tree_a", "haunt_tree_b", "haunt_tree_c"], trees, scale=(0.8, 1.25), keep_off=4.5, seed=seed)
     h.scatter(["haunt_pumpkin_1_plain", "haunt_pumpkin_2_plain", "haunt_pumpkin_3_plain"], pumpkins, clumps=2, scale=(0.6, 1.2), keep_off=2.5, seed=seed + 1)
     h.scatter(["haunt_bush", "haunt_mushrooms", "haunt_page_leaf"], small, scale=(0.7, 1.1), keep_off=2.5, seed=seed + 2)
+
+
+def rug(deck, lane, distance, length=5.0, color="C8446C"):
+    """A shaggy rug across the lane. It swallows speed like sand: a place to wait for the next ghost."""
+    deck.patch(lane.stretch(distance - length / 2, distance + length / 2), "Sand", look="fabric", color=color)

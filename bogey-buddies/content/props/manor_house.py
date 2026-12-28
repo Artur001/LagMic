@@ -45,7 +45,7 @@ def turret(p, at, wide, high, roof, lean=0.0):
         p.box((wide, high, wide), foot=(0, 0, 0), taper=1.22, bevel=0.14, color=PLUM, parts=[block((wide * 1.02, high * 0.55, wide * 1.02), (0, -high * 0.22, 0)), block((wide * 1.2, high * 0.5, wide * 1.2), (0, high * 0.25, 0))])
         top = wide * 0.86
         p.lathe([(top, 0), (top * 1.05, 0.3), (top * 0.55, roof * 0.42), (top * 0.24, roof * 0.75), (0.1, roof)], at=(0, high, 0), segments=9, bevel=0.03, color=ROOF,
-                parts=[rod(top * 1.05, roof * 0.12, (0, roof * 0.05, 0)), rod(top * 0.76, roof * 0.2, (0, roof * 0.2, 0)), rod(top * 0.46, roof * 0.26, (0, roof * 0.42, 0)), rod(top * 0.2, roof * 0.4, (0, roof * 0.72, 0))])  # fmt: skip
+                parts=[rod(top * 1.05, roof * 0.16, (0, roof * 0.07, 0)), rod(top * 0.62, roof * 0.36, (0, roof * 0.3, 0)), rod(top * 0.24, roof * 0.56, (0, roof * 0.68, 0))])  # fmt: skip
         p.ball(0.36, at=(0, high + roof, 0), look="neon", color=MINT, detail=2)
 
 
@@ -97,7 +97,7 @@ def mansion(p):
         p.box((0.9, 7.0, 1.4), foot=(2.8, 0, 0), bevel=0.18, color=PAGE, solid="Stone")
         window(p, (6.4, 5.4, -0.1), 2.0, 3.4, 2)
         window(p, (11.6, 5.4, -0.1), 2.0, 3.4, -2)
-        for x in (4.4, 9.6, 14.6):
+        for x in (5.0, 12.6):
             p.box((0.8, SLIDE_TOP - SLIDE_FLOOR, 0.9), at=(x, (SLIDE_FLOOR + SLIDE_TOP) / 2, 0.4), bevel=0.16, color=PAGE)
         p.box((3.4, 4.2, 0.3), at=(12.2, 14.6, 8.5), color="7A55B5", bevel=0.05, parts=False)
         turret(p, (15.6, 0, 6.5) if side > 0 else (15.6, 0, 6.5), 4.6, 23 if side > 0 else 19, 10, -2)
@@ -107,7 +107,7 @@ def mansion(p):
     p.solid("Box", "Wood", (5, 7, 0.8), (0, 3.5, 1.2))
     arch = [(-3.3, 0)] + [(3.3 * math.cos(a), 3.0 * math.sin(a)) for a in np.linspace(math.pi, 0, 11)] + [(3.3, 0)] + [(2.3 * math.cos(a), 2.0 * math.sin(a)) for a in np.linspace(0, math.pi, 9)]
     p.prism(arch, 1.2, at=(0, 5.0, 0), bevel=0.12, color=PAGE, parts=[block((5.6, 0.8, 1.2), (0, 2.6, 0)), block((1.1, 2.2, 1.2), (2.7, 1.2, 0), (0, 0, 24)), block((1.1, 2.2, 1.2), (-2.7, 1.2, 0), (0, 0, -24))])
-    p.prism(star(0.9), 1.5, at=(0, 9.1, 0), look="neon", color=FLAME)
+    p.prism(star(0.9), 1.5, at=(0, 9.1, 0), look="neon", color=FLAME, parts=[orb((0.7, 0.7, 0.8))])
     p.box((6.2, 3.4, 9), at=(0, 8.6, 5.4), bevel=0.1, color=WALL)
     p.box((31.5, 0.9, 11.4), at=(0, SLIDE_FLOOR - 0.45, 4.9), bevel=0.2, color=PAGE)
     p.box((30, SLIDE_TOP - SLIDE_FLOOR, 0.7), at=(0, (SLIDE_FLOOR + SLIDE_TOP) / 2, 9.4), bevel=0.06, color=BERRY)
@@ -116,7 +116,9 @@ def mansion(p):
     gable(p, 9, 7, 3.4, (0, SLIDE_TOP + 1.0, 0.4), 3, BERRY, 0.6)
     window(p, (0, SLIDE_TOP + 3.6, -1.6), 1.9, 3.0, 3)
     for x in (-7.5, 7.5):
-        window(p, (x, SLIDE_TOP + 3.0, -0.2), 1.4, 2.0, x)
+        with p.mesh_only():
+            window(p, (x, SLIDE_TOP + 3.0, -0.2), 1.4, 2.0, x)
+        p.box((1.5, 2.2, 0.4), at=(x, SLIDE_TOP + 3.0, -0.2), rot=(0, 0, x), look="neon", color=WARM, mesh=False)
     p.box((1.8, 6, 1.8), at=(7.4, 29.6, 6), rot=(0, 0, -8), bevel=0.14, color=BERRY)
     p.light((0, 14.8, 4), color="FFC878", range=24, brightness=1.3)
 

@@ -103,12 +103,13 @@ def bush_c(p):
 
 
 def _flower(p, x, z, height, color, lean=0.0, petals=6):
+    middle = SUN if color != SUN else RED
     top = (x + lean, height, z)
     p.tube([(x, 0, z), top], 0.13, color="4E9A3B", parts=[block((0.2, height, 0.2), (x + lean / 2, height / 2, z))])
     with p.group(at=top, rot=(-38, 0, 0)):
         for _ in p.repeat_circle(petals, radius=0.5):
             p.ball((0.38, 0.14, 0.44), detail=1, color=color, parts=False)
-        p.cylinder(0.36, 0.22, at=(0, 0.1, 0), segments=10, bevel=0.05, color=SUN if color != SUN else RED, parts=[rod(0.78, 0.14, color=color), rod(0.36, 0.3, (0, 0.08, 0))])
+        p.cylinder(0.36, 0.22, at=(0, 0.1, 0), segments=10, bevel=0.05, color=middle, parts=[rod(0.8, 0.14, color=color), rod(0.36, 0.3, (0, 0.08, 0))][: 2 if height > 1.9 else 1])
 
 
 @prop("flowers_a", file="clover")
@@ -152,7 +153,7 @@ def reeds(p):
     for x, z, h, lean in ((0, 0, 4.0, 3), (0.6, 0.3, 3.2, -6), (-0.6, 0.25, 3.4, 9), (0.2, -0.5, 2.7, -3)):
         with p.group(at=(x, 0, z), rot=(0, 0, lean)):
             p.cylinder(0.1, h, foot=(0, 0, 0), segments=6, color="5DAA45")
-            p.capsule(0.24, 1.1, at=(0, h - 0.4, 0), color="7A5238")
+            p.capsule(0.24, 1.1, at=(0, h - 0.4, 0), color="7A5238", parts=[rod(0.25, 1.3)])
 
 
 @prop("lucky_clover", file="clover")

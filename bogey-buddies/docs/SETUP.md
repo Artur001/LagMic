@@ -52,7 +52,8 @@ Until you do this, the game plays sounds and music from Roblox's free library.
 
 1. In Studio open **Window > Asset Manager**, press **Import** and select all `.ogg` files in `audio/out`.
 2. When they are done (a green tick), select them all in the Asset Manager, right-click, **Insert**.
-3. Publish again.
+3. Press **Play** and look at the **Output** window: a line that starts with `Audio:` says how many files were found.
+4. Publish again.
 
 ## 5. Open it for more people (when you like it)
 

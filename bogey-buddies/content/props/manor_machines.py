@@ -44,7 +44,7 @@ def mirror(p):
     p.box((5.2, 7.0, 0.35), at=(0, 3.5, 0.75), bevel=0.1, color=VELVET)
     for side in p.mirror("x"):
         p.box((0.85, 5.2, 0.95), foot=(2.62, 0, 0.35), bevel=0.2, **GOLD)
-        p.box((1.15, 0.9, 1.4), foot=(2.7, 0, 0.35), bevel=0.2, **GOLD)
+        p.box((1.15, 0.9, 1.4), foot=(2.7, 0, 0.35), bevel=0.2, parts=False, **GOLD)
         p.ball(0.6, at=(2.68, 5.3, 0.3), detail=2, parts=False, **GOLD)
         # Carved curls run up to a moon at the top.
         p.tube([(2.62, 5.2, 0.3), (2.45, 6.1, 0.3), (1.75, 6.95, 0.3), (0.75, 7.35, 0.3), (0, 7.45, 0.3)], 0.42, look="gloss", color="F0B94F",
@@ -55,8 +55,7 @@ def mirror(p):
         with p.mesh_only():
             book(p, (1.35, 0.8, 1.5), (3.72, 0, 0.35), 4, BERRY, band=None)
             book(p, (1.25, 0.7, 1.35), (3.68, 0.8, 0.35), -7, "2F7F78", band=None)
-        p.box((1.35, 0.8, 1.5), foot=(3.72, 0, 0.35), rot=(0, 4, 0), color=BERRY, mesh=False)
-        p.box((1.25, 0.7, 1.35), foot=(3.68, 0.8, 0.35), rot=(0, -7, 0), color="2F7F78", mesh=False)
+        p.box((1.35, 1.5, 1.5), foot=(3.72, 0, 0.35), rot=(0, 4, 0), color=BERRY, mesh=False)
         p.solid("Box", "Wood", (1.2, 5.4, 1.2), (2.75, 2.7, 0.35))
         p.solid("Box", "Wood", (1.2, 1.6, 1.4), (3.75, 0.8, 0.35))
     p.cylinder(0.95, 0.7, at=(0, 7.9, 0.3), axis="z", bevel=0.14, segments=22, **GOLD)
@@ -133,7 +132,7 @@ def clock(p):
     p.box((13.6, 1.0, 5.8), at=(0, 20.6, 0), bevel=0.28, color=VELVET)
     peak = [(-6.2, 0), (6.2, 0), (4.6, 1.5), (2.4, 2.1), (1.2, 4.0), (0, 4.6), (-1.2, 4.0), (-2.4, 2.1), (-4.6, 1.5)]
     p.prism(peak, 3.6, at=(0, 21.0, 0), bevel=0.25, color=wood, parts=[block((11.4, 1.5, 3.6), (0, 0.75, 0)), block((4.4, 2.0, 3.5), (0, 1.8, 0)), block((2.2, 3.2, 3.5), (0, 2.9, 0))])
-    p.prism(star(0.95), 0.6, at=(0, 23.2, 1.8), look="neon", color=FLAME)
+    p.prism(star(0.95), 0.6, at=(0, 23.2, 1.8), look="neon", color=FLAME, parts=[orb((0.75, 0.75, 0.4))])
     for z, face in ((2.45, 180),):
         with p.group(at=(0, 16.2, z), rot=(0, face, 0)):
             p.cylinder(4.0, 0.6, axis="z", bevel=0.18, segments=36, **GOLD)
@@ -271,15 +270,15 @@ def gate_ghost(p):
 
 @prop("haunt_page_turn", file="manor")
 def page_turn(p):
-    """A page of the giant book, 6 wide and 8 long, from its hinge at the origin towards the front."""
+    """A page of the giant book, 9 wide and 8 long, from its hinge at the origin towards the front."""
     p.handmade = 0
-    p.box((6.4, 0.42, 8), at=(0, -0.21, -4), bevel=0.06, color=PAGE, parts=[block((6.4, 0.42, 8))])
-    p.solid("Box", "Wood", (6, 0.6, 8), at=(0, -0.3, -4))
+    p.box((8.8, 0.42, 8), at=(0, -0.21, -4), bevel=0.06, color=PAGE, parts=[block((8.8, 0.42, 8))])
+    p.solid("Box", "Wood", (8.7, 0.6, 8), at=(0, -0.3, -4))
     for i in range(6):
-        p.box((4.6 if i % 3 != 2 else 2.8, 0.06, 0.28), at=(0 if i % 3 != 2 else 0.9, 0.02, -1.4 - i * 1.05), color="D9CDE8", bevel=0.02, parts=False)
+        p.box((6.4 if i % 3 != 2 else 4.6, 0.06, 0.28), at=(0 if i % 3 != 2 else 0.9, 0.02, -1.4 - i * 1.05), color="D9CDE8", bevel=0.02, parts=False)
     for side in p.mirror("x"):
-        p.box((0.5, 0.95, 8), at=(2.95, 0.12, -4), bevel=0.16, color=BERRY, solid="Wood")
-        p.ball(0.36, at=(2.95, 0.62, -7.6), detail=2, **GOLD)
+        p.box((0.5, 1.3, 8), at=(4.2, 0.3, -4), bevel=0.16, color=BERRY, solid="Wood")
+        p.ball(0.36, at=(4.2, 1.0, -7.6), detail=2, **GOLD)
     p.box((1.0, 0.1, 2.4), at=(1.6, -0.45, -8.4), bevel=0.04, color=PUMPKIN, parts=False)
 
 
@@ -288,12 +287,9 @@ def page_rings(p):
     """Two candle posts beside the hinge of a turning page."""
     p.handmade = 0
     for side in p.mirror("x"):
-        p.box((1.1, 3.4, 1.3), foot=(4.4, -1.6, 0), bevel=0.18, color=VELVET, solid="Wood")
-        p.box((1.4, 0.35, 1.6), foot=(4.4, 1.8, 0), bevel=0.12, color=LILAC)
-        candle(p, (4.4, 2.1, 0), 1.3, 0.4)
-        turn = p.decor("Swing", (3.75, -0.1, 0), (1, 0, 0), period=6, amount=0.5)
-        with p.group(at=(3.72, -0.1, 0), rot=(0, 90, 0), decor=turn):
-            p.prism(gear(0.95, 10), 0.35, bevel=0.07, look="gloss", color=BRASS, parts=[rod(0.85, 0.35, rot=(90, 0, 0))])
+        p.box((1.1, 3.4, 1.3), foot=(5.75, -1.6, 0), bevel=0.18, color=VELVET)
+        p.box((1.4, 0.35, 1.6), foot=(5.75, 1.8, 0), bevel=0.12, color=LILAC)
+        candle(p, (5.75, 2.1, 0), 1.3, 0.4)
 
 
 # Other ways -------------------------------------------------------------------------------------------------------
@@ -311,7 +307,7 @@ def wormhole(p):
             p.prism(bite, 0.4, at=(2.3, 0.3, -3.62), bevel=0.08, color="E6D9BD", parts=False)
     p.box((9.4, 0.9, 8.2), foot=(0, 3.9, 0), bevel=0.2, color=PLUM)
     p.box((4.6, 0.35, 7.4), foot=(0, 3.6, 0), bevel=0.08, color="E6D9BD")
-    p.prism(star(1.3), 0.4, at=(0, 4.85, 0), axis="y", bevel=0.08, look="neon", color=FLAME)
+    p.prism(star(1.3), 0.4, at=(0, 4.85, 0), axis="y", bevel=0.08, look="neon", color=FLAME, parts=[rod(1.0, 0.4)])
     for x in (-3.4, 3.4):
         p.box((0.7, 1.02, 8.3), foot=(x, 3.84, 0), bevel=0.1, **GOLD)
 
@@ -368,7 +364,8 @@ def ticket_booth(p):
     for side in p.mirror("x"):
         p.box((0.35, 3.6, 0.35), foot=(2.1, 2.9, 1.0), color=BONE)
     for i in range(6):
-        p.box((0.9, 0.3, 3.8), at=(-2.25 + 0.9 * i, 6.7, -0.3), rot=(14, 0, 0), bevel=0.1, color=PUMPKIN if i % 2 else PAGE)
+        p.box((0.9, 0.3, 3.8), at=(-2.25 + 0.9 * i, 6.7, -0.3), rot=(14, 0, 0), bevel=0.1, color=PUMPKIN if i % 2 else PAGE, **({} if i % 2 else {"parts": False}))
+    p.box((4.5, 0.26, 3.7), at=(-0.45, 6.7, -0.3), rot=(14, 0, 0), color=PAGE, mesh=False)
     with p.group(at=(0, 2.4, 0.4), scale=0.85):
         sheet_ghost(p, pose="tickets")
     p.box((0.8, 0.08, 1.2), at=(1.4, 3.05, -1.0), rot=(0, 20, 0), color=FLAME)

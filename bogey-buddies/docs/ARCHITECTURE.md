@@ -76,6 +76,7 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | `Level`, `Skin`, `Trail`, `Hat`, `Celebration` | ids from `Shared/Catalog` |
 | `Item` | party item in the pocket, `""` = none |
 | `FriendsHere` | how many of their Roblox friends are in this server |
+| `Podium` | 1 to 3 on the steps in the clubhouse, otherwise 0 |
 | `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; show a small mitten next to the name for `big` |
 
 ## Remotes (`ReplicatedStorage.Remotes`)
@@ -144,6 +145,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Bots` | practice opponents | `wanted()`; rooms switch them with `Match.house.bots` |
 | `Items` | party items and item boxes | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)` |
 | `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | – |
+| `AudioReady` | finds our own sound files after the owner uploaded them and moves them to `ReplicatedStorage.OwnAudio` | – |
 
 ## Client
 
@@ -156,15 +158,15 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Settings` | the player's settings | `get(name)`, `set(name, value)`, `watch(name, callback)` |
 | `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`, `canShoot()`, `shoot(direction, power 0..1)` → whether the ball was hit, `aim(direction, power)` shows the others where we aim (call it every frame, power 0 ends it); signals `opened(hole)`, `closed(hole)`, `shot(power, hole)`: the own ball was hit just now, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
 | `Balls` | balls, trails, hats, names | `position(id)`, `velocity(id)`, `preview(kind, id)` for the shop |
-| `Camera` | where we look | `yaw`, `mode` (`Fly`, `Play`, `Watch`, `Free`, `Cup`, `Avatar`, `Show`), `watching`, `hidden` (the own ball is behind something), `direction()`, `project(point)`, `ballOnScreen()`, `shake(strength)`, `next(±1)` watches somebody else, `free()` free look on and off, `play()` back to the own ball, `show(function(t) return cframe, fov end, seconds)`, `endShow()`; signal `changed(mode, watching)` |
+| `Camera` | where we look | `yaw`, `mode` (`Fly`, `Play`, `Watch`, `Free`, `Cup`, `Avatar`, `Show`), `watching`, `hidden` (the own ball is behind something), `direction()`, `project(point)`, `ballOnScreen()`, `shake(strength)`, `next(±1)` watches somebody else, `free()` free look on and off, `play()` back to the own ball, `show(function(t) return cframe, fov end, seconds)`, `endShow()`, `aside(share)` makes room for something that covers the right side; signal `changed(mode, watching)` |
 | `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it); signals `notch(step)` 0 to 10 while pulling, `cancelled` |
-| `Sounds`, `Music` | what we hear | `Sounds.play(name, options)` |
-| `Effects` | particles, flashes, celebrations | `Effects.play(name, position, options)` |
-| `Weather` | the air of a course: pollen, snow, fireflies, effect markers of the scenery | – |
+| `Sounds`, `Music` | what we hear | `Sounds.play(name, { at \| part, volume, pitch, near }?)`, `Sounds.loop(name, { at \| part, volume, pitch, reach, fade }?)` → handle with `set(volume, pitch)`, `move(position)`, `stop()`. Names and mix: `Audio/Cues` |
+| `Effects` | particles, flashes, celebrations | `Effects.play(name, position, { normal, speed, colour, scale, amount }?)` with names from `Fx/Recipes`, `Effects.celebrate(id, position, { scale, ace }?)` |
+| `Weather` | the air of a course: pollen, snow, fireflies, effect markers of the scenery | `Weather.dress(built)` → function that undresses it, `Weather.air(name?)` |
 | `Social` | friends, invites, rooms | `friends()`, `isFriend(userId)`, `canInvite()`, `invite(userId?)`, `addFriend(player)`, `trip`, `cancelTrip()`; signal `changed` |
 | `Items` | what lies on the lane and what items look like | – |
-| `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.toggle()`; the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
-| `Clubhouse` | the podium scene and walking around | – |
+| `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.open(page?)`, `close()`, `toggle()`, `isOpen()`, `covers()`, signal `changed(open)`; the player's saved data for all pages is in `UI/Pages/Store` (`profile`, `claimable()`, signal `changed`); the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
+| `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).

@@ -1,0 +1,1 @@
+{"format":1,"name":"ball_candy","size":[0.978,0.979,0.999],"paints":[["FFFFFF","Plastic"],["F5336A","Plastic"]],"movers":[],"pieces":[{"name":"gloss","look":"gloss","mesh":"ball_candy_gloss","parts":[["S",0,0,0,0,0,0,1,1,1,1],["C",0,0,0,90,0,0,0.14,1.01,1.01,2],["C",0,0,0,90,-60,0,0.14,1.01,1.01,2],["C",0,0,0,90,-120,0,0.14,1.01,1.01,2]]}],"lights":[],"effects":[],"sounds":[]}

@@ -20,6 +20,7 @@ export type Strip = {
 	setHole: (number: number, name: string, par: number) -> (),
 	setStrokes: (strokes: number?) -> (), -- nil: not playing
 	setClock: (seconds: number?) -> (),
+	setNews: (count: number) -> (), -- rewards that wait in the menu
 }
 
 local Strip = {}
@@ -140,6 +141,12 @@ function Strip.new(onMenu: () -> ()): Strip
 		},
 	})
 	Kit.tooltip(menu.gui, "Menu: friends, shop, settings")
+	local news = Kit.badge("1", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 5, 0, -4),
+		Visible = false,
+		Parent = menu.gui,
+	})
 
 	-- In the middle of the screen as long as Roblox's buttons on the left and ours on the right leave room.
 	local function layout()
@@ -179,6 +186,14 @@ function Strip.new(onMenu: () -> ()): Strip
 	return {
 		pill = pill,
 		menu = menu,
+		setNews = function(rewards: number)
+			local more = rewards > (tonumber(news.Text) or 0) or not news.Visible
+			news.Visible = rewards > 0
+			news.Text = tostring(rewards)
+			if rewards > 0 and more then
+				Kit.pop(news, 1.4)
+			end
+		end,
 		setHole = function(holeNumber: number, holeName: string, holePar: number)
 			number.Text = tostring(holeNumber)
 			name.Text = holeName

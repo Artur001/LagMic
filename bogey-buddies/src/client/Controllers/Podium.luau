@@ -19,6 +19,7 @@ local Rules = require(ReplicatedStorage.Shared.Rules)
 local Scores = require(script.Parent.Scores)
 local State = require(script.Parent.State)
 local Toasts = require(script.Parent.Toasts)
+local others = require(UI.Others)
 
 local make = Kit.make
 
@@ -718,6 +719,10 @@ local function open()
 			onClick = function()
 				current.walking = not current.walking
 				arrange(current)
+				local clubhouse = others("Clubhouse")
+				if clubhouse and current.walking then
+					clubhouse.walk() -- not after the picture of the winners, now
+				end
 			end,
 			props = {
 				Name = "Walk",

@@ -26,7 +26,28 @@ local function colourOf(tone: Tone): Color3
 	return if tone == "good" then Kit.theme.good elseif tone == "bad" then Kit.theme.bad else Kit.theme.info
 end
 
-local function build(message: Message): Frame
+type Places = { corner: Vector2, shown: UDim2, hidden: UDim2 }
+
+-- At the top; next to the open menu, or at the bottom when the menu leaves no room beside it.
+local function places(): Places
+	local menu = others("Menu")
+	local covered = if menu then menu.covers() else 0
+	local free = (1 - covered) / 2
+	if covered > 0 and (1 - covered) * Kit.display.size.X < 400 then
+		return {
+			corner = Vector2.new(0.5, 1),
+			shown = UDim2.new(0.5, 0, 1, -8),
+			hidden = UDim2.new(0.5, 0, 1, 70),
+		}
+	end
+	return {
+		corner = Vector2.new(0.5, 0),
+		shown = UDim2.new(free, 0, 0, Kit.display.top),
+		hidden = UDim2.new(free, 0, 0, -70),
+	}
+end
+
+local function build(message: Message, place: Places): Frame
 	local target = screen or Kit.screen("Toasts", ORDER)
 	screen = target
 	local make = Kit.make
@@ -50,8 +71,8 @@ local function build(message: Message): Frame
 		props = {
 			Name = "Toast",
 			Active = false,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, -70),
+			AnchorPoint = place.corner,
+			Position = place.hidden,
 			AutomaticSize = Enum.AutomaticSize.XY,
 			Parent = target.root,
 		},
@@ -102,15 +123,16 @@ local function play()
 		while hud and Kit.display.isCompact() and hud.announcing() do
 			task.wait(0.1)
 		end
-		local toast = build(message)
+		local place = places()
+		local toast = build(message, place)
 		Kit.sound("notify")
-		Kit.spring(toast, { Position = UDim2.new(0.5, 0, 0, Kit.display.top) })
+		Kit.spring(toast, { Position = place.shown })
 		local waited = 0
 		repeat
 			waited += task.wait(0.1)
 		until waited >= SECONDS or (waited >= HURRIED_SECONDS and #queue > 0)
 		Kit.fade(toast, 0, 0.18)
-		Kit.tween(toast, 0.18, { Position = UDim2.new(0.5, 0, 0, -20) })
+		Kit.tween(toast, 0.18, { Position = place.shown:Lerp(place.hidden, 0.4) })
 		task.wait(0.2)
 		toast:Destroy()
 	end

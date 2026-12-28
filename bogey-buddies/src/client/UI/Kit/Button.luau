@@ -63,7 +63,9 @@ local FADED: Paint = { face = Theme.shade, edge = Theme.thread, on = Theme.muted
 local function new(options: Options): Button
 	local size: Size = options.size or "normal"
 	local props: make.Props = options.props or {}
-	local height: number = if props.Size then (props.Size :: UDim2).Y.Offset else HEIGHTS[size]
+	-- A height given as a share of the parent is not known yet; the usual one is close enough for the corners.
+	local given = if props.Size then (props.Size :: UDim2).Y.Offset else 0
+	local height: number = if given > 0 then given else HEIGHTS[size]
 	local follows = not props.Size and not options.round -- as wide as the text
 	local radius = if options.round then UDim.new(0.5, 0) else UDim.new(0, math.min(16, height * 0.32))
 	local kind: Kind = options.kind or "plain"

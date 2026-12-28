@@ -34,6 +34,9 @@ node tools/render/shot.mjs aiming    → build/shots/aiming.png, the world with 
 `--world` leaves out the interface, `--gui` the world. The size is the client's `viewport`; phones get two pixels per point.
 What is in the files between the two steps: `sim/README.md`, "Pictures of the game". `scene.mjs` and `gui.mjs` draw one of them alone.
 
+`node tools/render/fx.mjs confetti splash` draws particle effects from `src/client/Fx` as a strip of moments (`--help` lists the
+options). That is the quickest way to see a new effect.
+
 ## How the light was calibrated
 
 The formulas in `web/lighting.js` and `web/shaders.js` were fitted to pictures of the official documentation whose settings are

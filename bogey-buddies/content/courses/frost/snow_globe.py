@@ -1,5 +1,9 @@
+import math
+
 from golfkit import outline
 from golfkit.course import hole
+
+from .dress import forest, street_lamp
 
 
 @hole("frost_6", "The Snow Globe", par=2, hint="In through the little door.")
@@ -11,7 +15,25 @@ def snow_globe(h):
     lane.tee()
     deck.cup(0, -31)
     deck.rail(outline.circle(0, -31, 16), 1.8)
-    h.solid("Cylinder", "Wood", (*deck.at(0, -24)[:3], 0, 0, 90), (6, 2.3, 2.3))
-    for x, z, turn in ((-6.8, -34.5, 110), (6.2, -35.5, 235)):
-        h.solid("Box", "Wood", (*deck.at(x, z)[:3], 0, turn, 0), (2.6, 5, 2.2))
-    h.island()
+    h.place("tiny_tower", deck.at(0, -24))
+    for x, z, turn, tint in ((-6.8, -34.5, -70, "9CC9E4"), (6.2, -35.5, 55, "F8E7CF")):
+        h.place("tiny_house", deck.at(x, z, turn), tint=tint)
+    h.island(margin=16)
+
+    h.place("globe_glass", (0, 0.8, -31, 0, 0, 0))
+    h.place("globe_door", (0, 0.8, -14.6, 0, 0, 0))
+    for turn in (35, 90, 145, 180, 215, 270, 325):
+        a = math.radians(turn)
+        h.place("pine_b", (13.2 * math.sin(a), 1.9, -31 + 13.2 * math.cos(a), 0, turn, 0), scale=0.42, detail=True)
+    h.stand("cottage_a", -19, -8, turn=-55)
+    h.stand("cottage_c", 21, -10, turn=55)
+    h.stand("snowman_wave", 9, -8, turn=140)
+    h.stand("snowman_headless", -20, -42, turn=-120)
+    street_lamp(h, -8, -9)
+    street_lamp(h, 21, -36, turn=90)
+    h.light((0, 9, -31), "FFE2B0", range=30, brightness=1.2)
+    h.stand("number_sign_6", -7, -3, turn=165)
+    forest(h, 10, seed=6)
+    h.effect("snow_gust", (0, 13, -31), scale=2)
+    h.effect("magic_dust", (0, 8, -31), scale=1.5)
+    h.sound("snow", (0, 3, -20), range=60)

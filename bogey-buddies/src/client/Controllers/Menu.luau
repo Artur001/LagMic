@@ -7,6 +7,7 @@
 		Menu.toggle()          -- the menu button, M, D-pad down
 		Menu.open("Shop")      -- a certain page
 		Menu.changed           -- (open)
+		Menu.covers()          -- the share of the screen's width that it hides, on the right
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -15,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local UI = script.Parent.Parent.UI
+local Camera = require(script.Parent.Camera)
 local Controls = require(script.Parent.Controls)
 local Kit = require(UI.Kit)
 local Parts = require(UI.Pages.Parts)
@@ -71,6 +73,14 @@ local leave: (() -> ())? = nil
 
 function Menu.isOpen(): boolean
 	return shown
+end
+
+function Menu.covers(): number
+	local current = window
+	if not shown or not current then
+		return 0
+	end
+	return math.min((current.panel.gui.Size.X.Offset - current.place.X.Offset) / Kit.display.size.X, 1)
 end
 
 local function entryOf(id: string): Entry
@@ -371,6 +381,7 @@ function Menu.open(id: string?)
 		Enum.KeyCode.ButtonR1
 	)
 	Kit.sound("ui_open")
+	Camera.aside(Menu.covers())
 	Menu.changed:fire(true)
 end
 
@@ -380,6 +391,7 @@ function Menu.close()
 	end
 	shown = false
 	Controls.locked = false
+	Camera.aside(0)
 	ContextActionService:UnbindAction(TURN_PAGE)
 	if leave then
 		leave()
@@ -434,6 +446,7 @@ local function rebuild()
 		current.backdrop.BackgroundTransparency = 0.72
 		turnTo(page)
 		enter(current)
+		Camera.aside(Menu.covers())
 	end
 end
 

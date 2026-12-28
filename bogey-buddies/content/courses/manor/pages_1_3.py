@@ -47,11 +47,11 @@ def bookworm_bend(h):
     # A corner cut at 45 degrees: the ball that rolls straight on leaves towards the green.
     deck.polygon([(-6, 1), (5, 1), (5, -28), (34, -28), (34, -38), (4, -38), (-6, -28)], heading=0)
     deck.circle(34, -33, 8.5)
-    # The worm has eaten a way through the shelf, straight from the tee to the flag, 3.6 wide.
-    worm = deck.lane((4, -10.4), heading=-49, width=3.6).straight(27)
+    # The worm has eaten a way through the shelf, straight from the tee to the green, 3.4 wide.
+    worm = deck.lane((4, -9.5), heading=-50.7, width=3.4).straight(31)
     deck.tee(-3.2, -3.6)
-    deck.cup(34, -34)
-    deck.cut(outline.circle(16.5, -33.4, 1.2))
+    deck.cup(37, -31.2)
+    deck.cut(outline.circle(18, -31.2, 1.2))
     h.island(shape=outline.rect(12, -46, 50, 22), wild=0.5)
 
     h.stand("haunt_atlas", -4.6, -37, 180 + 45, up=0.2)
@@ -69,7 +69,7 @@ def bookworm_bend(h):
     # The ghost hides behind the books, and there is no sheet long enough for that.
     h.stand("haunt_ghost_peek", -11.5, -14.7, -120, 1.3, up=1.6)
     h.place("haunt_spider", (14, 14, -45, 0, 180, 0), scale=1.2)
-    h.place("haunt_wall_candle", (16.5, 1.3, -33.4, 0, 0, 0), scale=1.1, solid=False)
+    h.place("haunt_wall_candle", (18, 1.3, -31.2, 0, 0, 0), scale=1.1, solid=False)
     h.scatter(["haunt_books_a", "haunt_books_b", "haunt_candles"], 5, scale=(0.7, 1.1), keep_off=3.5, seed=5)
     h.scatter(["haunt_page_leaf", "haunt_pumpkin_3_plain"], 8, scale=(0.7, 1), seed=2)
     h.light((-1, 9, -30), "FFC878", 22)
@@ -79,11 +79,12 @@ def bookworm_bend(h):
 @hole("manor_3", "Mirror, Mirror", par=2, hint="Roll into the mirror. Its twin stands on the balcony.")
 def mirror_mirror(h):
     hall = floor(h)
-    lane = hall.lane(width=8).straight(30).tee()
+    # The floor sinks a little towards the mirror, so that shy putts get there as well.
+    lane = hall.lane(width=8).straight(17).straight(9, rise=-1).straight(4).tee()
     balcony = floor(h, y=5)
     walk = balcony.lane((18, -5), width=8).straight(17).left(80, 12).straight(8)
     balcony.circle(*walk.xz(-1), 8.5)
-    balcony.rail(walk.stretch(15, 45, "right"), 1.8)
+    balcony.rail(walk.stretch(15, 60), 1.9)
     walk.cup(-1)
     mirrors(h, lane.at(28.6), walk.at(1.4))
     x, z = walk.xz(-1)

@@ -429,7 +429,10 @@ test("after the last putt: watch somebody else, the next one, the cup, the clubh
 		"Ana needs too long"
 	)
 	equal(Camera.mode, "Play", "right after the ball dropped")
-	game:run(1.6)
+	-- A hole in one gets its own picture for a moment.
+	game:runUntil(function()
+		return Camera.mode ~= "Play" and Camera.mode ~= "Show"
+	end, 6)
 	equal(Camera.mode, "Watch", "after the celebration")
 	local first = Camera.watching
 	check(first and first ~= ana:controller("State").myId(), "watches somebody who plays")
@@ -483,7 +486,7 @@ test("the whole match: every hole starts at the tee, the podium gives the camera
 	end
 	check(modes.Fly, "no flight over the holes")
 	check(game:reach("Podium", 15), "no podium")
-	game:run(1)
+	game:run(9) -- first the picture of the winners
 	equal(Camera.mode, "Avatar", "podium")
 	equal(ana.client.workspace.CurrentCamera.CameraType.Name, "Custom", "Roblox's camera is back")
 	check(game:reach("Play", 40), "no next match")

@@ -7,7 +7,7 @@ import shapely
 
 from golfkit.props import prop
 from golfkit.shading import BERRY, BRASS, CREAM, INK, RED, SKY, SUN, TIN, WOOD
-from golfkit.shapes import block, gear, lump, orb, rod, rounded, star, wedge
+from golfkit.shapes import block, lump, orb, rod, rounded, star, wedge
 
 DARK, STRAW = "8A5C35", "F2C75C"
 GAMBREL = [(-10, 0), (-10, 8.6), (-7.2, 13.4), (0, 17.2), (7.2, 13.4), (10, 8.6), (10, 0)]
@@ -39,7 +39,7 @@ def barn(p):
     gable = shapely.Polygon(GAMBREL)
     _plank_wall(p, gable.difference(door).difference(window), 0.8, -6.6, parts=[
         *(block((6.8, 8.6, 0.8), (x * 6.6, 4.3, 0)) for x in (-1, 1)), block((6.4, 1.4, 0.8), (0, 7.9, 0)), *(block((6.0, 4.6, 0.8), (x * 4.6, 10.9, 0)) for x in (-1, 1)),
-        *(wedge((0.8, 4.7, 2.8), (x * 8.6, 10.9, 0), (0, 90 * x, 0)) for x in (-1, 1)), *(wedge((0.8, 3.8, 7.2), (x * 3.6, 15.1, 0), (0, 90 * x, 0)) for x in (-1, 1)),
+        *(wedge((0.8, 4.7, 2.8), (x * 8.6, 10.9, 0), (0, -90 * x, 0)) for x in (-1, 1)), *(wedge((0.8, 3.8, 7.2), (x * 3.6, 15.1, 0), (0, -90 * x, 0)) for x in (-1, 1)),
     ])  # fmt: skip
     p.prism(gable.buffer(-0.2), 12.6, at=(0, 0, 0.2), bevel=0.05, color="4A2C2A", parts=[block((19.6, 8.6, 13.0), (0, 4.3, 0.4), color="B8432A", material="WoodPlanks")])
     for _ in p.mirror("x"):
@@ -100,7 +100,7 @@ def barn_loft(p):
     _plank_wall(p, gable.difference(window).difference(under), 0.7, 0, parts=[
         *(block((3.6, 16.6, 0.7), (x * 8.2, 8.3, 0)) for x in (-1, 1)), block((12.8, 1.4, 0.7), (0, 6.3, 0)), *(block((3.4, 9.6, 0.7), (x * 5.1, 11.8, 0)) for x in (-1, 1)),
         block((6.8, 3.2, 0.7), (0, 15.6, 0)), *(block((1.6, 1.6, 0.69), (x * 3.0, 13.4, 0), (0, 0, 45)) for x in (-1, 1)),
-        *(block((7.2, 4.8, 0.7), (x * 3.6, 19.0, 0)) for x in (-1, 1)), *(wedge((0.7, 4.8, 2.8), (x * 8.6, 19.0, 0), (0, 90 * x, 0)) for x in (-1, 1)), *(wedge((0.7, 3.8, 7.2), (x * 3.6, 23.3, 0), (0, 90 * x, 0)) for x in (-1, 1)),
+        *(block((7.2, 4.8, 0.7), (x * 3.6, 19.0, 0)) for x in (-1, 1)), *(wedge((0.7, 4.8, 2.8), (x * 8.6, 19.0, 0), (0, -90 * x, 0)) for x in (-1, 1)), *(wedge((0.7, 3.8, 7.2), (x * 3.6, 23.3, 0), (0, -90 * x, 0)) for x in (-1, 1)),
     ])  # fmt: skip
     p.solid("Box", "Wood", (6.0, 9.5, 0.7), at=(-6.6, 12.8, 0))
     p.solid("Box", "Wood", (6.0, 9.5, 0.7), at=(6.6, 12.8, 0))
@@ -126,7 +126,7 @@ def scarecrow(p):
     p.box((2.5, 1.2, 1.6), at=(0, 3.4, 0), bevel=0.3, color="3F6FB0", material="Fabric")
     for _ in p.mirror("x"):
         p.box((0.42, 2.2, 0.2), at=(0.6, 4.9, -0.78), bevel=0.06, color="3F6FB0", material="Fabric")
-        p.button(0.2, at=(0.6, 4.4, -0.92), rot=(-90, 0, 0), color=SUN, parts=False)
+        p.cylinder(0.2, 0.2, segments=12, bevel=0.05, at=(0.6, 4.4, -0.92), rot=(-90, 0, 0), color=SUN, parts=False)
         p.capsule(0.52, 2.0, at=(0.62, 1.9, 0), color="3F6FB0", material="Fabric")
         p.cone(0.6, 0.9, at=(0.62, 0.7, 0), rot=(180, 0, 0), segments=8, look="hay", color=STRAW, parts=[rod(0.42, 0.7)])
     # One arm points, the other scratches his hat.
@@ -140,7 +140,7 @@ def scarecrow(p):
         p.box((0.4, 0.95, 1.1), at=(-3.9, 5.9, 0), bevel=0.1, look="hay", color=STRAW, material="Grass")
     p.ball((1.3, 1.35, 1.2), at=(0, 7.7, 0), detail=3, color="E8CFA0", gradient=("CDAE78", "F7E6C0"), material="Fabric")
     for x, r, c in ((-0.46, 0.3, INK), (0.48, 0.36, "3F6FB0")):
-        p.button(r, at=(x, 7.95, -1.12), rot=(-90, 0, 0), color=c, parts=[rod(r, 0.2)])
+        p.cylinder(r, 0.2, segments=12, bevel=0.05, at=(x, 7.95, -1.12), rot=(-90, 0, 0), color=c, parts=[rod(r, 0.2)])
     p.cone(0.24, 0.9, at=(0, 7.55, -1.5), rot=(-90, 0, 0), segments=8, color="F58A2C")
     p.stitches([(-0.62, 7.2, -1.1), (-0.2, 7.0, -1.2), (0.25, 7.0, -1.2), (0.66, 7.25, -1.08)], up=(0, 0, 1), pitch=0.3, length=0.2, width=0.1, color=INK)
     for x in (-1, 1):
@@ -173,7 +173,7 @@ def water_wheel(p):
     for z in (-3.1, 3.1):
         p.box((1.6, 1.7, 0.3), at=(5.0, 7.6, z), bevel=0.1, look="neon", color="FFD98A")
         p.box((2.1, 0.3, 0.5), at=(5.0, 6.6, z), bevel=0.08, color=RED)
-    p.effect("water_splash", (0, 0.4, 3.6))
+    p.effect("splash_idle", (0, 0.4, 3.6))
 
 
 @prop("milk_churn", file="clover")
@@ -247,10 +247,10 @@ def paper_sun(p):
             p.prism([(-0.75, -0.5), (0.75, -0.5), (0, 1.5 if i % 2 else 1.0)], 0.22, bevel=0.05, color="FFB62E" if i % 2 else SUN, parts=i % 2 == 0)
         p.cylinder(3.0, 0.5, axis="z", segments=32, bevel=0.14, color=SUN, material="SmoothPlastic")
         for _ in p.mirror("x"):
-            p.button(0.36, at=(0.95, 0.6, -0.28), rot=(-90, 0, 0), color=INK, parts=[rod(0.36, 0.2)])
-            p.cylinder(0.5, 0.1, at=(1.6, -0.45, -0.26), axis="z", segments=14, color="FF9E6B")
+            p.cylinder(0.36, 0.2, segments=12, bevel=0.05, at=(0.95, 0.6, -0.28), rot=(-90, 0, 0), color=INK, parts=[rod(0.36, 0.2)])
+            p.cylinder(0.5, 0.1, at=(1.6, -0.45, -0.26), axis="z", segments=14, color="FF9E6B", parts=False)
         smile = [(1.2 * math.cos(math.radians(a)), 0.1 + 1.25 * math.sin(math.radians(a)), -0.3) for a in range(205, 336, 26)]
-        p.tube(smile, 0.13, color=INK, parts=[block((0.62, 0.24, 0.2), (x, -0.98 if abs(x) < 0.3 else -0.75, -0.3), (0, 0, x * 38)) for x in (-0.62, 0, 0.62)])
+        p.tube(smile, 0.13, color=INK, parts=[block((0.62, 0.24, 0.2), (x, -0.9, -0.3), (0, 0, x * 60)) for x in (-0.3, 0.3)])
 
 
 @prop("flour_sacks", file="clover")
@@ -258,9 +258,9 @@ def flour_sacks(p):
     """Three flour sacks, one has burst, 3.4 high."""
     for x, y, z, tilt, s in ((-1.1, 0, 0, 3, 1.0), (1.1, 0, 0.2, -5, 0.94), (0.05, 1.9, 0.1, 9, 0.88)):
         with p.group(at=(x, y, z), rot=(0, x * 14, tilt), scale=s):
-            p.lathe([(0, 0), (0.9, 0), (1.12, 0.4), (1.1, 1.3), (0.72, 1.85), (0.34, 2.0), (0.62, 2.45), (0, 2.35)], smooth=True, segments=16, color="F1E2BF", gradient=("CDB68A", "FFF6DE"), material="Fabric", parts=[orb((1.12, 1.15, 1.0), (0, 1.0, 0)), orb((0.5, 0.36, 0.5), (0, 2.15, 0))])
+            p.lathe([(0, 0), (0.9, 0), (1.12, 0.4), (1.1, 1.3), (0.72, 1.85), (0.34, 2.0), (0.62, 2.45), (0, 2.35)], bevel=0.12, segments=12, color="F1E2BF", gradient=("CDB68A", "FFF6DE"), material="Fabric", parts=[orb((1.12, 1.15, 1.0), (0, 1.0, 0)), orb((0.5, 0.36, 0.5), (0, 2.15, 0))])
             p.torus(0.36, 0.1, at=(0, 2.0, 0), axis="y", segments=10, color=RED, parts=False)
-            p.prism(gear(0.42, 8), 0.1, at=(0, 1.0, -1.08), bevel=0.02, color=RED, parts=[rod(0.38, 0.16, rot=(90, 0, 0))])
+            p.cylinder(0.4, 0.14, at=(0, 1.0, -1.08), axis="z", segments=8, bevel=0.03, color=RED)
     p.blob([lump((1.6, 0.1, -1.3), (1.1, 0.4, 0.8)), lump((2.1, 0.1, -0.9), (0.6, 0.3, 0.6))], floor=0, triangles=140, color="FFFFFF")
 
 
@@ -268,8 +268,8 @@ def flour_sacks(p):
 def paper_boat(p):
     """A folded paper boat, 3.4 long."""
     p.handmade = 0
-    p.facets([(-1.7, 0.95, 0), (1.7, 0.95, 0), (-0.8, 0, -0.45), (0.8, 0, -0.45), (-0.8, 0, 0.45), (0.8, 0, 0.45), (0, 0.9, -0.75), (0, 0.9, 0.75)], color="FFFDF6", parts=[block((2.2, 0.75, 1.1), (0, 0.42, 0)), *(wedge((1.1, 0.75, 0.7), (x * 1.42, 0.55, 0), (180, -90 * x, 0)) for x in (-1, 1))])
-    p.facets([(-0.95, 0.75, 0), (0.95, 0.75, 0), (0, 2.1, 0), (0, 0.75, -0.42), (0, 0.75, 0.42)], tint=True, color=SKY, parts=[wedge((0.3, 1.3, 0.95), (x * 0.47, 1.4, 0), (0, 90 * x, 0)) for x in (-1, 1)])
+    p.facets([(-1.7, 0.95, 0), (1.7, 0.95, 0), (-0.8, 0, -0.45), (0.8, 0, -0.45), (-0.8, 0, 0.45), (0.8, 0, 0.45), (0, 0.9, -0.75), (0, 0.9, 0.75)], color="FFFDF6", parts=[block((2.2, 0.75, 1.1), (0, 0.42, 0)), *(block((1.0, 0.5, 0.8), (x * 1.25, 0.62, 0), (0, 0, x * 32)) for x in (-1, 1))])
+    p.facets([(-0.95, 0.75, 0), (0.95, 0.75, 0), (0, 2.1, 0), (0, 0.75, -0.42), (0, 0.75, 0.42)], tint=True, color=SKY, parts=[wedge((0.3, 1.3, 0.95), (x * 0.47, 1.4, 0), (0, -90 * x, 0)) for x in (-1, 1)])
 
 
 @prop("signpost_farm", file="clover")
@@ -281,3 +281,51 @@ def signpost_farm(p):
     p.prism([(-2.3, -1.4), (2.3, -1.4), (2.3, -0.5), (1.2, 0.1), (0, -0.2), (-1.2, -0.7), (-2.3, -0.4)], 0.2, at=(0, 3.4, -0.24), bevel=0.05, color="6DBE4F", parts=[block((4.6, 0.75, 0.2), (0, -1.0, 0)), block((2.4, 0.7, 0.19), (1.0, -0.5, 0), (0, 0, 8))])
     p.box((0.16, 1.7, 0.16), at=(1.3, 4.2, -0.32), color=CREAM)
     p.prism([(0, 0), (-1.0, 0.32), (0, 0.66)], 0.12, at=(1.26, 4.3, -0.34), bevel=0.02, color=RED, parts=[block((0.8, 0.5, 0.12), (-0.42, 0.32, 0))])
+
+
+@prop("picket_8", file="clover")
+def picket_8(p):
+    """8 studs of picket fence, 2.7 high; pieces join up. A few pales are a little crooked."""
+    for y in (0.8, 1.75):
+        p.box((8.0, 0.36, 0.26), at=(0, y, 0.14), bevel=0.07, color=CREAM, material="Wood")
+    for i in range(6):
+        x, high = (i - 2.5) * 1.33, 2.6 - 0.12 * (i % 3)
+        shape = [(-0.36, 0), (0.36, 0), (0.36, high - 0.4), (0, high), (-0.36, high - 0.4)]
+        p.prism(shape, 0.26, at=(x, 0.05, -0.08), rot=(0, 0, (1.5, -1.0, 0.5, -2.0, 1.0, 0)[i]), bevel=0.06, color="FFF8E8", material="Wood", vary=0.02, parts=[block((0.72, high - 0.2, 0.26), (0, (high - 0.2) / 2, 0))])
+
+
+@prop("field_cabbage", file="clover")
+def field_cabbage(p):
+    """A patch of ploughed felt, 10 x 8, with nine cabbages in three rows, sewn onto the meadow."""
+    p.box((10, 1.2, 8), at=(0, -0.3, 0), bevel=0.25, color="8A5C35", gradient=("6E4527", "A97948"), material="Fabric")
+    for z in (-2.5, 0, 2.5):
+        p.capsule(0.62, 8.8, at=(0, 0.3, z), axis="x", color="9C6A3E", material="Fabric")
+        for i in range(3):
+            x = (i - 1) * 3.0 + (0.3 if z else -0.2)
+            p.ball((0.85, 0.7, 0.85), at=(x, 1.0, z), detail=2, color="A5DB6B", gradient=("5DAA45", "C9EE93"), material="Fabric")
+            for a in (0.4, 2.5, 4.6):
+                p.ball((0.75, 0.16, 0.62), at=(x + 0.7 * math.cos(a), 0.75, z + 0.7 * math.sin(a)), rot=(0, -math.degrees(a), 32), detail=1, color="6DBE4F", parts=False)
+    p.stitches([(-4.7, 0.31, -3.75), (4.7, 0.31, -3.75), (4.7, 0.31, 3.75), (-4.7, 0.31, 3.75)], closed=True, pitch=1.4, length=0.8, width=0.2, parts=False)
+
+
+@prop("field_wheat", file="clover")
+def field_wheat(p):
+    """Golden corduroy: a wheat field, 9 x 7, 2 high."""
+    p.box((9.4, 1.0, 7.4), at=(0, -0.25, 0), bevel=0.25, color="C08A3A", material="Fabric")
+    for i in range(5):
+        z = (i - 2) * 1.4
+        p.box((8.8, 1.9 + 0.12 * (i % 2), 1.05), foot=(0, 0.1, z), bevel=0.42, look="hay", grain="x", color=STRAW if i % 2 else "E3B044", material="Grass", parts=[block((8.8, 1.8 + 0.2 * (i % 2), 1.05), color=STRAW if i % 2 else "E3B044")])
+
+
+@prop("sunflowers", file="clover")
+def sunflowers(p):
+    """Three tall sunflowers, 6 high, that look over the lane."""
+    for x, z, h, lean in ((-1.7, 0.3, 4.6, 5), (0, -0.2, 5.8, -3), (1.6, 0.4, 4.0, -7)):
+        with p.group(at=(x, 0, z), rot=(0, 0, lean)):
+            p.cylinder(0.17, h, foot=(0, 0, 0), segments=6, color="4E9A3B")
+            for s in (-1, 1):
+                p.ball((0.7, 0.12, 0.34), at=(s * 0.6, h * 0.45 + 0.2 * s, 0), rot=(0, 0, s * 24), detail=1, color="5DAA45", parts=False)
+            with p.group(at=(0, h, -0.15), rot=(-78, 0, 0)):
+                for _ in p.repeat_circle(9, radius=0.95):
+                    p.ball((0.3, 0.12, 0.55), detail=1, color=SUN, parts=False)
+                p.cylinder(0.75, 0.34, at=(0, 0.05, 0), segments=14, bevel=0.1, color="7A4A28", parts=[rod(1.35, 0.2, color=SUN), rod(0.75, 0.38, (0, 0.05, 0))])

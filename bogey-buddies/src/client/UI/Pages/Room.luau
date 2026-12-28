@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Controllers = script.Parent.Parent.Parent.Controllers
 local CodePad = require(script.Parent.CodePad)
@@ -176,7 +177,11 @@ local function addCode(column: ScrollingFrame, updates: { () -> () })
 		Size = UDim2.new(1, 0, 0, 128),
 		Parent = column,
 	})
-	Kit.text("strong", "Tell your friends this code", {
+	local canCopy = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	local words = if canCopy
+		then "Tell your friends this code, or mark it and copy it with Ctrl+C"
+		else "Tell your friends this code"
+	Kit.text("strong", words, {
 		TextSize = 14,
 		TextColor3 = theme.muted,
 		Position = UDim2.fromOffset(0, 8),
@@ -355,7 +360,7 @@ end
 local function addNext(column: ScrollingFrame, updates: { () -> () })
 	local group = Parts.group(column, 3, "What do we play next?", "flag")
 	local courses = Content.courses()
-	local columns = 3
+	local columns = if #courses == 4 then 4 else 3 -- nobody stands alone in the second line
 	local tiles = make("Frame", {
 		Name = "Courses",
 		LayoutOrder = 1,
@@ -406,7 +411,7 @@ local function addNext(column: ScrollingFrame, updates: { () -> () })
 			BackgroundTransparency = 0,
 			BackgroundColor3 = theme.white,
 			Position = UDim2.new(place / columns, place * 8 / columns, 0, line * 102),
-			Size = UDim2.new(1 / columns, -16 / columns, 0, 94),
+			Size = UDim2.new(1 / columns, -(columns - 1) * 8 / columns, 0, 94),
 			Parent = tiles,
 			Activated = function()
 				Kit.sound("ui_click")
@@ -491,7 +496,7 @@ local function addNow(column: ScrollingFrame, updates: { () -> () })
 		onClick = function()
 			ask("Host", "SkipHole")
 		end,
-		props = { Name = "SkipHole", Size = UDim2.new(0.5, -4, 1, 0), Parent = row },
+		props = { Name = "SkipHole", Size = UDim2.new(0.5, -4, 0, 48), Parent = row },
 	})
 	local stop = Kit.button({
 		text = "End this match",
@@ -508,7 +513,7 @@ local function addNow(column: ScrollingFrame, updates: { () -> () })
 		props = {
 			Name = "EndMatch",
 			Position = UDim2.new(0.5, 4, 0, 0),
-			Size = UDim2.new(0.5, -4, 1, 0),
+			Size = UDim2.new(0.5, -4, 0, 48),
 			Parent = row,
 		},
 	})

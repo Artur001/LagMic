@@ -1,6 +1,8 @@
 from golfkit import outline
 from golfkit.course import hole
 
+from .dress import forest, snowfall, street_lamp
+
 
 @hole("frost_4", "Ski Jump", par=3, hint="Go for it! The snow is soft.")
 def ski_jump(h):
@@ -24,5 +26,18 @@ def ski_jump(h):
     gutter.rail(outline.rect(0, -45, 40, 20), 3)
     h.connect(run.at(-1), land.at(8))
     h.solid("Box", "Wall", (0, -1.6, -53.2), (18, 3, 1.6))
-    h.solid("Box", "Rough", (0, -4, -103.2), (17, 9, 2))
-    h.island()
+    h.place("snow_bank", (0, -6.6, -103, 0, 180, 0))
+    h.island(shape=outline.polygon([(-22, 4), (20, 4), (38, -40), (34, -100), (-24, -104)]))
+
+    h.place("ski_arch", (0, 12, -9.5, 0, 180, 0))
+    h.stand("judges", -16, -70, turn=-80, scale=1.15)
+    h.stand("snowman_dive", 14, -72, turn=60, scale=1.2)
+    h.stand("cottage_a", -19, -88, turn=-70)
+    h.stand("snowman_builder", -10, -24, turn=-120)
+    h.stand("sledge", 11, -8, turn=200)
+    street_lamp(h, 11.5, -98, turn=-60)
+    street_lamp(h, -11, -58, turn=60)
+    h.stand("number_sign_4", -7.2, -4, turn=165)
+    forest(h, 14, clumps=5, seed=2)
+    snowfall(h, (0, 12, -45), (0, 2, -80))
+    h.sound("snow", (0, 3, -45), range=70)

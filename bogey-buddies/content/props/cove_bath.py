@@ -91,12 +91,14 @@ def bubbles(p):
 def sponge(p):
     """The ferry: a kitchen sponge 6 x 6 with its floor at y = 0 and the open sides at the front and the back."""
     p.handmade = 0
-    p.box((6.0, 1.5, 6.0), at=(0, -0.75, 0), bevel=0.22, color=SPONGE, gradient=("F0B22C", "FFE36A"), material="Sand")
+    p.box((6.0, 1.2, 6.0), at=(0, -0.92, 0), bevel=0.1, color=SPONGE, gradient=("F0B22C", "FFE36A"), material="Sand")
+    for s in (1, -1):
+        p.box((6.0, 0.6, 1.5), at=(0, -0.45, 2.22 * s), rot=(-12.9 * s, 0, 0), bevel=0.1, color="FFE36A", material="Sand")
     p.box((5.9, 0.6, 5.9), at=(0, -1.75, 0), bevel=0.12, color="3FAE72", material="Grass")
-    p.prism(rounded(4.2, 5.0, 0.6), 0.08, at=(0, 0.0, 0), axis="y", bevel=0.02, color="FFEB94", material="Fabric", parts=[block((4.2, 5.0, 0.08))])
-    pores = ((-2.5, 2.4, 0.34), (2.4, 2.5, 0.28), (-1.4, -1.9, 0.3), (1.5, -1.3, 0.38), (0.4, 1.7, 0.3), (-1.2, 0.7, 0.24), (1.6, 1.0, 0.2), (0.1, -0.6, 0.22))
+    p.prism(rounded(4.4, 3.0, 0.5), 0.08, at=(0, -0.31, 0), axis="y", bevel=0.02, color="FFEB94", material="Fabric", parts=[block((4.4, 3.0, 0.08))])
+    pores = ((-1.4, -0.9, 0.3), (1.5, -1.0, 0.38), (0.4, 1.1, 0.3), (-1.2, 0.7, 0.24), (1.6, 0.8, 0.22), (0.1, -0.5, 0.22))
     for i, (x, z, r) in enumerate(pores):
-        p.cylinder(r, 0.12, at=(x, 0.0, z), segments=12, bevel=0.02, color="E2A02A", parts=True if i > 1 and i % 2 == 0 else False)
+        p.cylinder(r, 0.12, at=(x, -0.3, z), segments=12, bevel=0.02, color="E2A02A", parts=True if i % 2 == 0 else False)
     for s in (1, -1):
         for i, (x, y, r) in enumerate(((-2.1, -0.7, 0.32), (-0.7, -1.0, 0.24), (0.6, -0.55, 0.36), (1.9, -0.95, 0.27))):
             p.cylinder(r, 0.12, at=(x, y, 3.0 * s), axis="z", segments=12, bevel=0.02, color="E2A02A", parts=True if i % 2 == 0 else False)
@@ -106,7 +108,10 @@ def sponge(p):
             p.cylinder(0.42, 1.8, at=(2.68 * s, 0.48, z), axis="z", segments=14, bevel=0.1, color=CORK)
         p.cylinder(0.14, 5.9, at=(2.68 * s, 0.48, 0), axis="z", segments=6, color=CORAL)
         p.solid("Box", "Wood", (0.66, 1.2, 5.96), at=(2.68 * s, 0.36, 0))
-    p.solid("Box", "Rough", (6, 0.8, 6), at=(0, -0.4, 0))
+    # Squashed in the middle, so that a ball always comes to rest there and never under a gate.
+    p.solid("Box", "Rough", (6, 0.8, 3.2), at=(0, -0.72, 0))
+    for s in (1, -1):
+        p.solid("Box", "Rough", (6, 0.8, 1.46), at=(0, -0.55, 2.21 * s), rot=(-12.9 * s, 0, 0))
     p.cylinder(0.12, 3.6, foot=(2.68, 0.8, 1.0), segments=8, color=CREAM)
     p.sheet([(0, 0), (0, 1.2), (1.8, 0.6)], 0.12, at=(2.76, 3.0, 1.0), wave=(0.14, 0.8), color=CORAL, parts=[block((1.3, 0.8, 0.12), (0.65, 0.6, 0))])
 
@@ -163,6 +168,7 @@ def kraken(p):
         middle = (r0 + r1) / 2 * 1.03
         p.lathe([(r0, y0), (middle, (y0 + y1) / 2), (r1, y1)], segments=30, look="fabric", material="Fabric", color=SOCK[i % 4], bevel=0,
                 parts=[rod(middle, y1 - y0, (0, (y0 + y1) / 2, 0))])
+    p.solid("Cylinder", "Wood", (8.0, 9.4, 9.4), at=(0, 3.2, 0), rot=(0, 0, 90))
     # The ribbed cuff, rolled outwards, and the dark throat.
     p.lathe([(3.8, 7.2), (3.5, 8.4), (3.75, 9.3), (3.3, 9.7), (2.7, 9.5), (2.6, 8.6), (2.4, 7.4)], segments=30, look="fabric", material="Fabric", color=SOCK[0],
             parts=[rod(3.65, 1.6, (0, 8.0, 0))])

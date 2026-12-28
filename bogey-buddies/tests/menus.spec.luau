@@ -645,6 +645,51 @@ test("a private room: the host decides, guests look, the host leaves", function(
 	finish(game)
 end)
 
+test("a private room: removing somebody, ending the match, opening and leaving", function()
+	local game = start()
+	game.server.game.Workspace:SetAttribute("PrivateRoom", true)
+	local ana, cem = Kit.join(game, "Ana", SCREENS.phone), Kit.join(game, "Cem", SCREENS.desk)
+	game:run(5)
+	open(ana, "Room")
+	tap(ana, `Remove_{cem.userId}`)
+	ana.client:tap("Remove")
+	game:run(1)
+	equal(#game.server.game:GetService("Players"):GetPlayers(), 1, "players after removing Cem")
+	check(not find(ana, `Remove_{cem.userId}`), "Cem is still on the list")
+	tap(ana, "EndMatch")
+	ana.client:tap("End it")
+	check(
+		game:runUntil(function()
+			return game:state("Phase") ~= "Play"
+		end, 5),
+		"the match goes on"
+	)
+	local asked = replaceServer(game, function()
+		return false, "That does not work right now."
+	end)
+	tap(ana, "LeaveRoom")
+	ana.client:tap("Leave")
+	game:run(0.5)
+	equal(count(asked, "LeaveRoom"), 1, "leaving")
+	finish(game)
+
+	game = start()
+	ana = Kit.join(game, "Ana", SCREENS.phone)
+	game:run(3)
+	asked = replaceServer(game, function(env)
+		env.task.wait(2)
+		return false, "That does not work right now."
+	end)
+	open(ana, "Room")
+	tap(ana, "OpenButton")
+	local button = need(ana, "OpenButton")
+	ana.client:tapAt(button.AbsolutePosition.X + 60, button.AbsolutePosition.Y + 80)
+	game:run(3)
+	equal(count(asked, "CreateRoom"), 1, "asked how often")
+	check(reads(ana, "That does not work right now."), "no word about the failure")
+	finish(game)
+end)
+
 test("another window, larger letters, another device while the menu is open", function()
 	local game = start()
 	local ana = Kit.join(game, "Ana", SCREENS.desk)

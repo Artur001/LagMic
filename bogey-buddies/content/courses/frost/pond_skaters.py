@@ -1,6 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
+from .dress import forest, snowfall, street_lamp
 from .machines import skater
 
 
@@ -15,6 +16,21 @@ def pond_skaters(h):
     away.cup(-1)
     deck.rail(outline.circle(*away.xz(-1), 11), 1.6)
     deck.patch(outline.ellipse(0, -35, 11.2, 19), "Ice")
-    for z, phase in ((-22, 0), (-31, 0.3), (-40, 0.6), (-49, 0.9)):
-        skater(h, deck.at(0, z), phase=phase, travel=14, period=6.5)
-    h.island()
+    tints = ("E8465A", "FFC66B", "3A93A7", "8E6BB8")
+    for z, phase, tint in zip((-22, -31, -40, -49), (0, 0.3, 0.6, 0.9), tints):
+        skater(h, deck.at(0, z), phase=phase, travel=14, period=6.5, tint=tint)
+    h.island(shape=outline.ellipse(0, -36, 32, 36))
+
+    h.stand("ice_fountain", 22, -24, turn=20)
+    h.stand("cottage_b", -23, -22, turn=-80)
+    h.stand("washing_line", 23, -42, turn=75)
+    h.stand("bench", -18.5, -40, turn=-95, tint="E8465A")
+    h.stand("snowman_headless", 14, -10, turn=130)
+    x, z = away.xz(-1)
+    h.stand("cottage_c", x - 3, z - 16, turn=180)
+    for at in ((-13, -10), (19, -55), (-18, -52)):
+        street_lamp(h, *at, turn=90)
+    h.stand("number_sign_3", 7.6, -4, turn=195)
+    forest(h, 12, seed=5)
+    snowfall(h, (0, 8, -35))
+    h.sound("snow", (0, 3, -35), range=60)

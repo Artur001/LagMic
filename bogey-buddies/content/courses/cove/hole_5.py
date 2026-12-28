@@ -1,4 +1,4 @@
-from golfkit import gadgets, outline
+from golfkit import outline
 from golfkit.course import hole
 
 from .machines import afloat, ferry
@@ -11,7 +11,10 @@ def sponge_ferry(h):
     dock.tee(0, -3)
     dock.open(outline.rect(0, -17, 5.8, 3))
     reef = dock.lane((-5, 0, -5), heading=90, width=7).straight(5).right(90, 10).straight(6.6).right(40, 12).left(40, 12).right(90, 8)
-    dock.patch(reef.stretch(26, 32), "Sand")
+    dock.patch(reef.stretch(15, 20), "Sand")
+    dock.patch(reef.stretch(36, 41), "Sand")
+    for d in (27, 47):
+        dock.cut(outline.circle(*reef.xz(d), 1.1))
     far = h.deck()
     far.rect(0, -45, 12, 12)
     far.open(outline.rect(0, -39, 5.8, 3))
@@ -21,7 +24,8 @@ def sponge_ferry(h):
     lane.cup(-2.5, side=-1)
     far.lane(reef.end(), width=7).straight(2)
     ferry(h, (0, 0, -20.2, 0, 0, 0), (0, 0, -35.8, 0, 0, 0))
-    h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -36), (0, 0, -46), *[tuple(lane.at(d)[:3]) for d in (9, 16, 22)], tuple(lane.at(-2.5)[:3])]
+    # The way for bots and the camera is the reef; the sponge is for those who can wait for it.
+    h.path = [(0, 0, -3), (-5, 0, -5), *[tuple(reef.at(d)[:3]) for d in range(4, 56, 5)], (0, 0, -47), *[tuple(lane.at(d)[:3]) for d in (9, 16, 22)], tuple(lane.at(-2.5)[:3])]
     h.island(around=[far], margin=15)
 
     h.stand("bay_palm_a", green[0] + 12, green[1] - 5, turn=170, scale=1.1)

@@ -3,8 +3,9 @@
 import math
 
 import numpy as np
+from shapely import LineString
 
-from golfkit import outline, surface
+from golfkit import frames, outline, surface
 from golfkit.mesh import Mesh
 from golfkit.parts import Paint
 from golfkit.shading import shade
@@ -16,7 +17,8 @@ CYAN, PINK, LIME, ORANGE = "22E3FF", "FF4FD8", "B6FF4A", "FF9A3D"
 def octagon(x, z, radius, sides=8):
     """Corners of an octagon whose sides are `radius` away from the middle, one side towards the tee."""
     a = 2 * math.pi * (np.arange(sides) + 0.5) / sides
-    return np.column_stack([x + np.sin(a) * radius, z - np.cos(a) * radius] / np.cos(math.pi / sides))
+    corner = radius / math.cos(math.pi / sides)
+    return np.column_stack([x + np.sin(a) * corner, z - np.cos(a) * corner])
 
 
 def crater(h, deck, x, z, rings, floor=True, colors=("7484EA", "6474DC", "8F78E8"), name="crater"):
@@ -111,8 +113,17 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
                 tone = np.tile([*shade("BFF6FF"), 0.22], (4, 1))
                 out = corners - inside * 0.15
                 h.scenery("tunnel_glass", Mesh("glass", out, faces[:, ::-1], -normals, None, tone))
-            thick, paint = (0.45, Paint(floor[k % 2], "Fabric")) if i == 0 else (0.15, glass)
-            parts += _slab(corners, inside, thick, paint, i == 0)
+            if i == 0:
+                parts += _slab(corners, inside, 0.45, Paint(floor[k % 2], "Fabric"), True)
+        # The version made of parts has upright walls and a flat roof: three panes instead of five.
+        square = [(-SIDE, 0), (SIDE, 0), (SIDE, TALL), (-SIDE, TALL)]
+        low, high = ([points[n] + right[n] * x + (0, y, 0) for x, y in square] for n in (k, k + 1))
+        for i in (1, 2, 3):
+            j = (i + 1) % 4
+            corners = np.array([low[i], low[j], high[j], high[i]])
+            inside = np.cross(corners[1] - corners[0], corners[3] - corners[0])
+            inside *= np.sign(inside @ ((a + b).mean(axis=0) / 2 - corners.mean(axis=0)))
+            parts += _slab(corners, inside / np.linalg.norm(inside), 0.15, glass, False)
     h.scenery("tunnel_floor", parts=parts)
     for k, (p, r) in enumerate(zip(points, right)):
         if k and (k % hoops == 0 or k == len(points) - 1):
@@ -207,3 +218,102 @@ def ring(x, z, radius, y, first, last, count):
     """Points on a circle for glass_wall(): angles from the way ahead (-Z), positive to the right."""
     turns = np.radians(np.linspace(first, last, count + 1))
     return [(x + radius * math.sin(a), y, z - radius * math.cos(a)) for a in turns]
+
+
+def plate(h, corners, colors, surface_name="Metal", name="plate", thick=0.6, material="Metal", look="painted"):
+    """A flat convex floor through corners (x, y, z); `colors` (one or two) change from corner to corner of its fan."""
+    corners = np.array(corners, float)
+    faces = np.array([(0, i, i + 1) for i in range(1, len(corners) - 1)])
+    normal = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+    if normal[1] < 0:
+        faces, normal = faces[:, ::-1], -normal
+    normal /= np.linalg.norm(normal)
+    h.triangles(corners, faces, surface_name)
+    h.triangles(corners - normal * thick, faces[:, ::-1], "Wall")
+    tone = np.tile([*shade(colors[0]), 1.0], (len(corners), 1))
+    normals = np.tile(normal, (len(corners), 1))
+    uvs = None if look == "painted" else corners[:, [0, 2]] / 8
+    h.scenery(name, Mesh(look, corners, faces, normals, uvs, tone if look == "painted" else None), color=None if look == "painted" else colors[0])
+    h.scenery(name, Mesh("painted", corners - normal * thick, faces[:, ::-1], -normals, None, np.tile([*shade(colors[0], -0.2), 1.0], (len(corners), 1))))
+    paint = Paint(colors[0], material)
+    if len(corners) == 4:
+        a, b, c, d = corners
+        parts = surface.trapezoid_parts(a, b, d, c, thick, paint)
+    else:
+        parts = [part for f in faces for part in surface.triangle_parts(*corners[f], thick, paint)]
+    h.scenery(name, parts=parts)
+
+
+def beam(h, a, b, wide, tall, color, look="gloss", name="beams", solid=None):
+    """A box from a to b (the middle of its underside), for kerbs, cabinets and scaffolds."""
+    a, b = np.array(a, float), np.array(b, float)
+    along = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(along, (0, 1, 0))
+    side /= np.linalg.norm(side)
+    up = np.cross(side, along)
+    half = wide / 2
+    material = {"neon": "Neon", "metallic": "Metal"}.get(look, "SmoothPlastic")
+    h.scenery(name, parts=[surface.beam_part(a, b, side, up, (-half, half), (0, tall), Paint(color, material))])
+    bevel = min(wide, tall) * 0.18
+    outline_ = [(-half, 0), (half, 0), (half, tall - bevel), (half - bevel, tall), (bevel - half, tall), (-half, tall - bevel)]
+    vertices, faces, normals, tones = [], [], [], []
+    for i in range(6):
+        (x0, y0), (x1, y1) = outline_[i], outline_[(i + 1) % 6]
+        n = side * (y1 - y0) - up * (x1 - x0)
+        n /= np.linalg.norm(n)
+        quad = [a + side * x0 + up * y0, a + side * x1 + up * y1, b + side * x1 + up * y1, b + side * x0 + up * y0]
+        if np.cross(quad[1] - quad[0], quad[2] - quad[0]) @ n < 0:
+            quad = quad[::-1]
+        base = len(vertices)
+        vertices += quad
+        normals += [n] * 4
+        faces += [(base, base + 1, base + 2), (base, base + 2, base + 3)]
+        tones += [[*shade(color, 0.05 if n @ up > 0.5 else -0.05 * (n @ up < -0.5)), 1.0]] * 4
+    for end, way in ((a, -along), (b, along)):
+        ring_ = [end + side * x + up * y for x, y in outline_]
+        base = len(vertices)
+        flip = np.cross(ring_[1] - ring_[0], ring_[2] - ring_[0]) @ way < 0
+        vertices += ring_
+        normals += [way] * 6
+        tones += [[*shade(color), 1.0]] * 6
+        faces += [(base, base + i + 1, base + i) if flip else (base, base + i, base + i + 1) for i in range(1, 5)]
+    h.scenery(name, Mesh(look, np.array(vertices), np.array(faces), np.array(normals), None, np.array(tones)))
+    if solid:
+        frame = frames.to_matrix(frames.look_along(tuple((a + b) / 2 + up * tall / 2), along))
+        h.solid("Box", solid, frames.to_frame(frame), (wide, tall, float(np.linalg.norm(b - a))))
+
+
+def sky(h, spots, prop="glow_star", colors=("D8FF8A", "FFE27A", "9FF3FF", "FFB3EC")):
+    """Glow stars in the dark around the hole: (x, y, z, scale), each turned to the middle of the hole."""
+    cx, cz = 0, -35
+    for i, (x, y, z, scale) in enumerate(spots):
+        turn = math.degrees(math.atan2(x - cx, z - cz))
+        h.place(prop, (x, y, z, 0, turn, (i * 37) % 50 - 25), scale=scale, tint=colors[i % len(colors)], solid=False)
+
+
+def glass_roof(h, corners, top, neon=(LIME, CYAN)):
+    """Triangles of solid glass from the corners up to one point `top`, with a neon rib on every edge: a dome."""
+    top = np.array(top, float)
+    corners = [np.array(c, float) for c in corners]
+    glass = Paint("9FE9FF", "Glass", 0.86)
+    parts = []
+    for i, a in enumerate(corners):
+        b = corners[(i + 1) % len(corners)]
+        flat = np.array([a, b, top])
+        faces = np.array([(0, 1, 2)])
+        normal = np.cross(b - a, top - a)
+        if normal[1] < 0:
+            faces, normal = faces[:, ::-1], -normal
+        normal /= np.linalg.norm(normal)
+        h.triangles(flat, faces, "Wall")
+        h.triangles(flat - normal * 0.3, faces[:, ::-1], "Wall")
+        tone = np.tile([*shade("BFF6FF"), 0.12], (3, 1))
+        h.scenery("pane", Mesh("glass", flat, faces, np.tile(normal, (3, 1)), None, tone))
+        parts += surface.triangle_parts(a, b, top, 0.3, glass)
+        _bar(h, "pane_top", a, top, 0.4, neon[i % 2])
+    h.scenery("pane", parts=parts)
+
+
+def street(points, width):
+    """Outline of a lane along straight lines with sharp corners; bends made of arcs cost far more parts."""
+    return list(LineString(points).buffer(width / 2, cap_style="flat", join_style="mitre").exterior.coords)[:-1]

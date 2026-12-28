@@ -91,7 +91,8 @@
 				"CameraMaxZoomDistance": 40,
 				"EnableMouseLockOption": false,
 				"UserEmotesEnabled": true,
-				"DevCameraOcclusionMode": "Zoom"
+				"DevCameraOcclusionMode": "Zoom",
+				"AvatarJointUpgrade": "Disabled"
 			}
 		},
 		"StarterGui": {
@@ -116,7 +117,8 @@
 				"PlayerScriptsUseInputActionSystem": "Enabled",
 				"Gravity": 196.2,
 				"FallenPartsDestroyHeight": -500,
-				"RejectCharacterDeletions": "Enabled"
+				"RejectCharacterDeletions": "Enabled",
+				"ClientAnimatorThrottling": "Enabled"
 			},
 			"Showcase": {
 				"$path": {

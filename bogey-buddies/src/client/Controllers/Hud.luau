@@ -24,6 +24,7 @@ local Ranking = require(UI.Hud.Ranking)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Settings = require(script.Parent.Settings)
 local State = require(script.Parent.State)
+local Store = require(UI.Pages.Store)
 local Strip = require(UI.Hud.Strip)
 local Toasts = require(script.Parent.Toasts)
 local Watching = require(UI.Hud.Watching)
@@ -73,9 +74,13 @@ local function react(kind: string)
 end
 
 local function useItem()
-	if State.mine("Status") == "Playing" and (State.mine("Item") or "") ~= "" then
+	if State.mine("Status") ~= "Playing" then
+		return
+	elseif (State.mine("Item") or "") ~= "" then
 		actions.itemUsed()
 		State.act("UseItem", HoleSim.packYaw(Camera.direction()))
+	elseif Racer.mode().items then
+		Kit.sound("item_denied")
 	end
 end
 
@@ -329,6 +334,11 @@ function Hud.start()
 	for _, name in { "Mode", "HoleNumber", "HoleCount" } do
 		State.watch(name, touch)
 	end
+	local function showNews()
+		strip.setNews(Store.claimable())
+	end
+	Store.changed:connect(showNews)
+	showNews()
 	State.watch("Phase", function(phase)
 		stale = true
 		if phase == "Podium" then

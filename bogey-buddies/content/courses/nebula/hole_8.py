@@ -3,19 +3,9 @@
 from golfkit import outline, track
 from golfkit.course import hole
 
-from .pieces import FELT
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, octagon, sky
 
-STEP = 0.8
-
-
-def meteor(h, z, y, period, phase, reach=4.5):
-    """A platform of 10 x 9 with grippy dust that glides across the way."""
-    slide = h.mover("Slide", (-reach, y, z), (2 * reach, 0, 0), period, phase=phase)
-    at = (-reach, y, z, 0, 0, 0)
-    h.solid("Box", "Rough", (-reach, y - 0.6, z), (10, 1.2, 9), mover=slide)
-    for side in (-1, 1):
-        h.solid("Box", "Stone", (-reach + side * 4.7, y + 0.35, z), (0.7, 0.9, 9), mover=slide)
-    return slide, at
+STEP, GAP, REACH = 0.8, 1.7, 5.5
 
 
 @hole("nebula_8", "Meteor Belt", par=4, hint="Wait until a meteor drifts by.")
@@ -24,29 +14,50 @@ def meteor_belt(h):
     y = 7 * STEP
     start = h.deck(y=y, **FELT)
     lane = start.lane(width=12).straight(14).tee()
-    start.open(outline.rect(0, -14, 13, 2.5))
+    start.open(outline.rect(0, -14, 9, 2.5))
+    start.rail(outline.rect(0, -7, 24, 24), 1.8)
     z, way = -14, [(0, y, -3), (0, y, -13)]
+    stops = (0, -5, 5, 0)  # the still meteors lie to the left and to the right, so nobody flies over all of them at once
     for i in range(3):
-        meteor(h, z - 7, y - STEP, 11, (0.25, 0.75, 0.25)[i])
-        way.append((0, y - STEP, z - 7))
-        y -= 2 * STEP
-        z -= 14
+        # A slow meteor of dust, 9 long, then one that stands still, 8 long: the place to wait for the next.
+        y -= STEP
+        z -= GAP + 4.5
+        slide = h.mover("Slide", ((stops[i] + stops[i + 1]) / 2 - REACH, y, z), (2 * REACH, 0, 0), 12, phase=(0.25, 0.75, 0.25)[i])
+        middle = (stops[i] + stops[i + 1]) / 2
+        h.place("meteor_ride", (middle - REACH, y, z, 0, 0, 0), mover=slide)
+        way.append((middle, y, z))
+        z -= 4.5 + GAP
+        y -= STEP
         if i < 2:
-            h.solid("Box", "Turf", (0, y - 0.6, z - 4), (11, 1.2, 8))
-            for side in (-1, 1):
-                h.solid("Box", "Stone", (side * 5.2, y + 0.6, z - 4), (0.8, 1.6, 8))
-            way += [(0, y, z - 1.5), (0, y, z - 6.5)]
+            h.place("meteor_stop", (stops[i + 1], y, z - 4, 0, 0, 0))
+            way += [(stops[i + 1], y, z - 1.5), (stops[i + 1], y, z - 6.5)]
             z -= 8
     y = 0
     green = h.deck(y=y, **FELT)
     green.lane((0, z), width=12).straight(8)
-    green.circle(0, z - 14, 11)
+    green.polygon(octagon(0, z - 14, 11, 10))
     green.open(outline.rect(0, z, 13, 2.5))
     green.rail(outline.circle(0, z - 14, 20), 2.8)
-    green.cup(1, z - 17)
-    h.path = [*way, (0, 0, z - 2), (0, 0, z - 8), (1, 0, z - 17)]
+    cup = (1, z - 17)
+    green.cup(*cup)
+    h.path = [*way, (0, 0, z - 2), (0, 0, z - 8), (cup[0], 0, cup[1])]
     side = start.lane((-4, -7), 90, width=6).straight(4)
     into = green.lane((-14, z - 14), -90, width=6).straight(5)
-    road = track.bridge(h, side.end(), rail_height=1.6).straight(10).right(90, 10).straight(12).left(60, 9)
-    road.right(120, 9, rise=-1.6).left(60, 9).straight(8, rise=-1).to(into.start())
+    road = track.bridge(h, side.end(), rail_height=2.2).straight(10).right(90, 10).straight(10).left(60, 9)
+    road.right(120, 9, rise=-1.6).left(60, 9).to(into.start())
     h.island(around=[start, green], margin=9)
+
+    h.stand("robot_golfer", 10.5, -5, turn=150)
+    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 7, clumps=3, scale=(0.8, 1.4))
+    h.scatter("crater_small", 4, scale=(0.6, 1.2))
+    h.scatter(["screw_big", "moon_rock", "nut_big"], 5, scale=(0.5, 0.9))
+    h.place("saucer", (20, 10, -48, 0, 150, 0), scale=1.3, solid=False)
+    h.place("satellite", (26, 16, -80, 10, 200, 16), scale=1.2, solid=False)
+    h.place("sandwich", (15, 3, -26, 20, 40, 30), scale=0.7, solid=False)
+    sky(h, [(-52, 18, -60, 1.6), (-30, 32, -100, 2), (18, 32, -110, 1.5), (38, 20, -30, 1.2)])
+    h.place("tin_planet", (-16, 14, -108, 0, 0, 0), scale=1.9, tint=ORANGE, solid=False)
+    h.light((cup[0], 7, cup[1]), LIME, 22)
+    h.light((0, 9, -22), PINK, 20)
+    h.light((0, 7, -48), CYAN, 22)
+    h.effect("stardust", (0, 5, -30), scale=2)
+    h.effect("stardust", (0, 4, -58), scale=2)

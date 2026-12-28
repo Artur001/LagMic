@@ -3,15 +3,14 @@
 import math
 
 import numpy as np
-
 from golfkit import forms
 from golfkit.props import prop
 from golfkit.shading import CREAM, INK
-from golfkit.shapes import orb, rounded
+from golfkit.shapes import block, orb, rounded
 
 from .globe import (
-    R,
     Globe,
+    R,
     Stamp,
     along,
     around_axis,
@@ -21,6 +20,7 @@ from .globe import (
     crossing,
     dome,
     either,
+    frame_at,
     hoop,
     latitude,
     longitude,
@@ -64,7 +64,10 @@ def swirl(blades, twist, turn=0.0):
 
 @ball("classic")
 def classic(p):
-    rings = [around_axis(UP, math.radians(90 - high), count, turn) for high, count, turn in ((32, 12, 0), (57.5, 7, 0.2), (-32, 12, 0.26), (-57.5, 7, 0.5))]
+    rings = [
+        around_axis(UP, math.radians(90 - high), count, turn)
+        for high, count, turn in ((32, 12, 0), (57.5, 7, 0.2), (-32, 12, 0.26), (-57.5, 7, 0.5))
+    ]
     dimples = np.concatenate([*rings, around_axis(UP, math.pi / 2, 6)])
     sizes = np.concatenate([np.full(38, 0.198), np.full(6, 0.15)])
     band = lambda d: np.abs(latitude(d)) - 0.27  # noqa: E731
@@ -120,7 +123,14 @@ def felt(p):
     here, way = along(ball_seam, 24)
     knot = here[15] + way[15] * 0.13
     p.ball((0.05, 0.028, 0.04), at=tuple(unit(knot) * 0.49), color=CREAM, detail=1, parts=False)
-    cord(p, [knot, knot + way[15] * 0.12 + here[15] * 0.1, unit(knot) + np.cross(here[15], way[15]) * 0.2], 0.013, 0.004, 5, color=CREAM)
+    cord(
+        p,
+        [knot, knot + way[15] * 0.12 + here[15] * 0.1, unit(knot) + np.cross(here[15], way[15]) * 0.2],
+        0.013,
+        0.004,
+        5,
+        color=CREAM,
+    )
     plain(p, orb(R), material="Fabric", tint=True, color="4C8DFF")
     marks = [here[i] for i in range(0, 24, 3)]
     plain(p, *(_dash(at, np.cross(at, way[i * 3])) for i, at in enumerate(marks)), color=CREAM, material="Fabric")
@@ -128,10 +138,6 @@ def felt(p):
 
 def _dash(place, way, length=0.15, width=0.045):
     """A thick stitch made of one part."""
-    from golfkit.shapes import block
-
-    from .globe import frame_at
-
     at, rot = frame_at(place, way, -0.012)
     return block((width, 0.05, length), at, rot)
 
@@ -159,7 +165,13 @@ def pinwheel(p):
     for pole_at in (UP, DOWN):
         with on(p, pole_at, lift=-0.015, look="metallic", color="E8B23A", parts=False):
             p.lathe([(0.13, 0), (0.13, 0.022), (0.105, 0.036), (0.07, 0.034), (0.055, 0.048), (0, 0.056)], segments=16, bevel=0)
-    plain(p, orb(R, color="FFF6E0"), dome(UP, 0.12, "E8B23A", 0.02, "Metal"), dome(DOWN, 0.12, "E8B23A", 0.02, "Metal"), look="gloss")
+    plain(
+        p,
+        orb(R, color="FFF6E0"),
+        dome(UP, 0.12, "E8B23A", 0.02, "Metal"),
+        dome(DOWN, 0.12, "E8B23A", 0.02, "Metal"),
+        look="gloss",
+    )
     plain(p, *(hoop(at, 0.1, None, 0.005) for at in ((1, 0, 0), (0, 0, 1))), look="gloss", tint=True, color="FF5D5D")
 
 
@@ -207,7 +219,15 @@ def wood(p):
 
     put(p, globe.mesh(height, color), look="gloss")
     plain(p, orb(R, color="D9A468", material="Wood"), hoop(axis, 0.035, "4A2C1C", 0.004), look="gloss")
-    plain(p, *(dome(axis * s, r, c, 0.006 + 0.005 * k, "Wood") for s in (1, -1) for k, (r, c) in enumerate(((0.3, dark), (0.22, light), (0.1, dark)))), look="gloss")
+    plain(
+        p,
+        *(
+            dome(axis * s, r, c, 0.006 + 0.005 * k, "Wood")
+            for s in (1, -1)
+            for k, (r, c) in enumerate(((0.3, dark), (0.22, light), (0.1, dark)))
+        ),
+        look="gloss",
+    )
 
 
 def _oval(wide, high):
@@ -260,11 +280,18 @@ def clay(p):
         wave = 0.2 * np.sin(2 * turn + 0.6) + 0.13 * np.sin(3 * turn) + 0.1 * fold(d)[:, 0]
         return latitude(d) - wave * np.cos(latitude(d))
 
-    prints = [Stamp((0.75, 0.75, 0.45), (0.3, 1, -0.2)), Stamp((-0.6, 0.85, -0.5), (1, 0.2, 0.3)), Stamp((-0.35, -0.8, 0.75), (0.2, 0.3, 1)), Stamp((0.5, -0.9, -0.55), (1, 0.4, 0))]
+    prints = [
+        Stamp((0.75, 0.75, 0.45), (0.3, 1, -0.2)),
+        Stamp((-0.6, 0.85, -0.5), (1, 0.2, 0.3)),
+        Stamp((-0.35, -0.8, 0.75), (0.2, 0.3, 1)),
+        Stamp((0.5, -0.9, -0.55), (1, 0.4, 0)),
+    ]
     tips = either(*(one.inside(_oval(0.25, 0.33)) for one in prints))
     thumb = Stamp((-0.75, 0.15, 0.85), (0.5, 1, 0.2)).inside(_oval(0.36, 0.42))
     ridges = [-0.035, -0.07, -0.105, -0.14, -0.175, -0.21]
-    globe = Globe(0.19).line(border, -0.05, 0, 0.05, step=0.16).line(tips, 0, *ridges, step=0.17).line(thumb, -0.2, -0.08, 0, 0.09)
+    globe = (
+        Globe(0.19).line(border, -0.05, 0, 0.05, step=0.16).line(tips, 0, *ridges, step=0.17).line(thumb, -0.2, -0.08, 0, 0.09)
+    )
 
     def height(d):
         body = lumps(d * R)[:, 0] * 0.016 - 0.03 * np.maximum(1 - np.abs(border(d)) / 0.05, 0)
@@ -281,7 +308,12 @@ def clay(p):
 
     put(p, globe.mesh(height, color, crease=50))
     plain(p, orb(R, color="FF7A59"), dome(DOWN, 0.485, "3FB6A8", 0.012))
-    plain(p, dome((-0.75, 0.3, 0.85), 0.14, "E0603F", 0.006), dome((0.75, 0.75, 0.45), 0.1, "FF9A7E", 0.006), dome((0.2, -0.9, -0.6), 0.1, "5CCBBE", 0.02))
+    plain(
+        p,
+        dome((-0.75, 0.3, 0.85), 0.14, "E0603F", 0.006),
+        dome((0.75, 0.75, 0.45), 0.1, "FF9A7E", 0.006),
+        dome((0.2, -0.9, -0.6), 0.1, "5CCBBE", 0.02),
+    )
 
 
 @ball("yarn")
@@ -304,11 +336,13 @@ def yarn(p):
 
     globe = Globe(0.2)
     for number in range(5):
+
         def only(field, number=number):
             return lambda d: np.where(bundle(d)[0] == number, field(d), 5.0)
 
         globe.line(only(lambda d: strand(d, 0.0)), step=0.21).line(only(lambda d: strand(d, 0.5)), step=0.21)
         if number:
+
             def rim(d, number=number):
                 high = np.arcsin(np.clip(d @ axes[number], -1, 1))
                 return np.where(bundle(d)[0] <= number, np.abs(high) - wide[number], 5.0)
@@ -329,7 +363,13 @@ def yarn(p):
     around = around_axis((0.5, 0.5, -0.75), math.pi / 2, 11)[:10]
     cord(p, [*around, around[9] * 0.8 + unit((0.5, 0.5, -0.75)) * 0.35], 0.036, 0.012, 7, step=0.22, color="FFB3C7")
     plain(p, orb(R, color="B63A62", material="Fabric"))
-    plain(p, hoop(axes[2], 0.1, "D9557D", 0.012, material="Fabric"), hoop(axes[3], 0.1, "C8446C", 0.016, material="Fabric"), hoop(axes[4], 0.1, "E0668B", 0.02, material="Fabric"), hoop((0.5, 0.5, -0.75), 0.03, "FFB3C7", 0.03, material="Fabric"))
+    plain(
+        p,
+        hoop(axes[2], 0.1, "D9557D", 0.012, material="Fabric"),
+        hoop(axes[3], 0.1, "C8446C", 0.016, material="Fabric"),
+        hoop(axes[4], 0.1, "E0668B", 0.02, material="Fabric"),
+        hoop((0.5, 0.5, -0.75), 0.03, "FFB3C7", 0.03, material="Fabric"),
+    )
 
 
 @ball("melon")
@@ -342,9 +382,20 @@ def melon(p):
     window = Stamp((0.1, 0.25, -1))
     wedge = forms.as_polygon([(-0.52, 0.36), (0.52, 0.36), (0, -0.62)]).buffer(-0.05).buffer(0.1, quad_segs=3)
     cut = window.inside(wedge)
-    seeds = either(*(window.line([(x, y - 0.045), (x * 0.95, y + 0.045)], 0.085, False) for x, y in ((-0.25, 0.2), (0.25, 0.2), (0.0, 0.12), (0.02, -0.2))))
+    seeds = either(
+        *(
+            window.line([(x, y - 0.045), (x * 0.95, y + 0.045)], 0.085, False)
+            for x, y in ((-0.25, 0.2), (0.25, 0.2), (0.0, 0.12), (0.02, -0.2))
+        )
+    )
     hollow = lambda d: away(d, UP) - 0.3  # noqa: E731
-    globe = Globe(0.21).line(lambda d: np.where(cut(d) < -0.05, 5, stripe(d)), step=0.2).line(cut, -0.1, -0.03, 0).line(seeds).line(hollow, -0.15, 0)
+    globe = (
+        Globe(0.21)
+        .line(lambda d: np.where(cut(d) < -0.05, 5, stripe(d)), step=0.2)
+        .line(cut, -0.1, -0.03, 0)
+        .line(seeds)
+        .line(hollow, -0.15, 0)
+    )
 
     def height(d):
         return -0.045 * ramp(-cut(d), 0.0, 0.1) + 0.022 * ramp(-seeds(d), 0, 0.03) - 0.05 * ramp(-hollow(d), 0, 0.3)
@@ -358,9 +409,27 @@ def melon(p):
         return tones
 
     put(p, globe.mesh(height, color), look="gloss")
-    cord(p, [UP, UP + (0.1, 0, 0.05), UP + (0.22, 0, 0.0), UP + (0.27, 0, -0.14), UP + (0.16, 0, -0.2)], 0.024, -0.02, 6, color="A8843F")
-    plain(p, orb(R, color="6BBE48"), dome((0.1, 0.1, -1), 0.24, "F2F7D5", 0.012), dome((0.1, 0.1, -1), 0.2, "FF4B5E", 0.02), look="gloss")
-    plain(p, *(hoop((math.cos(a), 0, math.sin(a)), 0.045, "1F6B34", 0.005) for a in (0.1, 1.15, 2.2)), dome((0.1, 0.13, -1), 0.05, INK, 0.026), look="gloss")
+    cord(
+        p,
+        [UP, UP + (0.1, 0, 0.05), UP + (0.22, 0, 0.0), UP + (0.27, 0, -0.14), UP + (0.16, 0, -0.2)],
+        0.024,
+        -0.02,
+        6,
+        color="A8843F",
+    )
+    plain(
+        p,
+        orb(R, color="6BBE48"),
+        dome((0.1, 0.1, -1), 0.24, "F2F7D5", 0.012),
+        dome((0.1, 0.1, -1), 0.2, "FF4B5E", 0.02),
+        look="gloss",
+    )
+    plain(
+        p,
+        *(hoop((math.cos(a), 0, math.sin(a)), 0.045, "1F6B34", 0.005) for a in (0.1, 1.15, 2.2)),
+        dome((0.1, 0.13, -1), 0.05, INK, 0.026),
+        look="gloss",
+    )
 
 
 @ball("cookie")
@@ -379,11 +448,20 @@ def cookie(p):
 
     bite = lambda d: -np.clip(bitten(d), -0.3, 1)  # noqa: E731
     top = Stamp((-0.25, 1, 0.1), (0, 0, -1))
-    strokes = ([(-0.6, 0.25), (-0.3, 0.1), (-0.05, 0.2), (0.2, 0.02), (0.45, 0.1)], [(-0.1, -0.7), (-0.2, -0.35), (0.0, -0.15), (0.2, 0.02)], [(-0.05, 0.2), (0.0, 0.45), (-0.12, 0.7)])
+    strokes = (
+        [(-0.6, 0.25), (-0.3, 0.1), (-0.05, 0.2), (0.2, 0.02), (0.45, 0.1)],
+        [(-0.1, -0.7), (-0.2, -0.35), (0.0, -0.15), (0.2, 0.02)],
+        [(-0.05, 0.2), (0.0, 0.45), (-0.12, 0.7)],
+    )
     cracks = either(*(top.line(way, 0.06) for way in strokes))
     under = Stamp((0.2, -1, 0.1), (0, 0, -1))
     cracks = either(cracks, under.line([(-0.5, 0.1), (-0.15, -0.05), (0.15, 0.12), (0.5, 0.0)], 0.06))
-    globe = Globe(0.17).line(bite, 0, step=0.1).dots(bite_at.out([(x / 9, y / 9) for x in range(-6, 7) for y in range(-5, 4)])).line(cracks, 0, 0.05, step=0.16)
+    globe = (
+        Globe(0.17)
+        .line(bite, 0, step=0.1)
+        .dots(bite_at.out([(x / 9, y / 9) for x in range(-6, 7) for y in range(-5, 4)]))
+        .line(cracks, 0, 0.05, step=0.16)
+    )
 
     def height(d):
         body = dough(d * R)[:, 0] * 0.012
@@ -396,12 +474,30 @@ def cookie(p):
         return tones
 
     put(p, globe.mesh(height, color, crease=30))
-    places = [(-0.7, 0.6, -0.6), (-0.95, -0.1, 0.15), (-0.45, 0.5, 0.85), (0.35, 0.75, 0.62), (0.75, -0.1, 0.75), (0.1, -0.3, 1), (-0.35, -0.75, -0.6), (0.45, -0.75, -0.62), (-0.3, 0.05, -1), (-0.55, -0.8, 0.4), (0.4, -0.85, 0.5)]
+    places = [
+        (-0.7, 0.6, -0.6),
+        (-0.95, -0.1, 0.15),
+        (-0.45, 0.5, 0.85),
+        (0.35, 0.75, 0.62),
+        (0.75, -0.1, 0.75),
+        (0.1, -0.3, 1),
+        (-0.35, -0.75, -0.6),
+        (0.45, -0.75, -0.62),
+        (-0.3, 0.05, -1),
+        (-0.55, -0.8, 0.4),
+        (0.4, -0.85, 0.5),
+    ]
     for place in places:
         size = p.random.uniform(0.12, 0.16)
         with on(p, place, lift=-0.022, turn=p.random.uniform(0, 90), color="5A3220", look="gloss", parts=False):
             p.box((size, 0.075, size * 0.9), rot=tuple(p.random.normal(0, 7, 3)), bevel=0.018)
-    sweets = (((0.15, 1, -0.15), "FF5D8F"), ((-0.1, -1, 0.0), "4CC3E8"), ((-0.85, 0.15, -0.55), "FFD35C"), ((0.45, 0.35, 0.9), "8CE05A"), ((0.2, -0.55, -0.85), "FF8A3D"))
+    sweets = (
+        ((0.15, 1, -0.15), "FF5D8F"),
+        ((-0.1, -1, 0.0), "4CC3E8"),
+        ((-0.85, 0.15, -0.55), "FFD35C"),
+        ((0.45, 0.35, 0.9), "8CE05A"),
+        ((0.2, -0.55, -0.85), "FF8A3D"),
+    )
     for place, tone in sweets:
         with on(p, place, look="gloss", color=tone, parts=False):
             p.ball((0.055, 0.03, 0.055), detail=2)
@@ -410,8 +506,6 @@ def cookie(p):
 
 
 def _lean(direction):
-    from .globe import frame_at
-
     return frame_at(direction)[1]
 
 
@@ -427,9 +521,9 @@ def sock(p):
     turned = lambda d: np.arctan2(*fold.flat(d).T)  # noqa: E731
     toe = Stamp((-0.75, 0.15, -0.8), (0.2, 1, 0))
     patch = toe.inside(rounded(0.62, 0.56, 0.08))
-    rib = lambda d: np.where(np.minimum(lip(d), patch(d)) < -0.04, 5, np.sin(8 * longitude(d)) / 8 * np.cos(latitude(d)))  # noqa: E731
-    globe = Globe(0.2).line(lambda d: np.where(np.minimum(lip(d), patch(d)) < -0.04, 5, stripes(d)), step=0.2)
-    globe.line(rib, step=0.3).line(lip, -0.16, -0.06, 0).line(patch)
+    rib = lambda d: np.where(np.minimum(lip(d), patch(d)) < -0.04, 5, np.sin(6 * longitude(d)) / 6 * np.cos(latitude(d)))  # noqa: E731
+    globe = Globe(0.26).line(lambda d: np.where(np.minimum(lip(d), patch(d)) < -0.04, 5, stripes(d)), step=0.2)
+    globe.line(rib, step=0.34).line(lip, -0.16, -0.06, 0).line(patch)
 
     def height(d):
         ribs = -0.014 * (1 - ramp(np.abs(rib(d)), 0, 0.05))
@@ -447,7 +541,11 @@ def sock(p):
     put(p, globe.mesh(height, color, crease=55))
     for x, y in ((-0.2, 0.28), (0.2, 0.28), (-0.2, -0.28), (0.2, -0.28), (-0.31, 0.0), (0.31, 0.0)):
         cross_stitch(p, toe.out((x, y))[0], 0.17, radius=0.014, lift=0.006, color="FFF6E0")
-    plain(p, orb(R, color=CREAM, material="Fabric"), *(hoop((0.25, 1, 0.1), 0.035, c, 0.006, at, "Fabric") for at, c in ((0.2, "E4572E"), (0.0, "2E8296"), (-0.2, "E4572E"))))
+    plain(
+        p,
+        orb(R, color=CREAM, material="Fabric"),
+        *(hoop((0.25, 1, 0.1), 0.035, c, 0.006, at, "Fabric") for at, c in ((0.2, "E4572E"), (0.0, "2E8296"), (-0.2, "E4572E"))),
+    )
     plain(p, hoop(mouth, 0.05, "F2C14E", 0.012, 0.3, "Fabric"), dome((-0.75, 0.15, -0.8), 0.15, "5C8FD6", 0.02, "Fabric"))
 
 
@@ -508,4 +606,9 @@ def candy(p):
             size = p.random.uniform(0.013, 0.023)
             cube = [(x * size, y * size, z * size) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
             p.facets(cube, rot=tuple(p.random.uniform(-25, 25, 3)))
-    plain(p, orb(R, color="FFFFFF"), *(hoop((math.cos(a), 0, math.sin(a)), 0.07, "F5336A", 0.005) for a in np.arange(3) * math.pi / 3), look="gloss")
+    plain(
+        p,
+        orb(R, color="FFFFFF"),
+        *(hoop((math.cos(a), 0, math.sin(a)), 0.07, "F5336A", 0.005) for a in np.arange(3) * math.pi / 3),
+        look="gloss",
+    )

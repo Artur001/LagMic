@@ -25,7 +25,7 @@ def ferry(h, dock, landing, period=10.0, dwell=0.55, phase=0.0):
 
     put("bay_sponge", base, slide(base, tuple(travel)))
     up = (0.0, LIFT, 0.0)
-    for matrix, z, open_first, rides in ((base, 2.35, True, True), (base, -2.35, False, True), (base, 3.85, True, False), (far, -3.85, False, False)):
+    for matrix, z, open_first, rides in ((base, 1.86, True, True), (base, -1.86, False, True), (base, 3.0, True, False), (far, -3.0, False, False)):
         at = spot(matrix, z, LIFT if open_first else 0.0)
         axis = tuple((travel[i] if rides else 0.0) + (-up[i] if open_first else up[i]) for i in range(3))
         put("bay_roller", at, slide(at, axis))
