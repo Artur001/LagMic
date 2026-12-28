@@ -87,5 +87,24 @@
 		"Glacier": "A9DDF5",
 		"Rock": "7C86A6",
 		"Ground": "8C5F41"
+	},
+	"painted": {
+		"sky": "frost",
+		"Lighting": {
+			"EnvironmentDiffuseScale": 0.5,
+			"OutdoorAmbient": "C2DCFB"
+		},
+		"Atmosphere": {
+			"Density": 0.24,
+			"Offset": 0,
+			"Haze": 0,
+			"Glare": 0
+		},
+		"Clouds": {
+			"Enabled": false
+		},
+		"Sky": {
+			"SunAngularSize": 0
+		}
 	}
 }

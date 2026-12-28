@@ -71,6 +71,7 @@ local Config = {
 		-- The same for somebody who plays alone and does not have to read about anybody else.
 		LAST_LOOK_ALONE = 2,
 		HOLE_RESULT_ALONE = 3.8,
+		GO_ON = 0.4, -- the score card goes away so soon after everybody has had enough of it
 		PODIUM = 22,
 		-- A ball that still rolls when the time is up may finish, and a shot made in time may arrive this much later.
 		OVERTIME = 5,

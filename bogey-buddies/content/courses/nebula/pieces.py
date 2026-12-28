@@ -125,7 +125,7 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
                 out = corners - inside * 0.15
                 h.scenery("tunnel_glass", Mesh("glass", out, faces[:, ::-1], -normals, None, tone))
             if i == 0:
-                parts += _slab(corners, inside, 0.45, Paint(floor[k % 2], "Fabric"), True)
+                parts += _slab(sunk, inside, 0.45, Paint(floor[k % 2], "Fabric"), True)
         # The version made of parts has upright walls and a flat roof: three panes instead of five.
         square = [(-SIDE, 0), (SIDE, 0), (SIDE, TALL), (-SIDE, TALL)]
         low, high = ([points[n] + right[n] * x + (0, y, 0) for x, y in square] for n in (k, k + 1))
@@ -244,12 +244,14 @@ def bar(h, a, b, thick, color, look="metallic", name="bars"):
 
 def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, lap=0.0, tube=0.4):
     """Panes of glass that stand on the ground points (x, y, z) and send every ball back, however high it floats: in low
-    gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube. With `lap`
+    gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube; a list of
+    colours gives every pane its own, None leaves the tube out where it would cross somebody's view. With `lap`
     the panes run on past their corners, which closes the hair's breadth between them where nothing else does."""
     points = [np.array(p, float) for p in points]
     middle = np.mean(points, axis=0)
     glass = Paint("9FE9FF", "Glass", 0.82)
-    for a, b in zip(points, points[1:] + points[:1] if closed else points[1:]):
+    tubes = [neon] * len(points) if isinstance(neon, str) else neon
+    for a, b, light in zip(points, points[1:] + points[:1] if closed else points[1:], tubes):
         corners = np.array([a + (0, low, 0), b + (0, low, 0), b + (0, tall, 0), a + (0, tall, 0)])
         normal = np.cross(corners[1] - corners[0], corners[3] - corners[0])
         normal /= np.linalg.norm(normal)
@@ -270,7 +272,8 @@ def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, la
         lift = np.array([0, (tall + low) / 2, 0])
         part = surface.beam_part(a + lift, b + lift, normal, (0, 1, 0), (-0.3, 0), (-half, half), glass)
         h.scenery("pane", back, parts=[part] if flat > 0.1 else [])
-        _bar(h, "pane_top", a + (0, tall, 0), b + (0, tall, 0), tube, neon)
+        if light:
+            _bar(h, "pane_top", a + (0, tall, 0), b + (0, tall, 0), tube, light)
         if posts:
             _bar(h, "pane_post", a - normal * 0.15, a - normal * 0.15 + (0, tall, 0), 0.4, "C9D2F0", "metallic")
 
@@ -359,7 +362,7 @@ def beam(h, a, b, wide, tall, color, look="gloss", name="beams", solid=None):
         h.solid("Box", solid, frames.to_frame(frame), (wide, tall, float(np.linalg.norm(b - a))))
 
 
-def sky(h, spots, prop="glow_star", colors=("D8FF8A", "FFE27A", "9FF3FF", "FFB3EC")):
+def sky(h, spots, prop="glow_star_far", colors=("D8FF8A", "FFE27A", "9FF3FF", "FFB3EC")):
     """Glow stars in the dark around the hole: (x, y, z, scale), each turned to the middle of the hole."""
     cx, cz = 0, -35
     for i, (x, y, z, scale) in enumerate(spots):

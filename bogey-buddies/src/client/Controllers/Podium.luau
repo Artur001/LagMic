@@ -21,6 +21,7 @@ local Racer = require(UI.Racer)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Scores = require(script.Parent.Scores)
 local State = require(script.Parent.State)
+local Titles = require(ReplicatedStorage.Shared.Titles)
 local Toasts = require(script.Parent.Toasts)
 local others = require(UI.Others)
 
@@ -41,7 +42,8 @@ local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
 local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS = 4 -- lines about where the coins come from
-local PATCH, PATCH_OF_TWO = 78, 60 -- size of a cloth patch that was just earned
+local PATCH, PATCH_OF_TWO = 70, 58 -- size of a cloth patch that was just earned
+local LINE = 18 -- height of a line about coins
 local FACES = 6 -- small avatars on a vote card
 
 type Card = {
@@ -75,6 +77,7 @@ type Show = {
 	vote: Frame,
 	result: Frame,
 	scoreCard: Kit.Button,
+	honour: Kit.Chip, -- the title for something they did
 	lines: Frame,
 	patches: Frame,
 	coins: Kit.Price,
@@ -91,6 +94,7 @@ type Show = {
 	arrived: boolean, -- the panels are on the screen
 	decided: boolean,
 	leave: (() -> ())?, -- ends the selection of a gamepad
+	again: boolean, -- the cards were selected once more with the D-pad: the stick stays free for walking
 }
 
 local show: Show? = nil
@@ -131,16 +135,58 @@ local function showLevel(current: Show)
 	current.bar.set(part / need)
 end
 
-local function showReward(current: Show)
-	local got = reward
-	if not got then
-		return
+-- One small title for everybody, for something they really did (Shared/Titles).
+local function showHonour(current: Show)
+	local title, words = Titles.read(State.mine("Title"))
+	local chip = current.honour
+	if title then
+		chip.setIcon(title.icon)
+		chip.setText(words)
+		if current.arrived and not chip.gui.Visible then
+			Kit.pop(chip.gui, 1.25)
+		end
 	end
+	chip.gui.Visible = title ~= nil
+end
+
+local function clearLines(current: Show)
 	for _, child in current.lines:GetChildren() do
-		if child:IsA("Frame") then
+		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
+end
+
+-- Nothing was earned: a quiet word instead of a blank card that looks broken.
+local function showNothing(current: Show)
+	local words = "Coins come with the holes you play."
+	if (State.mine("Place") or 0) == 0 then
+		words = "You are just in time for the next match."
+	elseif
+		(State.get("HostId") or 0) ~= 0 and (State.get("HoleNumber") or 0) < (State.get("HoleCount") or 0)
+	then
+		words = "The host ended this match. Coins come with finished holes."
+	end
+	clearLines(current)
+	Kit.text("body", words, {
+		Name = "Quiet",
+		TextSize = 15,
+		TextColor3 = Kit.theme.muted,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = current.lines,
+	})
+end
+
+local function showReward(current: Show)
+	local got = reward
+	if not got then
+		showNothing(current)
+		return
+	end
+	clearLines(current)
 	local reasons = table.clone(got.reasons)
 	if #reasons > MOST_REASONS then
 		local rest = 0
@@ -154,7 +200,7 @@ local function showReward(current: Show)
 		make("Frame", {
 			LayoutOrder = index,
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 18),
+			Size = UDim2.new(1, 0, 0, LINE),
 			Parent = current.lines,
 		}, {
 			Kit.text("body", reason.text, {
@@ -244,23 +290,36 @@ local function newResult(parent: Instance): (Frame, any)
 		},
 	})
 	Kit.tooltip(card.gui, "Score card (hold Tab)")
+	-- What there is to tell, one below the other; what is not there takes no room.
+	local column = make("Frame", {
+		Name = "Column",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 58),
+		Size = UDim2.new(1, 0, 1, -100),
+		Parent = body,
+	}, { make("UIListLayout", { Padding = UDim.new(0, 5) }) })
+	local honour = Kit.chip({
+		text = "",
+		icon = "star",
+		colour = Kit.theme.gold,
+		size = 14,
+		props = { Name = "Honour", LayoutOrder = 1, Visible = false, Parent = column },
+	})
 	local medal = Kit.chip({
 		text = "",
 		icon = "medal_gold",
-		props = { Name = "Medal", Position = UDim2.fromOffset(0, 58), Visible = false, Parent = body },
+		size = 14,
+		props = { Name = "Medal", LayoutOrder = 2, Visible = false, Parent = column },
 	})
 	local lines = make("Frame", {
 		Name = "Reasons",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 92),
-		Size = UDim2.new(1, 0, 0, 80),
-		Parent = body,
-	}, { make("UIListLayout", { Padding = UDim.new(0, 2) }) })
-	local coins = Kit.price(
-		0,
-		{ Name = "Coins", Position = UDim2.fromOffset(0, 178), Visible = false, Parent = body },
-		28
-	)
+		LayoutOrder = 3,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		Parent = column,
+	}, { make("UIListLayout", { Padding = UDim.new(0, 1) }) })
+	local coins = Kit.price(0, { Name = "Coins", LayoutOrder = 4, Visible = false, Parent = column }, 28)
 	-- Sewn over the corner of the paper.
 	local patches = make("Frame", {
 		Name = "Patches",
@@ -290,6 +349,7 @@ local function newResult(parent: Instance): (Frame, any)
 	return panel.gui,
 		{
 			scoreCard = card,
+			honour = honour,
 			lines = lines,
 			patches = patches,
 			coins = coins,
@@ -301,8 +361,23 @@ end
 
 -- The vote -------------------------------------------------------------------------
 
+local function leaveCards(current: Show)
+	local leave = current.leave
+	current.leave, current.again = nil, false
+	if leave then
+		leave()
+	end
+end
+
 local function isHost(): boolean
 	return State.get("HostId") == game:GetService("Players").LocalPlayer.UserId
+end
+
+-- The gamepad selects the cards; B, a vote or the stick after a second look ends that.
+local function enterCards(current: Show, first: Card)
+	current.leave = Kit.focus.enter(current.vote, function()
+		leaveCards(current)
+	end, first.gui)
 end
 
 local function choose(card: Card)
@@ -314,11 +389,7 @@ local function choose(card: Card)
 			Kit.sound("vote")
 			State.act("Vote", card.index)
 		end
-		if current.leave then
-			-- The stick moves the avatar again.
-			current.leave()
-			current.leave = nil
-		end
+		leaveCards(current) -- the stick moves the avatar again
 	elseif isHost() then
 		local ok, problem = State.request("Host", "Next", card.course, card.mode)
 		if not ok then
@@ -511,6 +582,7 @@ local function decide(current: Show)
 		return
 	end
 	current.decided = true
+	leaveCards(current)
 	local won = winner(current)
 	local nextCourse = Content.course(Content.hole(nextHole).course)
 	current.heading.Text = `Next: {nextCourse.name}!`
@@ -754,6 +826,7 @@ local function open()
 		vote = vote,
 		result = result,
 		scoreCard = parts.scoreCard,
+		honour = parts.honour,
 		lines = parts.lines,
 		coins = parts.coins,
 		medal = parts.medal,
@@ -771,8 +844,10 @@ local function open()
 		arrived = false,
 		decided = false,
 		leave = nil,
+		again = false,
 	}
 	show = current
+	showHonour(current)
 	parts.level.Text = if xp then `Level {(Rules.level(xp))}` else ""
 	parts.bar.gui.Visible = xp ~= nil
 	if xp then
@@ -817,12 +892,7 @@ local function open()
 	end
 	arrange(current)
 	if Kit.focus.usesGamepad() then
-		current.leave = Kit.focus.enter(vote, function()
-			if current.leave then
-				current.leave()
-				current.leave = nil
-			end
-		end, cards[2].gui)
+		enterCards(current, cards[2])
 	end
 	task.wait(0.4)
 	if show == current then
@@ -841,9 +911,7 @@ local function close()
 	local current = show
 	show = nil
 	if current then
-		if current.leave then
-			current.leave()
-		end
+		leaveCards(current)
 		current.screen.gui:Destroy()
 		current.head.gui:Destroy()
 	end
@@ -892,6 +960,40 @@ function Podium.init()
 	end)
 end
 
+--[[
+	After a vote the stick walks, and the D-pad left and right goes back to the cards: it begins beside the card that was
+	chosen, and A changes the vote.
+]]
+local SIDES: { [Enum.KeyCode]: number } = { [Enum.KeyCode.DPadLeft] = -1, [Enum.KeyCode.DPadRight] = 1 }
+local function lookAgain(current: Show, side: number)
+	local menu = others("Menu")
+	if
+		current.leave
+		or not current.arrived
+		or current.decided
+		or not (State.get("Voting") or isHost())
+		or GuiService.SelectedObject
+		or (menu and menu.isOpen())
+	then
+		return
+	end
+	local mine = State.mine("Vote") or 0
+	enterCards(current, current.cards[math.clamp((if mine > 0 then mine else 2) + side, 1, 3)])
+	current.again = true
+end
+
+local STICK = 0.5 -- as far as this it is meant
+local function stickMoved(input: InputObject)
+	if
+		show
+		and show.again
+		and input.KeyCode == Enum.KeyCode.Thumbstick1
+		and input.Position.Magnitude > STICK
+	then
+		leaveCards(show)
+	end
+end
+
 local KEYS: { [Enum.KeyCode]: number } =
 	{ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
 
@@ -904,7 +1006,11 @@ function Podium.start()
 		if card and not processed and card.gui.Visible then
 			choose(card)
 		end
+		if show and SIDES[input.KeyCode] and Kit.focus.usesGamepad() then
+			lookAgain(show, SIDES[input.KeyCode])
+		end
 	end)
+	UserInputService.InputChanged:Connect(stickMoved)
 	State.watch("Phase", function(phase)
 		if phase == "Podium" then
 			close()
@@ -914,9 +1020,11 @@ function Podium.start()
 			reward = nil
 		end
 	end)
-	State.racerChanged:connect(function(_, attribute: string)
+	State.racerChanged:connect(function(record, attribute: string)
 		if show and attribute == "Vote" then
 			showVotes(show)
+		elseif show and attribute == "Title" and Racer.isMe(record) then
+			showHonour(show)
 		end
 	end)
 	State.racerRemoved:connect(function()

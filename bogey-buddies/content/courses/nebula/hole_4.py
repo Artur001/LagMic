@@ -5,6 +5,7 @@ from shapely import Polygon
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .dress import moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, octagon, sky
 
 RING, HALF = 19.0, 4.0
@@ -40,7 +41,7 @@ def ring_road(h):
             h.solid("Box", "Wall", (x_ + side * (HALF + 0.55), 0.5, 22), (1, 1.6, 3))
     h.connect(lane.at(-1), way_in.at(2))
     h.connect(way_out.at(-2), last.at(2))
-    h.island(around=[start, end])
+    h.island(around=[start, end], **moon("peach", 1.0))
 
     h.place("sleepy_planet", (0, 2.6, 0, 6, 209, 6), solid=False)  # its sleeping face looks to the tee
     h.stand("robot_golfer", 7, 30, turn=205)
@@ -48,6 +49,10 @@ def ring_road(h):
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 6, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 5, scale=(0.6, 1.2))
     h.scatter(["screw_big", "nut_big", "moon_rock"], 5, scale=(0.5, 0.9))
+    # Beside the tee.
+    h.corner("moon_marbles", 27.5, 34, 165, 1.05)
+    h.corner("crystal_e", 9.5, 35.5, 200, 1.0, tint=LIME)
+    tracks(h, "peach", ("round", [(8.5, 41), (14, 44.5), (22, 43), (27, 38.5)]))
     sky(h, [(-34, 16, -30, 1.6), (34, 20, -40, 2), (2, 30, -50, 1.5), (-44, 26, 0, 1.2), (46, 12, 0, 1.2)])
     h.place("saucer", (30, 13, -22, 0, 200, 8), scale=1.2, solid=False)
     h.place("satellite", (-32, 14, -26, 0, 150, -12), solid=False)

@@ -261,7 +261,8 @@ local function open()
 		Curtain.lift()
 	end
 	Clubhouse.open = true
-	clock, showTime, room = 0, 0, nil
+	-- The cards of the podium may have asked for their room before the clubhouse was ready.
+	clock, showTime, roomSince = 0, 0, 0
 	Theme.apply(Evening, true)
 	local folder = Instance.new("Folder")
 	folder.Name = "ClubhouseExtras"
@@ -282,7 +283,7 @@ local function close()
 	if not Clubhouse.open then
 		return
 	end
-	Clubhouse.open = false
+	Clubhouse.open, room = false, nil
 	if stopFrame then
 		stopFrame()
 		stopFrame = nil

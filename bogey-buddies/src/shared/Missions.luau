@@ -58,7 +58,7 @@ easy("par2", 2, "star", "Finish 2 holes in par or better", "Par")
 easy("dry5", 5, "flag", "Finish 5 holes without a splash", "Dry")
 easy("bounce20", 20, "ball", "Bounce off 20 walls", "Bounce")
 easy("match1", 1, "trophy", "Play a match to the end", "Match")
-easy("vote2", 2, "vote", "Vote for the next course 2 times", "Vote")
+easy("vote2", 2, "trophy", "Play 2 matches to the end", "Match") -- once for votes, which private rooms do not have
 easy("roll3", 3, "ball", "Make 3 very long putts", "Roll")
 easy("few4", 4, "strokes", "Finish 4 holes with 4 hits or less", "Few")
 

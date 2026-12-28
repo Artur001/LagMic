@@ -210,7 +210,23 @@ test("a hole from the card to the result, on every kind of device", function()
 		check(find(person, "Scores", "ScoreCard"), `{person.name} sees no score card between the holes`)
 		layoutIsFine(person, "score card")
 	end
-	check(game:reach("Play", 8), "no next hole")
+	-- Everybody can say with their own device that they have seen enough.
+	for _, person in game.people do
+		local client, input = person.client, person.client.options.input
+		check(find(person, "Scores", "GoOn"), `{person.name} sees no arrow`)
+		if input == "Touch" then
+			client:tap(find(person, "Scores", "GoOn"))
+		elseif input == "Gamepad" then
+			client:gamepad(code(person).ButtonA)
+		else
+			client:key(code(person).Space)
+		end
+	end
+	game:run(0.35)
+	for _, person in game.people do
+		equal(person:mine("GoesOn"), true, `{person.name} wants to go on`)
+	end
+	check(game:reach("Play", 1.5), "no next hole")
 	game:run(0.5)
 	check(not find(ana, "Scores", "ScoreCard"), "the score card stays open")
 	game:finish()
@@ -587,11 +603,68 @@ test("restart and skip want to be held, with every kind of input", function()
 		press(0.3)
 		game:run(1)
 		equal(said.Skip, nil, `{device.input}: held too shortly`)
+		if device.input == "Touch" then
+			-- A swipe that begins on the button, short or long, and a finger that slides away and stays down.
+			for _, seconds in { 0.1, 0.25, 1.2 } do
+				client:touchStart(1, x, y)
+				client:touchMove(1, x + 60, y - 90)
+				game:run(seconds)
+				client:touchEnd(1)
+				game:run(1)
+				equal(said.Skip, nil, `a finger that left the button after {seconds} s throws the hole away`)
+			end
+		end
 		press(0.7)
 		game:run(0.3)
 		equal(said.Skip, 1, `{device.input}: held long enough`)
 		game:finish()
 	end
+end)
+
+test("a held key gives up when the menu opens", function()
+	local game = Game.launch({ seed = 11 })
+	local ana = game:join("Ana", SCREENS.desk)
+	awake(game, ana)
+	local said, keys = listen(ana), code(ana)
+	ana.client:keyDown(keys.N)
+	game:run(0.2)
+	ana.client:key(keys.M)
+	game:run(1.5)
+	ana.client:keyUp(keys.N)
+	check(ana:controller("Menu").isOpen(), "the menu")
+	equal(said.Skip, nil, "the hole behind the menu is gone")
+	game:finish()
+end)
+
+test("gamepad: the selection never strays from the cheers to a button of the game", function()
+	local game = Game.launch({ seed = 14 })
+	local ana = game:join("Ana", SCREENS.tv)
+	awake(game, ana)
+	local client, keys = ana.client, code(ana)
+	local function selected()
+		return client:exec(function(env)
+			local object = env.game:GetService("GuiService").SelectedObject
+			return object and object:GetFullName()
+		end)
+	end
+	client:gamepad(keys.DPadUp)
+	game:run(0.4)
+	check(string.find(selected() or "", "Reactions", 1, true), `selected: {selected()}`)
+	for _, side in { "DPadDown", "DPadUp", "DPadLeft", "DPadRight", "DPadDown" } do
+		client:gamepad(keys[side])
+		game:run(0.1)
+		check(string.find(selected() or "", "Reactions", 1, true), `{side} leads to {selected()}`)
+	end
+	client:gamepad(keys.ButtonB)
+	game:run(0.4)
+	equal(selected(), nil, "B lets go of everything")
+	client:gamepad(keys.ButtonA, true)
+	client:stick(keys.Thumbstick1, 0, -0.6)
+	game:run(0.4)
+	check(ana:controller("Controls").aiming, "and one can putt again")
+	client:gamepad(keys.ButtonB)
+	client:gamepad(keys.ButtonA, false)
+	game:finish()
 end)
 
 test("the free view: E flies up and leaves the party item alone", function()

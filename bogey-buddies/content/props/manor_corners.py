@@ -15,23 +15,23 @@ BLOT = "2E2A6E"
 @prop("haunt_corner_ink", file="manor")
 def corner_ink(p):
     """An ink bottle has fallen over, 6 wide. The blot has made itself eyes and is going for a walk; the quill stays."""
-    with p.group(at=(1.5, 0.95, 0.5), rot=(0, -24, 0)):
+    with p.group(at=(-1.5, 0.95, 0.5), rot=(0, 24, 0)):
         p.box((1.9, 1.7, 1.9), bevel=0.28, color="7F8FE0", look="gloss")
-        p.cylinder(0.55, 0.6, at=(-1.15, 0, 0), axis="x", segments=14, color="7F8FE0", look="gloss")
-        p.cylinder(0.68, 0.34, at=(-1.5, 0, 0), axis="x", segments=14, color=BRASS, look="gloss")
-        p.box((1.3, 1.1, 0.12), at=(0.1, 0, -0.98), bevel=0.03, color=PAGE)
-        p.prism(star(0.36), 0.1, at=(0.1, 0, -1.06), color=PUMPKIN, bevel=0.02, parts=False)
-    p.blob([lump((-0.6, 0, 0.1), (1.3, 0.34, 0.9)), lump((-2.1, 0, -0.4), (1.1, 0.5, 0.9)), lump((-1.3, 0, 0.9), (0.6, 0.22, 0.5)), lump((-2.9, 0, 0.5), (0.45, 0.24, 0.4))],
-           melt=0.35, triangles=420, floor=0, color=BLOT, look="gloss", parts=[orb((1.5, 0.3, 0.9), (-0.7, 0, 0)), orb((1.1, 0.5, 0.9), (-2.1, 0, -0.4))])  # fmt: skip
-    p.ball((0.75, 0.9, 0.7), at=(-2.2, 0.55, -0.4), detail=3, color=BLOT, look="gloss")
-    for x in (-2.52, -1.9):
+        p.cylinder(0.55, 0.6, at=(1.15, 0, 0), axis="x", segments=14, color="7F8FE0", look="gloss")
+        p.cylinder(0.68, 0.34, at=(1.5, 0, 0), axis="x", segments=14, color=BRASS, look="gloss")
+        p.box((1.3, 1.1, 0.12), at=(-0.1, 0, -0.98), bevel=0.03, color=PAGE)
+        p.prism(star(0.36, soft=0), 0.1, at=(-0.1, 0, -1.06), color=PUMPKIN, bevel=0.02, parts=False)
+    p.blob([lump((0.6, 0, 0.1), (1.3, 0.34, 0.9)), lump((2.1, 0, -0.4), (1.1, 0.5, 0.9)), lump((1.3, 0, 0.9), (0.6, 0.22, 0.5)), lump((2.9, 0, 0.5), (0.45, 0.24, 0.4))],
+           melt=0.35, triangles=420, floor=0, color=BLOT, look="gloss", parts=[orb((1.5, 0.3, 0.9), (0.7, 0, 0)), orb((1.1, 0.5, 0.9), (2.1, 0, -0.4))])  # fmt: skip
+    p.ball((0.75, 0.9, 0.7), at=(2.2, 0.55, -0.4), detail=3, color=BLOT, look="gloss")
+    for x in (2.52, 1.9):
         p.ball((0.28, 0.34, 0.2), at=(x, 0.95, -0.92), detail=2, color="FFFFFF")
-        p.ball((0.13, 0.17, 0.1), at=(x + 0.05, 0.92, -1.1), detail=1, color=INK)
-    p.box((0.42, 0.1, 0.1), at=(-2.2, 0.5, -1.06), rot=(0, 0, 8), bevel=0.03, color="8E9AF0", parts=False)
-    for x, z in ((-3.5, -0.9), (-3.9, -1.6)):  # its small steps
+        p.ball((0.13, 0.17, 0.1), at=(x - 0.05, 0.92, -1.1), detail=1, color=INK)
+    p.box((0.42, 0.1, 0.1), at=(2.2, 0.5, -1.06), rot=(0, 0, 8), bevel=0.03, color="8E9AF0", parts=False)
+    for x, z in ((3.5, -0.9), (3.9, -1.6)):  # its small steps
         p.ball((0.24, 0.07, 0.18), at=(x, 0.03, z), detail=1, color=BLOT, parts=False)
     # The quill leans against the bottle.
-    with p.group(at=(2.75, 0, -0.2), rot=(16, 0, -14)):
+    with p.group(at=(-2.75, 0, -0.2), rot=(16, 0, 14)):
         p.cylinder(0.1, 5.0, at=(0, 2.5, 0), segments=6, color=BONE)
         for side, tone in ((-1, "C9B8F2"), (1, "A98CE6")):
             shape = [(0, 1.9), (0.5, 2.3), (0.78, 3.4), (0.66, 4.6), (0.1, 5.5), (0, 5.4)]
@@ -66,13 +66,13 @@ def corner_tea(p):
     """A teacup on a book, 5 wide, with a small ghost in it who takes a bath. The biscuit is a bone, the sugar is a star."""
     book(p, (4.4, 0.8, 3.4), (0, 0, 0), 10, BERRY)
     p.cylinder(1.75, 0.16, at=(-0.2, 0.9, 0), segments=20, color=PAGE, look="gloss")
-    p.torus(1.65, 0.1, at=(-0.2, 0.98, 0), segments=18, color=BRASS, parts=False)
+    p.cylinder(1.3, 0.1, at=(-0.2, 0.96, 0), segments=18, color=BRASS, parts=False)
     p.lathe([(0.7, 0), (0.75, 0.15), (1.2, 0.7), (1.35, 1.6), (1.2, 1.6), (1.05, 1.2), (0, 1.2)], at=(-0.2, 0.95, 0), segments=20, bevel=0.04, color="7FA7E0", look="gloss", parts=[rod(1.28, 1.35, (0, 0.85, 0)), rod(0.8, 0.3, (0, 0.12, 0))])
     p.torus(0.48, 0.15, at=(1.4, 1.75, 0), axis="z", segments=14, color="7FA7E0", look="gloss", parts=[block((0.7, 0.85, 0.28))])
     p.cylinder(1.12, 0.1, at=(-0.2, 2.35, 0), segments=16, color="C98A4B", look="gloss", parts=[rod(1.12, 0.12, (0, 0.08, 0))])
     bob = p.decor("Slide", (0, 0, 0), (0, 0.16, 0), 2.6)
     with p.group(at=(-0.2, 2.35, 0.05), decor=bob):
-        p.capsule(0.72, 1.9, at=(0, 0.35, 0), color=SHEET)
+        p.lathe([(0.72, 0), (0.72, 0.7), (0.5, 1.2), (0, 1.38)], at=(0, 0, 0), segments=14, bevel=0, smooth=True, color=SHEET, parts=[rod(0.72, 0.8, (0, 0.35, 0)), orb(0.72, (0, 0.72, 0))])
         with p.group(at=(0, 0.72, -0.66)):
             ghost_face(p, 0.78, "happy")
         p.lathe([(0.6, 0), (0.7, 0.18), (0.5, 0.55), (0, 0.72)], at=(0.05, 1.12, 0), rot=(0, 0, -10), segments=12, bevel=0, smooth=True, color=MINT, parts=[orb((0.62, 0.42, 0.62), (0, 0.22, 0))])
@@ -82,7 +82,7 @@ def corner_tea(p):
         p.box((1.3, 0.36, 0.45), bevel=0.12, color="E9B878")
         for x in (-0.7, 0.7):
             for z in (-0.22, 0.22):
-                p.ball((0.32, 0.22, 0.3), at=(x, 0, z), detail=2, color="E9B878", parts=z > 0 and [orb((0.34, 0.24, 0.5), (0, 0, -0.22))])
+                p.ball((0.32, 0.22, 0.3), at=(x, 0, z), detail=1, color="E9B878", parts=z > 0 and [orb((0.34, 0.24, 0.5), (0, 0, -0.22))])
     p.effect("steam", (-0.2, 3.6, 0), scale=0.5)
 
 
@@ -99,7 +99,7 @@ def corner_sweets(p):
         with p.group(at=(x, r, z), rot=(0, turn, 10 * (-1) ** i)):
             p.ball(r, detail=2, color=color, look="gloss")
             for _ in p.mirror("x"):
-                p.prism([(r * 0.7, 0), (r * 1.9, r * 0.8), (r * 1.6, 0), (r * 1.9, -r * 0.8)], 0.16, bevel=0.03, color=PAGE, parts=i in (0, 3) and [block((r, r * 1.2, 0.16), (r * 1.35, 0, 0))])
+                p.prism([(r * 0.7, 0), (r * 1.9, r * 0.8), (r * 1.6, 0), (r * 1.9, -r * 0.8)], 0.16, bevel=0, color=PAGE, parts=i in (0, 3) and [block((r, r * 1.2, 0.16), (r * 1.35, 0, 0))])
             if i == 3:
                 for x_ in (-0.2, 0.2):
                     p.box((0.2, 0.07, 0.08), at=(x_, 0.08, -r * 0.96), bevel=0.02, color=INK, parts=False)

@@ -101,10 +101,10 @@ def corner_angel(p):
     """A snow angel made by a snowman: three round hollows and two swept arms, 7 long. He has left his nose behind."""
     p.handmade = 0
     for z, r in ((1.5, 1.7), (-1.0, 1.25), (-2.9, 0.95)):
-        p.lathe([(r * 1.16, 0), (r * 1.02, 0.17), (r * 0.9, 0.06), (0, 0.05)], at=(0, 0.02, z), segments=20, bevel=0, smooth=True, color=HOLLOW, gradient=("A9C0E2", "F4F8FF"), parts=[rod(r, 0.12, color=HOLLOW)])
+        p.lathe([(r * 1.24, -0.4), (r * 1.14, 0.02), (r * 1.02, 0.17), (r * 0.9, 0.06), (0, 0.05)], at=(0, 0.02, z), segments=20, bevel=0, smooth=True, color=HOLLOW, gradient=("A9C0E2", "F4F8FF"), parts=[rod(r, 0.5, (0, -0.16, 0), color=HOLLOW)])
     for side in (-1, 1):
         fan = [(0, 0), *((2.5 * math.cos(a), 2.5 * math.sin(a)) for a in (math.radians(d) for d in (-28, -8, 12, 32, 50)))]
-        p.prism([(side * x, y) for x, y in fan], 0.08, axis="y", at=(side * 0.95, 0.06, -1.1), bevel=0.02, color="C9DAF0", parts=[block((2.2, 1.6, 0.08), (side * 1.4, 0.3, 0))])
+        p.prism([(side * x, y) for x, y in fan], 0.4, axis="y", at=(side * 0.95, -0.1, -1.1), bevel=0.02, color="C9DAF0", parts=[block((2.2, 1.6, 0.4), (side * 1.4, 0.3, 0))])
         with p.group(at=(side * 1.9, 0.2, -1.5), rot=(0, side * 24, 0)):
             p.cylinder(0.13, 2.2, axis="x", segments=6, color=CHOCOLATE, material="Wood")
             p.cylinder(0.09, 0.8, at=(side * 0.8, 0, -0.25), rot=(0, 40 * side, 0), axis="x", segments=6, color=CHOCOLATE, parts=False)

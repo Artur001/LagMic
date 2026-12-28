@@ -165,6 +165,9 @@ local function play()
 		local text = message.text
 		local words = if type(text) == "function" then text() else text
 		if not words then
+			if #queue == 0 then
+				makeWay(false)
+			end
 			continue
 		end
 		local place = places()

@@ -34,4 +34,8 @@ starts with these words, `--list` prints all names. Building twice gives identic
 - `icons.json`: name to [column, row], counted from 0. `icons` is white and shaded, for any tint; `icons_color` has the same cells.
 - `beam_arrow` and `beam_dash` repeat upwards, the arrow points up.
 - Skies are JPEG, everything else in `assets/images/` is PNG. `sky_<name>_{ft,bk,lf,rt,up,dn}` fit the properties of the same
-  name; the big things (planet, moon) hang in front, towards -Z, where holes run. `SkyboxOrientation` can turn them.
+  name; the big things (planet, moon) hang in front, towards -Z, where holes run. Do not turn them with `SkyboxOrientation`: sun and
+  moon in the paint stand where the light of the course comes from.
+- `skies.py` holds the colours, `stages.py` the solid things (clouds, hills, islands), `diorama.py` the tools for them. The solid things
+  are rendered, which takes some minutes per sky; the result stays in `build/skies/` until one of the two files changes, so that
+  colours can be tried out quickly. Whoever changes a sky compares felt and rails before and after: the picture is also a light.

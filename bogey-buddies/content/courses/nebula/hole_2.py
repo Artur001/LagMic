@@ -5,6 +5,7 @@ import math
 from golfkit import outline, track
 from golfkit.course import hole
 
+from .dress import moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater, glass_wall, neon_line, octagon, sky
 
 CRATER, RIM = (0, -25), 15.5
@@ -42,7 +43,7 @@ def moon_hop(h):
         h.solid("Cylinder", "Wall", (side * 6.7, 6, -9.4, 0, 0, 90), (2.4, 1.3, 1.3))
         bar(h, (side * 6.7, 4, -9.4), (side * 6.7, 7.2, -9.4), 1.2, "C9D2F0", "gloss")
     glass_wall(h, [(-11.1, 0, z - 29.1), (11.1, 0, z - 29.1)], 19, neon=CYAN, tube=0.25)
-    h.island(gap=2.4)
+    h.island(gap=2.4, **moon("mint", 0.8))
 
     # Three hoops of neon hang exactly where a well hit ball flies: they show the way over the crater, and it feels grand
     # to go through them.
@@ -61,6 +62,10 @@ def moon_hop(h):
     h.scatter("crater_small", 6, scale=(0.6, 1.5))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.4))
     h.scatter(["moon_rock", "screw_big", "moon_cheese"], 6, scale=(0.6, 1))
+    # Beside the tee.
+    h.corner("moon_rover", 11.6, 2.8, 150, tint=ORANGE)
+    h.corner("crystal_d", -10.5, 4.5, 200, 1.1, tint=PINK)
+    tracks(h, "mint", ("wheels", [(-13, 8), (-9, 13.5), (1, 15), (9.5, 12), (12.2, 6)]))
     sky(h, [(-30, 16, -60, 1.6), (-20, 28, -90, 2), (24, 30, -86, 1.4), (38, 12, -40, 1.2), (2, 34, -100, 1.1)])
     h.place("glow_moon", (-15, 21, -78, 0, 15, 10), scale=2.4, solid=False)
     h.place("tin_planet", (27, 15, -72, 0, 0, 0), scale=1.6, tint=ORANGE, solid=False)

@@ -3,6 +3,7 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .dress import dust, moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, sky
 
 
@@ -22,7 +23,7 @@ def robot_works(h):
     h.path = [(0, 0, -3), (-2, 0, -9), (-2, 0, -20), (2, 0, -27), (2, 0, -38), (0, 0, -44), *(
         (lane.xz(d)[0], 0, lane.xz(d)[1]) for d in (50, 56, 62, 67, 72)), (x - 2.5, 0, z + 3)]  # fmt: skip
     h.gallery = (x - 1, 1.6, z + 18.5, 0, 0, 0)
-    h.island()
+    h.island(**moon("steel", 1.0))
 
     # The packing hall: two robots, boxes, and a frame full of cogwheels over the way.
     h.stand("robot_packer", 10.5, -21, turn=110, scale=1.15)
@@ -44,6 +45,11 @@ def robot_works(h):
     h.scatter(["screw_big", "nut_big", "oil_can"], 7, clumps=3, scale=(0.5, 0.9))
     h.scatter("crater_small", 4, scale=(0.6, 1.2))
     h.scatter(["crystal_b", "crystal_c"], 4, scale=(0.8, 1.3))
+    # Beside the tee.
+    h.land.clear(7.5, 4, 2.5)
+    h.corner("moon_blocks", 9.6, 1.5, 155, tint=dust("steel"))
+    h.corner("moon_top", -9.5, 2.5, 215, 0.95, tint=dust("steel"))
+    tracks(h, "steel", ("round", [(-10.5, -4), (-7.5, 7), (0, 9.5), (6, 7.5), (8.5, 4)]))
     sky(h, [(-30, 18, -78, 1.6), (12, 28, -96, 2), (32, 20, -74, 1.4), (-46, 24, -50, 1.2)])
     h.light((0, 8, -23), ORANGE, 20)
     h.light((0, 8, -40), CYAN, 20)

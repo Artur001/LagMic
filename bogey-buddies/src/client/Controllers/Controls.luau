@@ -5,6 +5,7 @@
 	The one rule: a finger that lands on the own ball (or the left mouse button, anywhere) pulls the shot, everything else
 	moves the camera. The shot goes where the camera looks, turned by the direction of the pull (Aim/Gesture.luau).
 	Without a mouse the space bar loads the shot while it is held; letting go hits. On a trackpad Shift turns the camera.
+	The button that hits also starts a ball for practice while one is offered (Practice.luau); that press loads nothing.
 	A gamepad pulls with the left stick while A or L2 is held, so the left hand alone is enough. For the right hand alone
 	the setting "buttonMode" lets A load the shot like the space bar, as long as nobody touches the left stick.
 	While a pull waits for the ball to come to rest it only shows a pale ring; it becomes an aim the moment the ball rests.
@@ -39,6 +40,7 @@ local PreviewEnd = require(Aim.PreviewEnd)
 local PreviewGlow = require(Aim.PreviewGlow)
 local PreviewGoal = require(Aim.PreviewGoal)
 local PreviewLevel = require(Aim.PreviewLevel)
+local Practice = require(script.Parent.Practice)
 local PreviewPower = require(Aim.PreviewPower)
 local Settings = require(script.Parent.Settings)
 local Sign = require(Aim.Sign)
@@ -128,7 +130,9 @@ local overlay: Overlay.Overlay
 local sign: Sign.Sign?
 
 local function playing(): boolean
-	return not Controls.locked and State.get("Phase") == "Play" and State.mine("Status") == "Playing"
+	return not Controls.locked
+		and State.get("Phase") == "Play"
+		and (Practice.active or State.mine("Status") == "Playing")
 end
 
 local function screenKind(): Kind
@@ -312,6 +316,8 @@ local function pressKey(code: Enum.KeyCode)
 		dropAim()
 	elseif code == Code.F then
 		Camera.free()
+	elseif code == Code.Q and Practice.active then
+		Practice.stop()
 	elseif code == Code.Q and Camera.mode ~= "Free" then
 		Camera.next(-1)
 	elseif code == Code.E and Camera.mode ~= "Free" then
@@ -320,6 +326,8 @@ local function pressKey(code: Enum.KeyCode)
 		if not busy() then
 			turnWithMouse(0, 0)
 		end
+	elseif code == Code.Space and Practice.offered and not Controls.locked then
+		Practice.begin()
 	elseif code == Code.Space or code == Code.Return then
 		if held then
 			hitHeld()
@@ -334,7 +342,9 @@ local function pressPad(code: Enum.KeyCode)
 	keys[code] = true
 	local watching = Camera.mode == "Watch" or Camera.mode == "Cup"
 	if code == Code.ButtonA or code == Code.ButtonL2 then
-		if playing() and not gesture.shot and not padButton and not loading then
+		if Practice.offered and not Controls.locked then
+			Practice.begin()
+		elseif playing() and not gesture.shot and not padButton and not loading then
 			Camera.play()
 			held = nil
 			gesture:forget()
@@ -347,6 +357,9 @@ local function pressPad(code: Enum.KeyCode)
 			end
 		end
 	elseif code == Code.ButtonB then
+		if Practice.active and not busy() then
+			Practice.stop()
+		end
 		dropAim()
 	elseif code == Code.ButtonY then
 		Camera.free()
@@ -557,7 +570,11 @@ local function holdToPutBack(dt: number)
 	if before < HOLD_TIME and holdTime >= HOLD_TIME then
 		dropAim(true)
 		Haptics.cancel()
-		State.act("Reset")
+		if Practice.active then
+			Practice.putBack()
+		else
+			State.act("Reset")
+		end
 	end
 end
 
@@ -667,8 +684,8 @@ local function help(dt: number, ready: boolean, x: number, y: number): number
 end
 
 local function draw(dt: number)
-	local hole = Holes.current
-	local id = State.myId()
+	local hole = Holes.played()
+	local id = if hole then hole.sim.me else nil
 	local mine = if hole and id then hole.sim.tracks[id] else nil
 	local calm = Settings.get("reduceMotion") == true or GuiService.ReducedMotionEnabled
 	if not hole or not mine or Camera.mode == "Avatar" or Camera.mode == "Show" then
@@ -730,8 +747,12 @@ local function draw(dt: number)
 	local goal = if level == "big" and pulling and ready then powerFinder.power else nil
 	glow:update(dt, goal, power, ring.x, ring.y, ring.radius, calm)
 
-	-- Somebody who sees the hole again may see where its bold line begins, until the first stroke.
-	local first = active and ready and entry ~= nil and State.mine("Strokes") == 0
+	-- Somebody who sees the hole again may see where its bold line begins, until the first stroke. Practice is a good time
+	-- to try it, whenever the ball lies on the tee.
+	local onTee = if Practice.active
+		then vector.magnitude(mine.pos - hole.data.tee) < 1
+		else State.mine("Strokes") == 0
+	local first = active and ready and entry ~= nil and onTee
 	local start = if first then hole.sim.sim.clock else nil
 	local bold = boldLine:update(dt, hole, if entry then entry.ball else nil, start, GLOW_BUDGET, calm)
 	ring:notch(bold)
@@ -753,7 +774,13 @@ local function draw(dt: number)
 	end
 	button:show(held ~= nil and ready)
 
-	others:update(dt, if Settings.get("otherAims") then hole.sim else nil, hole.origin, colourOf)
+	local everybody = Holes.current
+	others:update(
+		dt,
+		if everybody and Settings.get("otherAims") then everybody.sim else nil,
+		hole.origin,
+		colourOf
+	)
 
 	local cup = hole.origin + hole.data.cupPos
 	-- Close to the cup one can see it, and the sign would stand in the way.
@@ -810,6 +837,10 @@ function Controls.start()
 	Holes.opened:connect(function(hole)
 		lastPower = nil
 		arrow:paint(Color3.fromHex(hole.course.flag))
+	end)
+	-- A pull never goes over from the practice ball to the real one, nor the other way round.
+	Practice.changed:connect(function()
+		dropAim(true)
 	end)
 	-- A pull that began before the shot must never fire a second one.
 	Holes.shot:connect(function()

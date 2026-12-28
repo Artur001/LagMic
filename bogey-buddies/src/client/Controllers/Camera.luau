@@ -3,7 +3,7 @@
 	Where we look. One mode at a time:
 
 		Fly     over the hole when it begins; any input ends it
-		Play    behind the own ball
+		Play    behind the own ball, also the one for practice
 		Watch   behind somebody else's ball
 		Free    fly around the hole to scout
 		Cup     a slow circle around the cup while results are shown
@@ -61,6 +61,7 @@ local CELEBRATION = 1.2
 local AHEAD = 13 -- studs of the way the camera looks at after the ball came to rest
 local LIFTS = { math.rad(8), math.rad(16), math.rad(25), math.rad(35) }
 local ORBIT_SPEED = math.rad(7)
+local ORBIT_PITCH = math.rad(35) -- from lower down the back of a stand or a rail fills the picture
 local FLY_SPEED = 26 -- studs/s of the free camera
 local TURN_SPEED = 5
 
@@ -114,6 +115,12 @@ local function track(id: number?): any
 	return if hole and id then hole.sim.tracks[id] else nil
 end
 
+-- The ball the player plays with.
+local function ownTrack(): any
+	local hole = Holes.played()
+	return if hole and hole.sim.me then hole.sim.tracks[hole.sim.me] else nil
+end
+
 local function statusOf(id: number): string?
 	local record = State.record(id)
 	return if record then record:GetAttribute("Status") :: any else nil
@@ -135,8 +142,8 @@ local function players(): { number }
 	return ids
 end
 
-local function followed(): number?
-	return if Camera.mode == "Watch" then Camera.watching else State.myId()
+local function followed(): any
+	return if Camera.mode == "Watch" then track(Camera.watching) else ownTrack()
 end
 
 local function cupPlace(): Vector3?
@@ -197,7 +204,7 @@ local function settle()
 		return
 	elseif phase == "Podium" then
 		become("Avatar")
-	elseif phase == "Play" and State.mine("Status") == "Playing" then
+	elseif phase == "Play" and (Holes.practice or State.mine("Status") == "Playing") then
 		become("Play")
 	else
 		local others = if phase == "Play" then players() else {}
@@ -266,7 +273,7 @@ end
 
 -- Watches somebody else: 1 the next one, -1 the one before. Only when the own ball has finished.
 function Camera.next(step: number)
-	if State.mine("Status") == "Playing" or State.get("Phase") ~= "Play" then
+	if Holes.practice or State.mine("Status") == "Playing" or State.get("Phase") ~= "Play" then
 		return
 	end
 	local ids = players()
@@ -287,6 +294,24 @@ function Camera.free()
 		pitch = math.clamp(-math.asin(math.clamp(look.Y, -1, 1)), FLATTEST, STEEPEST)
 		become("Free", nil, 0.1)
 	end
+end
+
+-- Goes where one looks from at this moment of the hole. `tee`: the ball lies on the tee again, so look down the lane.
+function Camera.home(tee: boolean?)
+	if Camera.mode == "Show" or Camera.mode == "Avatar" then
+		return
+	end
+	local hole = Holes.current
+	if tee and hole then
+		if Camera.mode == "Play" then
+			startBlend(BLEND)
+			lastBall = nil
+		end
+		Camera.yaw = View.yawOf(hole.data.teeLook)
+		pitch = START_PITCH
+		turned, wantedYaw, wasReady = false, nil, true
+	end
+	settle()
 end
 
 -- Ends the flight over the hole or the free camera, when the player wants to play. Works at once.
@@ -341,7 +366,7 @@ end
 -- The own ball on the screen in the coordinates of InputObject.Position, and its radius in pixels. While the camera
 -- still glides back to the ball this is where the ball will be.
 function Camera.ballOnScreen(): (number?, number?, number)
-	local hole, mine = Holes.current, track(State.myId())
+	local hole, mine = Holes.current, ownTrack()
 	if not hole or not mine then
 		return nil, nil, 0
 	end
@@ -457,7 +482,7 @@ local function turnAhead(ball: any, dt: number)
 end
 
 local function behindBall(hole: Holes.Hole, dt: number): (CFrame?, number)
-	local seen = track(followed())
+	local seen = followed()
 	if not seen then
 		return nil, FOV
 	end
@@ -501,7 +526,7 @@ local function aroundCup(hole: Holes.Hole, dt: number): (CFrame, number)
 		Camera.yaw += ORBIT_SPEED * dt
 	end
 	local cup = hole.origin + hole.data.cupPos + Vector3.new(0, 1.5, 0)
-	return View.behind(cup, Camera.yaw, math.max(pitch, math.rad(18)), math.max(distance, 13)), FOV
+	return View.behind(cup, Camera.yaw, math.max(pitch, ORBIT_PITCH), math.max(distance, 13)), FOV
 end
 
 local function scripted(dt: number): (CFrame?, number?)
@@ -574,7 +599,7 @@ local function seated(sitting: Seat.Seat, hole: Holes.Hole?, dt: number)
 	elseif mode == "Cup" then
 		wish.at = cupPlace() or focus
 	else
-		local seen = track(followed())
+		local seen = followed()
 		if not seen then
 			return
 		end

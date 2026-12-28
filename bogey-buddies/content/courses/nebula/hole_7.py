@@ -5,6 +5,7 @@ import math
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .dress import dust, moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, inlay, sky, tunnel
 
 
@@ -55,7 +56,7 @@ def tube_station(h):
     ):
         inlay(h, [(x, 0, z) for x, z in points], color, 0.4)
     low.rail(outline.rect(-4, -66, 40, 40), 1.8)
-    h.island(margin=8)
+    h.island(margin=8, **moon("ash", 1.0))
 
     # Every line has its sign, the same colour as its hoops: star for Express, planet for City, moon for Scenic.
     for x, prop, color, scale in ((0, "glow_star", CYAN, 0.95), (7, "glow_moon", LIME, 0.75)):
@@ -66,9 +67,13 @@ def tube_station(h):
     bar(h, (-10.6, 12.8, -24.8), (10.2, 12.8, -24.8), 0.6, "5561B8", "gloss")
     h.stand("station_tower", 16.5, -28, scale=1.05)
     h.stand("robot_conductor", 16.5, -58, turn=205, scale=1.2)
-    h.scatter("crater_small", 3, scale=(0.6, 1.2))
-    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 4, clumps=2, scale=(0.8, 1.4))
-    h.scatter(["screw_big", "nut_big", "moon_rock"], 2, scale=(0.5, 0.9))
+    h.scatter("crater_small", 1, scale=(0.6, 1.2))
+    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 2, clumps=2, scale=(0.8, 1.4))
+    h.scatter("moon_rock", 1, scale=(0.5, 0.9))
+    # Beside the tee.
+    h.corner("moon_train", 10.3, -1, 145, tint=dust("ash"))
+    h.corner("moon_helmet", -9.8, 1.5, 205, tint=dust("ash"))
+    tracks(h, "ash", ("boots", [(-6, 7.5), (0, 8.5), (6, 6), (8.5, 2.5)]))
     sky(h, [(-34, 18, -60, 1.6), (-14, 30, -96, 2), (30, 28, -86, 1.4)])
     h.light((-9, 7, -70), LIME, 20)
     h.light((0, 10, -36), CYAN, 20)

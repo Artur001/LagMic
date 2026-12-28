@@ -17,6 +17,13 @@ def glow_star(p):
     p.prism(star(1.8, 0.7), 0.45, bevel=0.14, tint=True, color="D8FF8A", look="neon", parts=star_parts(1.7))
 
 
+@prop("glow_star_far", file="nebula")
+def glow_star_far(p):
+    """The same star for far away: its plain version is two squares with eight points between them."""
+    squares = [block((2.3, 2.3, 0.45), (0, 0, 0), (0, 0, turn)) for turn in (0, 45)]
+    p.prism(star(1.8, 0.7), 0.45, bevel=0, tint=True, color="D8FF8A", look="neon", parts=squares)
+
+
 @prop("glow_moon", file="nebula")
 def glow_moon(p):
     """A glow-in-the-dark crescent, 4 tall, for the sky."""

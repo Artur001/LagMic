@@ -1422,4 +1422,90 @@ test("every prop and hole of the game can be built, from parts and from meshes",
 	end
 end)
 
+-- What the art files hold for a kind of data ("NORMAL", ...), a few of every mesh: calls visit(mesh name, x, y, z).
+local function eachVertex(path, attribute, step, visit)
+	local file = buffer.fromstring(host.readFile(path))
+	local jsonSize = buffer.readu32(file, 12)
+	local doc = host.jsonDecode(buffer.readstring(file, 20, jsonSize))
+	local start = 20 + jsonSize + 8
+	for _, mesh in doc.meshes do
+		for _, primitive in mesh.primitives do
+			local accessor = doc.accessors[primitive.attributes[attribute] + 1]
+			local view = doc.bufferViews[accessor.bufferView + 1]
+			equal(accessor.componentType, 5126, `{mesh.name}: {attribute} in floats`)
+			local at = start + (view.byteOffset or 0) + (accessor.byteOffset or 0)
+			for i = 0, accessor.count - 1, step do
+				local k = at + i * (view.byteStride or 12)
+				visit(
+					mesh.name,
+					buffer.readf32(file, k),
+					buffer.readf32(file, k + 4),
+					buffer.readf32(file, k + 8)
+				)
+			end
+		end
+	end
+end
+
+test("the normals in the art files are one stud long", function()
+	local files = 0
+	for _, entry in host.listDir("assets/art") do
+		if string.match(entry, "%.glb$") then
+			files += 1
+			local wrong, first = 0, nil
+			eachVertex(`assets/art/{entry}`, "NORMAL", 11, function(name, x, y, z)
+				if math.abs(math.sqrt(x * x + y * y + z * z) - 1) > 0.002 then
+					wrong += 1
+					first = first or name
+				end
+			end)
+			equal(wrong, 0, `{entry}: normals of another length, the first in {first}`)
+		end
+	end
+	check(files >= 6, "art files")
+end)
+
+local function rgb(hex)
+	local color = {}
+	for i = 1, 3 do
+		color[i] = tonumber(string.sub(hex, i * 2 - 1, i * 2), 16) / 255
+	end
+	return color
+end
+
+local function luminance(color, shade)
+	local sum = 0
+	for i, weight in { 0.2126, 0.7152, 0.0722 } do
+		local c = math.min(color[i] * shade, 1)
+		sum += weight * (if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4)
+	end
+	return sum
+end
+
+test("the white ball stands out on the tee of every world", function()
+	local prop = host.jsonDecode(host.readFile("assets/props/tee_marker.json"))
+	local piece = prop.pieces[1]
+	check(piece.tint, "the mat takes the colour of the world")
+	-- The ball lies on the highest part that reaches over the middle.
+	local field, top = nil, -math.huge
+	for _, part in piece.parts do
+		local over = math.abs(part[2]) < 0.1 and math.abs(part[4]) < 0.1
+		local height = part[3] + (if part[1] == "C" then part[8] else part[10]) / 2
+		if over and height > top then
+			field, top = rgb(prop.paints[part[#part]][1]), height
+		end
+	end
+	local shade = math.max(field[1], field[2], field[3]) / math.max(unpack(rgb(piece.color)))
+	for id, course in readFolder("assets/courses") do
+		local accent = course.accent or (course.theme and course.theme.accent)
+		if accent then
+			local contrast = 1.05 / (luminance(rgb(accent), shade) + 0.05)
+			check(
+				contrast >= 2.5,
+				string.format("%s: contrast %.1f between the ball and the tee", id, contrast)
+			)
+		end
+	end
+end)
+
 T.finish()

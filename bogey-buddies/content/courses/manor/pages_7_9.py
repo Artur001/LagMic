@@ -51,10 +51,9 @@ def upstairs_downstairs(h):
     h.effect("magic_dust", (0, 3, -23.2), 1.4, "9FFFD0")
     h.effect("mist", (12, 1, -36))
     # The top floor stands on books, and under the tee is the reading corner.
-    for x, z, turn in ((-4.2, -1.6, 8), (4.2, -1.8, -14), (-4.4, -13, 80), (4.4, -13.2, 95), (17.5, -5.5, 20), (21, -26, 70), (21, -40, 110)):
+    for x, z, turn in ((-4.2, -1.6, 8), (4.2, -1.8, -14), (17.5, -5.5, 20), (21, -26, 70)):
         h.stand("haunt_book_pillar", x, z, turn, solid=False)
-    h.corner("haunt_corner_tea", 9.5, 3.5, 160)
-    h.corner("haunt_corner_ink", -11, 2.5, 205)
+    h.corner("haunt_corner_ink", -11, -1, 205)
     h.corner("haunt_armchair", 0, 0.6, 180)
     h.flyover = [(0, 23, -44, -18, 9, -72), (14, 24, -6, 0, 3, -27), (-1.5, 17.6, 11, -1.5, 11.0, -14)]
 
@@ -160,7 +159,7 @@ def last_page(h):
     # Small pop-ups on both pages beside the lane.
     for prop, px, pz, turn, scale in (
         ("haunt_tree_a", -13, -12, 170, 0.75), ("haunt_tree_c", -15.5, -20, 200, 0.75), ("haunt_hills_b", 13, -15, 175, 0.8),
-        ("haunt_tree_b", 14, -36, 190, 0.8), ("haunt_hills_b", -13, -38, 185, 0.8), ("haunt_tuft", 9, -4, 180, 1), ("haunt_tuft", -9, -3, 180, 1),
+        ("haunt_tree_b", 14, -36, 190, 0.8), ("haunt_hills_b", -13, -38, 185, 0.8), ("haunt_tuft", 8, -7.6, 180, 1), ("haunt_tuft", -8, -7, 180, 1),
     ):  # fmt: skip
         h.place(prop, (px, level - 2.2, pz, 0, turn, 0), scale=scale, solid=False)
     h.sound("manor", (0, 8, -50), 70)
@@ -170,8 +169,8 @@ def last_page(h):
     h.gallery = (x - 18, e.at(-1)[1] + 2.5, z + 2, 0, -90, 0)
     # The last words, a bookmark and a blot of ink on the page that was so empty.
     for prop, px, pz, turn, scale in (
-        ("haunt_letters_the", -11.6, 1.2, 196, 1), ("haunt_letters_end", 12.4, 1.2, 164, 1), ("haunt_bookmark", -13.4, -6, 28, 0.8),
-        ("haunt_corner_ink", 7.4, 4.8, 165, 0.8),
+        ("haunt_letters_the", -10.4, -2.4, 200, 0.8), ("haunt_letters_end", 11.4, -2.4, 160, 0.8), ("haunt_bookmark", -13.4, -6, 28, 0.8),
+        ("haunt_corner_ink", 9.4, 2.9, 165, 0.8),
     ):  # fmt: skip
         h.place(prop, (px, level - 2.3, pz, 0, turn, 0), scale=scale, solid=False)
     h.flyover = [(-18, 24, -36, -46, 19, -88), (17, 25, -26, 0, 17, -75), (0, level + 7.6, 11, 0, level + 1, -14)]

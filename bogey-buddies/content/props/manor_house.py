@@ -156,7 +156,7 @@ def _night(p):
     for x, y, r in ((7.6, 21, 1.1), (11.4, 17.6, 1.5), (10.6, 22.4, 0.7)):
         p.cylinder(r, 0.6, at=(x, y, -2.65), axis="z", bevel=0.06, segments=18, color="F1DDA0", **({} if r > 1 else {"parts": False}))
     for x, y, r in ((-16, 23, 1.1), (-9, 26, 0.8), (-12, 17.5, 0.65), (-3.5, 22.5, 0.75), (18, 26, 0.8)):
-        p.prism(star(r), 0.4, at=(x, y, -1.4 - 0.19 * abs(x)), rot=(0, 0, x * 3), color=FLAME, look="neon", parts=[orb((r * 0.7, r * 0.7, 0.3))])
+        p.prism(star(r), 0.4, bevel=0, at=(x, y, -1.4 - 0.19 * abs(x)), rot=(0, 0, x * 3), color=FLAME, look="neon", parts=[orb((r * 0.7, r * 0.7, 0.3))])
     _paper_hill(p, 24, 12, -4.6, "8069D0", 0.4, [block((22, 7.5, 0.6), (-12, 3.7, 0)), block((24, 5.5, 0.6), (11, 2.7, 0)), orb((8, 4, 0.31), (-12, 7.5, 0)), orb((9, 4, 0.31), (9, 5.5, 0))])
     _paper_hill(p, 22, 8, -5.8, "5A48A8", 2.1, [block((42, 3.6, 0.6), (0, 1.8, 0)), orb((8, 3, 0.31), (-2, 3.6, 0)), orb((7, 3.4, 0.31), (15, 3.4, 0))])
 
@@ -176,7 +176,8 @@ def _hall(p):
         for row, y in enumerate((-0.4, 3.1)):
             high = float(random.uniform(2.1, 3.0))
             tone = (BERRY, "2F7F78", PUMPKIN, LILAC, "3C4A9E")[int(random.integers(5))]
-            p.box((wide * 0.94, high, 1.7), foot=(x + wide / 2, y, -4.4), bevel=0.1, color=tone, **({} if row == 1 and int(x) % 2 else {"parts": False}))
+            half = wide * 0.47  # no soft edges: these books are far away, and many
+            p.prism([(-half, 0), (half, 0), (half, high), (-half, high)], 1.7, at=(x + wide / 2, y, -4.4), bevel=0, color=tone, **({} if row == 1 and int(x) % 2 else {"parts": False}))
         x += wide
     p.box((44, 2.4, 1.6), at=(0, 1.0, -4.5), color="2F7F78", mesh=False)
 

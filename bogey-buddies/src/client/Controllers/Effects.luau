@@ -50,6 +50,7 @@ export type Options = {
 local FAR = 170 -- studs: what happens to others further away than this is not drawn
 local OTHERS = 0.55 -- share of the particles for balls of others
 local BOUNCE_PAUSE = 0.06 -- a ball that rattles in a corner gives off one bounce per this many seconds
+local PRACTICE_CHEER = 0.35 -- share of the confetti for a practice ball in the cup
 local CHEER = 0.16 -- seconds between the drop and the celebration
 local DUO_SECONDS = 3 -- two friends finish within this time
 local ACE_SECONDS = 2.8
@@ -104,7 +105,7 @@ end
 -- Helpers -------------------------------------------------------------------------------------------------------------------
 
 local function racerColour(id: number): Color3
-	local record = State.record(id)
+	local record = if id == Holes.PRACTICE then State.me() else State.record(id)
 	return if record then Colours.of(record:GetAttribute("Colour") :: any or 1) else WHITE
 end
 
@@ -454,6 +455,10 @@ local ANSWERS: { [string]: (Moment) -> () } = {
 		Bursts.play("drop", cup, normal, racerColour(id), moment.share, 1)
 		Glow.flash(cup + normal * 1.5, Color3.fromHex("FFE9B0"), 16, 1.6, 0.6)
 		waving = if Bursts.calm then 0 else 1.6
+		if id == Holes.PRACTICE then
+			Bursts.play("confetti", cup, normal, nil, PRACTICE_CHEER, 0.6) -- a wink, not the feast that everybody sees
+			return
+		end
 		task.spawn(noteFinish, id, cup, hole)
 		task.wait(CHEER)
 		local record = State.record(id)
@@ -597,14 +602,17 @@ local function update(dt: number)
 		checked = 0
 		Bursts.calm = GuiService.ReducedMotionEnabled or Settings.get("reduceMotion") == true
 	end
-	local hole = Holes.current
+	local hole, practice = Holes.current, Holes.practice
 	if hole then
 		for id, track in hole.sim.tracks do
 			follow(hole, id, track, dt)
 		end
 		wave(hole, dt)
 	end
-	updateRush(hole)
+	if practice then
+		follow(practice, Holes.PRACTICE, practice.sim.tracks[Holes.PRACTICE], dt)
+	end
+	updateRush(practice or hole)
 	Bursts.update()
 	Celebrations.update(dt)
 	Figures.flush()

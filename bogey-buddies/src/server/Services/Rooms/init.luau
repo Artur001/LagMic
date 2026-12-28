@@ -529,7 +529,8 @@ function Rooms.init()
 	end)
 	Match.matchEnded:connect(function()
 		task.wait(PODIUM_LOOK)
-		if nextChoice and Match.phase() == "Podium" then
+		-- When everybody has voted already, the choice of the host waits for the next podium.
+		if nextChoice and Match.phase() == "Podium" and match:GetAttribute("NextHoleId") == "" then
 			Match.chosen = nextChoice
 			showNext(nil)
 		end

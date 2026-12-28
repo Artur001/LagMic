@@ -34,6 +34,7 @@ export type Actions = {
 	mirror: (left: boolean) -> (),
 	setItem: (item: Item?) -> (),
 	itemUsed: () -> (), -- the button gives way
+	restItem: (resting: boolean) -> (), -- it cannot be used now: the button stays, but no longer calls for a thumb
 	toggleReactions: (open: boolean?) -> (),
 	restReactions: (seconds: number) -> (), -- none is left, the next one grows back
 	reactions: { string },
@@ -91,6 +92,7 @@ function Actions.new(
 	end)
 
 	-- The party item ---------------------------------------------------------------
+	local itemRests = false
 	local use = Kit.button({
 		icon = "mystery",
 		round = true,
@@ -301,6 +303,13 @@ function Actions.new(
 		itemUsed = function()
 			news.Visible = false
 			Kit.pop(use.gui, 0.8)
+		end,
+		restItem = function(rests: boolean)
+			if rests ~= itemRests then
+				itemRests = rests
+				use.setKind(if rests then "plain" else "main")
+				Kit.fade(use.gui, if rests then 0.5 else 1, 0)
+			end
 		end,
 		toggleReactions = toggleReactions,
 		restReactions = function(seconds: number)

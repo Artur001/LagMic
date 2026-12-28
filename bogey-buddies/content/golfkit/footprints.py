@@ -41,7 +41,11 @@ def walk(h, points, kind="boots", color="9DB7DE", edge="E3ECFA", size=1.0, plain
             for lean in (-0.6, 0, 0.6) if kind == "bird" else (0.12 * foot if kind == "boots" else 0,):
                 turned = ahead * math.cos(lean) + side * math.sin(lean)
                 start = at + turned * long * 0.4 if kind == "bird" else at
-                _hollow(h, start, turned, wide, long, color, edge, name)
+                if kind == "boots":  # a sole and a heel
+                    _hollow(h, at + turned * long * 0.24, turned, wide * 0.86, long * 0.84, color, edge, name)
+                    _hollow(h, at - turned * long * 0.5, turned, wide * 0.76, long * 0.42, color, edge, name)
+                else:
+                    _hollow(h, start, turned, wide, long, color, edge, name)
             if plain and i % plain == 0:
                 turn = math.degrees(math.atan2(-ahead[0], -ahead[1]))
                 frame = h.land.lying(at[0], at[1], turn, reach=1.0)

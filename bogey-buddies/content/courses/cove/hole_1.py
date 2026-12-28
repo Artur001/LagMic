@@ -14,6 +14,7 @@ tune(
     # The bathroom in the evening sun, with its steam and foam, is painted (textures/skies.py).
     painted={
         "sky": "cove",
+        "Lighting": {"EnvironmentDiffuseScale": 0.5, "OutdoorAmbient": "A08FD0"},
         "Atmosphere": {"Density": 0.2, "Offset": 0, "Haze": 0, "Glare": 0},
         "Clouds": {"Enabled": False},
         "Sky": {"SunAngularSize": 0},

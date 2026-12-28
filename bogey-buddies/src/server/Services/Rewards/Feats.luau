@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Watches the people play and reports what they achieve, for the missions: Feats.start(function(player, what, amount)).
-	What can be reported is listed in Shared/Missions (`counts`).
+	Watches the people play and reports what they achieve, for the missions and for the titles at the podium:
+	Feats.start(function(player, what, amount)). What can be reported is listed in Shared/Missions (`counts`), and in
+	Deeds what only the titles need.
 
 	It reads the events of the ball simulation when a ball comes to rest, sinks or is lost, so it costs nothing while
 	balls roll.
@@ -12,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local BallSim = require(Shared.Physics.BallSim)
 local Balls = require(script.Parent.Parent.Balls)
+local HoleSim = require(Shared.Netcode.HoleSim)
 local Gallery = require(script.Parent.Parent.Gallery)
 local Items = require(script.Parent.Parent.Items)
 local Match = require(script.Parent.Parent.Match)
@@ -26,6 +28,7 @@ type Report = (player: Player, what: string, amount: number) -> ()
 type Track = {
 	hits: number, -- all of them, also those before "Restart"
 	from: Vector3?, -- where the rolling ball was hit from
+	power: number, -- of that hit, 0 to 1
 	bounces: number, -- off walls, since the last hit
 	touched: number, -- walls on this hole
 	splashes: number,
@@ -33,6 +36,8 @@ type Track = {
 
 local FAR = 25 -- studs between the ball and the cup
 local ROLL = 45 -- studs from hit to rest
+local HARD, SOFT = 0.62, 0.14 -- power of a hit
+local FULL = HoleSim.packPower(1)
 local CHEER_PAUSE = 1.5 -- seconds between two that count
 
 local Feats = {}
@@ -49,7 +54,7 @@ local function trackOf(racer: Racer): Track
 	if track then
 		return track
 	end
-	local new: Track = { hits = 0, from = nil, bounces = 0, touched = 0, splashes = 0 }
+	local new: Track = { hits = 0, from = nil, power = 0, bounces = 0, touched = 0, splashes = 0 }
 	tracks[racer] = new
 	return new
 end
@@ -57,6 +62,21 @@ end
 -- Hits on the current hole that really happened, however often it was started again.
 function Feats.hits(racer: Racer): number
 	return trackOf(racer).hits
+end
+
+-- How hard the ball was hit just now.
+local function powerOf(racer: Racer): number
+	local hole = Balls.hole
+	local entry = hole and hole.server.sim.entries[racer.id]
+	if entry then
+		for index = #entry.ops, 1, -1 do
+			local op = entry.ops[index]
+			if op.kind == "Shot" then
+				return op.power / FULL
+			end
+		end
+	end
+	return 0.5
 end
 
 -- What the ball went through since the last time.
@@ -81,6 +101,8 @@ local function hear(racer: Racer, report: Report)
 			note("Splash")
 		elseif event.kind == "Kick" or event.kind == "Boost" then
 			note(event.kind)
+		elseif event.kind == "LipOut" then
+			note("Lip")
 		elseif event.kind == "CannonFire" or event.kind == "Portal" then
 			note("Fly")
 		end
@@ -96,7 +118,14 @@ local function hear(racer: Racer, report: Report)
 		if way.Magnitude >= ROLL then
 			note("Roll")
 		end
+		counts.RollStuds = way.Magnitude
 		if ball.state == BallSim.SUNK then
+			counts.PuttStuds = way.Magnitude
+			if track.power >= HARD then
+				note("Hard")
+			elseif track.power <= SOFT then
+				note("Soft")
+			end
 			if way.Magnitude >= FAR then
 				note("Far")
 			end
@@ -193,6 +222,7 @@ function Feats.start(report: Report)
 			track.hits += 1
 			track.bounces = 0
 			track.from = ball.lastRest
+			track.power = powerOf(racer)
 			report(racer.player, "Putt", 1)
 		end
 	end)

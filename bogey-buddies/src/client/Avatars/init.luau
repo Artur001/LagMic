@@ -19,6 +19,7 @@ local Frame = require(script.Parent.Frame)
 local Holes = require(script.Parent.Controllers.Holes)
 local Puppet = require(script.Puppet)
 local Quality = require(script.Parent.Quality)
+local Signs = require(script.Signs)
 local State = require(script.Parent.Controllers.State)
 
 local Avatars = {}
@@ -136,6 +137,8 @@ local function update()
 	local count = #everybody
 	if count == 0 then
 		return
+	elseif podium() then
+		Signs.step(os.clock())
 	end
 	local camera = workspace.CurrentCamera
 	local eye = camera.CFrame.Position
@@ -307,6 +310,11 @@ function Avatars.start()
 	State.told:connect(function(name: string, payload: any)
 		if name == "React" then
 			Avatars.react(payload.id, payload.kind)
+		end
+	end)
+	State.watch("Phase", function(phase)
+		if phase ~= "Podium" then
+			Signs.clear()
 		end
 	end)
 	Frame.on("Overlay", update)

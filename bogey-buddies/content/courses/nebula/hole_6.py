@@ -3,6 +3,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
+from .dress import moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater_wall, glass_roof, glass_wall, inlay, octagon, sky
 
 CRATER = (0, -30)
@@ -36,7 +37,7 @@ def crater_bowl(h):
     h.place("orbit_moon", (6, 0, CRATER[1], 0, 0, 0), mover=orbit, tint=PINK)
     h.connect(lane.at(-1), ground.at(0, -26))
     h.gallery = (-33, 4.5, -16, 0, -66, 0)
-    h.island(shape=[outline.circle(*CRATER, 25)])
+    h.island(shape=[outline.circle(*CRATER, 25)], **moon("cheese", 0.8))
 
     # The dome: ribs of neon that meet in a lamp high above the cup.
     glass_roof(h, [(x, 13, z) for x, _, z in corners], (0, 20, CRATER[1]))
@@ -48,6 +49,11 @@ def crater_bowl(h):
     h.scatter("crater_small", 7, scale=(0.6, 1.5))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 8, clumps=3, scale=(0.8, 1.5))
     h.scatter(["moon_rock", "moon_cheese", "screw_big"], 6, scale=(0.6, 1.0))
+    # Beside the tee.
+    h.land.clear(0, 10, 8)
+    h.corner("moon_geode", 11, 2, 160, 1.1, tint=LIME)
+    h.corner("crystal_d", -10.8, 3.2, 200, 1.0, tint=CYAN)
+    tracks(h, "cheese", ("round", [(-11.5, -1), (-12.5, 4), (-8, 12.5), (0, 14.5), (8, 12.5)]))
     sky(h, [(-36, 18, -60, 1.6), (-24, 32, -80, 2), (32, 28, -76, 1.5), (42, 14, -40, 1.2)])
     h.place("glow_moon", (22, 30, -84, 0, -15, -14), scale=2.6, solid=False)
     h.place("tin_planet", (-32, 18, -54, 0, 0, 0), scale=1.6, tint=PINK, solid=False)

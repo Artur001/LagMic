@@ -1,0 +1,1 @@
+{"format":1,"name":"glow_star_far","size":[3.445,3.281,0.45],"paints":[["D8FF8A","Neon"]],"movers":[],"pieces":[{"name":"tint","look":"neon","mesh":"glow_star_far_tint","color":"D8FF8A","tint":true,"parts":[["B",0,0,0,0,0,0,2.3,2.3,0.45,1],["B",0,0,0,0,0,45,2.3,2.3,0.45,1]]}],"lights":[],"effects":[],"sounds":[]}

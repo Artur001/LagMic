@@ -12,6 +12,8 @@ local GuiService = game:GetService("GuiService")
 
 local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Parent.Parent.Device)
+local Focus = require(script.Parent.Focus)
 local Icon = require(script.Parent.Icon)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -54,6 +56,7 @@ local PADDING: { [Size]: number } = { large = 24, normal = 18, small = 14 }
 local DEPTH = 5 -- how high a button stands above the paper
 local PRESSED = 3
 local LESSON_SECONDS = 0.8 -- how long the button shows by itself what holding is
+local SLACK = 14 -- pixels beside a button where a finger still holds it
 
 type Paint = { face: Color3, edge: Color3, on: Color3 }
 
@@ -235,6 +238,7 @@ local function new(options: Options): Button
 
 	-- Holding ------------------------------------------------------------------
 	local holding = false
+	local heard = false -- of a press since the last click
 	local function fill(part: number?, colour: Color3?)
 		gradient.Rotation = if part then 0 else 90
 		gradient.Color = if part then filled(part, colour or Theme.gold) else LIGHT
@@ -254,7 +258,7 @@ local function new(options: Options): Button
 		if holding or busy or not enabled or not seconds then
 			return
 		end
-		holding = true
+		holding, heard = true, true
 		setDown(true)
 		Motion.run(gui, seconds, function(progress)
 			fill(progress, Theme.gold)
@@ -335,6 +339,31 @@ local function new(options: Options): Button
 			show()
 		end
 	end)
+	local pointer: InputObject? = nil -- the finger or mouse button that holds it
+	-- Whoever slides off the button has changed their mind. A trembling finger may leave it by a little.
+	local function isInside(input: InputObject): boolean
+		local x, y = input.Position.X - gui.AbsolutePosition.X, input.Position.Y - gui.AbsolutePosition.Y
+		local space = gui.AbsoluteSize
+		return x >= -SLACK and y >= -SLACK and x <= space.X + SLACK and y <= space.Y + SLACK
+	end
+	local function isPointer(input: InputObject): boolean
+		return pointer ~= nil
+			and (
+				input == pointer
+				or (
+					input.UserInputType == Enum.UserInputType.MouseButton1
+					and pointer.UserInputType == Enum.UserInputType.MouseButton1
+				)
+			)
+	end
+	local function letGo(input: InputObject)
+		pointer = nil
+		if isInside(input) then
+			release()
+		else
+			giveUp()
+		end
+	end
 	gui.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.MouseButton1
@@ -342,18 +371,29 @@ local function new(options: Options): Button
 		then
 			setDown(enabled and not busy)
 			press()
+			pointer = if holding then input else nil
 		end
 	end)
 	gui.InputEnded:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseMovement then
-			if holding then
-				release()
-			elseif not options.hold then
-				setDown(false)
-			end
+		if isPointer(input) then
+			letGo(input)
+		elseif input.UserInputType ~= Enum.UserInputType.MouseMovement and not options.hold then
+			setDown(false)
 		end
 	end)
 	if options.hold then
+		-- A finger can be lifted beside the button, where the button itself does not hear of it.
+		local moved = UserInputService.InputChanged:Connect(function(input)
+			if isPointer(input) and not isInside(input) then
+				letGo(input)
+			end
+		end)
+		local lifted = UserInputService.InputEnded:Connect(function(input)
+			if isPointer(input) then
+				letGo(input)
+			end
+		end)
+		local covered = Focus.entered:connect(giveUp)
 		-- A selected button hears of the gamepad only through the service.
 		local function isMine(input: InputObject): boolean
 			return (input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.Return)
@@ -370,9 +410,19 @@ local function new(options: Options): Button
 			end
 		end)
 		gui.SelectionLost:Connect(giveUp)
+		-- The laser of a headset may press in a way that nothing above knows. Then one press is enough.
+		gui.Activated:Connect(function()
+			if Device.vr and not heard and enabled and not busy then
+				click()
+			end
+			heard = false
+		end)
 		gui.Destroying:Once(function()
 			began:Disconnect()
 			ended:Disconnect()
+			moved:Disconnect()
+			lifted:Disconnect()
+			covered.disconnect()
 			Motion.stop(gui)
 		end)
 	else

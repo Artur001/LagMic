@@ -15,5 +15,15 @@ course.tune(
     ColorCorrection={"Contrast": 0.08, "Saturation": 0.0, "TintColor": "FFF8FF"},
     Bloom={"Intensity": 0.8, "Size": 28, "Threshold": 1.3},
     painted={"sky": "nebula", "Sky": {"StarCount": 0}},
-    terrainColors={"Slate": "B7AEDC", "Rock": "5B4C96", "Basalt": "6E64A8"},
+    terrainColors={
+        "Slate": "B7AEDC",
+        "Rock": "5B4C96",
+        "Basalt": "6E64A8",
+        # The other moons, see dress.py.
+        "Limestone": "D8AFD6",
+        "Sandstone": "E0B8A4",
+        "Pavement": "A3B2DE",
+        "Salt": "C6CD9C",
+        "Concrete": "9FC3D4",
+    },
 )

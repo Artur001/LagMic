@@ -188,8 +188,11 @@ local function shoot(server: Server, seat: Seat, message: Codec.Message): boolea
 			stance = stance,
 		})
 	)
-	-- A small tap from far away may be over already when it arrives. Its end must be noticed all the same.
-	seat.state = MOVING
+	-- A small tap from far away may be over already when it arrives. Its end must be noticed all the same. With the tick that
+	-- is just beginning the ball has not moved yet: step() will see it go, and must not take that for the end.
+	if tick < server.sim.clock then
+		seat.state = MOVING
+	end
 	return true
 end
 

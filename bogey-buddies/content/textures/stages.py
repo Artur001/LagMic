@@ -1,6 +1,6 @@
 """What stands in the painted sky of each world: one function per sky that sets up a Stage (diorama.py).
 
-The sun stands where the light of the course comes from: `sun()` takes the ClockTime and GeographicLatitude of its lighting
+The sun stands where the light of the course comes from: `sun()` takes ClockTime and GeographicLatitude of its lighting
 table. Everything here is far away, small and calm; nothing may look like a ball, a cup or a place to aim at.
 """
 
@@ -31,7 +31,11 @@ def farm():
 
 
 def tree(color="4E9A3B"):
-    return join(moved(ball(1.7, color), (0, 2.6, 0)), moved(ball(1.2, color), (0.9, 3.9, 0.2)), turned([(0.4, -1), (0.4, 2)], "8C5F41", 8))
+    return join(
+        moved(ball(1.7, color), (0, 2.6, 0)),
+        moved(ball(1.2, color), (0.9, 3.9, 0.2)),
+        turned([(0.4, -1), (0.4, 2)], "8C5F41", 8),
+    )
 
 
 def pine(color="2F6B4F"):
@@ -43,8 +47,12 @@ def pine(color="2F6B4F"):
 def cottage(wall="8A5A3C"):
     """A cottage under snow with a lit window; it looks along +Z."""
     window = [box((0.8, 0.9, 0.12), "FFC66B", (x, 1.5, 1.55)) for x in (-0.8, 0.8)]
-    return join(box((4, 3.6, 3), wall, (0, 1, 0)), roof((4.9, 2.2, 4.1), "F4F8FF", (0, 2.7, 0)), *window,
-                box((0.8, 2, 0.8), "7C5848", (1.2, 4, -0.4)))  # fmt: skip
+    return join(
+        box((4, 3.6, 3), wall, (0, 1, 0)),
+        roof((4.9, 2.2, 4.1), "F4F8FF", (0, 2.7, 0)),
+        *window,
+        box((0.8, 2, 0.8), "7C5848", (1.2, 4, -0.4)),
+    )
 
 
 def facing(turn):
@@ -61,14 +69,29 @@ def island(top, side="B27C48", edge="E9DFC6"):
 
 
 def farm_world():
-    return join(island("6DBE4F"), moved(windmill(), (-2.5, 0.2, 0), 1.15), moved(farm(), (4.6, 0.2, -1), 0.8, -20),
-                moved(tree(), (-7, 0.2, 1.5), 0.8), moved(tree("5FA845"), (2.2, 0.2, 3.5), 0.6))  # fmt: skip
+    return join(
+        island("6DBE4F"),
+        moved(windmill(), (-2.5, 0.2, 0), 1.15),
+        moved(farm(), (4.6, 0.2, -1), 0.8, -20),
+        moved(tree(), (-7, 0.2, 1.5), 0.8),
+        moved(tree("5FA845"), (2.2, 0.2, 3.5), 0.6),
+    )
 
 
 def winter_world():
-    snowman = join(ball(1.2, "FFFFFF"), moved(ball(0.85, "FFFFFF"), (0, 1.6, 0)), turned([(0.7, 2.3), (0.7, 2.5), (0.45, 2.6), (0.45, 3.4)], "E8465A", 12))
-    return join(island("F4F8FF", "8C5F41", "A9DDF5"), moved(cottage(), (1.2, 0, 0), 1.35, 15), moved(pine(), (-4.6, 0, -1), 1.25),
-                moved(pine(), (-6.8, 0, 2), 0.85), moved(pine(), (6.6, 0, -2), 1.05), moved(snowman, (5.4, 0.8, 3), 0.9))  # fmt: skip
+    snowman = join(
+        ball(1.2, "FFFFFF"),
+        moved(ball(0.85, "FFFFFF"), (0, 1.6, 0)),
+        turned([(0.7, 2.3), (0.7, 2.5), (0.45, 2.6), (0.45, 3.4)], "E8465A", 12),
+    )
+    return join(
+        island("F4F8FF", "8C5F41", "A9DDF5"),
+        moved(cottage(), (1.2, 0, 0), 1.35, 15),
+        moved(pine(), (-4.6, 0, -1), 1.25),
+        moved(pine(), (-6.8, 0, 2), 0.85),
+        moved(pine(), (6.6, 0, -2), 1.05),
+        moved(snowman, (5.4, 0.8, 3), 0.9),
+    )
 
 
 def pirate_world():
@@ -76,30 +99,60 @@ def pirate_world():
     hull = hull[0] * np.array([1.9, 1, 0.9]), hull[1], hull[2]
     masts = [turned([(0.16, 1), (0.16, 10.5 - 2 * i)], "8C5F41", 8) for i in range(2)]
     sails = [box((3.4, 2.6, 0.35), "FFF3DF", (0, h, 0.5)) for h in (4.6, 7.8)]
-    ship = join(hull, moved(join(masts[0], *sails), (-0.9, 0, 0)), moved(join(masts[1], moved(sails[0], (0, 0.6, 0), 0.9)), (2.4, 0, 0)),
-                box((1.7, 0.9, 0.2), "FF6B5A", (-0.1, 10, 0)))  # fmt: skip
-    palm = join(turned([(0.32, -1), (0.24, 3.6)], "B5793E", 10), *(moved(box((2.6, 0.2, 0.8), "3FAE62", (1.2, 0, 0)), (0, 3.7, 0), 1, 72 * i, -16) for i in range(5)))
-    return join(island("2FB3AC", "C79A6B", "F2D49B"), moved(ship, (-1.2, -0.2, 0.5), 1.0, 12), moved(ball(2.6, "F2D49B", 0.3), (6, 0.1, -1)),
-                moved(palm, (6, 0.7, -1), 1.1))  # fmt: skip
+    ship = join(
+        hull,
+        moved(join(masts[0], *sails), (-0.9, 0, 0)),
+        moved(join(masts[1], moved(sails[0], (0, 0.6, 0), 0.9)), (2.4, 0, 0)),
+        box((1.7, 0.9, 0.2), "FF6B5A", (-0.1, 10, 0)),
+    )
+    palm = join(
+        turned([(0.32, -1), (0.24, 3.6)], "B5793E", 10),
+        *(moved(box((2.6, 0.2, 0.8), "3FAE62", (1.2, 0, 0)), (0, 3.7, 0), 1, 72 * i, -16) for i in range(5)),
+    )
+    return join(
+        island("2FB3AC", "C79A6B", "F2D49B"),
+        moved(ship, (-1.2, -0.2, 0.5), 1.0, 12),
+        moved(ball(2.6, "F2D49B", 0.3), (6, 0.1, -1)),
+        moved(palm, (6, 0.7, -1), 1.1),
+    )
 
 
 def haunted_world():
     def tower(high, wide, color="5B3A8C"):
         hat = moved(turned([(wide * 1.35, 0), (0.1, wide * 3)], "2B2350", 8), (0, high, 0))
-        return join(box((wide * 1.8, high + 1, wide * 1.8), color, (0, high / 2 - 0.5, 0)), hat,
-                    box((wide * 0.7, wide * 1.1, 0.2), "FFC66B", (0, high * 0.68, wide * 0.95)))  # fmt: skip
+        return join(
+            box((wide * 1.8, high + 1, wide * 1.8), color, (0, high / 2 - 0.5, 0)),
+            hat,
+            box((wide * 0.7, wide * 1.1, 0.2), "FFC66B", (0, high * 0.68, wide * 0.95)),
+        )
 
     pumpkin = join(ball(1.5, "FF8B3D", 0.8), turned([(0.25, 1), (0.2, 1.7)], "4F7D5C", 8))
-    return join(island("4F7D5C", "6B5A9A", "E9E2CF"), moved(tower(4.4, 2.0), (0, 0, 0), lean=-2), moved(tower(7, 1.2, "6E4AA3"), (-3.4, 0, -0.4), lean=4),
-                moved(tower(3.2, 1.1, "6E4AA3"), (3.3, 0, 0.4), lean=-5), moved(pumpkin, (6.4, 1.0, 2.4)))  # fmt: skip
+    return join(
+        island("4F7D5C", "6B5A9A", "E9E2CF"),
+        moved(tower(4.4, 2.0), (0, 0, 0), lean=-2),
+        moved(tower(7, 1.2, "6E4AA3"), (-3.4, 0, -0.4), lean=4),
+        moved(tower(3.2, 1.1, "6E4AA3"), (3.3, 0, 0.4), lean=-5),
+        moved(pumpkin, (6.4, 1.0, 2.4)),
+    )
 
 
 def space_world():
-    rocket = join(turned([(1.0, 1), (1.5, 2.6), (1.5, 5), (0.9, 7.2), (0.1, 8.6)], "E8ECFA", 20), turned([(1.53, 3.6), (1.53, 4.6)], "FF4FD8", 20),
-                  *(moved(box((1.9, 2.4, 0.4), "FF9A3D", (1.7, 1.4, 0)), turn=120 * i + 30) for i in range(3)))  # fmt: skip
+    rocket = join(
+        turned([(1.0, 1), (1.5, 2.6), (1.5, 5), (0.9, 7.2), (0.1, 8.6)], "E8ECFA", 20),
+        turned([(1.53, 3.6), (1.53, 4.6)], "FF4FD8", 20),
+        *(moved(box((1.9, 2.4, 0.4), "FF9A3D", (1.7, 1.4, 0)), turn=120 * i + 30) for i in range(3)),
+    )
     planet = join(ball(1.9, "FF9A3D"), turned([(2.6, -0.1), (3.6, -0.1), (3.6, 0.1), (2.6, 0.1)], "FFE39A", 28))
-    dish = join(turned([(0.3, -1), (0.3, 1.6)], "C9D2F0", 8), moved(turned([(0.2, 0), (1.6, 0.8), (1.7, 1)], "22C7E3", 16), (0, 1.6, 0), lean=30))
-    return join(island("8E86CF", "3A3F88", "22C7E3"), moved(rocket, (-2, 0, 0), 1.1), moved(planet, (5.2, 7.4, 0), 1.0, lean=18), moved(dish, (5, 0, 1.5), 1.1))
+    dish = join(
+        turned([(0.3, -1), (0.3, 1.6)], "C9D2F0", 8),
+        moved(turned([(0.2, 0), (1.6, 0.8), (1.7, 1)], "22C7E3", 16), (0, 1.6, 0), lean=30),
+    )
+    return join(
+        island("8E86CF", "3A3F88", "22C7E3"),
+        moved(rocket, (-2, 0, 0), 1.1),
+        moved(planet, (5.2, 7.4, 0), 1.0, lean=18),
+        moved(dish, (5, 0, 1.5), 1.1),
+    )
 
 
 def clover():
@@ -115,16 +168,21 @@ def clover():
     rng = np.random.default_rng(3)
     for turn in rng.uniform(-180, 180, 90):
         hill, size = (back, 9.5) if rng.random() < 0.5 else (front, 7.0)
-        stage.solid(moved(tree(("5FA845", "6DB44E", "4E9A3B")[rng.integers(3)]), hill(turn, 4), size * rng.uniform(0.7, 1.3)))
+        stage.solid(
+            moved(tree(("5FA845", "6DB44E", "4E9A3B")[rng.integers(3)]), hill(turn, 4), size * rng.uniform(0.7, 1.3))
+        )
     stage.sea_of_clouds(150, 2, gaps=0.46, color="E2EEFA")
-    for i, (turn, rise, width) in enumerate(((-36, 11, 430), (-8, 21, 300), (26, 9, 420), (63, 17, 460), (98, 9, 330), (131, 25, 400),
-                                             (165, 10, 470), (-158, 19, 320), (-122, 10, 440), (-93, 27, 300), (-66, 9, 330))):  # fmt: skip
+    clouds = (
+        (-36, 11, 430), (-8, 21, 300), (26, 9, 420), (63, 17, 460), (98, 9, 330), (131, 25, 400), (165, 10, 470),
+        (-158, 19, 320), (-122, 10, 440), (-93, 27, 300), (-66, 9, 330),
+    )  # fmt: skip
+    for i, (turn, rise, width) in enumerate(clouds):
         stage.cloud(place(turn, rise, 800), width * 0.68, 2 + 5 * i, facing(turn) + 5 * (-1) ** i, flat=0.95)
     return stage
 
 
 def frost():
-    """Morning over snowy hills: villages with lit windows, low bands of cloud, lilac mist where the ground should be."""
+    """Morning over snowy hills: villages with lit windows, bands of cloud, lilac mist where the ground should be."""
     stage = Stage(sun(9.5, 38), ("FFDCC0", 2.0), ("C9C6FF", 0.62), ("F3CFE6", 0.5), soft=8)
     snow = ["ECEFFF", "E4E8FB", "F3F0FF"]
     back = stage.ridge(2400, 340, -330, (1.2, 4.6), snow, 21, patch=300, bumps=15, flat=0.3)
@@ -140,10 +198,17 @@ def frost():
         for step in range(4):
             wall = ("8A5A3C", "A85A55", "6E86A8")[rng.integers(3)]
             where = turn + 1.15 * (step - 1.5) + rng.uniform(-0.2, 0.2)
-            stage.solid(moved(cottage(wall), middle(where, 7), rng.uniform(9, 12), facing(where) + rng.uniform(-30, 30)), lit, smooth=False)
+            stage.solid(
+                moved(cottage(wall), middle(where, 7), rng.uniform(9, 12), facing(where) + rng.uniform(-30, 30)),
+                lit,
+                smooth=False,
+            )
     stage.sea_of_clouds(160, 31, gaps=0.34, color="E4DCF8", flat=0.6, top=-4.6)
-    for i, (turn, rise, width) in enumerate(((-150, 9, 520), (-104, 13, 430), (-58, 8.5, 560), (-14, 14, 420), (33, 9.5, 540), (76, 15, 460),
-                                             (118, 8, 560), (160, 16, 430))):  # fmt: skip
+    clouds = (
+        (-150, 9, 520), (-104, 13, 430), (-58, 8.5, 560), (-14, 14, 420), (33, 9.5, 540), (76, 15, 460),
+        (118, 8, 560), (160, 16, 430),
+    )  # fmt: skip
+    for i, (turn, rise, width) in enumerate(clouds):
         stage.cloud(place(turn, rise, 900), width, 3 + 4 * i, facing(turn), flat=0.42)
         stage.cloud(place(turn + 13, rise - 1.7, 950), width * 0.6, 5 + 4 * i, facing(turn + 13), flat=0.42)
     return stage
@@ -157,22 +222,43 @@ def cove():
         for i in range(count):
             turn = (i + rng.uniform(-0.35, 0.35)) / count * 360
             wide = width * rng.uniform(0.7, 1.3)
-            stage.cloud(place(turn, rise, away) - np.array([0, 0.16 * wide, 0]), wide, seed + 3 * i, facing(turn), flat=0.8, kind="cloud")
-    for i, (turn, rise, width) in enumerate(((-150, 12, 300), (-128, 18, 220), (-38, 15, 330), (-8, 10, 260), (22, 19, 300), (55, 11, 340),
-                                             (96, 16, 300), (128, 10, 260), (158, 20, 320))):  # fmt: skip
+            stage.cloud(
+                place(turn, rise, away) - np.array([0, 0.16 * wide, 0]),
+                wide,
+                seed + 3 * i,
+                facing(turn),
+                flat=0.8,
+                kind="cloud",
+            )
+    clouds = (
+        (-150, 12, 300), (-128, 18, 220), (-38, 15, 330), (-8, 10, 260), (22, 19, 300), (55, 11, 340), (96, 16, 300),
+        (128, 10, 260), (158, 20, 320),
+    )  # fmt: skip
+    for i, (turn, rise, width) in enumerate(clouds):
         stage.cloud(place(turn, rise, 800), width, 2 + 5 * i, facing(turn), flat=0.95)
     return stage
 
 
 def clubhouse():
     """Dusk over a rosy sea of clouds. The five worlds float in the distance."""
-    stage = Stage(sun(17.75, 18) + np.array([0, 0.09, 0], np.float32), ("FFB184", 2.6), ("A89CE8", 0.62), ("E8A6C4", 0.42), soft=7)
+    stage = Stage(
+        sun(17.75, 18) + np.array([0, 0.09, 0], np.float32), ("FFB184", 2.6), ("A89CE8", 0.62), ("E8A6C4", 0.42), soft=7
+    )
     stage.sea_of_clouds(150, 41, gaps=0.3, far=2300.0, color="FFF4F2", top=-1.2)
-    worlds = (farm_world, -48, 9.5), (winter_world, 42, 11), (pirate_world, 84, 7.5), (haunted_world, 128, 11.5), (space_world, -142, 10)
+    worlds = (
+        (farm_world, -48, 9.5),
+        (winter_world, 42, 11),
+        (pirate_world, 84, 7.5),
+        (haunted_world, 128, 11.5),
+        (space_world, -142, 10),
+    )
     for world, turn, rise in worlds:
         stage.solid(moved(world(), place(turn, rise, 620), 5.4, facing(turn) + 14), {"FFC66B": 2.5}, smooth=True)
-    for i, (turn, rise, width) in enumerate(((-108, 9, 340), (-70, 17, 300), (-18, 13, 360), (12, 20, 260), (64, 18, 300), (106, 15, 320),
-                                             (158, 9, 380), (-176, 19, 280))):  # fmt: skip
+    clouds = (
+        (-108, 9, 340), (-70, 17, 300), (-18, 13, 360), (12, 20, 260), (64, 18, 300), (106, 15, 320), (158, 9, 380),
+        (-176, 19, 280),
+    )  # fmt: skip
+    for i, (turn, rise, width) in enumerate(clouds):
         stage.cloud(place(turn, rise, 900), width, 1 + 5 * i, facing(turn), flat=0.7)
     return stage
 

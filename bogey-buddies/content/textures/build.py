@@ -98,7 +98,10 @@ def paint_icons(which):
 
 
 def paint_sky(name, side):
-    return Image.fromarray(np.round(skies.paint(name, side) * 255).astype(np.uint8))
+    """With a little noise, below one step of brightness, so that wide soft colours show no bands."""
+    color = skies.paint(name, side) * 255
+    noise = np.random.default_rng(list(f"{name} {side}".encode())).random((2, *color.shape), np.float32)
+    return Image.fromarray(np.clip(np.round(color + noise[0] - noise[1]), 0, 255).astype(np.uint8))
 
 
 def write_shade(name):

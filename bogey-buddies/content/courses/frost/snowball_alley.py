@@ -42,7 +42,7 @@ def snowball_alley(h):
     horizon(h, ("far_village", -30), ("far_peaks", 16))
     forest(h, 5, clumps=2, seed=4)
     h.corner("corner_igloo", -11.5, 0, 200)
-    h.corner("corner_angel", 11, 0, 160, lie=True)
+    h.corner("corner_angel", 11, 0, 160, lie=True, up=0.4)
     tracks(h, ("bird", [(-9, 3.5), (-6, 6.5), (-1, 7), (3, 9)]), ("boots", [(10.5, -5.5), (14.5, -3.5), (14.5, 2), (12, 5)]))
     snowfall(h, (-8, 9, -40))
     h.sound("snow", (-6, 4, -40), range=70)

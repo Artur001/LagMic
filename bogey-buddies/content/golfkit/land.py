@@ -66,6 +66,7 @@ class Style:
     patches: float = 1.0  # patches per 500 square studs
     hem: float = 0.35  # how wavy the hanging edge of the cover is
     craters: float = 0.0  # craters per 1000 square studs
+    grain: float = 1.0  # how large the picture of the ground is drawn
     sea: bool = False
 
 
@@ -530,7 +531,7 @@ class Land:
     def _cover(self):
         """The ground itself, bent down at the edge, in the colours of the cover and its patches."""
         style, hole = self.style, self.hole
-        studs = look_info(style.cover)[0]
+        studs = look_info(style.cover)[0] * style.grain
         hidden = shapely.union_all([d.finished.shape.buffer(-1.0) for d in self._around])
         base = [[], []]
         for ring in self.coast:

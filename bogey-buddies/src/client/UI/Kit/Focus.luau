@@ -10,6 +10,9 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Theme = require(script.Parent.Theme)
 local make = require(script.Parent.Make)
 
@@ -21,7 +24,9 @@ type Window = {
 	waits: boolean, -- selects nothing by itself
 }
 
-local Focus = {}
+local Focus = {
+	entered = Signal.new(), -- a window opens
+}
 
 local ACTION = "BogeyBack"
 local windows: { Window } = {}
@@ -101,7 +106,14 @@ function Focus.enter(gui: GuiObject, onBack: () -> (), first: GuiObject?, waits:
 		before = GuiService.SelectedObject,
 		waits = waits == true,
 	}
+	-- The selection stays inside: a selected button of the game would take A and the stick away from whoever plays.
+	local group = gui :: any
+	group.SelectionGroup = true
+	for _, side in { "Up", "Down", "Left", "Right" } do
+		group[`SelectionBehavior{side}`] = Enum.SelectionBehavior.Stop
+	end
 	table.insert(windows, window)
+	Focus.entered:fire()
 	if #windows == 1 then
 		ContextActionService:BindActionAtPriority(
 			ACTION,
@@ -127,7 +139,7 @@ function Focus.enter(gui: GuiObject, onBack: () -> (), first: GuiObject?, waits:
 			ContextActionService:UnbindAction(ACTION)
 		end
 		local selected = GuiService.SelectedObject
-		if selected and selected:IsDescendantOf(window.gui) then
+		if selected and (#windows == 0 or selected:IsDescendantOf(window.gui)) then
 			local before = window.before
 			GuiService.SelectedObject = if before and before.Parent then before else nil
 		end

@@ -279,6 +279,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=3, help="processes at the same time, at most 3")
     options = parser.parse_args()
 
+    began = time.time()
     _start()
     STORE.mkdir(parents=True, exist_ok=True)
     holes, chosen, courses = choose(options.names)
@@ -304,6 +305,9 @@ def main():
         files -= {"core"} if (ASSETS / "art" / "bogey_core.glb").exists() and not _core_is_old() else set()
         write_art(files)
 
+    if not options.names:
+        tidy(began)
+
     if rows:
         table(rows)
     asked = {row["name"] for row in rows} | set(chosen)
@@ -314,6 +318,14 @@ def main():
     failed = [row["name"] for row in prop_rows + rows if row["errors"]]
     print(f"{len(rows)} holes, {len(prop_rows)} props" + (f"; failed: {', '.join(failed)}" if failed else ", all good"))
     sys.exit(1 if failed else 0)
+
+
+def tidy(began):
+    """Props that nobody makes any more must not travel with the game. Files that came while this ran belong to somebody else."""
+    for path in (ASSETS / "props").glob("*.json"):
+        if path.stem not in props.names() and path.stat().st_mtime < began - 1800:
+            print(f"{path.stem}: has no source any more, removed")
+            path.unlink()
 
 
 def _core_is_old():

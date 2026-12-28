@@ -16,6 +16,8 @@ node tools/render/compare.mjs before.png after.png --difference
 ```
 
 Files are read from `assets/`; `--assets <folder>` reads another folder with the same layout. `--help` lists all options.
+Courses with a painted sky (`painted` in the course file) show it and its own light in the sculpted version; `--version parts` shows the
+usual sky, as long as nobody has imported the art. The light of the clubhouse comes from `src/client/Avatars/Club/Evening.luau`.
 Pictures go to `build/render/` unless `--out` says otherwise. Several views in one call are much cheaper than several calls.
 
 Overlays: triangles coloured by surface (green turf, orange wall, pale yellow sand, light blue ice), solids and zones as boxes with
@@ -59,4 +61,5 @@ Atmosphere pictures, terrain colours from the material table. Settings a course 
 
 `lib/` runs in Node: `content` reads assets, `world` turns holes and props into a flat list, `scene`, `voxels` and `particles` do the same for a
 dump of the game, `materials` draws the built-in materials (cached in `build/render-cache`), `studio` runs the browser. `web/` is the
-page in it: `main` puts the scene together, `renderer` draws, `shaders` holds all GLSL. `RENDER_LOG=1` prints how long things take.
+page in it: `main` puts the scene together, `renderer` draws, `shaders` holds all GLSL. `RENDER_LOG=1` prints how long things take. `node --test tools/render/looks.test.mjs`
+checks without a browser that faded things are drawn faded.

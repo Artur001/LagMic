@@ -640,6 +640,38 @@ test("the host's settings and commands", function()
 		"cove"
 	)
 
+	-- With voting on, everybody may be faster than the choice of the host. Then it waits for the next podium, and does not cut
+	-- that one short.
+	equal(request(ana.now, "House", { voting = true }), true)
+	equal(request(ana.now, "Host", "Next", "frost", "Classic"), true)
+	request(ana.now, "Host", "EndMatch")
+	check(room:reach("Podium", 20), "podium")
+	room:run(2)
+	act(ana.now, "Vote", 1)
+	act(ben.now, "Vote", 1)
+	local voted = room:state("Card1Course")
+	check(
+		room:runUntil(function()
+			return room:state("Phase") == "Play"
+		end, 10),
+		"the next match"
+	)
+	equal(room:state("Course"), voted, "what everybody wanted")
+	room:run(7)
+	equal(room:state("NextCourse"), "frost", "still chosen")
+	request(ana.now, "Host", "EndMatch")
+	check(room:reach("Podium", 20), "podium")
+	room:run(5)
+	equal(room:state("Phase"), "Podium", "time for the results")
+	check(
+		room:runUntil(function()
+			return room:state("Phase") == "Play"
+		end, 20),
+		"the next match"
+	)
+	equal(room:state("Course"), "frost", "the choice of the host")
+	equal(room:state("NextCourse"), "", "used up")
+
 	-- Sent away: to an open game, and the code does not help.
 	equal(request(ana.now, "Host", "Kick", ana.userId), false, "not oneself")
 	equal(request(ana.now, "Host", "Kick", "Ben"), false)

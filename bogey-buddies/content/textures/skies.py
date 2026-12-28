@@ -1,12 +1,12 @@
 """Painted skies: colours for every direction, cut into the six pictures of a Roblox skybox.
 
-A sky is a function that gets unit vectors and returns colours, so there is no seam to hide. The clouds of
-the night skies are layers with soft but clear edges, like sheets of coloured paper with light between them. Solid clouds and
-far hills (stages.py) stand before the painted colours, veiled by more air the farther away they are.
+A sky is a function that gets unit vectors and returns colours, so there are no seams. The clouds of the night skies
+are layers with soft but clear edges, like sheets of coloured paper with light between them. Solid clouds and far hills
+(stages.py) stand before the painted colours, veiled by more air the farther away they are.
 
 The islands of the game float and the camera looks down at them, so most of what a player sees of a sky is the part from
-60 degrees below the horizon to 10 above. The lighting tables of the courses switch Haze and Clouds off when these pictures
-are there: air and clouds are in the paint.
+60 degrees below the horizon to 10 above. The lighting tables of the courses switch Haze and Clouds off while these
+pictures are there: air and clouds are in the paint.
 """
 
 import numpy as np
@@ -18,11 +18,11 @@ from .stages import STAGES, sun
 PIXELS = 1024
 SAMPLES = 40  # rays of light per pixel
 # The exposure of the game lifts the middle tones: what shall look pale blue by day has to be painted deeper.
-DEEPER = {"clover": 1.35, "frost": 1.35, "cove": 1.8, "clubhouse": 1.35, "manor": 1.6}
+DEEPER = {"clover": 1.9, "frost": 1.6, "cove": 1.8, "clubhouse": 1.35, "manor": 1.4}
 SKIES = {}
 
-# Seen from inside. Whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of the
-# upper picture and the top edge of the lower one touch the left one. Vectors: middle, right and down in the picture.
+# Seen from inside. Whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of
+# the upper picture and the top edge of the lower one touch the left one. Vectors: middle, right, down in the picture.
 SIDES = {
     "ft": ((0, 0, -1), (1, 0, 0), (0, -1, 0)),
     "lf": ((1, 0, 0), (0, 0, 1), (0, -1, 0)),
@@ -88,7 +88,7 @@ class Clouds:
 
 
 def sheet(color, field, edge, paint, strength=1.0, soft=0.07):
-    """One layer of paper where the field is above `edge`: a clear but soft border, lighter along it, a shadow around it."""
+    """One layer of paper where the field is above `edge`: a clear but soft border, lighter along it, with a shadow."""
     shade = smoothstep(edge - 0.16, edge, field) * 0.16 * strength
     color = color * (1 - shade)[..., None]
     cover = smoothstep(edge, edge + soft, field) * strength
@@ -97,7 +97,7 @@ def sheet(color, field, edge, paint, strength=1.0, soft=0.07):
 
 
 def around(d, middle, tilt=0.0):
-    """Coordinates on a flat plate at `middle`, in degrees: to the right, up, and whether it is on this side of the sky."""
+    """Coordinates on a flat plate at `middle`, in degrees: to the right, up, and whether it is on this side."""
     side = np.cross(middle, (0, 1, 0))
     side = side / np.linalg.norm(side)
     up = np.cross(side, middle)
@@ -267,8 +267,8 @@ def glow(color, d, middle, paint, size, strength):
 
 
 def before(color, d, name, side, gain=1.75, reach=2600.0, veil=0.9, air=None):
-    """Puts the solid things of a sky before its colours. `reach` is the distance after which two thirds of a thing are lost
-    in the air, `veil` the most that can be lost; `gain` is how bright the light on them looks."""
+    """Puts the solid things of a sky before its colours. `reach` is the distance after which two thirds of a thing are
+    lost in the air, `veil` the most that can be lost; `gain` is how bright the light on them looks."""
     light, cover, away = diorama.render(name, STAGES[name], SIDES, color.shape[0], SAMPLES)[side]
     shown = (1 - np.exp(-gain * light / np.maximum(cover, 0.02)[..., None])) ** (1 / 2.2)
     lost = veil * (1 - np.exp(-away / reach))
@@ -281,8 +281,8 @@ def before(color, d, name, side, gain=1.75, reach=2600.0, veil=0.9, air=None):
 @sky
 def clover(d, side):
     rise = rise_of(d)
-    color = ramp(rise, (-90, "78C2F0"), (-40, "94D0F4"), (-12, "BFE3F4"), (-3, "E6EEE6"), (1, "F6F0DA"), (4.5, "DDEDEA"),
-                 (10, "ABDDF6"), (28, "7CC8F6"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
+    color = ramp(rise, (-90, "76B8F2"), (-40, "93C8F7"), (-12, "BEDFF6"), (-3, "E6EEE6"), (1, "F6F0DA"),
+                 (4.5, "DDEDEA"), (10, "ABDDF6"), (28, "7CC8F6"), (60, "5FB2EE"), (90, "4A9FE6"))  # fmt: skip
     color = glow(color, d, sun(14.5, 12), "FFF9E4", 30, 0.7)
     return before(color, d, "clover", side, gain=2.3)
 
@@ -318,7 +318,7 @@ def cove(d, side):
     color = ramp(rise, (-90, "137E96"), (-30, "1F93A6"), (-9, "49AEB6"), (-2.5, "A9D3CB"), (0, "F6DFC4"), (7, "FFD3AE"),
                  (17, "F4C6AE"), (30, "B5D0C6"), (50, "72C3C9"), (90, "3FA6BC"))  # fmt: skip
     color = air = glow(color, d, light, "FFE6B4", 42, 0.6)
-    # The bathroom: four walls of big tiles, seen through steam. A place on a wall is (across, up), one is its half width.
+    # The bathroom: four walls of big tiles, seen through steam. A place on a wall is (across, up); 1 is half its width.
     reach = np.maximum(np.maximum(np.abs(d[..., 0]), np.abs(d[..., 2])), 1e-3)
     on_side = np.abs(d[..., 0]) > np.abs(d[..., 2])
     across = np.where(on_side, d[..., 2] * np.sign(d[..., 0]), -d[..., 0] * np.sign(d[..., 2])) / reach

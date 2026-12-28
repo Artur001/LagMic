@@ -27,7 +27,7 @@ def linear(color):
 
 
 def place(turn, rise, away):
-    """A point `turn` degrees to the right of the front (-Z) and `rise` above the horizon; `away` is measured on the map."""
+    """A point `turn` degrees to the right of the front (-Z) and `rise` above the horizon, `away` on the map."""
     a = math.radians(turn)
     return np.array([math.sin(a) * away, math.tan(math.radians(rise)) * away, -math.cos(a) * away])
 
@@ -50,8 +50,12 @@ def moved(shape, at=(0, 0, 0), scale=1.0, turn=0.0, lean=0.0):
     p, f, c = shape
     p = p * scale
     a, b = math.radians(turn), math.radians(lean)
-    p = np.stack([p[:, 0] * math.cos(b) - p[:, 1] * math.sin(b), p[:, 0] * math.sin(b) + p[:, 1] * math.cos(b), p[:, 2]], 1)
-    p = np.stack([p[:, 0] * math.cos(a) + p[:, 2] * math.sin(a), p[:, 1], p[:, 2] * math.cos(a) - p[:, 0] * math.sin(a)], 1)
+    p = np.stack(
+        [p[:, 0] * math.cos(b) - p[:, 1] * math.sin(b), p[:, 0] * math.sin(b) + p[:, 1] * math.cos(b), p[:, 2]], 1
+    )
+    p = np.stack(
+        [p[:, 0] * math.cos(a) + p[:, 2] * math.sin(a), p[:, 1], p[:, 2] * math.cos(a) - p[:, 0] * math.sin(a)], 1
+    )
     return p + np.asarray(at, float), f, c
 
 
@@ -75,7 +79,9 @@ def ball(radius, color, flat=1.0, sides=20):
 
 def box(size, color, at=(0, 0, 0)):
     x, y, z = (s / 2 for s in size)
-    p = np.array([[sx * x, sy * y, sz * z] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) + np.asarray(at, float)
+    p = np.array([[sx * x, sy * y, sz * z] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) + np.asarray(
+        at, float
+    )
     f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
     return p, f, [color] * 6
 
@@ -156,7 +162,7 @@ class Stage:
             self.materials[key] = material
         return self.materials[key]
 
-    def solid(self, shape, glow=None, smooth=True, swelloff=0.0):
+    def solid(self, shape, glow=None, smooth=True):
         """Adds a shape. `glow` names colours that shine by themselves: {"FFC66B": 3}."""
         points, faces, colors = shape
         mesh = self.bpy.data.meshes.new("solid")
@@ -167,11 +173,7 @@ class Stage:
         mesh.polygons.foreach_set("material_index", [names.index(color) for color in colors])
         mesh.polygons.foreach_set("use_smooth", [smooth and len(face) == 4 for face in faces])
         mesh.update()
-        thing = self._add("solid", mesh)
-        if swelloff:
-            bevel = thing.modifiers.new("edge", "BEVEL")
-            bevel.width, bevel.segments = swelloff, 2
-        return thing
+        return self._add("solid", mesh)
 
     # Clouds -----------------------------------------------------------------------------------------------------------
 
@@ -220,16 +222,19 @@ class Stage:
         return mesh
 
     def cloud(self, at, width, seed, turn=0.0, color="FFFFFF", flat=1.0, deep=1.0, kind="cloud"):
-        """`at` is the middle of its flat side, `turn` how it is turned on the map; `flat` squeezes it from above, `deep`
+        """`at` is the middle of its flat side, `turn` its turn on the map; `flat` squeezes it from above, `deep`
         from front to back."""
         thing = self._add("cloud", self.cotton(kind, seed % 7, color))
         thing.location = self._swap(at)
         thing.scale = (width / 2, width / 2 * deep, width / 2 * flat)
         thing.rotation_euler = (0, 0, math.radians(turn))
 
-    def sea_of_clouds(self, depth, seed, gaps=0.35, far=1300.0, color="FFFFFF", least=62.0, growth=0.2, top=-3.0, flat=0.85):
-        """Heaps of cotton all around, `depth` below the eye, with wide openings except at the far end; `gaps` is the open share. Far ones are
-        larger, so that no tiny pattern runs along the horizon, and flatter: they stay below `top` degrees."""
+    def sea_of_clouds(
+        self, depth, seed, gaps=0.35, far=1300.0, color="FFFFFF", least=62.0, growth=0.2, top=-3.0, flat=0.85
+    ):
+        """Heaps of cotton all around, `depth` below the eye, with wide openings except at the far end; `gaps` is the
+        open share. Far ones are larger, so that no tiny pattern runs along the horizon, and flatter: they stay below
+        `top` degrees."""
         rng = np.random.default_rng([seed, 5])
         waves = rng.uniform(0, 2 * np.pi, (6, 2))
         pace = rng.uniform(1.6, 3.4, 6)
@@ -251,15 +256,23 @@ class Stage:
                 foot = -depth + rng.uniform(-0.1, 0.1) * least
                 room = (math.tan(math.radians(top)) * max(r, 1) - foot) / (0.5 * wide)
                 at = (r * math.sin(angle), foot, -r * math.cos(angle))
-                self.cloud(at, wide, int(rng.integers(0, 7)), rng.uniform(0, 360), color, max(0.15, min(flat, room)), kind="heap")
+                self.cloud(
+                    at,
+                    wide,
+                    int(rng.integers(0, 7)),
+                    rng.uniform(0, 360),
+                    color,
+                    max(0.15, min(flat, room)),
+                    kind="heap",
+                )
             away += width * 0.66
 
     # Land -------------------------------------------------------------------------------------------------------------
 
     def ridge(self, away, width, foot, crest, colors, seed, patch=60.0, bumps=26, flat=0.35):
-        """A chain of round hills all around the eye, `away` studs off. `foot` is where it starts (height), `crest` how high
-        the hills are (low, high) in degrees above the horizon. Its cover is sewn together from patches in `colors`.
-        Returns top(turn): the point on the crest in that direction."""
+        """A chain of round hills all around the eye, `away` studs off. `foot` is where it starts (height), `crest` how
+        high the hills are (low, high) in degrees above the horizon. Its cover is sewn from patches in `colors`.
+        Returns at(turn, sink): the point on the crest in that direction."""
         from scipy.spatial import cKDTree
 
         rng = np.random.default_rng([seed, 9])
@@ -270,7 +283,8 @@ class Stage:
         off = (angle[:, None] - middle + np.pi) % (2 * np.pi) - np.pi
         height = np.sum((size * np.exp(-((off / wide) ** 2))) ** 3, 1) ** (1 / 3)
         swell = height / height.max()
-        height = math.tan(math.radians(crest[0])) + height * (math.tan(math.radians(crest[1])) - math.tan(math.radians(crest[0])))
+        low, high = (math.tan(math.radians(c)) for c in crest)
+        height = low + height * (high - low)
         top = height * away
         t = np.linspace(0, np.pi, steps)
         r = away - width * np.cos(t)[None] * (0.8 + 0.2 * swell[:, None])
@@ -329,7 +343,9 @@ class Stage:
             middle, right, down = sides[name]
             layer.material_override = ruler if kind == "distance" else None
             axes = [self._swap(np.array(v, float)) for v in (right, [-c for c in down], [-c for c in middle])]
-            camera.matrix_world = Matrix(np.block([[np.array(axes).T, np.zeros((3, 1))], [np.zeros((1, 3)), 1]]).tolist())
+            camera.matrix_world = Matrix(
+                np.block([[np.array(axes).T, np.zeros((3, 1))], [np.zeros((1, 3)), 1]]).tolist()
+            )
             table = self._picture(8 if kind == "distance" else samples, whole, spare)
             if kind == "light":
                 found[name] += [table[..., :3], np.clip(table[..., 3], 0, 1)]
@@ -368,7 +384,7 @@ class Stage:
 
 def render(name, build, sides, pixels, samples):
     """The light on the stage that `build` sets up, from build/skies/ if nothing changed since."""
-    code = Path(__file__).read_text() + inspect.getsource(build) + f"{pixels} {samples}"
+    code = Path(__file__).read_text() + inspect.getsource(inspect.getmodule(build)) + f"{pixels} {samples}"
     mark = hashlib.sha1(code.encode()).hexdigest()[:12]
     file = KEPT / f"{name}_{pixels}_{mark}.npz"
     if not file.exists():

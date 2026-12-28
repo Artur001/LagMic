@@ -389,11 +389,11 @@ def target_mat(p):
     for i, (r, style) in enumerate(
         ((2.4, {"tint": True, "color": SUN}), (1.75, {"color": "FFFDF6"}), (1.05, {"tint": True, "color": SUN}))
     ):
-        p.cylinder(r, 0.1, at=(0, -0.045 + 0.02 * i, 0), bevel=0.02, segments=40, material="Fabric", **style)
+        p.cylinder(r, 0.1, at=(0, -0.03 + 0.02 * i, 0), bevel=0.02, segments=40, material="Fabric", **style)
     p.prism(
         star(0.55),
         0.1,
-        at=(0, 0.015, 0),
+        at=(0, 0.03, 0),
         axis="y",
         bevel=0.02,
         color="FFFDF6",

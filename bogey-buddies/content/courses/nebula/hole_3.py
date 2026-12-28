@@ -5,6 +5,7 @@ import math
 from golfkit import outline, track
 from golfkit.course import hole
 
+from .dress import dust, moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, loop_boost, neon_line, sky
 
 
@@ -26,7 +27,7 @@ def loop_the_loop(h):
     out.cup(-10, -2)
     green.rail(outline.rect(6, -45, 60, 70), 1.9)
     h.connect(left.at(-1), calm.at(1))
-    h.island()
+    h.island(**moon("rose", 1.0))
 
     # Neon ribs on both sides of the loop, and the biggest star of the shelf on its top.
     x = loop.end()[0]
@@ -54,6 +55,10 @@ def loop_the_loop(h):
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 2, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 2, scale=(0.6, 1.3))
     h.stand("nut_big", 13, -14, turn=20)
+    # Beside the tee.
+    h.corner("moon_top", 9, 1.5, 160, tint=dust("rose"))
+    h.corner("moon_geode", -7.6, 4.4, 200, 0.95, tint=CYAN)
+    tracks(h, "rose", ("round", [(10, -8), (12.5, -3), (11.5, 0)]))
     sky(h, [(-32, 14, -58, 1.6), (-22, 28, -86, 2)])
     h.place("tin_planet", (-20, 16, -70, 0, 0, 0), scale=1.7, tint=ORANGE, solid=False)
     h.light((out.xz(-10, -2)[0], 7, out.xz(-10)[1]), LIME, 20)

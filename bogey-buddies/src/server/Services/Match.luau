@@ -273,6 +273,9 @@ local function welcome(racer: Racer)
 	end
 	if plays then
 		enter(racer, since)
+		if racer.strokes >= limit then
+			finish(racer, "Limit") -- the last hit was still rolling when the connection went
+		end
 	elseif done and done.outcome ~= "Late" then
 		-- Nobody has to wait for them.
 		Racers.setStatus(racer, done.outcome)
@@ -399,6 +402,30 @@ local function lastBalls(time: number): boolean
 	return waiting
 end
 
+-- The time for the score card. It ends early once everybody who is awake has seen enough.
+local function showResult(seconds: number)
+	for _, racer in Racers.list do
+		racer.goesOn = false
+		Racers.set(racer, "GoesOn", false)
+	end
+	local ends = now() + seconds
+	setPhase("HoleResult", ends)
+	Match.holeEnded:fire(number)
+	while now() < ends do
+		task.wait(0.1)
+		local people, ready = 0, 0
+		for _, racer in Racers.list do
+			if racer.player and not racer.idle then
+				people += 1
+				ready += if racer.goesOn then 1 else 0
+			end
+		end
+		if people > 0 and ready == people then
+			ends = math.min(ends, now() + Time.GO_ON)
+		end
+	end
+end
+
 local function playHole()
 	local id = setup.holes[number]
 	local doc = Content.hole(id)
@@ -465,13 +492,12 @@ local function playHole()
 		end
 	end
 	finishBots()
-	local look = if number == #setup.holes
-		then Time.LAST_LOOK
-		elseif alone then Time.HOLE_RESULT_ALONE
-		else Time.HOLE_RESULT
-	setPhase("HoleResult", now() + look)
-	Match.holeEnded:fire(number)
-	task.wait(look)
+	showResult(
+		if number == #setup.holes
+			then Time.LAST_LOOK
+			elseif alone then Time.HOLE_RESULT_ALONE
+			else Time.HOLE_RESULT
+	)
 end
 
 -- Results and vote --------------------------------------------------------
@@ -529,6 +555,10 @@ local function deal(): { Card }
 	local cards = {}
 	for i = 1, 3 do
 		cards[i] = { course = courses[(i - 1) % #courses + 1], mode = modes[i] }
+	end
+	-- The last card is the same match once more, for those who want their revenge.
+	if #setup.course > 0 then
+		cards[3] = { course = setup.course, mode = setup.mode }
 	end
 	return cards
 end
@@ -719,6 +749,14 @@ function Match.init()
 		local racer = Racers.of(player)
 		if racer and alone(racer) then
 			finish(racer, "Skipped")
+		end
+	end)
+	Channel.onAction("GoOn", function(player)
+		local racer = Racers.of(player)
+		if racer and phase == "HoleResult" and not racer.goesOn then
+			Racers.touch(racer)
+			racer.goesOn = true
+			Racers.set(racer, "GoesOn", true)
 		end
 	end)
 	Channel.onAction("Vote", function(player, card: unknown)

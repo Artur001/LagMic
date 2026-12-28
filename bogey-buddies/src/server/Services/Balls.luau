@@ -98,23 +98,28 @@ function Balls.teeSpot(hole: Hole): Vector3
 	return hole.data.tee + Vector3.new(0, PhysicsConfig.BALL_RADIUS + 0.01, 0)
 end
 
--- Puts a racer's ball on the tee. Here it is decided how much the cup helps on this hole: party items go back to it, and
--- whoever was helped once does not go into the world lists with this match.
-function Balls.tee(racer: Racer)
-	local hole = Balls.hole
+-- How much the cup helps on this hole. Party items go back to it, and whoever was helped once does not go into the world
+-- lists with this match.
+local function decidePull(racer: Racer)
 	racer.pull = if racer.record:GetAttribute("Help") == "big" then Config.BIG_HELP_PULL else 0
 	racer.helped = racer.helped or racer.pull > 0
+	local ball = Balls.of(racer)
+	if ball and ball.cupPull ~= racer.pull then
+		Balls.act(racer, "Set", { field = "cupPull", value = racer.pull })
+	end
+end
+
+-- Puts a racer's ball on the tee, the place where the help for a hole is decided.
+function Balls.tee(racer: Racer)
+	local hole = Balls.hole
 	if hole then
 		if hole.server.seats[racer.id] then
 			SimServer.place(hole.server, racer.id, Balls.teeSpot(hole))
 		else
 			SimServer.join(hole.server, racer.id, Balls.teeSpot(hole))
 		end
-		local ball = Balls.of(racer)
-		if ball and ball.cupPull ~= racer.pull then
-			Balls.act(racer, "Set", { field = "cupPull", value = racer.pull })
-		end
 	end
+	decidePull(racer)
 end
 
 function Balls.remove(racer: Racer)
@@ -194,6 +199,14 @@ function Balls.ready(player: Player, serial: unknown)
 end
 
 function Balls.init()
+	-- The saved settings of a player arrive a moment after the first ball: whoever has not hit it yet still gets the help.
+	Racers.added:connect(function(racer: Racer)
+		racer.record:GetAttributeChangedSignal("Help"):Connect(function()
+			if racer.status == "Playing" and racer.strokes == 0 then
+				decidePull(racer)
+			end
+		end)
+	end)
 	Racers.removed:connect(Balls.remove)
 	Players.PlayerRemoving:Connect(function(player)
 		loaded[player] = nil

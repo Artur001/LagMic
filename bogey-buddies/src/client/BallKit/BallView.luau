@@ -25,6 +25,7 @@ local World = require(ReplicatedStorage.Shared.Physics.World)
 export type BallView = {
 	id: number,
 	record: any,
+	toy: boolean, -- only for practice: a little see-through, in a ring of paper that does not roll
 	model: Model, -- the ball and its hat
 	folder: Folder, -- what is not part of the ball itself
 	carrier: Part, -- follows the ball without rolling; trail and name hang on it
@@ -35,6 +36,7 @@ export type BallView = {
 	hatTop: number,
 	shell: Figures.Figure?, -- ice or a bubble around the ball
 	shellName: string,
+	ring: Figures.Figure?, -- of a toy
 	shape: Figures.Figure?, -- shown instead of the ball
 	shapeName: string,
 	trail: Trails.BallTrail?,
@@ -94,7 +96,9 @@ local SQUASH_SECONDS = 0.45
 local HARD_SHIVER = 0.55 -- aiming harder than this makes the ball nervous
 local FADE_STEP = 0.1
 local SEE_THROUGH = 0.65
+local TOY_FADE = 0.4
 local WAITS = 1.2 -- so long after the ball has come to rest its hat turns to the owner
+local RING_FRONT = -Vector3.zAxis
 local GLANCE = CFrame.Angles(0, math.rad(24), 0)
 
 local BallView = {}
@@ -123,6 +127,7 @@ function BallView.new(id: number, record: Configuration, parent: Instance): Ball
 	return {
 		id = id,
 		record = record,
+		toy = false,
 		model = model,
 		folder = folder,
 		carrier = carrierPart(folder),
@@ -133,6 +138,7 @@ function BallView.new(id: number, record: Configuration, parent: Instance): Ball
 		hatTop = 0,
 		shell = nil,
 		shellName = "",
+		ring = nil,
 		shape = nil,
 		shapeName = "",
 		trail = nil,
@@ -328,7 +334,9 @@ end
 -- Others are see-through where they cover the ball that counts, or the way we look at it.
 local function fadeFor(view: BallView, moment: Moment): number
 	local focus = moment.focus
-	if not focus or view.id == moment.focusId then
+	if view.toy then
+		return TOY_FADE
+	elseif not focus or view.id == moment.focusId then
 		return 0
 	elseif view.together then
 		return SEE_THROUGH
@@ -362,6 +370,9 @@ local function setFade(view: BallView, wanted: number, dt: number)
 	end
 	if view.shell then
 		Figures.fade(view.shell, if gone then 1 else shown)
+	end
+	if view.ring then
+		Figures.fade(view.ring, if gone then 1 else 0)
 	end
 end
 
@@ -402,7 +413,10 @@ function BallView.step(
 	if not ball then
 		return count
 	end
-	local mine = view.id == moment.me
+	local mine = view.toy or view.id == moment.me
+	if view.toy and not view.ring then
+		view.ring = Figures.new("paper_ring", nil, view.model)
+	end
 	if view.stale then
 		dress(view, mine)
 	end
@@ -552,6 +566,12 @@ function BallView.step(
 			Figures.shape(shell, scale, ONE)
 			count =
 				Figures.place(shell, CFrame.Angles(0, moment.time * 0.6, 0) + shown, 0, parts, frames, count)
+		end
+		local ring = view.ring
+		if ring then
+			Figures.shape(ring, scale, ONE)
+			local up = if grounded and normal.Y > 0.5 then normal else UP
+			count = Figures.place(ring, Values.standing(shown, up, RING_FRONT), 0, parts, frames, count)
 		end
 		if hat then
 			local up = (view.up + view.lean).Unit

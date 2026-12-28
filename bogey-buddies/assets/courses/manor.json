@@ -64,15 +64,9 @@
 			"Spread": 0
 		},
 		"Sky": {
-			"StarCount": 0,
+			"StarCount": 1500,
 			"SunAngularSize": 0,
-			"MoonAngularSize": 0,
-			"SkyboxFt": "sky_manor_ft",
-			"SkyboxBk": "sky_manor_bk",
-			"SkyboxLf": "sky_manor_lf",
-			"SkyboxRt": "sky_manor_rt",
-			"SkyboxUp": "sky_manor_up",
-			"SkyboxDn": "sky_manor_dn"
+			"MoonAngularSize": 22
 		},
 		"Terrain": {
 			"WaterColor": "2F6B5A",
@@ -94,5 +88,19 @@
 		"Grass": "5F9670",
 		"Ground": "8D7FB4",
 		"Rock": "4A4078"
+	},
+	"painted": {
+		"sky": "manor",
+		"Atmosphere": {
+			"Density": 0.26,
+			"Haze": 0
+		},
+		"Clouds": {
+			"Enabled": false
+		},
+		"Sky": {
+			"StarCount": 0,
+			"MoonAngularSize": 0
+		}
 	}
 }

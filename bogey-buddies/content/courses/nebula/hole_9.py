@@ -5,6 +5,7 @@ import math
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
+from .dress import moon, tracks
 from .pieces import (
     CYAN,
     FELT,
@@ -114,7 +115,7 @@ def star_machine(h):
                 h.place("bumper_star", at, tint=STARS[row, i])
             else:
                 h.place("glow_peg", at, tint=(CYAN, LIME, PINK)[(row + i) % 3])
-    glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 8, low=1.5, posts=False)
+    glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 8, low=1.5, posts=False, neon=[PINK, None, PINK])
 
     # A slanted rail at the left foot turns balls that slide down the side back to the middle.
     beam(h, on(LEFT - 0.3, -33.5, -0.4), on(-16.4, FOOT + 0.2, -0.4), 0.9, 2.1, "C9D2F0", solid="Wall")
@@ -135,10 +136,10 @@ def star_machine(h):
         (1, 19, -50, -4, 0, -19.5),
         (-24, 32, -34, 0, 9, -62),
         (14.8, 18.6, -32.7, 13, 13, -67.5),
-        (24.8, 17, -0.7, 17.8, 2.4, -32.4),
-        (26.75, 8.2, 22.8, 26.75, 0.5, 4),
+        (40, 21, -8, 4, 3, -44),  # past the loop, never behind it: the machine stays in the picture
+        (33, 13, 26, 13, 3, -16),
     ]
-    h.island(around=[start, link, green], margin=11)
+    h.island(around=[start, link, green], margin=11, **moon("violet", 0.8))
     # The cabinet: legs under the high end, the picture above it, and the robot who wants to play too.
     for x in (LEFT + 3, RIGHT - 3):
         for z in (-44, -68):
@@ -151,6 +152,10 @@ def star_machine(h):
     h.stand("cable_reel", 35, -12, tint=LIME, turn=200)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.3))
     h.scatter(["screw_big", "nut_big", "crater_small"], 6, scale=(0.5, 0.9))
+    # Beside the tee.
+    h.corner("moon_rover", 35.3, 13, 150, tint=LIME)
+    h.corner("moon_marbles", 17, 13.5, 205, tint=PINK)
+    tracks(h, "violet", ("wheels", [(18, 21), (26, 22.5), (33, 20), (35.8, 16)]))
     sky(
         h,
         [

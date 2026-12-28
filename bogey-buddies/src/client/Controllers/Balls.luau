@@ -102,7 +102,7 @@ local function forget(id: number)
 	end
 end
 
--- The ball everything is about: the own one while it plays, later the one we watch.
+-- The ball everything is about: the own one or the one for practice while it plays, otherwise the one we watch.
 local function chooseFocus(hole: Holes.Hole)
 	local me = hole.sim.me
 	local id = me
@@ -116,11 +116,30 @@ local function chooseFocus(hole: Holes.Hole)
 	moment.focus = if view and view.seen then view.centre else nil
 end
 
+-- The practice ball looks like the own one; whoever is only waiting for the next hole has a look, too.
+local function practiceView(): BallView.BallView?
+	local view = views[Holes.PRACTICE]
+	if not Holes.practice then
+		if view then
+			forget(Holes.PRACTICE)
+		end
+		return nil
+	end
+	local record = State.me()
+	if not view and record then
+		view = BallView.new(Holes.PRACTICE, record, folder)
+		view.toy = true
+		views[Holes.PRACTICE] = view
+	end
+	return view
+end
+
 local function update(dt: number)
 	local hole = Holes.current
 	if not hole then
 		return
 	end
+	local practice, toy = Holes.practice, practiceView()
 	local camera = workspace.CurrentCamera
 	moment.dt, moment.time = dt, os.clock()
 	moment.calm = GuiService.ReducedMotionEnabled or Settings.get("reduceMotion") == true
@@ -128,11 +147,11 @@ local function update(dt: number)
 	moment.eye = camera.CFrame.Position
 	moment.aim = if Controls and Controls.aiming then Controls.power or 0 else 0
 	moment.look = if Camera then Camera.direction() else hole.data.teeLook
-	chooseFocus(hole)
+	chooseFocus(practice or hole)
 
 	local tracks = hole.sim.tracks
 	for id, view in views do
-		if view.seen and not (tracks[id] and tracks[id].ball) then
+		if view.seen and view ~= toy and not (tracks[id] and tracks[id].ball) then
 			BallView.hide(view)
 		end
 	end
@@ -149,6 +168,9 @@ local function update(dt: number)
 			unmarked[id] = true
 		end
 		count = BallView.step(view, track, moment, parts, frames, count)
+	end
+	if practice and toy then
+		count = BallView.step(toy, practice.sim.tracks[Holes.PRACTICE], moment, parts, frames, count)
 	end
 	for index = count + 1, filled do
 		parts[index] = nil :: any
@@ -230,6 +252,10 @@ function Balls.start()
 
 	State.racerChanged:connect(function(record: State.Record, attribute: string)
 		local view = views[State.idOf(record)]
+		local toy = views[Holes.PRACTICE]
+		if toy and toy.record == record and WORN[attribute] then
+			toy.stale = true
+		end
 		if view and WORN[attribute] then
 			view.stale = true
 		elseif view and attribute == "Help" then

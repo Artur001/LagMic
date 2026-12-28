@@ -41,6 +41,6 @@ def ski_jump(h):
     forest(h, 5, seed=2)
     h.corner("corner_tray", -9.5, -2.5, 200, lie=True)
     h.corner("corner_mitten", 11, -0.5, 160)
-    tracks(h, ("runners", [(-14, -18), (-12.5, -10), (-10.2, -4.5)]), ("runners", [(11, -11.5), (14, -16)]), ("boots", [(9, -4), (8.5, 1), (4, 8), (-2, 10)]), plain=0)
+    tracks(h, ("runners", [(-14, -18), (-12.5, -10), (-10.2, -4.5)]), ("runners", [(11, -11.5), (14, -16)]), ("boots", [(9, -4), (8.5, 1), (4, 8), (-2, 10)]))
     snowfall(h, (0, 12, -45), (0, 2, -80))
     h.sound("snow", (0, 3, -45), range=70)

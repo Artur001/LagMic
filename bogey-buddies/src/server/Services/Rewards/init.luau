@@ -14,6 +14,7 @@ local Catalog = require(Shared.Catalog)
 local Channel = require(script.Parent.Channel)
 local Content = require(Shared.Content)
 local Data = require(script.Parent.Data)
+local Deeds = require(script.Deeds)
 local Feats = require(script.Feats)
 local Mastery = require(Shared.Mastery)
 local Match = require(script.Parent.Match)
@@ -23,6 +24,7 @@ local Profile = require(Shared.Profile)
 local Purse = require(script.Purse)
 local Racers = require(script.Parent.Racers)
 local Rules = require(Shared.Rules)
+local Tonight = require(script.Tonight)
 
 type Profile = Profile.Profile
 type Racer = Racers.Racer
@@ -335,7 +337,26 @@ local function played(racer: Racer): number
 	return count
 end
 
-local function rewardMatch(racer: Racer, player: Player, place: number, people: number, setup: Match.Setup)
+-- Coins and wins go by the places among people. With practice opponents in between, the podium shows other ones, and the
+-- line about the coins must not contradict it.
+local function matchText(place: number, people: number, onPodium: number): string
+	if people < 2 then
+		return "Match finished"
+	elseif place == 1 and onPodium > 1 then
+		return "Best of the people"
+	end
+	return `{ordinal(onPodium)} place`
+end
+
+-- `place` is the one among people. Returns whether that was a win.
+local function rewardMatch(
+	racer: Racer,
+	player: Player,
+	place: number,
+	people: number,
+	onPodium: number,
+	setup: Match.Setup
+): boolean
 	local holes = played(racer)
 	local whole = holes * 2 >= #setup.holes
 	local won = whole and people >= 2 and place == 1
@@ -355,7 +376,7 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 	local reward = pay(player, function(profile)
 		local reasons = {
 			{
-				text = if people >= 2 then `{ordinal(place)} place` else "Match finished",
+				text = matchText(place, people, onPodium),
 				coins = math.max(math.floor(base.coins + 0.5), 1),
 			},
 		}
@@ -426,26 +447,35 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 	if medal then
 		report(player, "Medal", 1)
 	end
+	return won
 end
 
 local function matchEnded(results: { Match.Result }, setup: Match.Setup)
 	-- Bots are no opponents: places among people.
 	local people: { Racer } = {}
-	local totals = {}
+	local places = {}
 	for _, result in results do
 		if result.racer.player and played(result.racer) > 0 then
 			table.insert(people, result.racer)
-			table.insert(totals, result.total)
+			table.insert(places, result.place)
 		end
 	end
-	for index, place in Rules.places(totals) do
+	local winners: { Racer } = {}
+	for index, place in Rules.places(places) do
 		local racer = people[index]
-		rewardMatch(racer, racer.player :: Player, place, #people, setup)
+		if rewardMatch(racer, racer.player :: Player, place, #people, places[index], setup) then
+			table.insert(winners, racer)
+		end
 	end
+	Tonight.won(winners)
 end
 
 function Rewards.init()
-	Feats.start(report)
+	Feats.start(function(player: Player, what: string, amount: number)
+		Deeds.note(player, what, amount)
+		report(player, what, amount)
+	end)
+	Deeds.start()
 	Data.loaded:connect(function(player: Player)
 		local profile = Data.get(player)
 		if profile then

@@ -5,6 +5,7 @@ import math
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
+from .dress import dust, moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, inlay, sky
 
 
@@ -36,7 +37,7 @@ def lift_off(h):
         for t in (0, 0.33, 0.67)
     ]
     inlay(h, line, "FFE27A", 0.45, closed=True, up=0.09)
-    h.island(hills=[(-24, -34, 9, 3)])
+    h.island(hills=[(-24, -34, 9, 3)], **moon("lilac", 1.0))
 
     h.stand("launch_pad", 18, -29, turn=0)
     h.stand("rocket", 17.2, -29.5, turn=165, up=1.1)
@@ -47,6 +48,10 @@ def lift_off(h):
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 7, clumps=3, scale=(0.8, 1.3))
     h.scatter("crater_small", 5, scale=(0.6, 1.2))
     h.scatter(["screw_big", "nut_big", "moon_rock"], 7, scale=(0.5, 0.9))
+    # Beside the tee.
+    h.corner("moon_flag", 9.6, -1.5, 160, tint=dust("lilac"))
+    h.corner("moon_helmet", -9.5, 1.5, 205, tint=dust("lilac"))
+    tracks(h, "lilac", ("boots", [(-6.5, 8.5), (0, 8), (5.5, 5), (7.6, 0.2)]), ("round", [(-9.5, -9), (-11.5, -4), (-10, -1)]))
     sky(
         h,
         [

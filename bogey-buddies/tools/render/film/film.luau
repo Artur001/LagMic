@@ -25,7 +25,7 @@ local FPS, STEPS = 30, 2 -- pictures per second; the game moves in smaller steps
 local BEAT = 60 / 128 -- seconds, of music_podium
 local HISTORY = 2.5 -- seconds of a trail that a cut may begin with
 local AHEAD = 7 -- seconds before the end of the flight over the hole
-local SCREENS = { Hud = true, HudTop = true, HudNews = true, Aim = true, AimButtons = true }
+local SCREENS = { Hud = true, HudTop = true, HudNews = true, Aim = true, AimButtons = true, Toasts = true }
 -- Our own sounds as somebody has them who has put them into the place: name, a made-up number.
 local SOUNDS = { sfx_main = 9001, sfx_loops = 9002, ambience = 9003, music_podium = 9004, music_clubhouse = 9005 }
 
@@ -46,8 +46,8 @@ local function dress(film: any, person: any, wishes: any)
 end
 
 --[[
-	options: hole ("cove_7"), mode ("Classic"), cast ({ name, skin, hat, trail, celebration, viewport, input, safeArea }), the first
-	one holds the camera; seed. Returns when everybody can hit the ball and the flight over the hole is over.
+	options: hole ("cove_7"), mode ("Classic"), cast ({ name, skin, hat, trail, celebration, viewport, input, safeArea, films }), the
+	first one holds the camera, and so does everybody who `films`; holes, after so many of them the match is over; seed. Returns when everybody can hit the ball and the flight over the hole is over.
 ]]
 function Film.start(options: any): any
 	local lengths, index = {}, host.jsonDecode(host.readFile("audio/out/sfx_index.json"))
@@ -88,7 +88,7 @@ function Film.start(options: any): any
 		flight = Flight.new(options.hole),
 		people = {},
 		cuts = {},
-		trails = {}, -- [Trail] = { id, points }
+		trails = {}, -- [whose picture is filmed][Trail] = { id, points }
 		trailCount = 0,
 		sounds = index.sounds,
 	}, Film)
@@ -101,6 +101,9 @@ function Film.start(options: any): any
 		})
 		film.people[wishes[1]] = person
 		film.eye = film.eye or person
+		if person == film.eye or wishes.films then
+			film.trails[person] = {}
+		end
 	end
 	assert(game:reach("Play", 40), "nobody can play")
 	for _, wishes in options.cast do
@@ -114,18 +117,18 @@ end
 
 local function noteTrails(film: any)
 	local now = film.game.session.now
-	for _, item in film.eye.client.workspace:GetDescendants() do
-		if item:IsA("Trail") and item.Enabled and item.Attachment0 and item.Attachment1 then
-			local trail = film.trails[item]
-			if not trail then
-				film.trailCount += 1
-				trail = { id = film.trailCount, points = {} }
-				film.trails[item] = trail
+	for eye, trails in film.trails do
+		for _, item in eye.client.workspace:GetDescendants() do
+			if item:IsA("Trail") and item.Enabled and item.Attachment0 and item.Attachment1 then
+				local trail = trails[item]
+				if not trail then
+					film.trailCount += 1
+					trail = { id = film.trailCount, points = {} }
+					trails[item] = trail
+				end
+				local a, b = item.Attachment0.WorldPosition, item.Attachment1.WorldPosition
+				table.insert(trail.points, { now, numbers(a), numbers(b) })
 			end
-			table.insert(
-				trail.points,
-				{ now, numbers(item.Attachment0.WorldPosition), numbers(item.Attachment1.WorldPosition) }
-			)
 		end
 	end
 end
@@ -210,7 +213,16 @@ function Film:sink(name: string, heading: number, power: number, wanted: any?, p
 				return seconds, events
 			end
 		end
+		if self.recording then
+			break
+		end
 		self:run(0.1)
+	end
+	if self.recording and person:canShoot() then
+		-- The film cannot wait for a better moment.
+		print(`{self.scene}: {name}'s line {heading}, {power} does not end as wanted`)
+		self:hit(name, heading, power)
+		return 0, {}
 	end
 	error(`{self.scene}: {name}'s line {heading}, {power} does not work any more`, 2)
 end
@@ -295,32 +307,30 @@ local function describe(film: any, eye: any, cut: any, t: number, options: any):
 	end
 
 	-- Shot.scene describes a trail by where its ends are now; that is how we find it again.
-	if eye == film.eye then
-		local since = cut.trailsUntil or film.game.session.now - HISTORY
-		line.trails = {}
-		for item, trail in film.trails do
-			local last = trail.points[#trail.points]
-			local points = {}
-			for index = #trail.points, 1, -1 do
-				if trail.points[index][1] <= since then
-					break
-				end
-				table.insert(points, 1, trail.points[index])
+	local since = cut.trailsUntil or film.game.session.now - HISTORY
+	line.trails = {}
+	for item, trail in film.trails[eye] do
+		local last = trail.points[#trail.points]
+		local points = {}
+		for index = #trail.points, 1, -1 do
+			if trail.points[index][1] <= since then
+				break
 			end
-			local own = nil
-			for _, described in scene.trails do
-				local a = described.history and described.history[1].a
-				if a and last and a[1] == last[2][1] and a[2] == last[2][2] and a[3] == last[2][3] then
-					own = described
-					own.history = nil
-				end
-			end
-			if #points > 0 or own then
-				table.insert(line.trails, { id = trail.id, look = own, points = points })
+			table.insert(points, 1, trail.points[index])
+		end
+		local own = nil
+		for _, described in scene.trails do
+			local a = described.history and described.history[1].a
+			if a and last and a[1] == last[2][1] and a[2] == last[2][2] and a[3] == last[2][3] then
+				own = described
+				own.history = nil
 			end
 		end
-		cut.trailsUntil = film.game.session.now
+		if #points > 0 or own then
+			table.insert(line.trails, { id = trail.id, look = own, points = points })
+		end
 	end
+	cut.trailsUntil = film.game.session.now
 
 	if options.gui then
 		local gui = client:dumpGui()
@@ -377,6 +387,7 @@ function Film:cut(name: string, beats: number, options: any)
 		})
 	end
 	local start, soundsFrom = self.game.session.now, #self.game.session.soundLog + 1
+	self.recording = true
 	for frame = 0, math.ceil(beats * BEAT * FPS) do
 		local t = frame / FPS
 		if options.before then
@@ -389,6 +400,7 @@ function Film:cut(name: string, beats: number, options: any)
 			table.insert(eye.lines, describe(self, eye.person, eye, t, options))
 		end
 	end
+	self.recording = false
 	for _, eye in eyes do
 		host.writeFile(`build/film/{self.scene}/{eye.name}.jsonl`, table.concat(eye.lines, "\n"))
 		table.insert(self.cuts, {

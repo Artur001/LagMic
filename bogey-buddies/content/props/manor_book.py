@@ -62,21 +62,21 @@ def _printing(p, number, half, long):
         left, right = sorted((side * (half - 16.5), side * (half - 5.2)))
         z, drawing = long / 2 - 9, number + (side > 0) * 2
         while z > -long / 2 + 14:
-            for row in range(5):
-                x, end = left, right - (4.5 if row == 4 else random.uniform(0, 0.8))
+            for row in range(4):
+                x, end = left, right - (4.5 if row == 3 else random.uniform(0, 0.8))
                 rows.append(((x + end) / 2, z, end - x))
                 while x < end - 0.7:
-                    word = min(random.uniform(1.2, 3.2), end - x)
+                    word = min(random.uniform(2.4, 5), end - x)
                     ink.stroke((x, z), (x + word, z), 0.42)
                     x += word + 0.55
                 z -= 1.35
-            z -= 2.9
+            z -= 3.2
             for line in DRAWINGS[drawing % len(DRAWINGS)]:
                 spots = [((left + right) / 2 + 2.6 * x, z - 2.6 * y) for x, y in line]
                 for a, b in zip(spots, spots[1:]):
                     ink.stroke(a, b, 0.24)
             drawing += 1
-            z -= 4.6
+            z -= 5.4
     p.facets(ink.points, ink.faces, color=FADED, parts=[block((w, 0.1, 0.42), (x, ink.height(x) - 0.04, z)) for x, z, w in rows if abs(z - 8) < 16][:12])
 
 

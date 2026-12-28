@@ -21,9 +21,9 @@ def _card(p, outline, color, parts, depth=0.34, y=0.0, turns=(0, 90), rim=None):
     """The same cut-out twice, slotted into each other like the trees of a pop-up book, with a pale cut edge."""
     for turn in turns:
         with p.group(at=(0, y, 0), rot=(0, turn, 0)):
-            p.prism(outline, depth, bevel=0.07, color=color, vary=0.03, parts=parts)
+            p.prism(outline, depth, bevel=0.05, color=color, vary=0.03, parts=parts)
             if rim:
-                p.prism([(x * 1.06, v * 1.03 - 0.06) for x, v in outline], depth * 0.5, bevel=0.03, color=rim, parts=False)
+                p.prism([(x * 1.06, v * 1.03 - 0.06) for x, v in outline], depth * 0.5, bevel=0, color=rim, parts=False)
 
 
 def _fir(p, tiers, height, color, light):
@@ -42,7 +42,7 @@ def _fir(p, tiers, height, color, light):
 def tree_a(p):
     """A tall fir of folded paper, 9.5 studs high."""
     _fir(p, 3, 2.9, "3F7A66", "5C9C80")
-    p.prism(star(0.62), 0.3, at=(0, 9.35, 0), color=FLAME, look="neon", parts=[orb(0.42)])
+    p.prism(star(0.62), 0.3, at=(0, 9.35, 0), bevel=0.04, color=FLAME, look="neon", parts=[orb(0.42)])
 
 
 @prop("haunt_tree_b", file="manor")
@@ -57,11 +57,11 @@ def tree_b(p):
         block((0.55, 2.6, 0.4), (-1.35, 4.85, 0), (0, 0, 52)),
         block((0.55, 3.0, 0.4), (1.25, 5.6, 0), (0, 0, -46)),
     ]
-    p.prism(softened(trunk, 0.18), 0.6, bevel=0.12, color=VELVET, parts=limbs)
-    p.prism(softened(trunk[:5] + trunk[7:9] + trunk[-3:], 0.2), 0.5, rot=(0, 78, 0), bevel=0.1, color=PLUM, parts=False)
+    p.prism(softened(trunk, 0.18), 0.6, bevel=0.06, color=VELVET, parts=limbs)
+    p.prism(softened(trunk[:5] + trunk[7:9] + trunk[-3:], 0.2), 0.5, rot=(0, 78, 0), bevel=0.05, color=PLUM, parts=False)
     leaves = [(-3.0, 5.9, 0.85), (-0.35, 8.9, 1.05), (2.9, 7.1, 0.9), (1.3, 7.6, 0.6), (-1.6, 6.7, 0.65)]
     for i, (x, y, size) in enumerate(leaves):
-        p.cylinder(size, 0.3, at=(x, y, 0.1 * (-1) ** i), axis="z", bevel=0.06, segments=18, color=(LILAC, PLUM, BERRY)[i % 3])
+        p.cylinder(size, 0.3, at=(x, y, 0.1 * (-1) ** i), axis="z", bevel=0.05, segments=16, color=(LILAC, PLUM, BERRY)[i % 3])
         p.cylinder(size * 0.62, 0.3, at=(x, y, 0.12 * (-1) ** i), axis="z", bevel=0.05, segments=14, color="C7A9EE", parts=False)
     for x in (-0.24, 0.24):
         p.ball((0.13, 0.2, 0.1), at=(x, 3.5, -0.3), color=PAGE, detail=2, parts=False)
@@ -80,7 +80,7 @@ def tree_c(p):
     for turn, tone in ((0, PLUM), (60, LILAC), (120, VELVET)):
         p.prism(softened(points, 0.35), 0.36, at=(0, 5.3, 0), rot=(0, turn, 0), bevel=0.08, color=tone, parts=round_card)
     for i, (x, y) in enumerate(((-1.1, 6.1), (0.9, 4.6), (0.5, 6.8))):
-        p.prism(star(0.42), 0.5, at=(x, y, 0), color=FLAME if i == 1 else PAGE, parts=False)
+        p.prism(star(0.42), 0.5, at=(x, y, 0), bevel=0.04, color=FLAME if i == 1 else PAGE, parts=False)
 
 
 @prop("haunt_bush", file="manor")
@@ -384,11 +384,11 @@ def armchair(p):
     p.cylinder(1.9, 0.9, at=(0, 5.8, 1.78), rot=(-8, 0, 0), axis="z", bevel=0.35, segments=24, **velvet)
     for side in p.mirror("x"):
         p.box((0.95, 1.5, 3.4), at=(2.05, 2.5, -0.05), bevel=0.35, **velvet)
-        p.cylinder(0.5, 3.4, at=(2.1, 3.2, -0.1), axis="z", bevel=0.18, **velvet)
+        p.cylinder(0.5, 3.4, at=(2.1, 3.2, -0.1), axis="z", segments=14, bevel=0.1, **velvet)
         p.ball(0.4, at=(1.75, 0.35, -1.2), color=BRASS, look="gloss", detail=2)
         p.ball(0.4, at=(1.75, 0.35, 1.2), color=BRASS, look="gloss", detail=2, parts=False)
     for x, y in ((-0.8, 4.0), (0.8, 4.0), (0, 5.0), (0, 3.1)):
-        p.button(0.17, at=(x, y, 0.98 + (y - 4) * 0.14), rot=(-98, 0, 0), color=FLAME, parts=False)
+        p.ball((0.17, 0.17, 0.08), at=(x, y, 0.98 + (y - 4) * 0.14), detail=1, color=FLAME, parts=False)
     p.lathe([(0.2, 0), (0.42, 0.2), (0.46, 0.55), (0.36, 0.5), (0.0, 0.3)], at=(2.1, 3.7, -0.7), segments=14, color=PAGE, parts=[rod(0.42, 0.5, (0, 0.25, 0))])
 
 
@@ -484,4 +484,4 @@ def leaf(p):
     """A loose page that blew out of the book, curled at two corners."""
     p.sheet([(-1.1, -1.5), (1.1, -1.5), (1.1, 1.5), (-1.1, 1.5)], 0.12, at=(0, 0.35, 0), rot=(-90, 0, 0), curl=50, color=PAGE, parts=[block((2.2, 2.9, 0.14))])
     for i in range(4):
-        p.box((1.4 - 0.4 * (i == 3), 0.05, 0.13), at=(-0.2 * (i == 3), 0.44, -0.8 + 0.5 * i), color=LILAC, parts=False)
+        p.box((1.4 - 0.4 * (i == 3), 0.05, 0.13), at=(-0.2 * (i == 3), 0.44, -0.8 + 0.5 * i), bevel=0.01, color=LILAC, parts=False)

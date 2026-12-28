@@ -2,6 +2,9 @@
 --[[
 	The holes on this client: loads the one that is played, builds what it looks like, runs the ball
 	simulation, and prepares the next hole in the background so that nobody ever sees a loading screen.
+
+	Whoever has finished can get a practice ball (Controllers/Practice.luau): `Holes.practice` is the same hole with a
+	simulation of its own, in which that ball is alone. Nothing about it leaves this device.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,6 +58,8 @@ local Holes = {
 	closed = Signal.new(), -- (hole)
 	happened = Signal.new(), -- (ball id, event, hole): bounces, splashes, the cup ... when they are seen
 	current = nil :: Hole?,
+	practice = nil :: Hole?,
+	PRACTICE = -1, -- the id of the practice ball
 }
 
 -- Milliseconds per frame spent on building: when everybody is waiting for it, between holes, while somebody plays.
@@ -128,7 +133,7 @@ local function open(serial: number)
 		sim = SimClient.new(loaded.world, serial, State.myId(), State.get("Collisions") == true),
 		built = loaded.built,
 	}
-	Holes.current = hole
+	Holes.current, Holes.practice = hole, nil
 	if old then
 		Holes.closed:fire(old)
 		old.built:destroy()
@@ -166,18 +171,57 @@ local function ballAtCup(hole: Hole): boolean
 	return false
 end
 
--- Whether the own ball may be hit right now.
-function Holes.canShoot(): boolean
+-- The hole with the ball the player has right now, the real one or the one for practice: `sim.me` is its id.
+function Holes.played(): Hole?
+	return Holes.practice or Holes.current
+end
+
+-- Puts a practice ball down, in the space of the hole. `pull`: how far the cup helps. Without a place it is gone.
+function Holes.practise(place: Vector3?, pull: number?)
 	local hole = Holes.current
+	if not place or not hole then
+		Holes.practice = nil
+		return
+	end
+	local old = Holes.practice
+	if old then
+		-- One tick ago, so that the next picture already shows it there.
+		local clock = old.sim.sim.clock - 1
+		HoleSim.push(old.sim.sim, Holes.PRACTICE, HoleSim.op("Place", clock, { pos = place }))
+		return
+	end
+	local sim = SimClient.new(hole.world, hole.serial, Holes.PRACTICE, false)
+	sim.time = Holes.clock(hole)
+	sim.sim.clock = math.floor(sim.time)
+	sim.ready = true
+	HoleSim.add(sim.sim, Holes.PRACTICE, place).ball.cupPull = pull or 0
+	sim.tracks[Holes.PRACTICE] = {
+		id = Holes.PRACTICE,
+		lag = 0,
+		offset = Vector3.zero,
+		shown = sim.time,
+		pos = place,
+		ball = nil,
+		aim = nil,
+		aimTime = 0,
+	}
+	local new = table.clone(hole)
+	new.sim = sim
+	Holes.practice = new
+end
+
+-- Whether the player's ball may be hit right now.
+function Holes.canShoot(): boolean
+	local hole = Holes.played()
 	return hole ~= nil
 		and State.get("Phase") == "Play"
-		and State.mine("Status") == "Playing"
+		and (Holes.practice ~= nil or State.mine("Status") == "Playing")
 		and SimClient.canShoot(hole.sim)
 end
 
--- Hits the own ball. `direction` is level, `power` goes from 0 to 1. Returns false when that is not possible now.
+-- Hits the player's ball. `direction` is level, `power` goes from 0 to 1. Returns false when that is not possible now.
 function Holes.shoot(direction: Vector3, power: number): boolean
-	local hole = Holes.current
+	local hole = Holes.played()
 	if not hole or not Holes.canShoot() then
 		return false
 	end
@@ -185,7 +229,9 @@ function Holes.shoot(direction: Vector3, power: number): boolean
 	if not message then
 		return false
 	end
-	Remotes.Shot:FireServer(message)
+	if hole == Holes.current then
+		Remotes.Shot:FireServer(message)
+	end
 	aiming = false
 	Holes.shot:fire(power, hole)
 	return true
@@ -195,6 +241,9 @@ end
 function Holes.aim(direction: Vector3, power: number)
 	local hole = Holes.current
 	local time = os.clock()
+	if Holes.practice then
+		power = 0 -- nobody else sees this ball
+	end
 	if not hole or (power <= 0 and not aiming) or (power > 0 and time - lastAim < AIM_INTERVAL) then
 		return
 	end
@@ -239,19 +288,32 @@ function Holes.start()
 				State.act("Ready", hole.serial)
 			end
 		end
+		local practice = Holes.practice
+		if practice and not SimClient.update(practice.sim, Holes.clock(hole), dt) then
+			-- It slept for a while: the ball lies where it was hit from.
+			local entry = practice.sim.sim.entries[Holes.PRACTICE]
+			Holes.practice = nil
+			Holes.practise(entry.ball.lastRest, entry.ball.cupPull)
+		end
 	end)
-	local ball = 0
+	local ball, on = 0, nil :: Hole?
 	local function pass(event)
-		Holes.happened:fire(ball, event, Holes.current)
+		Holes.happened:fire(ball, event, on)
 	end
 	Frame.on("World", function()
 		local hole = Holes.current
 		if hole then
-			hole.built:setFlagLift(if ballAtCup(hole) then 1 else 0)
+			local practice = Holes.practice
+			local close = ballAtCup(hole) or (practice ~= nil and ballAtCup(practice))
+			hole.built:setFlagLift(if close then 1 else 0)
 			hole.built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
 			for id in hole.sim.tracks do
-				ball = id
+				ball, on = id, hole
 				SimClient.drain(hole.sim, id, pass)
+			end
+			if practice then
+				ball, on = Holes.PRACTICE, practice
+				SimClient.drain(practice.sim, Holes.PRACTICE, pass)
 			end
 		end
 	end)

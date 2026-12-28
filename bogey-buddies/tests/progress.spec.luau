@@ -494,6 +494,65 @@ test("a race against the clock brings the patch of the course, but no medal", fu
 	game:finish()
 end)
 
+test("coins and wins go by the places of the podium", function()
+	-- Ben came for the last holes only: fewer strokes, but he stands behind Ana, who played them all. A robot stands
+	-- between them and counts for nothing.
+	local game = launch({ studio = false })
+	local ana, ben = join(game, "Ana"), join(game, "Ben")
+	waitLoaded(ana)
+	waitLoaded(ben)
+	check(game:reach("Play", 10), "no match")
+	local before = { profileOf(ana).coins, profileOf(ben).coins }
+	game.server:exec(function(env)
+		local Content = env.require(env.game:GetService("ReplicatedStorage").Shared.Content)
+		local Match = game:service("Match")
+		local setup, first, last = Match.setup(), racerOf(ana), racerOf(ben)
+		local robot = { name = "Robot", record = env.Instance.new("Folder"), holes = {} }
+		for number, id in setup.holes do
+			local par = Content.hole(id).par
+			first.holes[number] = { outcome = "Holed", strokes = par + 4, score = par + 4 }
+			robot.holes[number] = first.holes[number]
+			last.holes[number] = if number < 7
+				then { outcome = "Late", strokes = 0, score = par + 1 }
+				else { outcome = "Holed", strokes = 1, score = 1 }
+		end
+		Match.matchEnded:fire({
+			{ racer = first, place = 1, total = 60, strokes = 60, holesPlayed = 9 },
+			{ racer = robot, place = 2, total = 60, strokes = 60, holesPlayed = 9 },
+			{ racer = last, place = 3, total = 21, strokes = 3, holesPlayed = 3 },
+		}, setup)
+	end)
+	game:run(1)
+	equal(profileOf(ana).stats.wins, 1, "the win is Ana's")
+	equal(profileOf(ben).stats.wins, 0, "and not Ben's")
+	check(profileOf(ana).coins - before[1] > profileOf(ben).coins - before[2], "and so are the coins")
+	game:finish()
+end)
+
+test("saved help counts from the first hole on", function()
+	local game = launch({ studio = false })
+	local ana = join(game, "Ana", { userId = 561 })
+	waitLoaded(ana)
+	change(ana, function(profile)
+		profile.settings.help = "big"
+	end)
+	game:run(1)
+	ana:leave()
+	game:run(8)
+	ana = join(game, "Ana", { userId = 561 })
+	waitLoaded(ana)
+	check(
+		game:runUntil(function()
+			return ana:canShoot()
+		end, 10),
+		"Ana cannot play"
+	)
+	equal(racerOf(ana).record:GetAttribute("Help"), "big", "the setting is back")
+	equal(ana:ball().cupPull, 4, "the cup pulls")
+	check(racerOf(ana).helped, "and this match is not for the world lists")
+	game:finish()
+end)
+
 test("late, asleep, gone", function()
 	local game = launch({ studio = false })
 	local ana = join(game, "Ana", { userId = 551 })

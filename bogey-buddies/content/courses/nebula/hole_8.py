@@ -3,6 +3,7 @@
 from golfkit import outline, track
 from golfkit.course import hole
 
+from .dress import dust, moon, tracks
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, octagon, sky
 
 STEP, GAP, REACH = 0.5, 1.4, 4.0
@@ -52,7 +53,7 @@ def meteor_belt(h):
     # Moon dust at both ends of the road: it is safe, but nobody gets around it in one go.
     start.patch(side.stretch(0, 4), "Rough")
     green.patch(into.stretch(0, 4), "Rough")
-    h.island(around=[start, green], margin=9)
+    h.island(around=[start, green], margin=9, **moon("coral", 0.8))
 
     drift = h.decor("Slide", (0, 0, 0), (3, 0.8, -5), 15)
     h.place("robot_rider", (14, 3.5, -30, 0, 160, 0), solid=False, decor=drift)
@@ -60,6 +61,10 @@ def meteor_belt(h):
     h.scatter("crater_small", 1, scale=(0.8, 1.2))
     h.scatter(["screw_big", "moon_rock", "nut_big"], 1, scale=(0.5, 0.9))
     h.place("saucer", (38, 15, -58, 0, 150, 0), scale=1.7, solid=False)
+    # Beside the tee.
+    h.corner("moon_flag", 10.8, 0.5, 160, tint=dust("coral"))
+    h.corner("crystal_e", -9.8, 0.4, 200, tint=CYAN)
+    tracks(h, "coral", ("boots", [(-10, 7.5), (-2, 9), (6, 7), (9.2, 2.6)]))
     sky(h, [(-52, 18, -60, 1.6), (-30, 32, -100, 2)])
     h.place("tin_planet", (-16, 14, -108, 0, 0, 0), scale=1.9, tint=ORANGE, solid=False)
     h.light((cup[0], 7, cup[1]), LIME, 22)

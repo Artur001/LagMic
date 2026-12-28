@@ -86,5 +86,24 @@
 		"Ground": "B9875A",
 		"Rock": "C79A6B",
 		"Grass": "6DA94A"
+	},
+	"painted": {
+		"sky": "cove",
+		"Lighting": {
+			"EnvironmentDiffuseScale": 0.5,
+			"OutdoorAmbient": "A08FD0"
+		},
+		"Atmosphere": {
+			"Density": 0.2,
+			"Offset": 0,
+			"Haze": 0,
+			"Glare": 0
+		},
+		"Clouds": {
+			"Enabled": false
+		},
+		"Sky": {
+			"SunAngularSize": 0
+		}
 	}
 }

@@ -12,6 +12,7 @@ tune(
     # Sun, air and clouds are in the paint (textures/skies.py).
     painted={
         "sky": "clover",
+        "Lighting": {"EnvironmentDiffuseScale": 0.5, "OutdoorAmbient": "B0AFCE"},
         "Atmosphere": {"Density": 0.2, "Offset": 0, "Haze": 0, "Glare": 0},
         "Clouds": {"Enabled": False},
         "Sky": {"SunAngularSize": 0},

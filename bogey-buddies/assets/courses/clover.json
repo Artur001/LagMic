@@ -86,5 +86,24 @@
 		"LeafyGrass": "86A53E",
 		"Ground": "B27C48",
 		"Rock": "BE9160"
+	},
+	"painted": {
+		"sky": "clover",
+		"Lighting": {
+			"EnvironmentDiffuseScale": 0.5,
+			"OutdoorAmbient": "B0AFCE"
+		},
+		"Atmosphere": {
+			"Density": 0.2,
+			"Offset": 0,
+			"Haze": 0,
+			"Glare": 0
+		},
+		"Clouds": {
+			"Enabled": false
+		},
+		"Sky": {
+			"SunAngularSize": 0
+		}
 	}
 }

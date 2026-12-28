@@ -1,7 +1,7 @@
 --!strict
 --[[
 	The score card: everybody, hole by hole. Hold Tab, press View on a gamepad or tap the ranking; between
-	two holes it comes by itself. Rows slide when somebody overtakes.
+	two holes it comes by itself, and goes as soon as everybody has pressed the arrow. Rows slide when somebody overtakes.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +49,7 @@ type Row = {
 	place: TextLabel,
 	name: TextLabel,
 	friend: Kit.Icon,
+	ready: Frame, -- a tick on the picture: wants to go on
 	mark: Frame?, -- plays with a lot of help, or without any
 	total: TextLabel,
 	toPar: TextLabel,
@@ -66,6 +67,7 @@ local holesArea: ScrollingFrame
 local title: TextLabel
 local modeIcon: Kit.Icon
 local close: Kit.Button
+local goOn: Kit.Button -- in the place of the cross between two holes
 local help: Kit.Button -- how much help the player wants, one tap for the next level
 local outside: TextButton -- a tap beside the card closes it
 local rows: { [State.Record]: Row } = {}
@@ -154,6 +156,23 @@ local function newRow(record: State.Record): Row
 		Parent = left,
 	})
 	avatar.gui.Name = "Face"
+	local ready = make("Frame", {
+		Name = "Ready",
+		BackgroundColor3 = Kit.theme.good,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, PLACE + 20, 0.5, 7),
+		Size = UDim2.fromOffset(15, 15),
+		ZIndex = 4,
+		Visible = false,
+		Parent = left,
+	}, {
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		make("UIStroke", { Color = Kit.theme.white, Thickness = 1.5 }),
+		Kit.icon("check", { size = 11, colour = Kit.theme.white, cut = Kit.theme.good }, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+		}).gui,
+	})
 	local friend = Kit.icon("friends", { size = 15, colour = Kit.theme.good }, {
 		Name = "FriendMark",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -190,6 +209,7 @@ local function newRow(record: State.Record): Row
 		place = place,
 		name = name,
 		friend = friend,
+		ready = ready,
 		mark = nil,
 		total = total,
 		toPar = toPar,
@@ -206,6 +226,18 @@ local function removeRow(row: Row)
 	end
 	row.left:Destroy()
 	row.cells:Destroy()
+end
+
+local function betweenHoles(): boolean
+	return State.get("Phase") == "HoleResult"
+end
+
+-- Enough seen. The next hole begins at once when everybody thinks so.
+local function wantsToGoOn()
+	if shown and betweenHoles() and not State.mine("GoesOn") then
+		Kit.sound("ui_click")
+		State.act("GoOn")
+	end
 end
 
 local function build(): Kit.Screen
@@ -292,6 +324,21 @@ local function build(): Kit.Screen
 			Parent = body,
 		},
 	})
+	goOn = Kit.button({
+		icon = "arrow_right",
+		kind = "good",
+		round = true,
+		sound = "",
+		onClick = wantsToGoOn,
+		props = {
+			Name = "GoOn",
+			AnchorPoint = close.gui.AnchorPoint,
+			Position = close.gui.Position,
+			ZIndex = 3,
+			Parent = body,
+		},
+	})
+	Kit.hint(goOn.gui, Enum.KeyCode.ButtonA, "Space", UDim2.new(0.5, 0, 0, -4)) -- at the top, below are the rows
 	help = Kit.button({
 		onClick = function()
 			local helper = others("Helper")
@@ -322,6 +369,7 @@ local function layout(count: number, people: number)
 	local width = math.min(free.X / size - 20, FULL_WIDTH)
 	local top = Kit.display.top / size
 	close.gui.Size = UDim2.fromOffset(FINGER / size, FINGER / size)
+	goOn.gui.Size = close.gui.Size
 	local height = (free.Y - 16) / size - top
 	rowHeight = math.clamp(
 		math.floor((height - HEADER - 2 * PADDING) / math.max(people, 1)),
@@ -442,6 +490,7 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	local friendship: boolean? = if player and social then social.isFriend(player.UserId) else nil
 	local isFriend = friendship == true
 	row.friend.gui.Visible = isFriend
+	row.ready.Visible = betweenHoles() and record:GetAttribute("GoesOn") == true
 	local mark = if Racer.isMe(record) then nil else Marks.of(record)
 	if row.mark and (mark == nil or row.mark:GetAttribute("Help") ~= mark) then
 		row.mark:Destroy()
@@ -561,6 +610,7 @@ local function refresh()
 	local mode = Racer.mode()
 	modeIcon.set(mode.icon)
 	title.Text = mode.name
+	goOn.gui.Visible = betweenHoles() and not State.mine("GoesOn")
 	local below = if double.Visible and now == count then DOUBLE_DROP else 0
 	headMark.Position =
 		UDim2.fromOffset((now - 1) * cellWidth + (cellWidth - 26) / 2, (HEADER - 4 - 26) / 2 + below)
@@ -620,7 +670,7 @@ function Scores.show()
 	target.gui.Enabled = true
 	refresh()
 	-- Between two holes it goes away by itself, and with Tab when the key is let go.
-	local stays = not held and State.get("Phase") ~= "HoleResult"
+	local stays = not held and not betweenHoles()
 	close.gui.Visible = stays
 	outside.Visible = stays
 	Kit.appear(body.Parent :: Frame, 0.3)
@@ -689,6 +739,10 @@ function Scores.start()
 			Scores.show()
 		elseif input.KeyCode == Enum.KeyCode.ButtonSelect and not processed then
 			Scores.toggle()
+		elseif
+			not processed and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA)
+		then
+			wantsToGoOn()
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)

@@ -24,6 +24,7 @@ local HoleSim = require(ReplicatedStorage.Shared.Netcode.HoleSim)
 local Holes = require(script.Parent.Holes)
 local Kit = require(UI.Kit)
 local Mastery = require(ReplicatedStorage.Shared.Mastery)
+local Practice = require(script.Parent.Practice)
 local PreviewLevel = require(script.Parent.Parent.Aim.PreviewLevel)
 local Racer = require(UI.Racer)
 local Ranking = require(UI.Hud.Ranking)
@@ -89,13 +90,27 @@ local function react(kind: string)
 end
 
 local function useItem()
+	local holding = (State.mine("Item") or "") ~= ""
 	if State.mine("Status") ~= "Playing" then
-		return
-	elseif (State.mine("Item") or "") ~= "" then
+		if holding and State.get("Phase") == "Play" then
+			Kit.sound("item_denied")
+			if State.get("NextHoleId") ~= "" then
+				Toasts.show("You can use it on the next hole", "info")
+			end
+		end
+	elseif holding then
 		actions.itemUsed()
 		State.act("UseItem", HoleSim.packYaw(Camera.direction()))
 	elseif Racer.mode().items then
 		Kit.sound("item_denied")
+	end
+end
+
+local function putBack()
+	if Practice.active then
+		Practice.putBack()
+	else
+		State.act("Reset")
 	end
 end
 
@@ -160,7 +175,7 @@ local function onKey(key: Enum.KeyCode)
 			useItem() -- in the free view E flies up
 		elseif buttonOf(key) == actions.putBack then
 			-- The ball itself is put back by Controls.
-			if State.mine("Status") == "Playing" and (State.mine("Strokes") or 0) > 0 then
+			if Practice.active or State.mine("Status") == "Playing" and (State.mine("Strokes") or 0) > 0 then
 				actions.putBack.press(true)
 			end
 		elseif buttonOf(key) then
@@ -208,8 +223,8 @@ local function refresh()
 	-- On a phone the score card needs the place of the buttons.
 	local scores = others("Scores")
 	actions.show({
-		putBack = playing,
-		canPutBack = strokes > 0,
+		putBack = playing or Practice.active,
+		canPutBack = strokes > 0 or Practice.active,
 		look = phase == "Play",
 		looking = Camera.mode == "Free",
 		react = not (Kit.display.isCompact() and scores ~= nil and scores.isShown()),
@@ -225,7 +240,16 @@ local function refresh()
 	for _, record in State.records() do
 		active += if record:GetAttribute("Status") == "Playing" then 1 else 0
 	end
-	watching.show(seen, active > 1, phase == "Play" and status == "Waiting")
+	local waitFor, last = Practice.waitingFor()
+	watching.show({
+		seen = seen,
+		arrows = active > 1,
+		waiting = phase == "Play" and status == "Waiting",
+		offered = Practice.offered,
+		practising = Practice.active,
+		waitFor = waitFor,
+		last = last,
+	})
 	-- The feed shares its corner with "restart" and "skip".
 	feed.lift(if solo then 56 else 0)
 end
@@ -403,7 +427,9 @@ local function explainHurry(hurried: boolean?)
 	end, "clock", "info")
 end
 
-local function everyFrame()
+local calmFor = 0 -- seconds since the player aimed
+
+local function everyFrame(dt: number)
 	local controls = others("Controls")
 	local aiming = controls ~= nil and controls.aiming == true
 	if aiming ~= Hud.calm then
@@ -417,6 +443,11 @@ local function everyFrame()
 		Kit.fade(screen.root, seen)
 		Kit.fade(strip.pill, seen)
 		Kit.fade(strip.menu.gui, seen)
+	end
+	-- The item is for the own round. Its button fades by itself, so not while the whole screen does.
+	calmFor = if aiming then 0 else calmFor + dt
+	if calmFor > 0.3 then
+		actions.restItem(State.mine("Status") ~= "Playing")
 	end
 	showClock()
 	local helper = others("Helper")
@@ -462,14 +493,16 @@ function Hud.start()
 	strip.pill.Visible = false
 	ranking = Ranking.new(screen.root, openScores)
 	feed = Feed.new(screen.root)
-	watching = Watching.new(screen.root, function(step: number)
-		Camera.next(step)
-	end)
+	watching = Watching.new(screen.root, {
+		step = function(step: number)
+			Camera.next(step)
+		end,
+		practise = Practice.begin,
+		stop = Practice.stop,
+	})
 	announcer = Announcer.new(Kit.screen("HudNews", ORDER + 2).root)
 	actions = Actions.new(screen.root, {
-		putBack = function()
-			State.act("Reset")
-		end,
+		putBack = putBack,
 		look = function()
 			Camera.free()
 		end,
@@ -487,6 +520,7 @@ function Hud.start()
 	State.racerRemoved:connect(touch)
 	State.racerChanged:connect(onRacerChanged)
 	Camera.changed:connect(onCamera)
+	Practice.changed:connect(touch)
 	flying = Camera.mode == "Fly"
 	local scores = others("Scores")
 	if scores then

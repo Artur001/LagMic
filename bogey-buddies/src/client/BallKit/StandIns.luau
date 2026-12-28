@@ -13,6 +13,8 @@ type Row = { any }
 
 local StandIns = {}
 
+local RING_STRIPS, RING_RADIUS = 12, 0.72
+
 -- A disc through the middle of the ball shows as a band. Angles say which way its axis points.
 local function band(width: number, ry: number, rz: number, paint: number): Row
 	return { "C", 0, 0, 0, 0, ry, rz, width, 1.02, 1.02, paint }
@@ -155,7 +157,31 @@ function StandIns.hat(entry: Catalog.Entry): ArtTypes.Art
 	return art
 end
 
--- What wraps a ball: ice, a bubble, or the odd shape that Shape Swap turns it into.
+-- A ring of paper strips, like a paper chain, for the ball that is only for practice. It stands off the ball so that it
+-- never touches the pattern, and high enough to be seen from behind and above.
+local function paperRing(): { Row }
+	local rows = {}
+	local width = 2 * RING_RADIUS * math.tan(math.pi / RING_STRIPS) + 0.03
+	for index = 1, RING_STRIPS do
+		local angle = (index - 1) * 2 * math.pi / RING_STRIPS
+		rows[index] = {
+			"B",
+			RING_RADIUS * math.sin(angle),
+			0,
+			RING_RADIUS * math.cos(angle),
+			0,
+			math.deg(angle),
+			0,
+			width,
+			0.24,
+			0.05,
+			index % 2 + 1,
+		}
+	end
+	return rows
+end
+
+-- What wraps a ball: ice, a bubble, the paper ring, or the odd shape that Shape Swap turns it into.
 function StandIns.wrap(name: string): ArtTypes.Art
 	local paint: Row, rows: { Row }
 	if name == "ice_shell" then
@@ -167,6 +193,11 @@ function StandIns.wrap(name: string): ArtTypes.Art
 	elseif name == "bubble_shell" then
 		paint = { "D7F3FF", "Glass", 0.7, 0.15 }
 		rows = { { "S", 0, 0, 0, 0, 0, 0, 1.24, 1.24, 1.24, 1 } }
+	elseif name == "paper_ring" then
+		return {
+			paints = { { "FFFDF6", "SmoothPlastic" }, { "57B8FF", "SmoothPlastic" } },
+			pieces = { piece(paperRing(), "FFFDF6", false) },
+		}
 	elseif name == "shape_egg" then
 		paint = { "FFF6E0", "SmoothPlastic" }
 		rows =

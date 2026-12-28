@@ -31,6 +31,7 @@ export type Racer = {
 	strokes: number, -- on this hole
 	holes: { [number]: Rules.HoleScore }, -- by hole number
 	vote: number,
+	goesOn: boolean, -- has seen the score card and wants the next hole
 	lastInput: number, -- os.clock()
 	idle: boolean,
 	pull: number, -- of the cup, as decided on the tee: more than 0 with a lot of help
@@ -106,6 +107,7 @@ function Racers.add(player: Player?, name: string): Racer
 		strokes = 0,
 		holes = {},
 		vote = 0,
+		goesOn = false,
 		lastInput = os.clock(),
 		idle = false,
 		pull = 0,

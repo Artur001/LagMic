@@ -19,6 +19,7 @@ tune(
     # The pink morning, its air and its clouds are in the paint (textures/skies.py).
     painted={
         "sky": "frost",
+        "Lighting": {"EnvironmentDiffuseScale": 0.5, "OutdoorAmbient": "C2DCFB"},
         "Atmosphere": {"Density": 0.24, "Offset": 0, "Haze": 0, "Glare": 0},
         "Clouds": {"Enabled": False},
         "Sky": {"SunAngularSize": 0},

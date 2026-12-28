@@ -67,13 +67,7 @@
 		"Sky": {
 			"StarCount": 5000,
 			"SunAngularSize": 0,
-			"MoonAngularSize": 0,
-			"SkyboxFt": "sky_nebula_ft",
-			"SkyboxBk": "sky_nebula_bk",
-			"SkyboxLf": "sky_nebula_lf",
-			"SkyboxRt": "sky_nebula_rt",
-			"SkyboxUp": "sky_nebula_up",
-			"SkyboxDn": "sky_nebula_dn"
+			"MoonAngularSize": 0
 		},
 		"Terrain": {
 			"WaterColor": "7828A0",
@@ -94,6 +88,17 @@
 		"Slate": "B7AEDC",
 		"Rock": "5B4C96",
 		"Sand": "7A6CBC",
-		"Basalt": "6E64A8"
+		"Basalt": "6E64A8",
+		"Limestone": "D8AFD6",
+		"Sandstone": "E0B8A4",
+		"Pavement": "A3B2DE",
+		"Salt": "C6CD9C",
+		"Concrete": "9FC3D4"
+	},
+	"painted": {
+		"sky": "nebula",
+		"Sky": {
+			"StarCount": 0
+		}
 	}
 }
