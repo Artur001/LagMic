@@ -246,6 +246,42 @@ test("it is offered after the celebration, never starts by itself, and works on 
 	end
 end)
 
+test("in a headset the hand pulls it back, too, and who wants less movement gets a calm picture", function()
+	local game, ana = waiting({ input = "Gamepad", vr = true })
+	begin(game, ana)
+	local Code = enum(ana).KeyCode
+	local C = ana:act(function(env)
+		return env.CFrame
+	end)
+	local start = practiceBall(ana).pos
+	ana.client:moveVr("RightHand", C.new(0.3, 1.2, -0.4))
+	game:run(0.1)
+	ana.client:gamepad(Code.ButtonA, true)
+	game:run(0.1)
+	for step = 1, 10 do
+		ana.client:moveVr("RightHand", C.new(0.3, 1.2, -0.4 + step * 0.06))
+		game:run(FRAME)
+	end
+	game:run(0.1)
+	check(ana:controller("Controls").power > 0.15, "the hand gives no power")
+	ana.client:gamepad(Code.ButtonA, false)
+	game:run(1)
+	check((practiceBall(ana).pos - start).Magnitude > 2, "the ball did not roll")
+	equal(ana:mine("Strokes"), 1, "strokes that count")
+	game:finish()
+
+	game, ana = waiting({ viewport = { 1280, 720 }, reducedMotion = true })
+	begin(game, ana)
+	local camera = ana.client.workspace.CurrentCamera
+	local still = camera.FieldOfView
+	ana:shoot(AHEAD, 0.9)
+	for _ = 1, 40 do
+		game:run(0.05)
+		check(math.abs(camera.FieldOfView - still) < 0.01, "the picture zooms")
+	end
+	game:finish()
+end)
+
 test("nothing about it leaves the device", function()
 	local game, ana, ben = waiting()
 	local before = {}
