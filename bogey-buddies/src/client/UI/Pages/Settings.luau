@@ -106,6 +106,16 @@ local function addHelp(column: ScrollingFrame)
 		})
 		cards[level.id] = { gui = gui, rim = rim, tick = tick }
 	end
+	Kit.text("body", "After the first hit it counts from the next hole on.", {
+		LayoutOrder = 2,
+		TextSize = 14,
+		TextColor3 = theme.muted,
+		Size = UDim2.new(1, 0, 0, 20),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = group,
+	})
 	control("help", function(value)
 		for id, card in cards do
 			local on = id == value

@@ -8,8 +8,6 @@ local Client = script.Parent.Parent.Parent
 local Kit = require(Client.UI.Kit)
 local Pictures = require(Client.UI.Pages.Pictures)
 
-local make = Kit.make
-
 local ORDER = 16 -- above the HUD, below the score card and the menu
 local WIDTH, PICTURE = 440, 96
 
@@ -104,7 +102,6 @@ function Card.open(question: Question): Card
 	end
 	local yes = button("Yes", question.yes, "check", "good", 0)
 	button("No", question.no, "cross", "plain", 1)
-	make("UISizeConstraint", { MaxSize = Vector2.new(WIDTH, 154), Parent = panel })
 
 	return {
 		show = function(show: boolean)

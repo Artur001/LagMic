@@ -5,7 +5,10 @@ import math
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, sky, tunnel
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, inlay, sky, tunnel
+
+
+CUP = (-9, -71)
 
 
 @hole("nebula_7", "Tube Station", par=3, hint="Which train will you take?")
@@ -13,7 +16,7 @@ def tube_station(h):
     top, low = h.deck(y=7, **FELT), h.deck(**FELT)
     top.lane(width=10).straight(12).tee()
     top.rect(0, -16, 20, 11)
-    gadgets.gate(h, top.at(0, -20.5), width=6, period=5, open_share=0.52)
+    gadgets.gate(h, top.at(0, -20.5), width=6, period=4.4, open_share=0.6)
     low.rect(-4, -66, 32, 26)
 
     def line(entry, points, turn, neon, hoops=1, run=4.0):
@@ -35,8 +38,22 @@ def tube_station(h):
         around.append((7 + 9.5 * (1 - math.cos(a)), 6.7 - 5.2 * i / count, -28 - 9.5 * math.sin(a)))
     line((7, -21), [*around[:-1], (7, 1.4, -30), (7, 0, -50)], 0, LIME, hoops=2)
     low.patch(outline.rect(-4, -56.5, 40, 5), "Rough")  # a dusty platform: trains stop here
-    h.place("station_clock", (0.4, 0, -61, 0, 180, 0))  # stands between Express and the cup
-    low.cup(-9, -71)
+    h.place("station_clock", (-3.6, 0, -58.8, 0, 180, 0))  # stands between Express and the cup
+    low.cup(*CUP)
+    # The map of the station is painted on its floor: every line in its colour, from the tee to its tunnel, and from there
+    # to the cup.
+    for color, points in (
+        (PINK, [(-1.6, -6), (-1.6, -9), (-7, -14.4), (-7, -21.5)]),
+        (CYAN, [(0, -6), (0, -18.6)]),
+        (LIME, [(1.6, -6), (1.6, -9), (7, -14.4), (7, -21.5)]),
+    ):
+        inlay(h, [(x, 7, z) for x, z in points], color, 0.4)
+    for color, points in (
+        (PINK, [(-17, -53), (-17, -64), (-11.2, -69.8)]),
+        (CYAN, [(0, -53), (0, -57.5), (-7.8, -65.3), (-7.8, -68.7)]),
+        (LIME, [(7, -53), (7, -65), (1, -71), (-6.4, -71)]),
+    ):
+        inlay(h, [(x, 0, z) for x, z in points], color, 0.4)
     low.rail(outline.rect(-4, -66, 40, 40), 1.8)
     h.island(margin=8)
 
@@ -49,9 +66,9 @@ def tube_station(h):
     bar(h, (-10.6, 12.8, -24.8), (10.2, 12.8, -24.8), 0.6, "5561B8", "gloss")
     h.stand("station_tower", 16.5, -28, scale=1.05)
     h.stand("robot_conductor", 16.5, -58, turn=205, scale=1.2)
-    h.scatter("crater_small", 4, scale=(0.6, 1.2))
+    h.scatter("crater_small", 3, scale=(0.6, 1.2))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 4, clumps=2, scale=(0.8, 1.4))
-    h.scatter(["screw_big", "nut_big", "moon_rock"], 4, scale=(0.5, 0.9))
+    h.scatter(["screw_big", "nut_big", "moon_rock"], 2, scale=(0.5, 0.9))
     sky(h, [(-34, 18, -60, 1.6), (-14, 30, -96, 2), (30, 28, -86, 1.4)])
     h.light((-9, 7, -70), LIME, 20)
     h.light((0, 10, -36), CYAN, 20)

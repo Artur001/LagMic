@@ -32,7 +32,9 @@ class Club(Hole):
         # What Land expects of a hole: a floor to lie under, a way, a place for spectators.
         floor = Point(0, 0).buffer(kit.RADIUS, quad_segs=24)
         self.decks = [
-            SimpleNamespace(finished=SimpleNamespace(shape=floor), thickness=1.6, height=lambda spots: np.zeros(len(spots)))
+            SimpleNamespace(
+                finished=SimpleNamespace(shape=floor), thickness=1.6, height=lambda spots: np.zeros(len(spots))
+            )
         ]
         self.path, self.gallery = [(0, 0, 8), (0, 0, 0)], (0, 0, 0, 0, 0, 0)
 
@@ -126,10 +128,10 @@ def land(h):
         layers=(
             Layer(0.5, 0.35, "painted", "F4EBD9", ("F4EBD9", "SmoothPlastic"), 0.0),
             Layer(3.6, 0.6, "dirt", "F3E2CB", ("C08E58", "Cardboard"), 0.35),
-            Layer(0.6, 1.0, "painted", "2E8296", ("2E8296", "SmoothPlastic"), 0.1),
-            Layer(4.0, 3.2, "dirt", "D9BFA2", ("A97948", "Cardboard"), 0.9),
+            Layer(4.0, 2.6, "dirt", "D9BFA2", ("A97948", "Cardboard"), 0.9),
         ),
         shape=[Point(0, -26).buffer(17), Point(-20, -22).buffer(12)],
+        thread=None,
     )  # fmt: skip
 
 
@@ -168,32 +170,37 @@ def corners(h):
     h.block((14, 8, 3.6), (x, 4, z), (0, 24, 0))
     along = np.array([math.cos(math.radians(24)), -math.sin(math.radians(24))])
     for i, ball in enumerate(("melon", "galaxy", "beach", "candy")):
-        bx, bz = np.array([x, z]) + along * (i - 1.5) * 3.4
-        h.place(f"ball_{ball}", (bx, 3.75, bz - 0.2, 0, 24, 0), 2.9, solid=False)
+        bx, bz = (
+            np.array([x, z])
+            + along * (i - 1.5) * 3.4
+            + np.array([-math.sin(math.radians(24)), -math.cos(math.radians(24))]) * 0.6
+        )
+        h.place(f"ball_{ball}", (bx, 3.75, bz, 0, 24, 0), 2.9, solid=False)
 
 
 def toys(h):
     """Loose toys with a block inside, so that people bump into them."""
     for name, x, z, turn, size in (
-        ("club_blocks", 14.6, -12.6, 160, (3.4, 1.9, 1.8)),
+        ("club_blocks", 14.8, -11.2, 160, (3.4, 1.9, 1.8)),
         ("club_rings", 20.4, -6.6, 0, (2.6, 4.2, 2.6)),
-        ("club_yarn", 14.0, 13.4, 60, (2.6, 3.0, 2.6)),
-        ("club_jack", 21.2, 14.0, 30, (2.6, 2.6, 2.6)),
-        ("club_robot", -14.4, -10.4, 200, (2.2, 5.0, 1.4)),
+        ("club_yarn", 13.9, 11.4, 60, (2.6, 3.0, 2.6)),
+        ("club_jack", 18.7, 16.4, 45, (2.6, 2.6, 2.6)),
+        ("club_robot", -15.2, -9.6, 205, (2.2, 5.0, 1.4)),
         ("club_top", -23.6, 11.0, 20, (2.6, 2.6, 2.6)),
         ("club_mouse", -15.8, 9.6, -130, (2.0, 2.2, 3.2)),
         ("club_horse", -19.6, 15.6, -150, (1.8, 3.4, 4.0)),
-        ("club_caterpillar", 6.6, 18.4, 70, (1.8, 2.2, 6.4)),
+        ("club_caterpillar", 9.2, 20.0, 114, (1.8, 2.2, 6.4)),
         ("club_bell", -1.0, 25.4, 0, (3.4, 4.6, 1.0)),
         ("duck", 20.6, 4.6, 80, (2.4, 2.6, 3.2)),
-        ("ball_hedgehog", -4.8, 17.0, 0, None),
+        ("ball_hedgehog", -3.4, 16.2, 0, None),
     ):  # fmt: skip
         if size is None:
-            h.place(name, (x, 1.4, z, 20, 40, 0), 2.8, solid=False)
-            h.block((1.9, 2.4, 1.9), (x, 1.2, z))
+            h.place(name, (x, 1.75, z, 0, 150, 0), 2.8, solid=False)
+            h.block((1.9, 2.6, 1.9), (x, 1.5, z))
             continue
         h.place(name, (x, 0, z, 0, turn, 0), solid=False)
         h.block(size, (x, size[1] / 2, z), (0, turn, 0))
+    h.block((8.4, 0.3, 8.4), (0, 0.15, 18.6))
     # The drum beside the podium: from here one can jump onto the loft.
     h.place("club_trampoline", (-11.4, 0, -17.6, 0, 0, 0), solid=False)
     h.block((5.2, 1.3, 5.2), (-11.4, 0.65, -17.6))
@@ -210,11 +217,17 @@ def garden(h):
 def sky(h):
     """Clouds of cotton wool, and the worlds again, far away: there is more to see than this terrace."""
     for at, turn, scale in (
-        ((-62, 6, -92), 15, 1.9), ((66, 10, -98), -20, 2.0), ((84, -6, -44), -60, 1.8), ((-88, -12, -34), 60, 1.8), ((40, -16, 74), 170, 1.9), ((-60, -8, 66), 140, 1.8),
+        ((-62, 6, -92), 15, 1.9), ((66, 10, -98), -20, 2.0), ((-88, -12, -34), 60, 1.8), ((40, -16, 74), 170, 1.9), ((-60, -8, 66), 140, 1.8),
     ):  # fmt: skip
         h.place("club_cloud", (*at, 0, turn, 0), scale, solid=False)
-    for world, at, turn, scale in (("manor", (-44, 13, -84), 160, 3.4), ("clover", (47, 11, -78), 195, 3.4)):
-        h.place(f"club_world_{world}", (*at, 0, turn, 0), scale, solid=False)
+    for at, turn, scale in (
+        ((74, 27, -126), 200, 2.4),
+        ((-52, 28, -128), 160, 2.0),
+        ((-88, 14, 22), 70, 3.6),
+        ((66, 22, 78), 10, 3.2),
+        ((104, 30, -72), 120, 2.6),
+    ):
+        h.place("club_islet", (*at, 0, turn, 0), scale, solid=False)
 
 
 def ground(h):
@@ -225,6 +238,11 @@ def ground(h):
     ring = [kit.bearing(first + (last - first) * i / count, kit.RAIL - 0.55) for i in range(count + 1)]
     for a, b in zip(ring, ring[1:]):
         h.wall(a, b)
+    # Pockets between the things along the railing in which somebody could get stuck.
+    for i in range(4):
+        h.wall(kit.bearing(68 + 13 * i, 24.6), kit.bearing(81 + 13 * i, 24.6))
+    for start, end in ((50, 68), (120, 131), (131, 141), (171, 194), (228, 238), (238, 248), (248, 256), (268, 275)):
+        h.wall(kit.bearing(start, 25.6), kit.bearing(end, 25.6), height=12)
     # The podium and its steps.
     for x, wide, high in (*kit.PODIUM, *kit.PODIUM_STEPS):
         deep = kit.PODIUM_DEEP if wide > 3 else 4.4
@@ -242,6 +260,7 @@ def ground(h):
     h.wall((x1 + 0.1, z0), (x1 + 0.1, kit.WALL), foot=high - 1)
     h.wall((kit.SLIDE[1] + 0.3, z1), (x1, z1), height=3, foot=high)
     h.block((x1 - kit.STAIRS[1], high - 1, 0.6), ((x1 + kit.STAIRS[1]) / 2, (high - 1) / 2, z1 + 0.1))
+    h.wall((x1 + 0.1, z1 + 0.1), (x1 + 0.1, kit.WALL), height=high - 1)
     # The stairs, and walls beside them.
     sx0, sx1, count, run = kit.STAIRS
     for i in range(count - 1):

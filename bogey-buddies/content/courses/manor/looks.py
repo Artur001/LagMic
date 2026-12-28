@@ -90,7 +90,7 @@ def ghost_gate(h, at, period=5.0, phase=0.0, open_share=0.58):
     h.place("haunt_gate_ghost", at, mover=slide)
 
 
-def page_turn(h, at, period=6.0, phase=0.0, lift=11.0):
+def page_turn(h, at, period=6.0, phase=0.0, lift=7.5):
     """A page of the giant book that turns up and down like a drawbridge; 9 wide and 8 long, hinged at `at`."""
     half = lift / 2
     base = frames.to_matrix(at)
@@ -117,5 +117,6 @@ def wild_paper(h, trees=7, pumpkins=4, seed=1, small=6):
 
 
 def rug(deck, lane, distance, length=5.0, color="C8446C"):
-    """A shaggy rug across the lane. It swallows speed like sand: a place to wait for the next ghost."""
-    deck.patch(lane.stretch(distance - length / 2, distance + length / 2), "Sand", look="fabric", color=color)
+    """A shaggy rug across the lane. It swallows speed like sand, a place to wait for the next ghost, but lies
+    flat, so that no ball takes off at its edge."""
+    deck.patch(lane.stretch(distance - length / 2, distance + length / 2), "Sand", depth=0, look="fabric", color=color)

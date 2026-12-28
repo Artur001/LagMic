@@ -4,6 +4,7 @@ cross-sections than the kit's own, because they are long."""
 import dataclasses
 
 import numpy as np
+
 from golfkit import rails, track
 from golfkit.parts import Paint
 from golfkit.surface import beam_part
@@ -52,7 +53,7 @@ class IcePipe(track.HalfPipe):
     felt = False
 
     def __init__(self, h, start, radius=4.0):
-        super().__init__(h, start, radius, 88.0)
+        super().__init__(h, start, radius, 104.0)
         self.count = 10
         self.colors = track.Colors(("A9DDF5", "C9ECFB"), "5E9CC4", "F4F8FF", "D6F0FF", "Ice")
 
@@ -107,7 +108,9 @@ class Scarf(track.Bridge):
             foot = st.middle + st.right * sign * (half - 0.45)[:, None]
             for i in range(len(st) - 1):
                 tall = (-0.4, self.rail_height + 0.01 * (i % 2))
-                parts.append(beam_part(foot[i], foot[i + 1], st.right[i], st.up[i], (-0.45, 0.45), tall, edge, 0.1, 0.1))
+                parts.append(
+                    beam_part(foot[i], foot[i + 1], st.right[i], st.up[i], (-0.45, 0.45), tall, edge, 0.1, 0.1)
+                )
         self.hole.scenery("rail", parts=parts)
 
 

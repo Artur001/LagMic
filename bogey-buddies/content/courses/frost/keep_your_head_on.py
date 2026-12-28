@@ -1,4 +1,3 @@
-from golfkit import track
 from golfkit.course import hole
 
 from .dress import forest, snowfall, street_lamp

@@ -25,6 +25,8 @@ def first_frost(h):
     h.stand("owl_house", x + 9, z - 8, turn=150)
     h.stand("log_stack", -14, -23, turn=-80)
     h.stand("snow_pile", 8.5, -5, turn=30)
+    h.stand("washing_line", 21, -26, turn=20)
+    h.stand("birch_a", -20, -8)
     h.light((-8.5, 3, -14), "FFB35C", range=14)
     h.light((8.5, 4, -15), "FFB35C", range=14)
     for d in (30, 36):

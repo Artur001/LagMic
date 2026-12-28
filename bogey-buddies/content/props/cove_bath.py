@@ -16,7 +16,7 @@ SOCK = ("E8506E", "FFF0DC", "3FB7B0", "FFF0DC")
 @prop("bay_tap", file="cove")
 def tap(p):
     """The tap somebody left running. 11 high; the water falls 6 studs in front of it."""
-    p.lathe([(1.6, 0), (1.9, 0.1), (1.9, 0.6), (1.2, 1.1), (1.05, 2.4), (1.25, 2.7), (1.25, 3.2), (1.0, 3.4)], segments=20, look="metallic", color=BRASS,
+    p.lathe([(1.6, 0), (1.9, 0.1), (1.9, 0.6), (1.2, 1.1), (1.05, 2.4), (1.25, 2.7), (1.25, 3.2), (1.0, 3.4)], segments=16, look="metallic", color=BRASS,
             parts=[rod(1.9, 0.6, (0, 0.3, 0)), rod(1.1, 2.8, (0, 1.9, 0))])
     p.tube([(0, 3.0, 0), (0, 7.4, 0), (0, 9.8, -1.3), (0, 10.3, -3.3), (0, 9.6, -5.2), (0, 7.9, -6.0)], 0.85, look="metallic", color=BRASS)
     p.cylinder(1.12, 0.8, at=(0, 7.7, -6.0), segments=18, bevel=0.14, look="metallic", color="D99A2B")
@@ -44,7 +44,7 @@ def tub(p):
     """The belly of the bath tub under a round deck of radius 13 at y = 0, on four brass lion's paws that reach 11 down."""
     p.handmade = 0
     curve = [(14.3, 0.35), (14.9, 0.0), (14.7, -0.75), (13.9, -1.2), (13.0, -2.6), (10.2, -4.2), (6.4, -5.2), (3.0, -5.6)]
-    p.lathe([*curve, (3.0, -5.2), (6.2, -4.8), (9.8, -3.8), (12.6, -2.2), (13.4, -0.6), (14.3, 0.35)], segments=30, look="gloss", material="SmoothPlastic", color=PORCELAIN,
+    p.lathe([*curve, (3.0, -5.2), (6.2, -4.8), (9.8, -3.8), (12.6, -2.2), (13.4, -0.6), (14.3, 0.35)], segments=26, look="gloss", material="SmoothPlastic", color=PORCELAIN,
             gradient=("BFD6DE", PORCELAIN), smooth=False,
             parts=[rod(13.9, 0.9, (0, -1.75, 0)), rod(12.4, 0.9, (0, -2.65, 0)), rod(10.4, 0.9, (0, -3.55, 0)), rod(7.6, 0.9, (0, -4.45, 0))])
     for k in range(4):
@@ -82,7 +82,7 @@ def bubbles(p):
     bob = p.decor("Slide", (0, 0, 0), (0, 0.7, 0), period=4)
     for i, (x, y, z, r) in enumerate(((0, 0.7, 0, 1.25), (1.5, 0.4, 0.3, 0.85), (-1.35, 0.45, 0.4, 0.95), (0.5, 0.3, -1.2, 0.7), (-0.8, 0.2, -1.1, 0.55), (0.5, 2.5, 0.2, 0.55), (-0.7, 3.3, 0, 0.36))):
         glassy = i in (1, 3, 5, 6)
-        p.ball(r, at=(x, y, z), detail=4 if r > 0.8 else 3, look="glass" if glassy else "gloss", material=None if glassy else "SmoothPlastic",
+        p.ball(r, at=(x, y, z), detail=3 if r > 0.6 else 2, look="glass" if glassy else "gloss", material=None if glassy else "SmoothPlastic",
                color="D8F6FF" if glassy else "FDFEFF", decor=bob if y > 2 else 0)
         p.ball(r * 0.2, at=(x - r * 0.4, y + r * 0.62, z - r * 0.62), detail=1, color="FFFFFF", decor=bob if y > 2 else 0, parts=False)
 
@@ -131,7 +131,7 @@ def gatepost(p):
     """A post beside a ferry gate, with the rope its roller hangs on."""
     p.handmade = 0
     p.cylinder(0.42, 3.4, foot=(0, -0.3, 0), segments=12, bevel=0.1, color=CREAM, material="Wood", solid="Wood")
-    p.ball(0.5, at=(0, 3.35, 0), detail=3, look="neon", color=GOLD)
+    p.ball(0.5, at=(0, 3.35, 0), detail=2, look="neon", color=GOLD)
 
 
 # The sock kraken ------------------------------------------------------------------------------------------------------

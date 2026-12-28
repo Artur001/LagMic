@@ -13,7 +13,7 @@ def icicle_organ(h):
     deck.circle(*tail.xz(-1), 8.5)
     lane.tee()
     lane.cup(-1)
-    deck.rail(lane.stretch(8, 90), 1.8)
+    deck.rail(lane.stretch(8, 90), 2.6)
     deck.rail(outline.circle(*lane.xz(-1), 11), 1.7)
     deck.patch(lane.stretch(12, 34), "Ice")
     deck.patch(lane.stretch(54, 82), "Ice")

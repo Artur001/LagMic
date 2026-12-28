@@ -32,7 +32,7 @@ seconds. The groups are `dataStore`, `memoryStore`, `messaging`, `teleport`, `so
 | `coreScriptsDelay` | Seconds until `StarterGui:SetCore` works on a new client (0.5). |
 
 `session:addClient` understands `friends`, `displayName`, `partyId`, `followUserId`, `accountAge`, `locale`, `country`, `policy`, `joinData`,
-`canChat = false`, `chatGroups = { "9-12" }`, `haptics`, `tenFoot`, `reducedMotion`, `preferredTextSize = "Large"`, `preferredTransparency` and
+`canChat = false`, `chatGroups = { "9-12" }`, `haptics`, `tenFoot`, `vr = true` (then `client:moveVr("RightHand", cframe)` moves a hand), `reducedMotion`, `preferredTextSize = "Large"`, `preferredTransparency` and
 `gameSettings = { MouseSensitivity = 2, CameraYInverted = true }` (what `UserSettings()` answers).
 
 ## Doing things as a player

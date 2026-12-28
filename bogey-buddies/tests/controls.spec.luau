@@ -628,11 +628,11 @@ test("a newcomer sees how to shoot, until the first shot", function()
 	end)
 	local member = game.server.game:GetService("Players"):GetPlayers()[1]
 	game:service("Channel").tell(member, "Profile", profile)
-	game:run(4)
-	local hand = ana.client.player.PlayerGui.Aim.Guide
+	game:run(1)
+	local hand = ana.client.player.PlayerGui.Aim.Root.Guide
 	equal(hand.Visible, false, "help too early")
 	game:run(5.5)
-	equal(hand.Visible, true, "no help after 8 s")
+	equal(hand.Visible, true, "no help after a while")
 	local x, y = grab(ana, 1)
 	drag(game, finger(ana, 1), x, y, x, y + 60)
 	equal(hand.Visible, false, "help while the player tries it")

@@ -3,6 +3,13 @@
 You need a PC or Mac with [Roblox Studio](https://create.roblox.com/) and your Roblox account. Do the steps in this order.
 Steps 1 and 2 are enough to play with friends today. Step 3 makes it pretty, step 4 is optional.
 
+## 0. Get the files onto your computer (3 minutes)
+
+1. Open the repository on GitHub in your browser. If you see no folder called `bogey-buddies`, pick the branch
+   `claude/jolly-johnson-gmlh2b` in the menu at the top left of the list of files.
+2. Press the green **Code** button, then **Download ZIP**.
+3. Unpack the file (Windows: right-click, **Extract All**; Mac: double-click). Everything you need is in the folder `bogey-buddies`.
+
 ## 1. Try it (2 minutes)
 
 1. Open `BogeyBuddies.rbxl` with Roblox Studio (double-click).

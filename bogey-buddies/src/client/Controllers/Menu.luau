@@ -80,7 +80,9 @@ function Menu.covers(): number
 	if not shown or not current then
 		return 0
 	end
-	return math.min((current.panel.gui.Size.X.Offset - current.place.X.Offset) / Kit.display.size.X, 1)
+	local whole = Kit.display.size.X
+	local edge = (whole - current.screen.root.AbsoluteSize.X / Kit.display.factor) / 2
+	return math.min((edge + current.panel.gui.Size.X.Offset - current.place.X.Offset) / whole, 1)
 end
 
 local function entryOf(id: string): Entry

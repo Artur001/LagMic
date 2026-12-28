@@ -22,7 +22,7 @@ def loop_the_loop(h):
     green.rect(x, z, 17, 26)
     green.patch(out.stretch(5, 11), "Rough")
     calm = green.lane(left.end(), width=6).left(35, 7).right(35, 7).straight(17).right(50, 8).straight(11)
-    out.cup(-10, -2)
+    out.cup(-11, -1.2)
     green.rail(outline.rect(6, -45, 60, 70), 1.9)
     h.connect(left.at(-1), calm.at(1))
     h.island()
@@ -39,13 +39,20 @@ def loop_the_loop(h):
     top = (x + 3) / 2
     for a in (68, 112):
         a = math.radians(a)
-        bar(h, (-0.7, high + 8.2 * math.sin(a), middle + 8.2 * math.cos(a)), (x + 3.7, high + 8.2 * math.sin(a), middle + 8.2 * math.cos(a)), 0.4, "C9D2F0", "gloss")
+        bar(
+            h,
+            (-0.7, high + 8.2 * math.sin(a), middle + 8.2 * math.cos(a)),
+            (x + 3.7, high + 8.2 * math.sin(a), middle + 8.2 * math.cos(a)),
+            0.4,
+            "C9D2F0",
+            "gloss",
+        )
     h.place("glow_star", (top, high + 11.2, middle, 0, 0, 8), scale=1.9, tint="FFE27A", solid=False)
-    h.stand("robot_golfer", -12, -6, turn=205)
-    h.stand("neon_arrow", 11.5, -8, turn=180, tint=CYAN)
+    h.stand("robot_dizzy", -13, -42, turn=215)
+    h.stand("neon_arrow", -13, -8, turn=180, tint=PINK, scale=1.1)
     h.stand("moon_cheese", -16, -40, turn=60, scale=1.3)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 2, clumps=2, scale=(0.8, 1.4))
-    h.scatter("crater_small", 3, scale=(0.6, 1.3))
+    h.scatter("crater_small", 2, scale=(0.6, 1.3))
     h.stand("nut_big", 13, -14, turn=20)
     sky(h, [(-32, 14, -58, 1.6), (-22, 28, -86, 2)])
     h.place("tin_planet", (-20, 16, -70, 0, 0, 0), scale=1.7, tint=ORANGE, solid=False)

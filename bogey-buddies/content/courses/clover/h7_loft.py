@@ -49,5 +49,13 @@ def up_to_the_loft(h):
     h.stand("sunflowers", -9.5, -30, 160)
     farm.grow(h, 25, trees=6, bushes=4, flowers=5, pumpkins=3)
     farm.sky(h, ("a", -44, 12, -84, 15, 1.1), ("b", 40, 8, -40, 0, 1.2), ("c", 16, 16, -136, 5, 1.0))
+    # Our own flight: the planned one ends up behind the roof.
+    h.flyover = [
+        [-6, 7.5, -83.3, 0, 0.5, -94.3],
+        [27, 15, -84, 0, 4, -72],
+        [-4.7, 21, -40.5, 0, 0, -71.8],
+        [4.9, 15.5, -16.9, 0.4, 8, -52.3],
+        [0, 8.2, 11.8, 0, 0.5, -7],
+    ]
     h.sound("conveyor", (0, 4, -34), range=30)
     h.sound("meadow", (0, 3, -85), range=50)

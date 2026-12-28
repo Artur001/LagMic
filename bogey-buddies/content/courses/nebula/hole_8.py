@@ -5,7 +5,7 @@ from golfkit.course import hole
 
 from .pieces import CYAN, FELT, LIME, ORANGE, PINK, octagon, sky
 
-STEP, GAP, REACH = 0.5, 1.6, 5.5
+STEP, GAP, REACH = 0.5, 1.4, 4.0
 
 
 @hole("nebula_8", "Meteor Belt", par=3, hint="Wait until a meteor drifts by.")
@@ -13,16 +13,18 @@ def meteor_belt(h):
     h.gravity = 0.5
     y = 7 * STEP
     start = h.deck(y=y, **FELT)
-    lane = start.lane(width=12).straight(14).tee()
+    start.lane(width=12).straight(14).tee()
     start.open(outline.rect(1.5, -14, 6, 2.5))
     start.rail(outline.rect(0, -7, 24, 24), 1.8)
     z = -14
-    stops = (0, -5, 5, 0)  # the still meteors lie to the left and to the right, so nobody flies over all of them at once
+    stops = (0, -3, 3, 0)  # the still meteors lie to the left and to the right, so nobody flies over all of them at once
     for i in range(3):
         # A slow meteor of dust, 9 long, then one that stands still, 8 long: the place to wait for the next.
         y -= STEP
         z -= GAP + 4.5
-        slide = h.mover("Slide", ((stops[i] + stops[i + 1]) / 2 - REACH, y, z), (2 * REACH, 0, 0), 12, phase=(0.25, 0.75, 0.25)[i])
+        slide = h.mover(
+            "Slide", ((stops[i] + stops[i + 1]) / 2 - REACH, y, z), (2 * REACH, 0, 0), 12, phase=(0.25, 0.75, 0.25)[i]
+        )
         middle = (stops[i] + stops[i + 1]) / 2
         h.place("meteor_ride", (middle - REACH, y, z, 0, 0, 0), mover=slide)
         z -= 4.5 + GAP
@@ -47,12 +49,12 @@ def meteor_belt(h):
     green.patch(into.stretch(0, 4), "Rough")
     h.island(around=[start, green], margin=9)
 
-    h.stand("robot_golfer", 10.5, -5, turn=165)
-    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 4, clumps=3, scale=(0.8, 1.4))
+    drift = h.decor("Slide", (0, 0, 0), (3, 0.8, -5), 15)
+    h.place("robot_rider", (14, 3.5, -30, 0, 160, 0), solid=False, decor=drift)
+    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 3, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 2, scale=(0.6, 1.2))
     h.scatter(["screw_big", "moon_rock", "nut_big"], 2, scale=(0.5, 0.9))
     h.place("saucer", (22, 10, -48, 0, 150, 0), scale=1.3, solid=False)
-    h.place("sandwich", (15, 3, -26, 20, 40, 30), scale=0.7, solid=False)
     sky(h, [(-52, 18, -60, 1.6), (-30, 32, -100, 2)])
     h.place("tin_planet", (-16, 14, -108, 0, 0, 0), scale=1.9, tint=ORANGE, solid=False)
     h.light((cup[0], 7, cup[1]), LIME, 22)

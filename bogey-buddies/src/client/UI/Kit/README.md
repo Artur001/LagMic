@@ -63,6 +63,7 @@ list.gui.Parent = panel.body; list.set(items) -- refresh(), reveal(index)
 local leave = Kit.focus.enter(panel.gui, close, firstButton)
 Kit.dialog({ title = "Leave?", text = "Your round ends.", choices = { { text = "Leave", kind = "bad", onClick = go }, { text = "Stay" } } })
 Kit.tooltip(button.gui, "Free look") -- mouse and gamepad only
+Kit.hint(button.gui, Enum.KeyCode.ButtonY, "F") -- small sign: which button or key does the same; none on touch
 ```
 **Motion.** Respects "less motion": then things are in their final place at once and only fade.
 ```luau

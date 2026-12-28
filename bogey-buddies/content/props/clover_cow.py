@@ -158,17 +158,3 @@ def cow_head(p):
         color="F0BE4E",
         material="Grass",
     )
-
-
-@prop("cow_bell", file="clover")
-def cow_bell(p):
-    """A brass bell, 3 high, on a red strap; hangs from its origin."""
-    p.lathe(
-        [(0, -0.4), (0.8, -0.5), (1.0, -1.2), (1.5, -2.6), (1.35, -2.75), (0, -2.4)],
-        segments=20,
-        color=BRASS,
-        look="metallic",
-        parts=[rod(0.95, 1.1, (0, -0.95, 0)), rod(1.4, 1.1, (0, -2.1, 0))],
-    )
-    p.ball(0.4, at=(0, -2.9, 0), detail=2, color=INK)
-    p.box((1.0, 0.5, 2.2), at=(0, -0.25, 0), bevel=0.12, color=RED)

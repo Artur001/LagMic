@@ -15,13 +15,13 @@ def robot_works(h):
     # The stamping machine beside each still tile pushes lazy balls over to the belt that helps.
     for distance, way in ((14, 1), (32, -1)):
         gadgets.conveyor(h, lane.at(distance, -2 * way), speed=15, tint=LIME)
-        gadgets.conveyor(h, lane.at(distance, 2 * way, turn=180), length=4, speed=9, tint=PINK)
+        gadgets.conveyor(h, lane.at(distance, 2 * way, turn=180), length=4, speed=6, tint=PINK)
         gadgets.piston(h, lane.at(distance + 9, -4 * way, turn=-90 * way), period=4, phase=0.25 + 0.25 * way)
     h.place("oil_can", lane.at(-15, -1.4), tint=ORANGE)
-    deck.cup(x - 2.5, z + 4)
+    deck.cup(x - 2.5, z + 3)
     deck.rail(outline.circle(x, z, 14), 1.8)
     h.path = [(0, 0, -3), (-2, 0, -9), (-2, 0, -20), (2, 0, -27), (2, 0, -38), (0, 0, -47), *(
-        (lane.xz(d)[0], 0, lane.xz(d)[1]) for d in (52, 58, 64, 70, 76)), (x - 2.5, 0, z + 4)]  # fmt: skip
+        (lane.xz(d)[0], 0, lane.xz(d)[1]) for d in (52, 58, 64, 70, 76)), (x - 2.5, 0, z + 3)]  # fmt: skip
     h.island()
 
     # The packing hall: two robots, boxes, and a frame full of cogwheels over the way.
@@ -31,11 +31,15 @@ def robot_works(h):
     h.stand("star_box", 9.5, -34.5, turn=70, scale=0.85)
     h.stand("star_box", -11.5, -15, turn=40, scale=1.1)
     h.stand("control_desk", -11.5, -8, turn=215)
-    h.stand("robot_golfer", 14, -52, turn=160)
+    h.stand("robot_boxed", 13.5, -45, turn=150, scale=1.1)  # they have packed him too
     for side in (-1, 1):
         bar(h, (side * 6.6, -2, -50.5), (side * 6.6, 12, -50.5), 0.9, "5561B8", "gloss")
     bar(h, (-7.2, 12, -50.5), (7.2, 12, -50.5), 1.0, "5561B8", "gloss")
-    for at, scale, color in (((-3.6, 13.6, -50.5), 1.0, ORANGE), ((1.9, 14.2, -50.5), 1.15, PINK), ((6.9, 12.4, -50.5), 0.75, CYAN)):
+    for at, scale, color in (
+        ((-3.6, 13.6, -50.5), 1.0, ORANGE),
+        ((1.9, 14.2, -50.5), 1.15, PINK),
+        ((6.9, 12.4, -50.5), 0.75, CYAN),
+    ):
         h.place("gear_big", (*at, 0, 0, 0), scale=scale, tint=color, solid=False)
     h.scatter(["screw_big", "nut_big", "oil_can"], 7, clumps=3, scale=(0.5, 0.9))
     h.scatter("crater_small", 4, scale=(0.6, 1.2))

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Art = require(script.Parent.Parent.Art)
 local ArtLibrary = require(script.Parent.Parent.World.ArtLibrary)
 local Colours = require(ReplicatedStorage.Shared.Colours)
+local Screen = require(script.Parent.Parent.UI.Kit.Screen)
 
 export type Tag = {
 	gui: BillboardGui,
@@ -21,6 +22,7 @@ export type Tag = {
 	alpha: number, -- shown now, 0 to 1
 	written: number,
 	halfWidth: number, -- pixels
+	height: number,
 }
 
 local INK = Color3.fromHex("2B2540")
@@ -131,12 +133,13 @@ end
 
 function Tags.new(racer: Configuration, carrier: BasePart): Tag
 	local record: any = racer
+	local factor = math.max(Screen.factor, 1) -- as large as the rest of the interface
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.ClipsDescendants = false
-	gui.Size = UDim2.fromOffset(200, HEIGHT + 4)
+	gui.Size = UDim2.fromOffset(200 * factor, (HEIGHT + 4) * factor)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.Adornee = carrier
 
@@ -151,6 +154,9 @@ function Tags.new(racer: Configuration, carrier: BasePart): Tag
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = pill
+	local scale = Instance.new("UIScale")
+	scale.Scale = factor
+	scale.Parent = pill
 	local edge = Instance.new("UIStroke")
 	edge.Color = INK
 	edge.Thickness = 1.5
@@ -188,7 +194,8 @@ function Tags.new(racer: Configuration, carrier: BasePart): Tag
 		drawn = {},
 		alpha = 0,
 		written = -1,
-		halfWidth = 12 + (utf8.len(label.Text) or 8) * 3.6,
+		halfWidth = (12 + (utf8.len(label.Text) or 8) * 3.6) * factor,
+		height = HEIGHT * factor,
 	}
 	if record:GetAttribute("Bot") then
 		addSign(tag, Art.get():icon("bot"), robot)
@@ -261,7 +268,7 @@ function Tags.update(tag: Tag, eye: Eye, top: Vector3, hidden: boolean, dt: numb
 				local reach = 1.6 * eye.focal / cupDepth + 6
 				if
 					math.abs(x - cupX) < tag.halfWidth + reach
-					and math.abs(y - HEIGHT / 2 - cupY) < HEIGHT / 2 + reach
+					and math.abs(y - tag.height / 2 - cupY) < tag.height / 2 + reach
 				then
 					wanted = math.min(wanted, 0.15)
 				end

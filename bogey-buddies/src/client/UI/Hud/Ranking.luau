@@ -110,7 +110,7 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 		Parent = face,
 	})
 	Kit.tooltip(gui, "Score card (hold Tab)")
-	Kit.hint(gui, Enum.KeyCode.ButtonSelect, "Tab", UDim2.fromOffset(4, 14))
+	Kit.hint(gui, Enum.KeyCode.ButtonSelect, "Tab", UDim2.fromOffset(-10, 14))
 	Kit.display.changed:connect(function()
 		gui.Position = UDim2.new(1, -10, 0, Kit.display.top)
 	end)

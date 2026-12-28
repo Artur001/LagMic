@@ -44,16 +44,26 @@ def star_machine(h):
     # The table: one tilted plate, straight sides and a top of seven sides, all of it behind glass.
     wall = LAUNCH - 3.6
     middle, half = (LEFT + RIGHT) / 2, (RIGHT - LEFT) / 2
-    arch = [(middle + half * math.cos(a), ARCH - half * math.sin(a)) for a in (math.radians(180 * k / 7) for k in range(8))]
+    arch = [
+        (middle + half * math.cos(a), ARCH - half * math.sin(a)) for a in (math.radians(180 * k / 7) for k in range(8))
+    ]
     under = [((x - middle) * (1 + SPARE / half) + middle, (z - ARCH) * (1 + SPARE / half) + ARCH) for x, z in arch]
-    for (first, last, tone) in ((FOOT, -38, "8E97DE"), (-38, -51, "7F88D2"), (-51, ARCH, "8E97DE")):
-        plate(h, [on(LEFT - SPARE, first), on(RIGHT + SPARE, first), on(RIGHT + SPARE, last), on(LEFT - SPARE, last)], [tone])
+    for first, last, tone in ((FOOT, -38, "8E97DE"), (-38, -51, "7F88D2"), (-51, ARCH, "8E97DE")):
+        plate(
+            h,
+            [on(LEFT - SPARE, first), on(RIGHT + SPARE, first), on(RIGHT + SPARE, last), on(LEFT - SPARE, last)],
+            [tone],
+        )
     plate(h, [on(*under[0]), on(*under[1]), on(*under[6]), on(*under[7])], ["7F88D2"])
     plate(h, [on(*under[1]), on(*under[2]), on(*under[5]), on(*under[6])], ["8E97DE"])
     plate(h, [on(*under[2]), on(*under[3]), on(*under[4]), on(*under[5])], ["7F88D2"])
     # The launch lane climbs a little more than the table and ends in a slanted step: up there every ball drops onto the
     # table, and none finds the way back into the lane.
-    plate(h, [on(wall, FOOT, 0.05), on(RIGHT + SPARE, FOOT, 0.05), on(RIGHT + SPARE, ARCH, 1.75), on(wall, LIP, 1.45)], ["A9D8F2"])
+    plate(
+        h,
+        [on(wall, FOOT, 0.05), on(RIGHT + SPARE, FOOT, 0.05), on(RIGHT + SPARE, ARCH, 1.75), on(wall, LIP, 1.45)],
+        ["A9D8F2"],
+    )
     beam(h, on(wall - 0.8, LIP + 0.6), on(RIGHT, ARCH - 0.2), 0.5, 1.4, "22E3FF", look="neon", solid="Metal")
     around = [on(RIGHT, FOOT), *(on(*p) for p in arch), on(LEFT, FOOT)]
     glass_wall(h, around, 7, low=0, posts=False, lap=0.6)
@@ -64,7 +74,13 @@ def star_machine(h):
     glass_lid(h, [lid[i] for i in (3, 4, 7, 8)])
     glass_lid(h, [lid[i] for i in (4, 5, 6, 7)])
     for a, b in zip(around, around[1:]):
-        beam(h, *(((x - middle) * 1.02 + middle, y - 2.2, (z - FOOT) * 1.012 + FOOT) for x, y, z in (a, b)), 1.1, 3.4, "4C57C4")
+        beam(
+            h,
+            *(((x - middle) * 1.02 + middle, y - 2.2, (z - FOOT) * 1.012 + FOOT) for x, y, z in (a, b)),
+            1.1,
+            3.4,
+            "4C57C4",
+        )
     beam(h, on(wall, FOOT), on(wall, LIP), 1.0, 2.6, "C9D2F0", solid="Metal")
     # Nothing falls through where the table meets the two decks.
     beam(h, on(14.3, FOOT - 5), on(12.4, FOOT + 0.6), 0.9, 1.9, "C9D2F0", solid="Wall")
@@ -87,7 +103,15 @@ def star_machine(h):
         neon_line(h, [(x, 1.75, z) for x, _, z in (a, b)], "FFE27A", 0.35)
     h.path = [(26.75, 0, 8), (26.75, 0, 1), (26.75, 0, -8), (22, 12, -9), (17.75, 0, -11), (17.75, 0, -24), on(17.75, -40), on(17.75, -56),
               on(12, -70), on(0, -75), on(-4, -65), on(-1, -56), on(-4, -45), on(-4, -30), (-4, 0, -22), (-4, 0, -8)]  # fmt: skip
-    h.island(around=[start, link, green], margin=8)
+    h.flyover = [
+        (-1, 7.5, -15.5, 5, 0.5, -4.5),
+        (1, 19, -50, -4, 0, -19.5),
+        (-24, 32, -34, 0, 9, -62),
+        (14.8, 18.6, -32.7, 13, 13, -67.5),
+        (24.8, 17, -0.7, 17.8, 2.4, -32.4),
+        (26.75, 8.2, 22.8, 26.75, 0.5, 4),
+    ]
+    h.island(around=[start, link, green], margin=11)
     # The cabinet: legs under the high end, the picture above it, and the robot who wants to play too.
     for x in (LEFT + 3, RIGHT - 3):
         for z in (-44, -68):
@@ -95,11 +119,22 @@ def star_machine(h):
             beam(h, (x, -9, z + 0.5), (x, top[1], z), 1.6, 1.6, "C9D2F0")
     x, y, z = on(middle, ARCH - half)
     h.place("machine_head", (x, y - 1, z - 2.5, 0, 180, 0), solid=False)
-    h.stand("robot_golfer", 36, 1, turn=160)
+    h.stand("robot_champion", -27.5, -14, turn=235, scale=1.15)
+    h.stand("neon_arrow", 35, 1, turn=180, tint=PINK, scale=1.2)
     h.stand("cable_reel", 35, -12, tint=LIME, turn=200)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.3))
     h.scatter(["screw_big", "nut_big", "crater_small"], 6, scale=(0.5, 0.9))
-    sky(h, [(-44, 18, -60, 1.6), (36, 26, -70, 2), (-30, 8, -92, 1.2), (38, 9, -48, 1), (-40, 12, -30, 1), (40, 24, -96, 1.4)])
+    sky(
+        h,
+        [
+            (-44, 18, -60, 1.6),
+            (36, 26, -70, 2),
+            (-30, 8, -92, 1.2),
+            (38, 9, -48, 1),
+            (-40, 12, -30, 1),
+            (40, 24, -96, 1.4),
+        ],
+    )
     h.light((-4, 8, -50), PINK, 30)
     h.light((-4, 6, -15), CYAN, 22)
     h.effect("stardust", (0, 14, -55))

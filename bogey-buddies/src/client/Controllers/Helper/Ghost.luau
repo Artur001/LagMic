@@ -21,7 +21,6 @@ local Modes = require(Shared.Modes)
 local PhysicsConfig = require(Shared.Physics.PhysicsConfig)
 local Settings = require(script.Parent.Parent.Settings)
 local State = require(script.Parent.Parent.State)
-local Store = require(Client.UI.Pages.Store)
 
 local Ghost = {}
 
@@ -38,13 +37,6 @@ local ball = BallSim.newBall(Vector3.zero)
 local run: Mastery.Run? = nil -- that is shown right now
 local index, tick, waiting = 0, 0, 0
 local saved = 0 -- time that is not simulated yet, in ticks
-
-local function bestOf(id: string): Mastery.Run?
-	local kept = best[id]
-	local profile: any = Store.profile
-	local old = if profile and profile.runs then Mastery.unpack(profile.runs[id]) else nil
-	return if old and (not kept or Mastery.better(old, kept)) then old else kept
-end
 
 local function hide()
 	run = nil
@@ -72,7 +64,7 @@ local function fair(): boolean
 end
 
 local function begin(hole: Holes.Hole)
-	local shown = if Settings.get("ghost") == true and State.alone() then bestOf(hole.id) else nil
+	local shown = if Settings.get("ghost") == true and State.alone() then best[hole.id] else nil
 	if not shown then
 		return
 	end

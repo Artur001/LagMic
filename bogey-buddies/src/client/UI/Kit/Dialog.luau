@@ -134,7 +134,7 @@ local function hideTip()
 	end
 end
 
-local function showTip(target: GuiObject, words: string)
+local function showTip(target: GuiObject, words: string, over: GuiObject?)
 	if not tip then
 		local screen = Screen.new("Tooltip", TOOLTIP_ORDER, Enum.ScreenInsets.None)
 		local label = text("strong", "", { TextSize = Theme.small, TextColor3 = Theme.white })
@@ -161,6 +161,9 @@ local function showTip(target: GuiObject, words: string)
 	-- Above the element, or below it when there is no room. Kept inside the screen.
 	local corner = target.AbsolutePosition - shown.screen.root.AbsolutePosition
 	local size = target.AbsoluteSize
+	if over then
+		corner = Vector2.new(corner.X, over.AbsolutePosition.Y - shown.screen.root.AbsolutePosition.Y)
+	end
 	local below = corner.Y < 60 * Screen.factor
 	local x = math.clamp((corner.X + size.X / 2) / Screen.factor, 70, math.max(Screen.size.X - 70, 70))
 	local y = (if below then corner.Y + size.Y else corner.Y) / Screen.factor + (if below then 8 else -8)
@@ -170,13 +173,14 @@ local function showTip(target: GuiObject, words: string)
 end
 
 -- Explains a button: when the mouse rests on it, or when a gamepad selects it.
-function Dialog.tooltip(target: GuiObject, words: string)
+-- `head`: something above the button that the words must not cover.
+function Dialog.tooltip(target: GuiObject, words: string, head: GuiObject?)
 	local over = false
 	local function ask()
 		over = true
 		task.delay(TOOLTIP_DELAY, function()
 			if over and target.Parent then
-				showTip(target, words)
+				showTip(target, words, head)
 			end
 		end)
 	end

@@ -13,6 +13,7 @@ def warm_welcome(h):
     deck.circle(*lane.xz(-4), 9)
     lane.hump(21, 17, 1.0)
     lane.tee(4)
+    deck.rail(lane.stretch(-3, 9), 2.2)
     lane.cup(-4, side=2.6)
     farm.island(h, shape=outline.rect(1, -66, 48, 26), wild=0.7)
 

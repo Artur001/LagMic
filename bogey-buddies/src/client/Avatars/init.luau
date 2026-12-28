@@ -14,6 +14,7 @@ local Balls = require(script.Parent.Controllers.Balls)
 local Bubbles = require(script.Bubbles)
 local Colours = require(ReplicatedStorage.Shared.Colours)
 local Emotes = require(script.Emotes)
+local Fading = require(script.Fading)
 local Frame = require(script.Parent.Frame)
 local Holes = require(script.Parent.Controllers.Holes)
 local Puppet = require(script.Puppet)
@@ -39,6 +40,7 @@ local LOOK_ABOVE = 2 -- from the feet to where the bubble starts, in halves of t
 
 -- The platform must not move like one man, so some clap (Puppet) while the others cheer (Emotes).
 local dolls: { [Player]: Puppet.Doll } = {}
+local bodies: { [Player]: Fading.Body } = {}
 local turn = 0
 local random = Random.new()
 
@@ -93,6 +95,7 @@ local function doll(player: Player): Puppet.Doll?
 	end
 	local new = Puppet.new(character, root)
 	dolls[player] = new
+	bodies[player] = Fading.new(character)
 	dress(character)
 	return new
 end
@@ -146,6 +149,16 @@ local function update()
 			local dt = math.min(now - (lastStep[player] or now), 0.25)
 			lastStep[player] = now
 			Puppet.step(puppet, if podium() then nil else targetOf(player, busiest), dt)
+			local body = bodies[player]
+			if body then
+				Fading.step(
+					body,
+					puppet.root.Position,
+					eye,
+					if podium() then nil else camera.Focus.Position,
+					dt
+				)
+			end
 		end
 	end
 end
@@ -264,7 +277,7 @@ function Avatars.start()
 		if index then
 			table.remove(everybody, index)
 		end
-		dolls[player] = nil
+		dolls[player], bodies[player] = nil, nil
 		lastStep[player] = nil
 	end)
 	Quality.changed:connect(function()

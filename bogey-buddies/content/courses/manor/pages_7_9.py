@@ -91,15 +91,17 @@ def last_page(h):
     first = floor(h, y=level, corner=0.4)
     a = first.lane(width=9).straight(18).tee()
     second = floor(h, y=level, corner=0.4)
-    b = second.lane((0, -26.3), width=9).straight(20)
+    b = second.lane((0, -26.05), width=9).straight(20)
     third = floor(h, y=level, corner=0.4)
-    c = third.lane((0, -54.6), width=9).widen(10, 5).straight(14)
-    second.rail(outline.rect(0, -36, 12, 22), 2.4)
-    third.rail(outline.rect(0, -66, 16, 28) - outline.rect(0, -65.5, 6, 6), 2.4)
+    c = third.lane((0, -54.1), width=9).widen(10, 5).straight(14)
+    second.rail(outline.rect(0, -36, 12, 22), 3)
+    third.rail(outline.rect(0, -66, 16, 28) - outline.rect(0, -65.5, 6, 6), 3)
     door = c.at(-1.2)
     pot = c.xz(11)
     third.cut(outline.circle(*pot, 1.2))
-    for deck, z in ((first, -18), (second, -26.3), (second, -46.3), (third, -54.6)):
+    # The doormat keeps balls that bounce off the candle from rolling back under a raised page.
+    rug(third, c, 5, 6.5)
+    for deck, z in ((first, -18), (second, -26.05), (second, -46.05), (third, -54.1)):
         deck.open(outline.rect(0, z, 9.2, 0.5))
     page_turn(h, a.end())
     page_turn(h, b.end(), phase=0.5)
@@ -108,6 +110,7 @@ def last_page(h):
     front = door[2] - 0.6
     attic = floor(h, y=level + 12)
     d = attic.lane((14, front - 5), heading=90, width=6).straight(8)
+    attic.rail(outline.rect(8, front - 5, 26, 14), 2.6)
     entry = h.zone("Portal", spot(door, (0, 2.4, 0.9)), (4.4, 4.8, 2.6))
     way_out(h, d.at(1.6), entry, prop=None)
     slide = track.tube(h, d.end()).straight(32, rise=-5)
@@ -119,7 +122,7 @@ def last_page(h):
     tray.cup(x - 1, z)
     tray.rail(outline.circle(x, z, 11), 2.8)
     # His napkin catches balls that come down the slide too fast.
-    tray.patch(outline.rect(x + 9.5, z, 5.5, 5, 90), "Sand", look="fabric", color="C8446C")
+    tray.patch(outline.rect(x + 9.5, z, 5.5, 5, 90), "Sand", depth=0, look="fabric", color="C8446C")
     book = outline.rect(0, -22, 38, 58)
     h.island(margin=8, around=[], shape=[book, outline.rect(x / 2 + 6, z - 3, 80, 30)], hills=[(0, -22, 46, -4)], wild=0.2)
 

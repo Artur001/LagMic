@@ -2,7 +2,6 @@ from golfkit import outline
 from golfkit.course import hole
 
 from .dress import forest, snowfall, street_lamp
-from .machines import spot
 
 
 @hole("frost_2", "Porridge Bend", par=2, hint="Round the bowl - or over the spoon!")

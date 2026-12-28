@@ -42,7 +42,7 @@ def ring_road(h):
     h.connect(way_out.at(-2), last.at(2))
     h.island(around=[start, end])
 
-    h.place("sleepy_planet", (0, 1.4, 0, 0, 222, 6), solid=False)
+    h.place("sleepy_planet", (0, 2.6, 0, 6, 209, 6), solid=False)  # its sleeping face looks to the tee
     h.stand("robot_golfer", 7, 30, turn=205)
     h.stand("neon_arrow", 12, 28, turn=180, tint=PINK, scale=1.1)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 6, clumps=2, scale=(0.8, 1.4))

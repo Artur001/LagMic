@@ -1,9 +1,11 @@
 """Moon Hop: the first hole with little gravity. A kicker throws the ball over a crater; who misses it rolls through."""
 
+import math
+
 from golfkit import outline, track
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater, glass_wall, octagon, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater, glass_wall, neon_line, octagon, sky
 
 CRATER, RIM = (0, -25), 15.5
 
@@ -30,18 +32,34 @@ def moon_hop(h):
         # The glass stands right behind the rails: a ball that hits it must fall back into the crater, not beside it.
         corners = [(x, 0, z_) for x, z_ in octagon(*CRATER, RIM + 1.05, 12) if x * side > 6]
         corners.sort(key=lambda c: -c[2])
-        glass_wall(h, [(side * 8.1, 0, -2), (side * 8.1, 0, -9.9), *corners, (side * 11.1, 0, -37), (side * 11.1, 0, z - 29)], 15, neon=CYAN)
+        glass_wall(
+            h,
+            [(side * 8.1, 0, -2), (side * 8.1, 0, -9.9), *corners, (side * 11.1, 0, -37), (side * 11.1, 0, z - 29)],
+            15,
+            neon=CYAN,
+            tube=0.25,
+        )
         h.solid("Cylinder", "Wall", (side * 6.7, 6, -9.4, 0, 0, 90), (2.4, 1.3, 1.3))
         bar(h, (side * 6.7, 4, -9.4), (side * 6.7, 7.2, -9.4), 1.2, "C9D2F0", "gloss")
-    glass_wall(h, [(-11.1, 0, z - 29.1), (11.1, 0, z - 29.1)], 19, neon=CYAN)
+    glass_wall(h, [(-11.1, 0, z - 29.1), (11.1, 0, z - 29.1)], 19, neon=CYAN, tube=0.25)
     h.island(gap=2.4)
 
+    # Three hoops of neon hang exactly where a well hit ball flies: they show the way over the crater, and it feels grand
+    # to go through them.
+    _, lip, edge = ramp.end()[:3]
+    for t, color, size in ((0.3, PINK, 2.0), (0.62, CYAN, 2.2), (0.92, LIME, 2.4)):
+        up, along = 36 * math.sin(math.radians(22)), 36 * math.cos(math.radians(22))
+        cy, cz = lip + 0.6 + up * t - 47.5 / 2 * t * t, edge - along * t
+        ring = [
+            (size * math.sin(a), cy + size * math.cos(a), cz) for a in (math.radians(45 * i + 22.5) for i in range(8))
+        ]
+        neon_line(h, ring, color, 0.32, closed=True, name="hoop")
+
     # A friendly saucer watches the flight from the side; stardust shows how slowly everything falls here.
-    h.place("saucer", (15, 13, -47, 0, 155, 0), scale=1.35, solid=False)
-    h.stand("robot_golfer", -12.5, 1, turn=205)
-    h.stand("neon_arrow", 11.5, -6, turn=180, tint=PINK, scale=1.2)
-    h.scatter("crater_small", 8, scale=(0.6, 1.5))
-    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 6, clumps=2, scale=(0.8, 1.4))
+    h.place("saucer", (-17, 12, -50, 0, 205, 0), scale=1.35, solid=False)
+    h.place("robot_float", (12.5, 6.5, -8, 0, 165, 0), solid=False)
+    h.scatter("crater_small", 6, scale=(0.6, 1.5))
+    h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.4))
     h.scatter(["moon_rock", "screw_big", "moon_cheese"], 6, scale=(0.6, 1))
     sky(h, [(-30, 16, -60, 1.6), (-20, 28, -90, 2), (24, 30, -86, 1.4), (38, 12, -40, 1.2), (2, 34, -100, 1.1)])
     h.place("glow_moon", (-15, 21, -78, 0, 15, 10), scale=2.4, solid=False)

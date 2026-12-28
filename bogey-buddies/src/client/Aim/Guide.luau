@@ -241,7 +241,9 @@ function Guide.update(
 		self.running, self.device, self.time = true, device, 0
 		self.sign.Text = WORDS[device]
 		-- The hand needs the middle of the screen for itself.
-		self.sign.Position = UDim2.fromScale(if device == "Touch" then 0.22 else 0.5, 0.84)
+		local touch = device == "Touch"
+		self.sign.AnchorPoint = Vector2.new(if touch then 0 else 0.5, 0.5)
+		self.sign.Position = UDim2.fromScale(if touch then 0.08 else 0.5, if touch then 0.68 else 0.84)
 		self.hand.Visible = device == "Touch"
 		self.mouse.Visible = device == "Mouse"
 		self.pad.Visible = device == "Gamepad"
@@ -267,7 +269,7 @@ function Guide.update(
 	local come = 1 - smooth(0, COME, time)
 	-- A mouse may be anywhere; beside the ball it hides nothing.
 	local aside = if device == "Mouse" then 120 else 0
-	local place = UDim2.fromOffset(x + aside + come * 26, y + down + come * 40)
+	local place = UDim2.fromOffset(x + aside + come * 26, y + down + come * 28)
 	local press = smooth(COME, TAKE, time) - smooth(WAIT, LEAVE, time)
 	local size = (1.12 - 0.12 * press) * (1 - come) * (1 - smooth(WAIT + 0.1, LEAVE + 0.15, time))
 	local thing, scale = self.hand, self.scales[1]

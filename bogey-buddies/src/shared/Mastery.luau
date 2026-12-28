@@ -22,7 +22,7 @@ export type Run = {
 -- What a hole file says (docs/CONTENT_FORMAT.md).
 type Hole = { par: number, solver: any? }
 -- The part of a profile this is about: a number per course with one bit for every hole.
-type Holder = { stamps: { [string]: number }? }
+type Holder = { stamps: { [string]: number } }
 
 local Mastery = {
 	HOLES = 9, -- of a course
@@ -46,7 +46,7 @@ end
 
 function Mastery.has(profile: Holder, id: string): boolean
 	local course, index = split(id)
-	local bits = if course and profile.stamps then profile.stamps[course] else nil
+	local bits = if course then profile.stamps[course] else nil
 	return bits ~= nil and bit32.btest(bits, bit32.lshift(1, index - 1))
 end
 
@@ -65,9 +65,8 @@ function Mastery.stamp(profile: Holder, id: string): boolean
 	if not course or index < 1 or index > Mastery.HOLES or Mastery.has(profile, id) then
 		return false
 	end
-	local stamps = profile.stamps or {}
+	local stamps = profile.stamps
 	stamps[course] = bit32.bor(stamps[course] or 0, bit32.lshift(1, index - 1))
-	profile.stamps = stamps
 	return true
 end
 
@@ -80,57 +79,6 @@ function Mastery.better(run: Run, best: Run?): boolean
 		return of.hits[#of.hits].tick - of.hits[1].tick
 	end
 	return time(run) < time(best)
-end
-
--- A run as one short text, about 40 characters for every hit.
-function Mastery.pack(run: Run): string
-	local fields = { tostring(run.pull) }
-	for _, hit in run.hits do
-		local pos = hit.pos
-		table.insert(
-			fields,
-			string.format(
-				"%d,%d,%d,%.3f,%.3f,%.3f,%d",
-				hit.tick,
-				hit.yaw,
-				hit.power,
-				pos.X,
-				pos.Y,
-				pos.Z,
-				hit.stance
-			)
-		)
-	end
-	return table.concat(fields, "|")
-end
-
--- Nil for anything that is not a run.
-function Mastery.unpack(text: unknown): Run?
-	if type(text) ~= "string" then
-		return nil
-	end
-	local fields = string.split(text, "|")
-	local pull = tonumber(table.remove(fields, 1))
-	local hits: { Hit } = {}
-	for _, field in fields do
-		local n: { number } = {}
-		for index, part in string.split(field, ",") do
-			n[index] = tonumber(part) or 0 / 0
-		end
-		for index = 1, 7 do
-			if not n[index] or n[index] ~= n[index] then
-				return nil
-			end
-		end
-		table.insert(hits, {
-			tick = n[1],
-			yaw = n[2],
-			power = n[3],
-			pos = Vector3.new(n[4], n[5], n[6]),
-			stance = n[7],
-		})
-	end
-	return if pull and #hits > 0 then { pull = pull, hits = hits } else nil
 end
 
 return Mastery

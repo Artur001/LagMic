@@ -116,6 +116,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `JoinRoom` | code → nil (then teleports) | Rooms |
 | `JoinFriend` | userId → nil (then teleports) | Friends |
 | `LeaveRoom` | nil → nil (then teleports to an open game) | Rooms |
+| `Echo` | nil → `true` at once: the client measures its connection | Echo |
 | `House` | table of changed room settings, `{ holes, clock, strokes, bumps, bots, voting, friends }` (host only) → nil | Rooms |
 | `Host` | command, argument (host only): `"Next"` course mode, `"SkipHole"`, `"EndMatch"`, `"Kick"` userId | Rooms |
 
@@ -144,6 +145,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Rooms` | private rooms and their host | `isPrivate()` |
 | `Bots` | practice opponents | `wanted()`; rooms switch them with `Match.house.bots` |
 | `Items` | party items and item boxes | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)` |
+| `Echo` | answers so that clients can tell how good their connection is | – |
 | `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | – |
 | `AudioReady` | finds our own sound files after the owner uploaded them and moves them to `ReplicatedStorage.OwnAudio` | – |
 
@@ -166,7 +168,11 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Social` | friends, invites, rooms | `friends()`, `isFriend(userId)`, `canInvite()`, `invite(userId?)`, `addFriend(player)`, `trip`, `cancelTrip()`; signal `changed` |
 | `Items` | what lies on the lane and what items look like | – |
 | `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.open(page?)`, `close()`, `toggle()`, `isOpen()`, `covers()`, signal `changed(open)`; the player's saved data for all pages is in `UI/Pages/Store` (`profile`, `claimable()`, signal `changed`); the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
+| `Connection` | says so when the connection is bad | `slow` |
 | `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
+
+`Device` knows what we play on: `screen` (`Phone`, `Tablet`, `Computer`, `TV`, `Headset`), `input` (`Touch`, `Mouse`, `Gamepad`), `vr`,
+`nameOf(button)`, `pictureOf(button)`, signal `changed`. In a headset `Aim/Seat` decides where we sit. See `PLATFORMS.md`.
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).

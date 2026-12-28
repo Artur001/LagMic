@@ -50,7 +50,7 @@ WORLDS = {
         land="graveyard",
     ),
     "nebula": World(
-        felt=("343B7D", "3E4690"),
+        felt=("6474DC", "7484EA"),
         thread="22E3FF",
         rails="neon_tin",
         body=("panels", "5A63A8", "2C3168", "Metal"),

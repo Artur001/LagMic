@@ -32,7 +32,7 @@ function Sign.new(): Sign
 	gui.Name = "PowerSign"
 	gui.Adornee = holder
 	gui.Size = UDim2.fromScale(9, 3)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 5.2, 0) -- above the names of balls
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.Enabled = false

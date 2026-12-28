@@ -17,7 +17,7 @@ def ski_jump(h):
     low.circle(*land.xz(-3), 9)
     land.cup(-3)
     low.rail(outline.rect(0, -72, 30, 38), 3)
-    low.rail(outline.circle(*land.xz(-3), 11), 2.4)
+    low.rail(outline.circle(*land.xz(-3), 11), 3)
     gutter = h.deck(y=-2.5, rails="snow")
     path = gutter.lane((-9, -2.5, -44.5), -90, width=14).straight(18, rise=-0.9)
     path.widen(8, 6).straight(5, rise=-0.2).left(90, 9, rise=-0.5).straight(24.5, rise=-1.7).left(90, 13, rise=-0.2)

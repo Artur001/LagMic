@@ -50,7 +50,7 @@ COLORS = {
     "frost": Colors(("E8465A", "F0687A"), "27496D", "F4F8FF", "D6F0FF"),
     "cove": Colors(("FF6B5A", "FF8878"), "1E3A5F", "FFC83D", "C6F4EE"),
     "manor": Colors(("6A489C", "7C59AF"), "2B2350", "E9E2CF", "BFFFE2"),
-    "nebula": Colors(("FF9A3D", "FFB066"), "8A6BE0", "E3E8FA", "BFF6FF", "Metal"),
+    "nebula": Colors(("FF9A3D", "FFB066"), "8A6BE0", "E3E8FA", "BFF6FF"),
 }
 
 

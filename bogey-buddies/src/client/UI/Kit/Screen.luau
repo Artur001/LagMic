@@ -59,10 +59,10 @@ end
 local function apply(entry: Entry)
 	entry.scale.Scale = Screen.factor
 	-- UIScale also scales the root, so the root gets smaller by the same factor to fit the screen again.
-	local margin = if entry.whole then 0 else MARGINS[Device.screen] or 0
-	local share = (1 - 2 * margin) / Screen.factor
-	entry.root.Size = UDim2.fromScale(share, share)
-	entry.root.Position = UDim2.fromScale(margin, margin)
+	local margin = if entry.whole then Vector2.zero else Screen.size * (MARGINS[Device.screen] or 0)
+	local share = 1 / Screen.factor
+	entry.root.Size = UDim2.new(share, -2 * margin.X, share, -2 * margin.Y)
+	entry.root.Position = UDim2.fromOffset(margin.X * Screen.factor, margin.Y * Screen.factor)
 end
 
 local function update()

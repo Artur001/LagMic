@@ -75,7 +75,7 @@ def bookworm_bend(h):
     h.scatter(["haunt_page_leaf", "haunt_pumpkin_3_plain"], 8, scale=(0.7, 1), seed=2)
     h.light((-1, 9, -30), "FFC878", 22)
     h.sound("manor", (10, 8, -40), 60)
-    h.flyover = [(22, 13, -17, 37, 0, -38), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
+    h.flyover = [(20, 12, -27, 38, 1, -32), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
 
 @hole("manor_3", "Mirror, Mirror", par=2, hint="Roll into the mirror. Its twin stands on the balcony.")

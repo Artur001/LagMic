@@ -1,4 +1,4 @@
-"""What several holes of the nebula share: the colours of their felt, and craters."""
+"""What several holes of the nebula share: colours, craters, glass, tunnels, neon and lines painted on the felt."""
 
 import math
 
@@ -66,7 +66,9 @@ def _plate(h, name, corners, faces, color, dark):
     normal /= np.linalg.norm(normal)
     h.triangles(corners, faces, "Turf")
     tint = shade_hex(color, -0.03 if dark else 0.03)
-    h.scenery(name, Mesh("turf", corners, faces, np.tile(normal, (len(corners), 1)), corners[:, [0, 2]] / 8), color=tint)
+    h.scenery(
+        name, Mesh("turf", corners, faces, np.tile(normal, (len(corners), 1)), corners[:, [0, 2]] / 8), color=tint
+    )
 
 
 # A glass tunnel for balls -----------------------------------------------------------------------------------------------
@@ -86,7 +88,14 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
     middle /= np.linalg.norm(middle, axis=1)[:, None]
     right = np.column_stack([-middle[:, 1], np.zeros(len(middle)), middle[:, 0]])
     right /= np.einsum("ij,ij->i", middle, ways[1:])[:, None]
-    section = [(-SIDE, 0), (SIDE, 0), (SIDE, TALL - SLANT), (SIDE - SLANT, TALL), (SLANT - SIDE, TALL), (-SIDE, TALL - SLANT)]
+    section = [
+        (-SIDE, 0),
+        (SIDE, 0),
+        (SIDE, TALL - SLANT),
+        (SIDE - SLANT, TALL),
+        (SLANT - SIDE, TALL),
+        (-SIDE, TALL - SLANT),
+    ]
     rings = np.array([[p + r * x + (0, y, 0) for x, y in section] for p, r in zip(points, right)])
     glass = Paint("9FE9FF", "Glass", 0.72)
     parts = []
@@ -104,7 +113,9 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
             normals = np.tile(inside, (4, 1))
             if i == 0:
                 look = "turf"
-                h.scenery("tunnel_floor", Mesh(look, corners, faces, normals, corners[:, [0, 2]] / 8), color=floor[k % 2])
+                h.scenery(
+                    "tunnel_floor", Mesh(look, corners, faces, normals, corners[:, [0, 2]] / 8), color=floor[k % 2]
+                )
                 under = corners - inside * 0.4
                 tone = np.tile([*shade(floor[1], -0.12), 1.0], (4, 1))
                 h.scenery("tunnel_under", Mesh("painted", under, faces[:, ::-1], -normals, None, tone))
@@ -131,7 +142,15 @@ def tunnel(h, points, floor=FELT["felt"], neon=CYAN, hoops=1, solid_floor="Metal
             loop = [p + r * x + (0, y, 0) for x, y in grown[1:] + grown[:1]]
             for a, b in zip(loop, loop[1:]):
                 _bar(h, "tunnel_hoop", a, b, 0.34, neon)
-            _bar(h, "tunnel_foot", p - r * SIDE * 1.12 - (0, 0.3, 0), p + r * SIDE * 1.12 - (0, 0.3, 0), 0.5, "C9D2F0", "metallic")
+            _bar(
+                h,
+                "tunnel_foot",
+                p - r * SIDE * 1.12 - (0, 0.3, 0),
+                p + r * SIDE * 1.12 - (0, 0.3, 0),
+                0.5,
+                "C9D2F0",
+                "metallic",
+            )
 
 
 def _slab(corners, up, thick, paint, exact):
@@ -153,9 +172,13 @@ def _bar(h, name, a, b, thick, color, look="neon"):
     up = np.cross(side, along)
     half = thick / 2
     material = {"neon": "Neon", "metallic": "Metal"}.get(look, "SmoothPlastic")
-    part = surface.beam_part(a, b, side, up, (-half, half), (-half, half), Paint(color, material), half * 0.6, half * 0.6)
-    ends = [np.array([p + (side * math.cos(t) + up * math.sin(t)) * half * 1.1 for t in np.radians(range(0, 360, 60))])
-            for p in (a - along * half * 0.6, b + along * half * 0.6)]
+    part = surface.beam_part(
+        a, b, side, up, (-half, half), (-half, half), Paint(color, material), half * 0.6, half * 0.6
+    )
+    ends = [
+        np.array([p + (side * math.cos(t) + up * math.sin(t)) * half * 1.1 for t in np.radians(range(0, 360, 60))])
+        for p in (a - along * half * 0.6, b + along * half * 0.6)
+    ]
     vertices, faces, normals = [], [], []
     for i in range(6):
         t = math.radians(60 * i + 30)
@@ -178,12 +201,33 @@ def neon_line(h, points, color, thick=0.3, closed=False, name="neon"):
         _bar(h, name, a, b, thick, color)
 
 
+def inlay(h, points, color, width=0.35, closed=False, up=0.05, look="neon", name="inlay"):
+    """A line let into the floor through points (x, y, z): it shows the way or a shape, and the ball rolls over it. Lines
+    that cross need different `up`, or they flicker."""
+    points = [np.array(p, float) for p in points]
+    material = "Neon" if look == "neon" else "SmoothPlastic"
+    for a, b in zip(points, points[1:] + points[:1] if closed else points[1:]):
+        along = (b - a) / np.linalg.norm(b - a)
+        side = np.cross(along, (0, 1, 0))
+        side /= np.linalg.norm(side)
+        normal = np.cross(side, along)
+        half = width / 2
+        part = surface.beam_part(
+            a, b, side, normal, (-half, half), (up - 0.2, up), Paint(color, material), half * 0.8, half * 0.8
+        )
+        a, b = a - along * half * 0.8 + normal * up, b + along * half * 0.8 + normal * up
+        corners = np.array([a - side * half, a + side * half, b + side * half, b - side * half])
+        tone = np.tile([*shade(color), 1.0], (4, 1))
+        flat = Mesh(look, corners, np.array([(0, 1, 2), (0, 2, 3)]), np.tile(normal, (4, 1)), None, tone)
+        h.scenery(name, flat, parts=[part])
+
+
 def bar(h, a, b, thick, color, look="metallic", name="bars"):
     """A strut from a to b, for scaffolds that have to fit a hole exactly."""
     _bar(h, name, a, b, thick, color, look)
 
 
-def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, lap=0.0):
+def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, lap=0.0, tube=0.4):
     """Panes of glass that stand on the ground points (x, y, z) and send every ball back, however high it floats: in low
     gravity a rail is not enough. They begin `low` above the points, behind the rail, and carry a neon tube. With `lap`
     the panes run on past their corners, which closes the hair's breadth between them where nothing else does."""
@@ -211,15 +255,9 @@ def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, la
         lift = np.array([0, (tall + low) / 2, 0])
         part = surface.beam_part(a + lift, b + lift, normal, (0, 1, 0), (-0.3, 0), (-half, half), glass)
         h.scenery("pane", back, parts=[part] if flat > 0.1 else [])
-        _bar(h, "pane_top", a + (0, tall, 0), b + (0, tall, 0), 0.4, neon)
+        _bar(h, "pane_top", a + (0, tall, 0), b + (0, tall, 0), tube, neon)
         if posts:
             _bar(h, "pane_post", a - normal * 0.15, a - normal * 0.15 + (0, tall, 0), 0.4, "C9D2F0", "metallic")
-
-
-def ring(x, z, radius, y, first, last, count):
-    """Points on a circle for glass_wall(): angles from the way ahead (-Z), positive to the right."""
-    turns = np.radians(np.linspace(first, last, count + 1))
-    return [(x + radius * math.sin(a), y, z - radius * math.cos(a)) for a in turns]
 
 
 def plate(h, corners, colors, surface_name="Metal", name="plate", thick=0.6, material="Metal", look="painted"):
@@ -235,8 +273,22 @@ def plate(h, corners, colors, surface_name="Metal", name="plate", thick=0.6, mat
     tone = np.tile([*shade(colors[0]), 1.0], (len(corners), 1))
     normals = np.tile(normal, (len(corners), 1))
     uvs = None if look == "painted" else corners[:, [0, 2]] / 8
-    h.scenery(name, Mesh(look, corners, faces, normals, uvs, tone if look == "painted" else None), color=None if look == "painted" else colors[0])
-    h.scenery(name, Mesh("painted", corners - normal * thick, faces[:, ::-1], -normals, None, np.tile([*shade(colors[0], -0.2), 1.0], (len(corners), 1))))
+    h.scenery(
+        name,
+        Mesh(look, corners, faces, normals, uvs, tone if look == "painted" else None),
+        color=None if look == "painted" else colors[0],
+    )
+    h.scenery(
+        name,
+        Mesh(
+            "painted",
+            corners - normal * thick,
+            faces[:, ::-1],
+            -normals,
+            None,
+            np.tile([*shade(colors[0], -0.2), 1.0], (len(corners), 1)),
+        ),
+    )
     paint = Paint(colors[0], material)
     if len(corners) == 4:
         a, b, c, d = corners
@@ -257,7 +309,14 @@ def beam(h, a, b, wide, tall, color, look="gloss", name="beams", solid=None):
     material = {"neon": "Neon", "metallic": "Metal"}.get(look, "SmoothPlastic")
     h.scenery(name, parts=[surface.beam_part(a, b, side, up, (-half, half), (0, tall), Paint(color, material))])
     bevel = min(wide, tall) * 0.18
-    outline_ = [(-half, 0), (half, 0), (half, tall - bevel), (half - bevel, tall), (bevel - half, tall), (-half, tall - bevel)]
+    outline_ = [
+        (-half, 0),
+        (half, 0),
+        (half, tall - bevel),
+        (half - bevel, tall),
+        (bevel - half, tall),
+        (-half, tall - bevel),
+    ]
     vertices, faces, normals, tones = [], [], [], []
     for i in range(6):
         (x0, y0), (x1, y1) = outline_[i], outline_[(i + 1) % 6]

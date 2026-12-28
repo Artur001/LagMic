@@ -103,22 +103,6 @@ def hay_bale(p):
     bale(p, (3.2, 2.0, 2.0))
 
 
-@prop("hay_backstop", file="clover")
-def hay_backstop(p):
-    """A wall of bales 12.6 long and 6 high that catches balls which fly too far. Solid."""
-    p.solid("Box", "Wall", (12.6, 6.0, 2.2), at=(0, 3.0, 0))
-    for row, count in ((0, 4), (1, 3), (2, 2)):
-        for i in range(count):
-            wide = 3.12 if row < 2 else 3.6
-            bale(
-                p,
-                (wide, 2.0, 2.1 - 0.1 * row),
-                at=((i - (count - 1) / 2) * (wide + 0.06), row * 1.98, 0.02 * row),
-                rot=(0, (-3, 2, 4, -2)[(i + row) % 4], 0),
-                strings=1,
-            )
-
-
 @prop("hay_stack", file="clover")
 def hay_stack(p):
     """The great hay stack, 14 wide and 11 high. A mouse has dug a tunnel through it (3.4 wide, 2.9 high, along Z)."""

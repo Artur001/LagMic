@@ -289,7 +289,7 @@ local function choose(card: Card)
 	end
 end
 
-local function newCard(index: number, parent: Instance): Card
+local function newCard(index: number, parent: Instance, head: GuiObject): Card
 	local courseId = State.get(`Card{index}Course`)
 	local mode = Modes[State.get(`Card{index}Mode`)] or Modes.Classic
 	local course = Content.course(courseId)
@@ -392,7 +392,8 @@ local function newCard(index: number, parent: Instance): Card
 	gui.Activated:Connect(function()
 		choose(card)
 	end)
-	Kit.tooltip(gui, mode.tagline)
+	Kit.tooltip(gui, mode.tagline, head)
+	Kit.hint(gui, nil, tostring(index), UDim2.new(0.5, 0, 0, 2))
 	gui.MouseEnter:Connect(function()
 		if show and not show.decided then
 			Kit.spring(inner, { Position = UDim2.new(0.5, 0, 0.5, -5) }, 0.2)
@@ -668,7 +669,7 @@ local function open()
 	})
 	local cards = {}
 	for index = 1, 3 do
-		cards[index] = newCard(index, holder)
+		cards[index] = newCard(index, holder, plate)
 	end
 
 	local current: Show = {
@@ -790,7 +791,16 @@ function Podium.init()
 	end)
 end
 
+local KEYS: { [Enum.KeyCode]: number } =
+	{ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+
 function Podium.start()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		local card = show and KEYS[input.KeyCode] and show.cards[KEYS[input.KeyCode]]
+		if card and not processed and card.gui.Visible then
+			choose(card)
+		end
+	end)
 	State.watch("Phase", function(phase)
 		if phase == "Podium" then
 			close()

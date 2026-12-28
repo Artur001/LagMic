@@ -184,6 +184,9 @@ local function replaceServer(game, answer)
 	game.server:exec(function(env)
 		local remote = env.game:GetService("ReplicatedStorage").Remotes.Request
 		remote.OnServerInvoke = function(player, name, ...)
+			if name == "Echo" then
+				return true
+			end
 			table.insert(asked, { player = player.Name, name = name, arguments = { ... } })
 			return answer(env, name, ...)
 		end

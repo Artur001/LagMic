@@ -3,7 +3,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater_wall, glass_roof, glass_wall, octagon, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, crater_wall, glass_roof, glass_wall, inlay, octagon, sky
 
 CRATER = (0, -30)
 
@@ -19,6 +19,8 @@ def crater_bowl(h):
     ground.polygon(octagon(*CRATER, 10))
     ground.open(outline.circle(*CRATER, 16))
     ground.cup(*CRATER)
+    for radius, color in ((3.6, PINK), (6.6, CYAN), (9.6, LIME)):  # a target as big as the crater
+        inlay(h, [(x, 0, z) for x, z in octagon(*CRATER, radius)], color, 0.4, closed=True)
     crater_wall(h, *CRATER, [(20.5, 4), (15.5, 1.5), (10, 0), (9.5, -0.02)])
     corners = [(x, 4, z) for x, z in octagon(*CRATER, 20.4)]
     way = [corners[(4 + i) % 8] for i in range(8)]
@@ -41,7 +43,7 @@ def crater_bowl(h):
     h.place("glow_star", (0, 21.4, CRATER[1], 0, 0, 0), scale=1.4, tint="FFE27A", solid=False)
     drift = h.decor("Slide", (0, 0, 0), (-13, 2.5, -4), 26)
     h.place("sandwich", (7, 9.5, -34, 14, 30, -12), scale=0.95, solid=False, decor=drift)
-    h.stand("robot_golfer", -12, -5, turn=205)
+    h.stand("robot_fisher", -11.5, -4, turn=250)
     h.stand("control_desk", 12, -5, turn=205)
     h.scatter("crater_small", 7, scale=(0.6, 1.5))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 8, clumps=3, scale=(0.8, 1.5))

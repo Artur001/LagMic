@@ -34,6 +34,7 @@ local PhysicsConfig = require(ReplicatedStorage.Shared.Physics.PhysicsConfig)
 local Preview = require(Aim.Preview)
 local PreviewEnd = require(Aim.PreviewEnd)
 local PreviewGlow = require(Aim.PreviewGlow)
+local PreviewGoal = require(Aim.PreviewGoal)
 local PreviewLevel = require(Aim.PreviewLevel)
 local PreviewPower = require(Aim.PreviewPower)
 local Settings = require(script.Parent.Settings)
@@ -41,6 +42,7 @@ local Sign = require(Aim.Sign)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local State = require(script.Parent.State)
 local View = require(Aim.View)
+local screens = require(script.Parent.Parent.UI.Others)
 
 local Controls = {
 	aiming = false, -- the aim line is visible and letting go would shoot
@@ -67,8 +69,9 @@ local HOLD_TIME = 0.4 -- put the ball back
 local WHEEL = 0.88
 -- Seconds without a pull until the hand shows how it is done: to somebody who has never hit a ball, and to somebody who
 -- asked for a lot of help and may have forgotten.
-local HELP_AFTER, REMIND_AFTER = 4.5, 14
+local HELP_AFTER, REMIND_AFTER = 3, 14
 local FAR_BALL = 46
+local SIGN_FROM = 14 -- studs between ball and cup from which on a sign hops above the cup
 
 -- Keys start slowly for fine steps and get faster while they are held.
 local KEY_SLOW, KEY_FAST, KEY_RAMP = math.rad(10), math.rad(75), 0.9
@@ -107,6 +110,7 @@ local lastPower: number? = nil
 local preview, powerFinder = Preview.new(), PreviewPower.new()
 local ending: PreviewEnd.PreviewEnd
 local glow: PreviewGlow.PreviewGlow
+local goalSign: PreviewGoal.PreviewGoal
 local line: Line.Line
 local ring: PowerRing.PowerRing
 local others: OtherAims.OtherAims
@@ -600,7 +604,9 @@ end
 -- Shows newcomers how to shoot. Returns the power of the demonstration, 0 = none.
 local function help(dt: number, ready: boolean, x: number, y: number): number
 	local reminds = PreviewLevel.current == "big"
-	local wanted = (novice or reminds) and ready and Camera.mode == "Play" and not busy()
+	local scores = screens("Scores")
+	local covered = Controls.locked or (scores ~= nil and scores.isShown())
+	local wanted = (novice or reminds) and ready and not covered and Camera.mode == "Play" and not busy()
 	idle = if wanted then idle + dt else 0
 	if not wanted or idle < (if novice then HELP_AFTER else REMIND_AFTER) then
 		guide:stop()
@@ -623,6 +629,7 @@ local function draw(dt: number)
 		line:update(dt, nil, Vector3.zero, 0, 0, calm, Vector3.zero)
 		ending:update(dt, nil, false, false, Vector3.zero, 0, 0, calm)
 		glow:update(dt, nil, 0, ring.x, ring.y, ring.radius, calm)
+		goalSign:update(dt, nil, 1, calm)
 		ring:hide()
 		guide:stop()
 		button:show(false)
@@ -695,6 +702,9 @@ local function draw(dt: number)
 	others:update(dt, if Settings.get("otherAims") then hole.sim else nil, hole.origin, colourOf)
 
 	local cup = hole.origin + hole.data.cupPos
+	-- Close to the cup one can see it, and the sign would stand in the way.
+	local far = (cup - ball).Magnitude > SIGN_FROM and (novice or level == "big")
+	goalSign:update(dt, if far and ready then cup else nil, scale, calm)
 	local cupX, cupY, cupDepth = Camera.project(cup)
 	local searching = active and not Controls.aiming and (Camera.mode == "Play" or Camera.mode == "Free")
 	arrow:update(
@@ -720,6 +730,7 @@ function Controls.start()
 	line = Line.new()
 	ending = PreviewEnd.new(line.folder)
 	glow = PreviewGlow.new(screen)
+	goalSign = PreviewGoal.new(line.folder)
 	ring = PowerRing.new(screen)
 	others = OtherAims.new(line.folder)
 	arrow = CupArrow.new(screen)

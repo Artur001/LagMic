@@ -41,4 +41,12 @@ def clockwork_cow(h):
     farm.grow(h, 41, trees=7, bushes=4, flowers=5)
     farm.sky(h, ("a", -50, 12, -84, 15, 1.2), ("b", 38, 10, -50, 0, 1.2), ("c", 6, 18, -128, 5, 1.1))
     h.effect("steam", (cx + 8, cy + 22, cz + 12), 0.7)
+    # Our own flight: the planned one goes too close to her back.
+    h.flyover = [
+        [-6, 7.5, -74, 0, 0.5, -85],
+        [3, 18, -65, -1, 0, -86],
+        [30, 17, -50, -5, 6, -58],
+        [15, 11, -20, -3, 8, -46],
+        [0, 12.2, 11.8, 0, 4.5, -7],
+    ]
     h.sound("clockwork", (cx, cy + 8, cz + 10), range=45)

@@ -19,7 +19,10 @@ function Stamp.show(strokes: number)
 	local gui = make("Frame", {
 		Name = "BoldLine",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, Kit.display.top + (if compact then 178 else 226)),
+		-- On a phone the name of the ball one watches stands under the ribbon.
+		Position = if compact
+			then UDim2.new(0.5, -250, 0, Kit.display.top + 76)
+			else UDim2.new(0.5, 0, 0, Kit.display.top + 226),
 		Size = UDim2.fromOffset(SIZE, SIZE),
 		Rotation = -11,
 		BackgroundColor3 = theme.gold,
@@ -39,26 +42,24 @@ function Stamp.show(strokes: number)
 		}),
 	})
 	Kit.stitch(gui, theme.ink, 6, SIZE / 2)
-	local banner = make("Frame", {
+	make("Frame", {
 		Name = "Banner",
 		BackgroundColor3 = theme.ink,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 1, 6),
-		Size = UDim2.fromOffset(0, 26),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(100, 26),
 		ZIndex = 4,
 		Parent = gui,
 	}, {
 		make("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
 		Kit.text("title", "Bold line!", {
 			TextSize = 16,
 			TextColor3 = theme.gold,
-			Size = UDim2.fromScale(0, 1),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
 			ZIndex = 5,
 		}),
 	})
-	banner.Name = "Banner"
 	Kit.appear(gui, 0.35)
 	task.delay(0.12, Kit.sound, "vote")
 	task.delay(SECONDS, function()

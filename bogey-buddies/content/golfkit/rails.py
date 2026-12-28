@@ -688,7 +688,7 @@ STYLES = {
             Layer(beam_outline(0, WIDTH, -SINK, TOP - 0.05, 0.16), "metal", "C9D2F0"),
             Layer(
                 tuple(
-                    (0.5 + 0.15 * math.cos(a), TOP + 0.15 * math.sin(a), 0.12) for a in np.radians(range(0, 360, 60))
+                    (0.5 + 0.15 * math.cos(a), TOP + 0.15 * math.sin(a), 0) for a in np.radians(range(0, 360, 45))
                 ),
                 "neon",
                 "22E3FF",

@@ -1,4 +1,5 @@
 import shapely
+
 from golfkit import outline
 from golfkit.course import hole
 
@@ -15,7 +16,8 @@ def snowball_alley(h):
     lane.tee()
     lane.cup(-1)
     deck.rail(outline.circle(*lane.xz(-1), 11), 2.8)
-    deck.rail(lane.stretch(20, 90), 3)
+    deck.rail(lane.stretch(20, 90, "left"), 3)
+    deck.rail(lane.stretch(20, 90, "right"), 2.2)
     balls = ((25, 0), (45, 0.35), (62.5, 0.7), (89, 0.55))
     for distance, phase in balls:
         snowball(h, lane.at(distance), phase=phase, period=3.6)

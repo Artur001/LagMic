@@ -111,8 +111,9 @@ end
 local function layoutIsFine(person, moment)
 	for _, problem in person.client:checkLayout() do
 		local meant = string.find(problem.path, "Scores.Root.Sheet.Outside", 1, true) -- the space around the card
+		local hand = string.find(problem.path, "Aim.Root.Guide.", 1, true) -- reaches in from below, like a real one
 		local cutName = problem.kind == "overlap" and string.find(problem.message, "the ", 1, true)
-		check(meant or cutName, `{moment}, {person.name}: {problem.kind}: {problem.message}`)
+		check(meant or hand or cutName, `{moment}, {person.name}: {problem.kind}: {problem.message}`)
 	end
 end
 
