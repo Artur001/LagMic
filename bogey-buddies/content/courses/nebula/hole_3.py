@@ -58,3 +58,4 @@ def loop_the_loop(h):
     h.place("tin_planet", (-20, 16, -70, 0, 0, 0), scale=1.7, tint=ORANGE, solid=False)
     h.light((out.xz(-10, -2)[0], 7, out.xz(-10)[1]), LIME, 20)
     h.light((top, 8, middle), PINK, 22)
+    h.sound("portal_hum", (3, 6, -26), range=30)

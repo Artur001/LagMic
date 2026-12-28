@@ -148,7 +148,7 @@ def _striped(p, points, radii, bands, colors=SOCK, **style):
         reach = float(np.linalg.norm(b - a))
         way = (b - a) / reach
         turn = (-math.degrees(math.atan2(math.hypot(way[0], way[2]), way[1])), math.degrees(math.atan2(-way[0], -way[2])), 0)
-        p.frustum(fat[i], fat[i + 1], reach + 0.5, at=tuple(float(v) for v in (a + b) / 2), rot=turn, segments=16, bevel=0.3, color=colors[i % len(colors)],
+        p.frustum(fat[i], fat[i + 1], reach + 0.5, at=tuple(float(v) for v in (a + b) / 2), rot=turn, segments=12, bevel=0.3, color=colors[i % len(colors)],
                   look="fabric", material="Fabric", parts=[rod((fat[i] + fat[i + 1]) / 2, reach + 0.35)], **style)
 
 
@@ -196,7 +196,7 @@ def kraken_arm(p):
     """An arm that rises from the water at the origin, bows over the lane and ends 10.2 above a point 14 studs in front, where the
     swinging end hangs."""
     p.handmade = 0
-    curve = _smooth([(0, -1.5, 0), (0, 4.0, 0.9), (0, 8.8, -1.6), (0, 11.6, -6.6), (0, 11.9, -11), (0, PENDULUM_AXLE + 0.1, -14)], 22)
+    curve = _smooth([(0, -5.5, 0), (0, 4.0, 0.9), (0, 8.8, -1.6), (0, 11.6, -6.6), (0, 11.9, -11), (0, PENDULUM_AXLE + 0.1, -14)], 22)
     _striped(p, curve, np.linspace(1.5, 0.75, 22), 9)
     for i in (8, 13, 17):
         x, y, z = curve[i]

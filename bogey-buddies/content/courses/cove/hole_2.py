@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .machines import afloat
+from .machines import afloat, bathroom
 
 
 @hole("cove_2", "Message in a Bottle", par=2, hint="Through the bottle, or over the sand?")
@@ -37,4 +37,5 @@ def message_in_a_bottle(h):
     afloat(h, "bay_buoy", -30, -26)
     h.scatter(["bay_mail", "bay_shell_a", "bay_shell_b", "bay_starfish"], 10, clumps=4, scale=(0.6, 1.0))
     h.scatter("bay_coral_a", 2, scale=(0.7, 0.9))
+    bathroom(h, (0, -30), ("bay_duck", -16, 25), ("bay_towel", 24))
     h.sound("bay", (0, 0, -30), range=90)

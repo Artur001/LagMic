@@ -73,3 +73,5 @@ def tube_station(h):
     h.light((-9, 7, -70), LIME, 20)
     h.light((0, 10, -36), CYAN, 20)
     h.light((0, 12, -14), ORANGE, 16)
+    h.sound("clockwork", (-3.6, 6, -58.8), range=30)
+    h.sound("fan", (16.5, 3, -28), range=30)

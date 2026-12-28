@@ -68,3 +68,4 @@ def moon_hop(h):
         h.effect("stardust", spot, scale=1.6, color=CYAN)
     h.light((3, 9, z - 12), LIME, 20)
     h.light((0, 5, -27), CYAN, 22)
+    h.sound("magnet_hum", (-17, 12, -50), range=35)  # the saucer

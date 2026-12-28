@@ -88,6 +88,11 @@ def mousehole(p):
     p.cylinder(0.42, 0.3, at=(0, 3.35, -0.55), axis="z", bevel=0.06, segments=16, color=FLAME, look="neon")
     p.box((0.5, 1.5, 0.5), at=(1.1, 4.0, 1.0), rot=(0, 0, -6), bevel=0.08, color=PAGE)
     p.box((1.9, 0.08, 1.2), at=(0, 0.04, -0.95), color=PUMPKIN, material="Fabric")
+    # Two garden posts: a ball that only rolls along the rail bumps past, one that comes across the lane gets in.
+    for _ in p.mirror("x"):
+        p.capsule(0.32, 1.5, at=(1.45, 0.65, -0.55), color=PAGE, solid="Wood")
+        p.ball(0.36, at=(1.45, 1.45, -0.55), color=PUMPKIN, detail=2)
+        p.solid("Box", "Wood", (0.5, 1.2, 0.7), at=(1.45, 0.6, -0.2))
 
 
 @prop("haunt_down_arrow", file="manor")

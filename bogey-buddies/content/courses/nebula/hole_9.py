@@ -5,7 +5,22 @@ import math
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, beam, glass_lid, glass_wall, inlay, loop_boost, neon_line, plate, sky, wide_boost
+from .pieces import (
+    CYAN,
+    FELT,
+    LIME,
+    ORANGE,
+    PINK,
+    beam,
+    glass_lid,
+    glass_wall,
+    inlay,
+    loop_boost,
+    neon_line,
+    plate,
+    sky,
+    wide_boost,
+)
 
 LEFT, RIGHT, LAUNCH = -21.0, 20.75, 17.75  # sides of the table, and the middle of its launch lane
 FOOT, ARCH = -25.0, -58.0  # where the table begins to climb, and where its top begins to close
@@ -88,6 +103,8 @@ def star_machine(h):
     beam(h, on(14.3, FOOT - 5), on(12.4, FOOT + 0.6), 0.9, 1.9, "C9D2F0", solid="Wall")
     h.solid("Box", "Wall", (21.4, 1.5, FOOT), (1.2, 4, 2.4))
     neon_line(h, [on(wall, FOOT, 2.75), on(wall, LIP, 2.75)], CYAN)
+    # Glass on top of that wall: a ball that hops back from the pegs would roll to and fro at the foot of the lane.
+    glass_wall(h, [on(wall, FOOT), on(wall, LIP)], 7, low=2.4, posts=False, neon=CYAN, tube=0.2)
     for row, (z, count) in enumerate(PEGS):
         for i in range(count):
             x = -4 + (i - (count - 1) / 2) * 6.6
@@ -125,7 +142,7 @@ def star_machine(h):
             beam(h, (x, -9, z + 0.5), (x, top[1], z), 1.6, 1.6, "C9D2F0")
     x, y, z = on(middle, ARCH - half)
     h.place("machine_head", (x, y - 1, z - 2.5, 0, 180, 0), solid=False)
-    h.stand("robot_champion", 9.8, 6.5, turn=0, scale=1.15)
+    h.stand("robot_champion", -16.5, 6, turn=-26, scale=1.15)
     h.stand("neon_arrow", 35, 1, turn=180, tint=PINK, scale=1.2)
     h.stand("cable_reel", 35, -12, tint=LIME, turn=200)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.3))

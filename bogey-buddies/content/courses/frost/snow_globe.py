@@ -3,7 +3,7 @@ import math
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, street_lamp
+from .dress import forest, horizon, street_lamp
 
 
 @hole("frost_6", "The Snow Globe", par=2, hint="In through the little door.")
@@ -32,6 +32,7 @@ def snow_globe(h):
     street_lamp(h, -8, -9)
     street_lamp(h, -20, -36, turn=-90)
     h.light((0, 9, -31), "FFE2B0", range=30, brightness=1.2)
+    horizon(h)
     forest(h, 7, seed=6)
     h.effect("snow_gust", (0, 13, -31), scale=2)
     h.effect("magic_dust", (0, 8, -31), scale=1.5)

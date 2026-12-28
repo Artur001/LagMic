@@ -1,7 +1,7 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .machines import afloat, cork_trail
+from .machines import afloat, bathroom, cork_trail
 
 GOLD, CORAL, TEAL = "FFC83D", "FF6B5A", "3FB7B0"
 
@@ -9,39 +9,38 @@ GOLD, CORAL, TEAL = "FFC83D", "FF6B5A", "3FB7B0"
 @hole("cove_7", "Broadside", par=3, hint="Three cannons, three ways. The gold one is the boldest.")
 def broadside(h):
     ship = h.deck(y=2)
-    ship.lane((0, 2, 2), width=10).straight(18)
-    ship.tee(-2.6, -2)
-    ship.polygon([(-22, -21), (-17, -14), (17, -14), (20.5, -17), (20.5, -22.5), (17, -25.8), (-17, -25.8)])
-    # The masts stand on two blocks that part the deck into three bays; the middle one is narrow.
-    for x in (-5.3, 5.3):
-        ship.cut(outline.rect(x, -25.6, 6.6, 7.2))
-    # A capstan in the straight line to the golden cannon: that one takes a cushion shot.
-    ship.cut(outline.circle(-1.5, -10.5, 1.2))
+    # A landing stage that opens like a fan: from the tee all three cannons are in plain sight. Straight on is the easy one.
+    ship.polygon([(-5.5, 2), (5.5, 2), (15.5, -12), (17, -15), (-17, -15), (-15.5, -12)])
+    ship.tee(0, -2)
+    ship.polygon([(-17, -14), (17, -14), (20.5, -17), (20.5, -21), (17, -25.8), (-17, -25.8)])
+    # The masts stand on two blocks that lead every ball into one of three bays.
+    ship.cut(outline.polygon([(-7.6, -16.4), (-3.1, -24.8), (-3.1, -26.5), (-11, -26.5), (-11, -18.2)]))
+    ship.cut(outline.polygon([(7.6, -16.4), (3.1, -24.8), (3.1, -26.5), (11, -26.5), (11, -21)]))
+    # A capstan in the straight line to the golden cannon.
+    ship.cut(outline.circle(-7.2, -10.4, 1.25))
     isle = h.deck()
-    isle.circle(0, -80, 10)
-    isle.lane((-20, 0, -66), heading=-50, width=9).straight(18)
-    isle.rect(-20, -65, 14, 14)
-    isle.circle(14, -70, 8.5)
-    isle.patch(outline.ellipse(7.2, -75, 2.4, 3.2, 40), "Sand")
-    isle.cup(0, -82)
-    # Red to the low beach on the left, teal to the next bay, gold straight to the cup, but only while its hatch is open.
-    gadgets.cannon(h, ship.at(-12, -24, 8), target=(-20, 0, -65), angle=38, tint=CORAL)
-    gadgets.cannon(h, ship.at(12, -24, 0), target=(14.5, 0, -69), angle=38, tint=TEAL)
-    gadgets.gate(h, ship.at(0, -18.9), width=6)
-    gadgets.cannon(h, ship.at(0, -24), target=(0, 0, -74), angle=55, tint=GOLD)
-    h.path = [(-2.6, 2, -2), (1.6, 2, -10), (0, 2, -25), (0, 20, -50), (0, 0, -74), (0, 0, -82)]
+    isle.polygon([(-9, -56), (9, -56), (12, -62), (22, -64), (25, -74), (20, -82), (6, -82), (-3, -91), (-14, -93), (-23, -86), (-23, -76), (-14, -69)])
+    isle.patch(outline.ellipse(1.5, -77, 2.6, 3.4, 30), "Sand")
+    isle.cup(-13, -83)
+    # Red to the wide front beach, teal to the bay beside the bunker, gold to the cup while its hatch is open.
+    gadgets.cannon(h, ship.at(0, -24), target=(-2.5, 0, -62), angle=38, tint=CORAL)
+    gadgets.cannon(h, ship.at(14, -24, 0), target=(16.5, 0, -70), angle=38, tint=TEAL)
+    gadgets.gate(h, ship.at(-14, -19.2), width=6)
+    gadgets.cannon(h, ship.at(-14, -24), target=(-13, 0, -75), angle=55, tint=GOLD)
+    h.path = [(0, 2, -2), (0, 2, -16), (0, 2, -25), (-1, 18, -43), (-2.5, 0, -62), (-7, 0, -74), (-13, 0, -83)]
     h.island(around=[isle], margin=14)
 
     h.place("bay_hull", (0, 2, -21, 0, 0, 0), solid=False)
     h.place("bay_stern", (25.6, 1.6, -21, 0, 90, 0), solid=False)
-    for x in (-5.3, 5.3):
-        h.place("bay_mast", (x, 2, -25.6, 0, 0, 0), solid=False)
-    cork_trail(h, (0, -30), (0, -66), 6)
-    h.stand("bay_palm_a", -26.5, -76, turn=10, scale=1.1)
-    h.stand("bay_palm_b", 20, -82, turn=200, scale=1.1)
-    h.stand("bay_chest", -13.5, -91, turn=215, scale=1.1)
-    h.place("bay_duck", (-14, 3.0, -27, 0, 160, 0), scale=0.55, solid=False)
+    for x in (-7.2, 7.2):
+        h.place("bay_mast", (x, 2, -24.4, 0, 0, 0), solid=False)
+    cork_trail(h, (0, -30), (-2, -52), 5)
+    h.stand("bay_palm_a", -21, -66, turn=10, scale=1.1)
+    h.stand("bay_palm_b", 26, -86, turn=200, scale=1.1)
+    h.stand("bay_chest", 3, -95, turn=195, scale=1.1)
+    h.place("bay_duck", (-19.6, 1.7, -21, 0, 195, 0), scale=0.7, solid=False)
     afloat(h, "bay_buoy", -30, -40)
     afloat(h, "bay_buoy", 31, -46)
     h.scatter(["bay_starfish"], 4, clumps=2, scale=(0.6, 1.0))
+    bathroom(h, (0, -40), ("bay_mug", 26, 12), ("bay_shampoo", -55), ("bay_towel", -20))
     h.sound("bay", (0, 0, -40), range=100)

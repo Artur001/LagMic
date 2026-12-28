@@ -104,3 +104,27 @@ def duck_swimmer(p):
     p.cylinder(1.2, 0.72, at=(0, 0.6, 0), color=CREAM, mesh=False)
     with p.group(at=(0, 0.5, -0.1), scale=0.8):
         _duck(p)
+
+
+@prop("brook_bed", file="clover")
+def brook_bed(p):
+    """Eight studs of brook across a lane, 5 wide: water in a bed of pebbles. The waves that travel are `brook_waves`."""
+    p.handmade = 0
+    p.box((4.7, 0.16, 7.98), at=(0, -0.04, 0), bevel=0.03, color="3AA9DC", look="gloss", material="SmoothPlastic")
+    for side in (-1, 1):
+        for i in range(6):
+            size = 0.3 + 0.12 * ((i * 5 + side) % 3)
+            at = (side * (2.42 + 0.06 * (i % 2)), 0.02, -3.4 + 1.33 * i)
+            p.ball((0.26, 0.17, size + 0.16), at=at, detail=2, color=("E6DCC8", "C9BBA2", "F4EBDA")[(i + side) % 3], material="Slate")
+
+
+@prop("brook_waves", file="clover")
+def brook_waves(p):
+    """Crests of paper-white foam, 1.6 studs apart, that point the way the water runs."""
+    p.handmade = 0
+    crest = [(-1.5, -0.35), (-0.75, 0.1), (0, 0.35), (0.75, 0.1), (1.5, -0.35), (1.5, -0.05), (0.75, 0.42), (0, 0.68), (-0.75, 0.42), (-1.5, -0.05)]
+    for i in range(5):
+        p.prism(
+            crest, 0.07, at=(0.35 * (-1) ** i, 0.07, 3.0 - 1.6 * i), axis="y", bevel=0.02, color="E9F8FF" if i % 2 else "9ADCF5",
+            parts=[block((1.6, 0.3, 0.07), (x * 0.74, 0.12, 0), (0, 0, -x * 23)) for x in (-1, 1)],
+        )  # fmt: skip

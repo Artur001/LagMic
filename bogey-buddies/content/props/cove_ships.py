@@ -40,7 +40,7 @@ def _sail(p, width, height, at, color, belly=1.0, patch=None):
 def bottle(p):
     """A green bottle as long as a bus, half sunk in the sand. The lane runs through it along z; the ball enters at +Z."""
     p.handmade = 0
-    glass = dict(look="glass", color="C9F7E6")
+    glass = dict(look="clear", color="BDF6DF")
     # Seen from its bottom: z = 11 studs in front of the middle, the lips of the neck 17 behind it.
     body = [(3.5, -10.4), (6.1, -10.6), (6.75, -9.6), (6.8, -4), (6.8, 5.4), (6.2, 8.2), (4.6, 10.4), (3.75, 12), (3.6, 16.4)]
     inside = [(3.35, 16.4), (3.45, 12), (4.35, 10.2), (5.9, 8), (6.5, 5.4), (6.5, -9.4), (6.0, -10.2), (3.5, -10.2)]

@@ -3,7 +3,7 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .looks import FLESH, MINT, ORANGE, VIOLET, book_land, face, floor, mirrors, mousehole, ring, swinging, welcome, wild_paper
+from .looks import FLESH, MINT, ORANGE, VIOLET, book_land, face, floor, main_way, mirrors, mousehole, ring, swinging, welcome, wild_paper
 
 
 @hole("manor_4", "Grandfather's Clock", par=3, hint="Tick: wait. Tock: go!")
@@ -15,19 +15,17 @@ def grandfathers_clock(h):
     deck.rail(lane.stretch(37, 80), 3)
     # Behind the clock its spring lies on the lane: who comes through the middle is wound up for the bend.
     gadgets.boost(h, lane.at(32), length=4, power=0.45)
-    bite = lane.xz(66)
-    deck.cut(outline.circle(*bite, 1.2))
     h.place("haunt_clock", (0, 0, -20, 0, 180, 0))
     swinging(h, lane.at(20), "haunt_pendulum", period=5, angle=17)
     x, z = lane.xz(-1)
     # The mouse has a cottage in the rail right behind the clock, and another one at the green.
     mousehole(h, lane.at(29, side=4, turn=90), ring(x, z, 8.4, 60))
+    main_way(h, lane)
     book_land(h, (18, -48), popups=[(-20, -62, 2.4), (30, -30, 1.8), (56, -50, 2.4)], shape=outline.rect(18, -86, 58, 28), wild=0.7)
 
     h.stand("haunt_cogs", -11.5, -27, 165, 1.4)
     h.stand("haunt_cogs", 12, -24, 200, 1.15)
     h.stand("haunt_pages_night", 20, -99, 180, up=-2)
-    h.place("haunt_wall_candle", (*bite[:1], 1.3, bite[1], 0, 0, 0), solid=False)
     # The mouse keeps the time, and the ghost was hiding in the dust behind the case.
     face(h, "haunt_mouse", 8.8, -9, (0, 6), 1.5)
     face(h, "haunt_ghost_sneeze", -11, -46, (0, -8), 1.6)
@@ -56,7 +54,7 @@ def three_mirrors(h):
     top = floor(h, y=5)
     # The good mirror opens on a short lane with one bend, the snails on two long ones.
     top.circle(-6, -66, 9.5)
-    good = top.lane((11, -40), width=8).straight(14).left(90, 12).straight(3)
+    good = top.lane((11, -37), width=8).straight(17).left(90, 12).straight(3)
     bend = top.lane((-28, -28), width=7).straight(26).right(90, 12).straight(6)
     runway = top.lane((-47, -66), heading=-90, width=7).straight(24)
     top.rail(good.stretch(10, 34), 1.8)
@@ -89,7 +87,7 @@ def pumpkin_belly(h):
     belly.lane(lane.end(), width=8).straight(8)
     x, z = 0, -34
     belly.circle(x, z, 17)
-    belly.bowl(x, z, 17, 1.5)
+    belly.bowl(x, z, 17, 1.25)
     belly.cup(x, z)
     h.connect(lane.at(-1), belly.at(0, -14))
     # One seed lies in the straight line to the cup: the bowl has to do the work.

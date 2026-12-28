@@ -1,5 +1,7 @@
 """Dressing that several holes of Frosty Hollow share."""
 
+import math
+
 from golfkit import outline
 
 PINES = ["pine_a", "pine_b", "pine_c"]
@@ -24,3 +26,13 @@ def forest(h, count, clumps=3, seed=1, avoid=()):
 def snowfall(h, *spots):
     for spot in spots:
         h.effect("snow_gust", spot, scale=1.4)
+
+
+def horizon(h, *views, far=125, low=-17):
+    """Hills with villages far away, so that the island never floats in plain white: (prop, direction) with 0 straight
+    ahead of the tee and 90 to its left. `low` is the height of their feet."""
+    middle = h.land.shape.centroid
+    for prop, turn in views or (("far_village", 24), ("far_peaks", -26), ("far_peaks", 128), ("far_village", 236)):
+        a = math.radians(turn)
+        at = (middle.x - far * math.sin(a), low, middle.y - far * math.cos(a), 0, turn + 180, 0)
+        h.place(prop, at, solid=False)

@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp
 from .machines import organ_row
 
 
@@ -21,7 +21,7 @@ def icicle_organ(h):
         organ_row(h, lane.at(d), side=side * 1.3, phase=-i * 0.12)
     a, b = 55.4, 86.4
     ledge = [lane.xz(a - 4, 3), lane.xz(a + 2, 8.6), lane.xz(a + 12, 8.6), lane.xz(a + 16, 10.6), lane.xz(b - 8, 10.6)]
-    deck.path([*ledge, lane.xz(b - 2, 8), lane.xz(b + 3, 3)], width=4.2, radius=4)
+    deck.path([*ledge, lane.xz(b - 2, 8), lane.xz(b + 3, 3)], width=5.4, radius=4)
     corner = lane.xz(43, -16)
     h.island(shape=outline.circle(*corner, 14))
 
@@ -35,6 +35,7 @@ def icicle_organ(h):
     x, z = tail.xz(-1)
     street_lamp(h, x + 10, z + 4, turn=-60)
     street_lamp(h, -9, -30, turn=-90)
+    horizon(h, ("far_village", -24), ("far_peaks", 26))
     forest(h, 7, seed=9)
     snowfall(h, (0, 8, -25))
     h.sound("snow", (-10, 3, -30), range=70)

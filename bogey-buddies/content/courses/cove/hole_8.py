@@ -1,7 +1,7 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .machines import afloat, ferry
+from .machines import afloat, bathroom, ferry
 
 PINK, MINT = ("FFB3C7", "FFC6D5"), ("BFE8D0", "D2F2DE")
 
@@ -18,7 +18,8 @@ def slippery_when_wet(h):
     dock.rect(-8, -9, 3, 2)
     dock.rect(-12.6, -9, 7, 7)
     # Two bars of soap: a wall on the far side of the first one stops the ball, the way on is at its left end.
-    soap = h.deck(felt=PINK, surface="Ice")
+    soap = h.deck(felt=PINK, surface="Ice", rails="soap")
+    soap.body = ("fabric", "FF8FB0", "FF8FB0", "SmoothPlastic")
     soap.rect(0, -39.5, 12, 12)
     soap.lane((-3.4, 0, -44), width=5).straight(5)
     soap.rect(0, -54, 12, 12)
@@ -42,6 +43,7 @@ def slippery_when_wet(h):
     afloat(h, "bay_soap", -13, -27, turn=200)
     h.stand("bay_palm_a", -12, -93, turn=120, scale=1.1)
     h.stand("bay_duck", 15, -87, turn=150)
+    bathroom(h, (0, -45), ("bay_mug", 27, 10), ("bay_shampoo", -30, -10))
     h.effect("bubbles", (-9, 1, -40))
     h.sound("bay", (0, 0, -40), range=100)
     h.sound("water_flow", (-10, 0, -44), range=40)

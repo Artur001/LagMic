@@ -43,7 +43,14 @@ def robot_dizzy(p):
     for i, color in enumerate((GOLD, LIME, CYAN)):
         a = math.radians(120 * i)
         with p.group(at=(2.6 * math.sin(a), 1.7, 2.6 * math.cos(a)), rot=(0, 120 * i, 0)):
-            p.prism(star(0.6, 0.28), 0.25, color=color, look="neon", decor=whirl, parts=[block((0.8, 0.8, 0.2), (0, 0, 0), (0, 0, 45))])
+            p.prism(
+                star(0.6, 0.28),
+                0.25,
+                color=color,
+                look="neon",
+                decor=whirl,
+                parts=[block((0.8, 0.8, 0.2), (0, 0, 0), (0, 0, 45))],
+            )
     club(p, (4.6, 0.25, -3.4), (-1.2, 0.35, -3.2), (0, 6, 0))
 
 
@@ -66,7 +73,13 @@ def robot_boxed(p):
         head(p, LIME)
     wave = p.decor("Swing", (2.2, 2.8, 0), (0, 0, 1), period=2.2, amount=0.2)
     with p.group(decor=wave):
-        p.tube([(2.2, 2.8, 0), (2.9, 4.4, -0.3)], 0.27, color="C9D2F0", look="metallic", parts=limb_rods((2.2, 2.8, 0), (2.9, 4.4, -0.3)))
+        p.tube(
+            [(2.2, 2.8, 0), (2.9, 4.4, -0.3)],
+            0.27,
+            color="C9D2F0",
+            look="metallic",
+            parts=limb_rods((2.2, 2.8, 0), (2.9, 4.4, -0.3)),
+        )
         p.ball(0.46, at=(2.9, 4.5, -0.3), detail=3, color=ORANGE, **PAINT)
     club(p, (2.75, 7.8, -0.5), (3.0, 3.6, -0.2), (0, 0, 90), decor=wave)
 
@@ -80,20 +93,36 @@ def robot_fisher(p):
     club(p, (0.9, 2.7, -1.5), (-1.0, 6.2, -7.4), (-30, 18, 0))
     bob = p.decor("Slide", (0, 0, 0), (0, 0.8, 0), period=3.4)
     p.cylinder(0.07, 4.6, at=(-1.0, 3.7, -7.4), color=CREAM, look="painted")
-    p.prism(star(1.0, 0.47), 0.35, at=(-1.0, 0.9, -7.4), rot=(0, 20, 12), color=GOLD, look="neon", decor=bob, parts=star_parts(1.05, 0.35))
+    p.prism(
+        star(1.0, 0.47),
+        0.35,
+        at=(-1.0, 0.9, -7.4),
+        rot=(0, 20, 12),
+        color=GOLD,
+        look="neon",
+        decor=bob,
+        parts=star_parts(1.05, 0.35),
+    )
 
 
 @prop("robot_rider", file="nebula")
 def robot_rider(p):
     """Meteor Belt: he has found a meteor of his own and paddles it with his club."""
     p.blob(
-        [lump((0, -1.5, 0), (3.6, 1.6, 3.2)), lump((1.0, -2.7, 0.4), (1.9, 1.3, 1.7)), lump((-1.6, -2.3, -0.4), (1.5, 1.2, 1.5))],
+        [
+            lump((0, -1.5, 0), (3.6, 1.6, 3.2)),
+            lump((1.0, -2.7, 0.4), (1.9, 1.3, 1.7)),
+            lump((-1.6, -2.3, -0.4), (1.5, 1.2, 1.5)),
+        ],
         melt=0.4,
         bumpy=0.18,
         triangles=700,
         color="7D6EBB",
         gradient=("4E4290", "B7AEDC"),
-        parts=[orb((3.6, 1.6, 3.2), (0, -1.5, 0), color="8C80CB"), orb((2.0, 1.4, 1.8), (0.7, -2.7, 0.3), color="6E60AC")],
+        parts=[
+            orb((3.6, 1.6, 3.2), (0, -1.5, 0), color="8C80CB"),
+            orb((2.0, 1.4, 1.8), (0.7, -2.7, 0.3), color="6E60AC"),
+        ],
     )
     p.cylinder(2.5, 0.4, at=(0, -0.15, 0), segments=20, bevel=0.1, color="B7AEDC", look="painted")
     robot(p, PINK, LIME)
@@ -115,7 +144,9 @@ def robot_champion(p):
             p.ball(0.36, at=(0, 1.95, 0), detail=2, color=PINK, look="neon")
         arm(p, (-1.7, 4.0, 0), (-2.7, 5.1, -0.2), (-2.6, 6.7, -0.5))
         hop = p.decor("Swing", (-2.6, 6.7, -0.5), (0, 0, 1), period=1.6, amount=0.16)
-        p.prism(star(1.7, 0.8), 0.6, at=(-2.6, 8.5, -0.5), color=GOLD, look="neon", decor=hop, parts=star_parts(1.8, 0.6))
+        p.prism(
+            star(1.7, 0.8), 0.6, at=(-2.6, 8.5, -0.5), color=GOLD, look="neon", decor=hop, parts=star_parts(1.8, 0.6)
+        )
         arm(p, (1.7, 4.0, 0), (2.6, 3.3, -0.4), (2.5, 3.3, -1.5))
         club(p, (2.4, 4.3, -1.3), (3.0, -0.4, -2.5), (0, 90, 0))
     p.effect("confetti_idle", (0, 9.5, 0))

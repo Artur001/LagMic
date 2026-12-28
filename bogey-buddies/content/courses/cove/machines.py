@@ -1,6 +1,30 @@
-"""Things that several holes of the cove share: the sponge ferry with its gates, and places on the water."""
+"""Things that several holes of the cove share: the sponge ferry with its gates, places on the water, and the bath tub all around."""
 
-from golfkit import frames
+import math
+from dataclasses import replace
+
+from golfkit import forms, frames, rails
+
+RIM = 270  # studs from the middle of a hole to the rim of the tub
+
+# Two more rails besides the roped planks: white china for the tub, and soap.
+def _brass_nail():
+    head = forms.lathe([(0.36, -0.05), (0.36, 0.1), (0.2, 0.2)], bevel=0.07, segments=14)
+    return rails.Ornament([(rails.tinted(head, "FFC83D"), None)], [])
+
+
+def _plain():
+    return rails.Ornament([], [])
+
+
+for _name, _color, _joint in (("china", "F6FAFB", _brass_nail), ("soap", "FFD3DF", _plain)):
+    _wood = rails.STYLES["painted_wood"]
+    rails.STYLES[_name] = replace(
+        _wood,
+        layers=tuple(replace(layer, color=_color) for layer in _wood.layers),
+        blocks=tuple((*block[:4], _color, "SmoothPlastic") for block in _wood.blocks),
+        ornament=_joint,
+    )
 
 LIFT = 1.04  # how far a gate roller rises: a ball fits underneath, but only while the sponge is at the dock
 
@@ -37,6 +61,19 @@ def ferry(h, dock, landing, period=10.0, dwell=0.55, phase=0.0):
 def afloat(h, prop, x, z, turn=0.0, scale=1.0, up=0.0, tint=None):
     """Puts a prop on the sea."""
     h.place(prop, (x, h.land.water + up, z, 0.0, turn, 0.0), scale=scale, tint=tint, solid=False)
+
+
+def bathroom(h, middle, *things):
+    """The rim of the tub on the horizon, and what stands on it: (prop, degrees to the left of -Z, turn on the spot)."""
+    x, z = middle
+    level = h.land.water
+    h.place("bay_rim", (x, level, z, 0, 0, 0), solid=False)
+    for name, heading, *turn in things:
+        a = math.radians(heading)
+        hangs = name == "bay_towel"
+        far = RIM if hangs else RIM + 6
+        at = (x - far * math.sin(a), level + (6 if hangs else 19), z - far * math.cos(a))
+        h.place(name, (*at, 0, heading + 180 + (turn[0] if turn else 0), 0), solid=False, scale=16 if name == "bay_duck" else 1)
 
 
 def cork_trail(h, start, end, count, high=0.0):

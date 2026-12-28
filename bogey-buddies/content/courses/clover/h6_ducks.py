@@ -50,12 +50,14 @@ def duck_pond(h):
         spot = deck.at(x + 7.4 * math.cos(a), z - 7.4 * math.sin(a), turn)
         h.place("duck_swimmer", spot, mover=swim)
     pond = outline.circle(x, z, 25.5) - outline.circle(x, z, 15.2) - outline.rect(4, -5, 46, 24)
-    farm.island(h, ponds=[pond], shape=outline.circle(x, z, 31))
+    a = math.radians(160)
+    h.gallery = (x + 26.4 * math.cos(a), 0.2, z + 26.4 * math.sin(a), 0, math.degrees(math.atan2(math.cos(a), math.sin(a))), 0)
+    farm.island(h, ponds=[pond], shape=outline.circle(x, z, 33))
     # Ducks go round on the pond as the ball does on the plate; the captain leads, the sheep takes it easy.
     water = h.land.water
     ride = h.decor("Spin", (x, water, z), (0, 1, 0), 60)
     for turn, name, size in (
-        (-10, "duck_captain", 1.25),
+        (-10, "duck_captain", 1.1),
         (12, "duck", 0.95),
         (24, "duck", 0.8),
         (34, "duck", 0.65),
@@ -63,7 +65,7 @@ def duck_pond(h):
         (235, "sheep_ring", 0.9),
     ):
         a = math.radians(turn)
-        r = 20.5
+        r = 17.9
         h.place(name, (x + r * math.cos(a), water - 0.25, z + r * math.sin(a), 0, -turn + 180, 0), size, decor=ride)
     for a, s in ((40, 1.0), (100, 1.2), (150, 0.9)):
         h.stand("reeds", x + 26.5 * math.cos(math.radians(a)), z - 26.5 * math.sin(math.radians(a)), a * 3, s)

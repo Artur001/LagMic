@@ -4,9 +4,10 @@ from golfkit import frames, gadgets, outline
 from golfkit.course import hole
 from golfkit.gadgets import PENDULUM_AXLE, launch
 
-from .machines import afloat
+from .machines import afloat, bathroom
 
 RING = 19
+HIGH = 3.0  # of the tee above the plaza
 MIDDLE = (0.0, -12.0 - RING)
 
 
@@ -25,10 +26,11 @@ def sway(h, at, period, phase):
 def the_sock_kraken(h):
     ring = h.deck()
     # Coming from the left: a ball hit straight along the lane meets the ring, one aimed at the kraken meets the golden cannon.
-    ring.lane((-5.5, 0, 4.5), heading=-22, width=9).straight(20).tee(4)
+    # The lane sinks into the whirlpool on its way round, so even a soft shot rolls a long way.
+    ring.lane((-5.5, HIGH, 4.5), heading=-22, width=9).straight(20).tee(4)
     ring.rect(-3.6, -13.2, 9.5, 7)
     ring.cut(outline.circle(-3.3, -5.2, 1.15))
-    lane = ring.lane((0, 0, -12), heading=-90, width=9.5).left(215, RING)
+    lane = ring.lane((0, HIGH, -12), heading=-90, width=9.5).left(215, RING, rise=-HIGH)
     mouth = (MIDDLE[0], 8.6, MIDDLE[1])
     # The way ends on a round plaza; its cannon looks at the kraken and can be hit from everywhere on it.
     away = math.radians(234)
@@ -47,13 +49,13 @@ def the_sock_kraken(h):
     speed = launch(lips, (0, 0, -88), 70)
     h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
     # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
-    gadgets.cannon(h, (-3.2, 0, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
+    gadgets.cannon(h, (-3.2, HIGH, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
     for i, d in enumerate((20, 40, 60)):
         sway(h, lane.at(d), 4.4, i * 0.33)
     horn = (end[0] + 2.6 * out[0], 0, end[2] + 2.6 * out[1])
     way = [tuple(lane.at(d)[:3]) for d in range(2, 72, 7)]
     top = (horn[0], 5.5, horn[2])
-    h.path = [(-4, 0, 0.8), *way, (plaza[0], 0, plaza[1]), horn, top, mouth, (0, 17, -31), (0, 25, -31), (0, 0, -88), (0, 0, -98)]
+    h.path = [(-4, HIGH, 0.8), *way, (plaza[0], 0, plaza[1]), horn, top, mouth, (0, 17, -31), (0, 25, -31), (0, 0, -88), (0, 0, -98)]
     h.island(around=[isle], margin=15)
 
     water = h.land.water
@@ -68,5 +70,6 @@ def the_sock_kraken(h):
     h.stand("bay_palm_a", -16, -101, turn=70, scale=1.2)
     h.stand("bay_palm_b", 12.5, -109, turn=200, scale=1.2)
     h.stand("bay_duck", -15.5, -91, turn=235)
+    bathroom(h, (0, -50), ("bay_shampoo", -20, -10), ("bay_towel", 14))
     h.sound("bay", (0, 0, -40), range=110)
     h.sound("water_flow", (MIDDLE[0], 0, MIDDLE[1]), range=45)

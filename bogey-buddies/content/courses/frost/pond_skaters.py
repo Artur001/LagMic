@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp
 from .machines import skater
 
 
@@ -12,6 +12,10 @@ def pond_skaters(h):
     deck.ellipse(0, -35, 15, 23)
     away = deck.lane((5, -54), -10, width=8).straight(12).left(100, 11).straight(12)
     deck.circle(*away.xz(-1), 8)
+    # The brave line: a plank from the ice straight to the cup, in one line with the tee.
+    x, z = away.xz(-1)
+    plank = deck.path([(0.61 * x, 0.61 * (z + 3) - 3), (0.95 * x, 0.95 * (z + 3) - 3)], width=3.8)
+    deck.patch(plank.stretch(5, 20), "Wood")
     lane.tee()
     away.cup(-1)
     deck.rail(outline.circle(*away.xz(-1), 11), 1.6)
@@ -25,9 +29,9 @@ def pond_skaters(h):
     h.stand("cottage_b", -23, -22, turn=-80)
     h.stand("bench", -18.5, -40, turn=-95, tint="E8465A")
     h.stand("snowman_headless", 14, -10, turn=130)
-    x, z = away.xz(-1)
     for at in ((-13, -10), (19, -53)):
         street_lamp(h, *at, turn=90)
+    horizon(h)
     forest(h, 8, seed=5)
     snowfall(h, (0, 8, -35))
     h.sound("snow", (0, 3, -35), range=60)

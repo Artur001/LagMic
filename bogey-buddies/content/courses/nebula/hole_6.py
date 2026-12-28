@@ -56,3 +56,4 @@ def crater_bowl(h):
     h.light((0, 9, -30), LIME, 24)
     h.light((-13, 8, -38), CYAN, 18)
     h.light((13, 8, -38), ORANGE, 18)
+    h.sound("nebula", (0, 8, -30), range=50)

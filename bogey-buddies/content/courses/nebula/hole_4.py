@@ -55,3 +55,4 @@ def ring_road(h):
     h.light((*cup, 0)[:1] + (7, cup[1]), LIME, 20)
     h.light((0, 6, 17), ORANGE, 26)
     h.light((0, 8, -18), PINK, 26)
+    h.sound("clockwork", (0, 12, 0), range=40)  # the key of the planet

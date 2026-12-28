@@ -362,7 +362,10 @@ def meteor_ride(p):
                 axis="y",
                 color=LIME,
                 look="neon",
-                parts=[block((2.0, 0.12, 0.7), (0.72, 0, 0), (0, -32, 0)), block((2.0, 0.12, 0.7), (-0.72, 0, 0), (0, 32, 0))],
+                parts=[
+                    block((2.0, 0.7, 0.12), (0.72, 0, 0), (0, 0, -32)),
+                    block((2.0, 0.7, 0.12), (-0.72, 0, 0), (0, 0, 32)),
+                ],
             )
     for side in p.mirror("z"):
         p.box((8.6, 0.3, 0.3), at=(0, -0.12, -4.5), bevel=0.08, color=LIME, look="neon")

@@ -3,7 +3,7 @@
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .looks import book_land, face, floor, ghost_gate, mousehole, page_turn, ring, rug, spot, swinging, way_out, welcome
+from .looks import book_land, face, floor, ghost_gate, main_way, mousehole, page_turn, ring, rug, spot, swinging, way_out, welcome
 
 
 @hole("manor_7", "Upstairs, Downstairs", par=3, hint="Fall into the mirror and fly over the stairs.")
@@ -67,6 +67,7 @@ def long_hall(h):
     x, z = lane.xz(-1)
     # Straight across from the end of the corridor the mouse has its front door.
     mousehole(h, lane.at(58.5, side=4, turn=90), ring(x, z, 8.9, 90))
+    main_way(h, lane)
     book_land(h, (18, -54), popups=[(-24, -72, 2.4), (30, -40, 2.0), (56, -60, 2.2)], shape=outline.rect(20, -94, 60, 18), wild=0.4)
     face(h, "haunt_mouse", 9.5, -55, (0, -30), 1.4)
 
@@ -99,13 +100,12 @@ def last_page(h):
     second = floor(h, y=level, corner=0.4)
     b = second.lane((0, -26.05), width=9).straight(20)
     third = floor(h, y=level, corner=0.4)
-    c = third.lane((0, -54.1), width=9).widen(10, 5).straight(14)
+    # The last stretch narrows towards the front door, so that a shaky putt finds it too.
+    c = third.lane((0, -54.1), width=9).straight(8).widen(5.4, 8).straight(3)
     second.rail(outline.rect(0, -36, 12, 22), 3)
     third.rail(outline.rect(0, -66, 16, 28) - outline.rect(0, -65.5, 6, 6), 3)
     door = c.at(-1.2)
-    pot = c.xz(11)
-    third.cut(outline.circle(*pot, 1.2))
-    # The doormat keeps balls that bounce off the candle from rolling back under a raised page.
+    # The doormat keeps balls that bounce off the door posts from rolling back under a raised page.
     rug(third, c, 5, 6.5)
     for deck, z in ((first, -18), (second, -26.05), (second, -46.05), (third, -54.1)):
         deck.open(outline.rect(0, z, 9.2, 0.5))
@@ -134,7 +134,6 @@ def last_page(h):
 
     h.place("haunt_giant_book", (0, level - 5.6, -22, 0, 0, 0))
     h.place("haunt_mansion", (0, level, front, 0, 180, 0))
-    h.place("haunt_wall_candle", (pot[0], level + 1.2, pot[1], 0, 0, 0), scale=1.3, solid=False)
     h.place("haunt_tray", (x, e.at(-1)[1], z, 0, 0, 0))
     h.place("haunt_giant_ghost", (x, e.at(-1)[1] - 11.2, z - 16.5, 0, 180, 0), scale=1.3)
     h.place("haunt_moon", (34, 40, front - 12, 0, 180, 0), scale=1.2)

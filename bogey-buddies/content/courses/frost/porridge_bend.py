@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp
 
 
 @hole("frost_2", "Porridge Bend", par=2, hint="Round the bowl - or over the spoon!")
@@ -29,6 +29,7 @@ def porridge_bend(h):
     street_lamp(h, 9, -26, turn=60)
     h.stand("snow_fence", -34.5, -2, turn=90)
     h.light((-13, 4, -5), "FFD9A0", range=18)
+    horizon(h)
     forest(h, 10, seed=3, avoid=[outline.circle(-13, -3, 12)])
     snowfall(h, (-13, 9, -20))
     h.sound("snow", (-13, 3, -8), range=60)

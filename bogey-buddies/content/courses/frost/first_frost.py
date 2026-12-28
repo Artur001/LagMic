@@ -1,7 +1,7 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp
 
 
 @hole("frost_1", "First Frost", par=2, hint="Ice makes the ball run and run.")
@@ -29,8 +29,7 @@ def first_frost(h):
     h.stand("birch_a", -20, -8)
     h.light((-8.5, 3, -14), "FFB35C", range=14)
     h.light((8.5, 4, -15), "FFB35C", range=14)
-    for d in (30, 36):
-        h.stand("snow_fence", *lane.xz(d, -8.6), turn=lane.heading(d) + 90)
+    horizon(h)
     forest(h, 9)
     snowfall(h, (0, 8, -10), (8, 8, -34))
     h.sound("snow", (0, 3, -20), range=60)

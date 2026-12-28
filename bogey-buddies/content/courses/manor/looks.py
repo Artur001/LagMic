@@ -60,8 +60,8 @@ def book_land(h, middle, y=-5.2, popups=(), **options):
 def mousehole(h, entry, exit):
     """The mice's secret way: a small door in one rail, and its twin in another. Both frames stand on the floor at the
     inner face of the rail and look into the lane."""
-    h.place("haunt_mousehole", entry, solid=False)
-    h.place("haunt_mousehole", exit, solid=False)
+    h.place("haunt_mousehole", entry)
+    h.place("haunt_mousehole", exit)
     zone = h.zone("Portal", spot(entry, (0, 0.8, 0.1)), (1.8, 1.6, 1.6))
     h.link(zone, h.zone("PortalExit", spot(exit, (0, 0.56, -0.9)), (1.8, 1.6, 1.6)))
 
@@ -70,6 +70,12 @@ def ring(x, z, radius, heading):
     """The place on a round rail from which `heading` leads to the middle; height 0."""
     a = math.radians(heading)
     return (x + radius * math.sin(a), 0, z + radius * math.cos(a), 0, heading, 0)
+
+
+def main_way(h, lane):
+    """The camera and the bots shall follow the lane, not a secret way that happens to be shorter."""
+    steps = max(2, round(lane.length / 5))
+    h.path = [tuple(lane.at(3 + (lane.length - 4) * i / steps)[:3]) for i in range(steps + 1)]
 
 
 def welcome(h, *things):

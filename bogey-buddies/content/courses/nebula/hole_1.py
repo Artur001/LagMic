@@ -63,3 +63,4 @@ def lift_off(h):
     h.light((-7, 7, -43), CYAN, 20)
     h.light((-9, 6, -12), LIME, 14)
     h.effect("steam", (17, 2.6, -25), scale=1.4)
+    h.sound("fan", (17, 2, -29), range=30)  # the rocket breathes

@@ -9,8 +9,8 @@ from golfkit import frames
 from golfkit.land import STYLES
 
 
-def elevator(h, lane, first, count, speed=14.0):
-    """`count` sections of hay elevator, 8 studs each, that carry a ball up a slope from `first` studs along the lane."""
+def elevator(h, lane, first, count, speed=14.0, prop="hay_elevator", slats="hay_elevator_slats"):
+    """`count` sections of hay elevator (or of the brook), 8 studs each, that carry a ball up a slope from `first` studs along the lane."""
     spacing = 1.6
     for i in range(count):
         # Each section lies on the chord between two points of the floor, so that the belt has no gaps on a curved slope.
@@ -18,9 +18,9 @@ def elevator(h, lane, first, count, speed=14.0):
         way = front - rear
         pitch = math.degrees(math.asin(way[1] / np.linalg.norm(way)))
         at = (*((rear + front) / 2 + (0, 0.05, 0)), pitch, lane.at(first + 8 * i + 4)[4], 0)
-        h.place("hay_elevator", at, solid=False)
+        h.place(prop, at, solid=False)
         flow = h.decor("Flow", at[:3], tuple(way / np.linalg.norm(way) * spacing), spacing / speed * 3)
-        h.place("hay_elevator_slats", at, decor=flow, solid=False)
+        h.place(slats, at, decor=flow, solid=False)
         _belt(h, lane, first + 8 * i, speed)
 
 

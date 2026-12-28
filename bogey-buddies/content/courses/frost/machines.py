@@ -46,10 +46,11 @@ def snowball_houses(h, at, before=27.0, after=11.0, fall=0.08):
     h.place("snowball_hole", spot(at, (after, -0.3, 0), (0, 90, 0)))
 
 
-def organ_row(h, at, width=6.4, side=0.0, period=6.0, phase=0.0):
-    """Ice pipes that rise out of the lane and sink again. They stand up for half of the time and leave a gap beside them."""
-    lift = h.mover("Slide", at[:3], (0, 4.2, 0), period, phase=phase % 1, dwell=0.3)
-    h.solid("Cylinder", "Ice", spot(at, (side, -1.9 - 0.9, 0)), (width, 1.8, 1.8), mover=lift)
-    h.solid("Box", "Ice", spot(at, (side, -1.9 - 2.8, 0)), (width, 3.8, 1.8), mover=lift)
-    h.place("ice_pipes", spot(at, (side, -1.9, 0)), scale=width / 6.4, mover=lift, solid=False)
+def organ_row(h, at, width=5.8, side=0.0, period=6.0, phase=0.0):
+    """Ice pipes that rise out of the lane and sink again. They stand up for a good third of the time and leave a gap beside them."""
+    low = -2.9
+    lift = h.mover("Slide", at[:3], (0, 4.9, 0), period, phase=phase % 1, dwell=0.3)
+    h.solid("Cylinder", "Ice", spot(at, (side, low - 0.9, 0)), (width, 1.8, 1.8), mover=lift)
+    h.solid("Box", "Ice", spot(at, (side, low - 2.8, 0)), (width, 3.8, 1.8), mover=lift)
+    h.place("ice_pipes", spot(at, (side, low, 0)), scale=width / 6.4, mover=lift, solid=False)
     h.place("organ_slot", spot(at, (side, 0.03, 0)), scale=width / 6.4)

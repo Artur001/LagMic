@@ -3,7 +3,7 @@ import shapely
 from golfkit import outline
 from golfkit.course import hole
 
-from .dress import forest, snowfall, street_lamp
+from .dress import forest, horizon, snowfall, street_lamp
 from .machines import snowball, snowball_houses
 
 
@@ -40,6 +40,7 @@ def snowball_alley(h):
     h.stand("snowman_builder", x - 11, z - 6, turn=-130)
     street_lamp(h, x - 10.5, z + 5, turn=60)
     h.light((-9, 4, -10), "FFB35C", range=14)
+    horizon(h, ("far_village", -30), ("far_peaks", 16))
     forest(h, 5, clumps=2, seed=4)
     snowfall(h, (-8, 9, -40))
     h.sound("snow", (-6, 4, -40), range=70)

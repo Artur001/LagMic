@@ -1,14 +1,15 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .machines import afloat
+from .machines import afloat, bathroom
 
 PORCELAIN = ("F2F8FA", "DCECF1")
 
 
 @hole("cove_6", "Down the Plug", par=2, hint="Round and round and down we go!")
 def down_the_plug(h):
-    tub = h.deck(y=10, felt=PORCELAIN)
+    tub = h.deck(y=10, felt=PORCELAIN, rails="china")
+    tub.body = ("tiles", "F6FAFB", "F6FAFB", "SmoothPlastic")
     run = tub.lane((0, 10, 0), width=9).straight(18).tee(4)
     tub.circle(0, -30, 13)
     tub.funnel(0, -30, 12.4, 3.2, hole=1.6, drop=3.5)
@@ -33,5 +34,6 @@ def down_the_plug(h):
     afloat(h, "bay_buoy", 12, -6)
     h.scatter(["bay_starfish", "bay_shell_b"], 5, clumps=3, scale=(0.6, 1.0))
     h.effect("bubbles", (0, 7, -30))
+    bathroom(h, (0, -35), ("bay_shampoo", -22, -10), ("bay_towel", 30))
     h.sound("water_flow", (0, 6, -30), range=45)
     h.sound("bay", (0, 0, -40), range=90)

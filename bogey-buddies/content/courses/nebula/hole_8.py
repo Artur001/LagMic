@@ -17,7 +17,12 @@ def meteor_belt(h):
     start.open(outline.rect(1.5, -14, 6, 2.5))
     start.rail(outline.rect(0, -7, 24, 24), 1.8)
     z = -14
-    stops = (0, -3, 3, 0)  # the still meteors lie to the left and to the right, so nobody flies over all of them at once
+    stops = (
+        0,
+        -3,
+        3,
+        0,
+    )  # the still meteors lie to the left and to the right, so nobody flies over all of them at once
     for i in range(3):
         # A slow meteor of dust, 9 long, then one that stands still, 8 long: the place to wait for the next.
         y -= STEP
@@ -54,7 +59,7 @@ def meteor_belt(h):
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 3, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 1, scale=(0.8, 1.2))
     h.scatter(["screw_big", "moon_rock", "nut_big"], 1, scale=(0.5, 0.9))
-    h.place("saucer", (27, 9, -66, 0, 150, 0), scale=1.4, solid=False)
+    h.place("saucer", (38, 15, -58, 0, 150, 0), scale=1.7, solid=False)
     sky(h, [(-52, 18, -60, 1.6), (-30, 32, -100, 2)])
     h.place("tin_planet", (-16, 14, -108, 0, 0, 0), scale=1.9, tint=ORANGE, solid=False)
     h.light((cup[0], 7, cup[1]), LIME, 22)
@@ -62,3 +67,4 @@ def meteor_belt(h):
     h.light((0, 7, -48), CYAN, 22)
     h.effect("stardust", (0, 5, -30), scale=2)
     h.effect("stardust", (0, 4, -58), scale=2)
+    h.sound("magnet_hum", (0, 2, -40), range=35)

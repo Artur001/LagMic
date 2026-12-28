@@ -101,7 +101,7 @@ class Scarf(track.Bridge):
         half = self._halves(marks) + 0.9
         slab = np.stack([np.column_stack([t * half, np.zeros(len(st))]) for t in (-1, 1)], axis=1)
         paints = [Paint(color, self.material) for color in self.kind.felt]
-        self.hole.scenery("track_felt", parts=track._facet_parts(st, slab, lambda k, i: paints[k % 2], 1.2, loose=0.45))
+        self.hole.scenery("track_felt", parts=track._facet_parts(st, slab, lambda k, i: paints[i % 2], 1.2, loose=0.45))
         edge = Paint("F6EEDF", self.material)
         parts = []
         for sign in (-1, 1):

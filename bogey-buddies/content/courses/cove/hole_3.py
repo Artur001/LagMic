@@ -1,7 +1,7 @@
 from golfkit import gadgets, outline
 from golfkit.course import hole
 
-from .machines import afloat, cork_trail
+from .machines import afloat, bathroom, cork_trail
 
 GOLD, CORAL = "FFC83D", "FF6B5A"
 
@@ -19,7 +19,7 @@ def fire_in_the_hole(h):
     green.cup(2.5, -75, dish=0.5)
     gadgets.cannon(h, deck.at(-3, -22.5), target=(-4, 0, -63), tint=CORAL)
     gadgets.cannon(h, deck.at(5.9, -24), target=(2.44, 0, -74.06), angle=55, mark=False, tint=GOLD)
-    h.island(margin=14, hills=[(-15, -80, 8, 2.2)])
+    h.island(margin=9, hills=[(-15, -80, 8, 2.2)])
 
     cork_trail(h, (-3, -26), (-4, -60), 8)
     h.stand("bay_palm_a", -14.5, -73, turn=150, scale=1.15)
@@ -38,4 +38,5 @@ def fire_in_the_hole(h):
     h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 8, clumps=4, scale=(0.6, 1.0))
     h.effect("cannon_fuse", (-3, 3.6, -21.6))
     h.effect("cannon_fuse", (5.9, 3.9, -23.2))
+    bathroom(h, (0, -40), ("bay_mug", 17, 15), ("bay_shampoo", -48), ("bay_towel", -14))
     h.sound("bay", (0, 0, -40), range=100)
