@@ -15,7 +15,8 @@ local Kit = require(Client.UI.Kit)
 local Pictures = require(Client.UI.Pages.Pictures)
 
 local ORDER = 16 -- above the HUD, below the score card and the menu
-local WIDTH, PICTURE = 440, 96
+local WIDTH, HEIGHT, PICTURE = 440, 154, 96
+local WORDS = 66 -- height of the question; the card grows when it needs more
 local QUIET_SECONDS = 1 -- as long as this no answer counts
 
 export type Question = {
@@ -73,7 +74,7 @@ function Card.open(question: Question): Card
 			Name = "Card",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, Kit.display.top + 6),
-			Size = UDim2.fromOffset(width, 154),
+			Size = UDim2.fromOffset(width, HEIGHT),
 			Parent = screen.root,
 		},
 	}).gui
@@ -84,17 +85,23 @@ function Card.open(question: Question): Card
 		ZIndex = 3,
 		Parent = panel,
 	})
-	Kit.text("title", question.text, {
+	local label = Kit.text("title", question.text, {
 		Name = "Question",
 		TextSize = 19,
 		TextWrapped = true,
-		AutomaticSize = Enum.AutomaticSize.None,
+		AutomaticSize = Enum.AutomaticSize.Y,
 		Position = UDim2.fromOffset(PICTURE + 28, 12),
-		Size = UDim2.new(1, -PICTURE - 46, 0, 66),
+		Size = UDim2.new(1, -PICTURE - 46, 0, WORDS),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
 		Parent = panel,
 	})
+	local function grow()
+		local more = math.max(label.AbsoluteSize.Y / Kit.display.factor - WORDS, 0)
+		panel.Size = UDim2.fromOffset(width, HEIGHT + more)
+	end
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(grow)
+	grow()
 	local function button(
 		name: string,
 		words: string,

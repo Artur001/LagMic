@@ -59,6 +59,71 @@ test(
 	end
 )
 
+test("a name of the owner's own fits on the loading picture", function()
+	local function place(name)
+		local copy = host.jsonDecode(host.readFile(host.getenv("TEST_PLACE") or "build/test_place.json"))
+		local count = 0
+		for _, service in copy.k do
+			for _, item in if service.c == "ReplicatedFirst" then service.k else {} do
+				local source, found =
+					string.gsub(item.p.Source, 'local NAME = "Bogey Buddies"', `local NAME = "{name}"`)
+				item.p.Source = source
+				count += found
+			end
+		end
+		equal(count, 1, "the line with the name")
+		return copy
+	end
+	-- What a word covers on the screen: left, right, top, bottom.
+	local function area(line)
+		local left, right = math.huge, -math.huge
+		for _, holder in line:GetChildren() do
+			if holder:IsA("Frame") then
+				left = math.min(left, holder.AbsolutePosition.X)
+				right = math.max(right, holder.AbsolutePosition.X + holder.AbsoluteSize.X)
+			end
+		end
+		return left, right, line.AbsolutePosition.Y, line.AbsolutePosition.Y + line.AbsoluteSize.Y
+	end
+	for _, name in
+		{
+			"Bogey Buddies",
+			"Minigolf",
+			"Our Minigolf Night",
+			"Minigolf With My Friends",
+			"Championship Golf",
+			"Café  Olé",
+		}
+	do
+		for _, viewport in { { 1280, 720 }, { 667, 375 }, { 1024, 768 } } do
+			local game = Game.launch({ seed = 3, place = place(name) })
+			local ana = game:join("Ana", { viewport = viewport })
+			game:run(0.6)
+			local sheet = screen(ana).Sheet
+			local stage, corner = sheet.Stage, sheet.AbsolutePosition
+			local when = `"{name}" on {viewport[1]} px`
+			local bottom, letters = corner.Y, 0
+			for word in string.gmatch(string.upper(name), "%S+") do
+				local line = stage:FindFirstChild(word)
+				check(line, `{when}: no line for {word}`)
+				local left, right, top, ends = area(line)
+				check(
+					left >= corner.X and right <= corner.X + viewport[1],
+					`{when}: {word} goes from {left} to {right}`
+				)
+				check(top >= bottom - 0.5, `{when}: {word} lies on the word above it`)
+				bottom = ends
+				for _, holder in line:GetChildren() do
+					letters += if holder:IsA("Frame") then 1 else 0
+				end
+			end
+			check(bottom <= stage.Lane.AbsolutePosition.Y, `{when}: the last word lies on the lane`)
+			equal(letters, utf8.len((string.gsub(name, "%s", ""))), `{when}: letters`)
+			game:finish()
+		end
+	end
+end)
+
 for _, device in { "MouseAndKeyboard", "Touch", "Gamepad" } do
 	test(`{device}: it goes up over a finished hole, and then the flight begins`, function()
 		local game = Game.launch({ seed = 2 })

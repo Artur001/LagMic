@@ -88,7 +88,7 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | `Status` | `Waiting` (joined too late, plays the next hole), `Playing`, `Holed`, `Limit`, `TimeUp`, `Skipped`, `Cut` (the host of the room went on) |
 | `Since` | server time from which on this racer's own time counts on this hole; in Rush after the flight over the hole, or with the first hit |
 | `Strokes` | on this hole |
-| `Card`, `Total`, `ToPar`, `Place` | `Rules.unpackCard(Card)` gives outcome, strokes and score per hole (a letter each, `J` = was not there); a golden hole has a score of twice the strokes. Place 1 is leading, 0 = no score yet, or was not there for any hole |
+| `Card`, `Total`, `ToPar`, `Place` | `Rules.unpackCard(Card)` gives outcome, strokes and score per hole (a letter each, `J` = was not there); a golden hole has a score of twice the strokes. Place 1 is leading, 0 = no score yet, or was not there for any hole. While a hole is played, whoever is still on it counts as if they needed par (in Rush: what missing the hole costs), so a hole in one brings somebody to the top at once |
 | `Vote` | 1..3, 0 = not voted |
 | `Idle` | no input for a while |
 | `Level`, `Skin`, `Trail`, `Hat`, `Celebration` | ids from `Shared/Catalog` |
@@ -143,7 +143,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | Notify | Payload |
 |---|---|
 | `Profile` | the player's saved data as a client may see it (type `Profile` in `Shared/Profile`), after loading and after every change |
-| `Reward` | `{ coins, reasons = { { text, coins } }, level?, medal?, unlocked? }`, `unlocked` is a list of catalog keys |
+| `Reward` | `{ coins, reasons = { { text, coins } }, level?, match?, medal?, patches?, unlocked? }`; `match` is true for the reward of a whole match, which the podium shows; `unlocked` is a list of catalog keys |
 | `React` | `{ id, kind }` |
 | `Item` | `{ item, by, target?, pos?, yaw? }`: somebody used an item from `Shared/Items`; `"box"` = picked one up, `"stuck"` = rolled into goo |
 | `Trip` | `{ state = "going" | "waiting" | "over", text }`: on the way to another server |

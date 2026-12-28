@@ -58,8 +58,8 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
 ## What you have to set once
 
 1. **Playable devices.** In Studio: **File > Experience Settings > Basic Info > Playable Devices** (if Roblox has moved it: in the Creator
-   Dashboard, in the settings of your game). Tick all: computer, phone, tablet, console, VR. Before you open the game for strangers, let
-   somebody with a headset play one match. If it does not feel right, untick VR.
+   Dashboard, in the settings of your game). Tick all: computer, phone, tablet, console, VR, and press **Save** at the bottom of the window.
+   Before you open the game for strangers, let somebody with a headset play one match. If it does not feel right, untick VR.
 2. **Screen direction** is already set: landscape, both ways round.
 3. **Questions about the content.** When you open the game for others (**File > Publish > Continue**) Roblox asks one question, about
    age-restricted content: **No**. You need the rest if somebody plays on **Xbox or PlayStation** (Roblox wants full ratings for consoles, otherwise the
@@ -92,6 +92,6 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
 
    The questions change from time to time. Answer what you see on the screen, not what stands here.
 4. **Voice chat** is on in every new game, for players of 13 or older whose age is checked. To turn it off: **File > Experience Settings >
-   Communication**. The game itself has no chat of its own.
+   Communication**, press **Save** and publish again. The game itself has no chat of its own.
 5. **Children under 16** can play when they are your *Trusted Friends*, or when their age fits the table in `SETUP.md`, step 4. All other children
    only find the game after Roblox's extra steps (`SETUP.md`, step 6).

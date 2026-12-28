@@ -1026,7 +1026,7 @@ function Podium.init()
 			if show then
 				showLevel(show)
 			end
-		elseif name == "Reward" and State.get("Phase") == "Podium" then
+		elseif name == "Reward" and (payload.match or State.get("Phase") == "Podium") then
 			-- Usually one message; if there are more, they belong together.
 			local sum: Reward = reward or { coins = 0, reasons = {}, medal = nil }
 			sum.coins += payload.coins or 0

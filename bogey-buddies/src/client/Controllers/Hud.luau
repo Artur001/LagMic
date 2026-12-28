@@ -337,8 +337,9 @@ local function tellOthers(record: State.Record, status: string)
 	if not hole or State.get("Phase") ~= "Play" then
 		return
 	elseif status == "Holed" then
-		local strokes = record:GetAttribute("Strokes") :: number? or 1
-		feed.add(record, Rules.strokeName(strokes, hole.doc.par), if strokes == 1 then "star" else nil)
+		local strokes, par = record:GetAttribute("Strokes") :: number? or 1, hole.doc.par
+		local words = if strokes - par >= LONG_HOLE then "Made it!" else Rules.strokeName(strokes, par)
+		feed.add(record, words, if strokes == 1 then "star" else nil)
 	elseif status == "Limit" then
 		feed.add(record, "Good try!")
 	end
@@ -369,7 +370,7 @@ end
 
 local function onReward(payload: any)
 	local phase = State.get("Phase")
-	if phase ~= "Play" and phase ~= "HoleResult" then
+	if payload.match or (phase ~= "Play" and phase ~= "HoleResult") then
 		return -- the podium shows these
 	end
 	local coins = payload.coins or 0

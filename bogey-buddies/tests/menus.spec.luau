@@ -351,7 +351,7 @@ test("friends: join, invite, add, bonus, slow and bad answers", function()
 	game.server.game.ReplicatedStorage.Match.Racers:GetChildren()[1]:SetAttribute("FriendsHere", 2)
 	game.server.game.ReplicatedStorage.Match.Racers:GetChildren()[2]:SetAttribute("FriendsHere", 2)
 	game:run(0.5)
-	check(reads(ana, "+40 % coins, because 2 friends are playing with you!"), "the bonus")
+	check(reads(ana, "+40 % coins: 2 friends are here!"), "the bonus")
 	open(cem, "Friends")
 	check(reads(cem, "Ana") and not reads(cem, "Ola"), "Cem sees the friends of somebody else")
 	-- Waiting for a place in a full game.
@@ -603,7 +603,7 @@ test("a private room: the host decides, guests look, the host leaves", function(
 	local code = `{string.sub(digits, 1, 3)} {string.sub(digits, 4)}`
 	equal(need(ana, "RoomCode").Text, code, "the code")
 	equal(need(ben, "RoomCode").Text, code, "the code for guests")
-	check(reads(ana, "You are the host. You choose what we play!"), "the host does not know")
+	check(reads(ana, "You are the host: choose what we play!"), "the host does not know")
 	check(reads(ben, "Ana is the host and chooses what we play."), "the guest does not know")
 	check(not find(ben, "SkipHole"), "a guest sees buttons of the host")
 	layoutIsFine(ana, "host")
@@ -648,7 +648,7 @@ test("a private room: the host decides, guests look, the host leaves", function(
 	)
 	ana:leave()
 	game:run(1)
-	check(reads(ben, "You are the host. You choose what we play!"), "Ben does not become the host")
+	check(reads(ben, "You are the host: choose what we play!"), "Ben does not become the host")
 	check(find(ben, "Courses"), "the new host has nothing to choose")
 	layoutIsFine(ben, "new host")
 	shoot(ben, "desk_Host")
@@ -749,6 +749,37 @@ for _, device in { "phone", "mini", "tablet" } do
 			"a button lies on the words"
 		)
 		check(about.TextFits, "the words about private rooms are cut off")
+		finish(game)
+	end)
+
+	test(`the largest letters, with friends in a private room: {device}`, function()
+		local game = start({ place = nil })
+		game.server.game.Workspace:SetAttribute("PrivateRoom", true)
+		local options = table.clone(SCREENS[device])
+		options.preferredTextSize = "Largest"
+		local host = Kit.join(game, "Bartholomew the Bold", options) -- 20 letters, the longest that Roblox allows
+		local guest = Kit.join(game, "Ben", options)
+		game:run(5)
+		local function whole(person, page, name)
+			open(person, page)
+			local count = 0
+			for _, label in need(person, name):GetDescendants() do
+				if label:IsA("TextLabel") and label.Text ~= "" then
+					count += 1
+					check(label.TextFits, `{person.name}, {page}: "{label.Text}" is cut off`)
+				end
+			end
+			check(count > 0, `no words in {name}`)
+		end
+		whole(host, "Room", "Host")
+		whole(guest, "Room", "Host")
+		for here = 0, 11 do
+			for _, record in game.server.game.ReplicatedStorage.Match.Racers:GetChildren() do
+				record:SetAttribute("FriendsHere", here)
+			end
+			game:run(0.5)
+			whole(guest, "Friends", "Bonus")
+		end
 		finish(game)
 	end)
 end

@@ -276,7 +276,7 @@ local function addHost(column: ScrollingFrame, updates: { () -> () })
 		Position = UDim2.fromOffset(88, 0),
 		Size = UDim2.new(1, -96, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextWrapped = true,
 		Parent = card,
 	})
 	table.insert(updates, function()
@@ -284,7 +284,7 @@ local function addHost(column: ScrollingFrame, updates: { () -> () })
 		if record then
 			avatar.set(Racer.who(record))
 			words.Text = if Racer.isMe(record)
-				then "You are the host. You choose what we play!"
+				then "You are the host: choose what we play!"
 				else `{Racer.name(record)} is the host and chooses what we play.`
 		else
 			words.Text = "The host is on the way."

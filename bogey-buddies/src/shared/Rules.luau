@@ -67,9 +67,9 @@ function Rules.score(
 		return math.min(if timed then needed + LATE_TENTHS else math.max(strokes, par) + LATE_STROKES, most)
 	elseif outcome == "Late" or outcome == "Cut" then
 		-- Joining in the middle of a match, or a host in a hurry, should not ruin the evening. What somebody has needed so
-		-- far still counts: otherwise it would pay to leave a hole that goes badly.
+		-- far still counts, and a little more: otherwise it would pay to leave a hole that goes badly.
 		local kind = if timed then math.floor(Rules.holeSeconds(mode, par) * 5) else par + 1
-		return math.min(math.max(kind, if timed then needed else needed + 1), most)
+		return math.min(math.max(kind, needed + (if timed then LATE_TENTHS else 1)), most)
 	end
 	return most
 end

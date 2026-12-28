@@ -418,6 +418,9 @@ local function rewardMatch(
 		end
 		return reasons
 	end)
+	if reward then
+		reward.match = true
+	end
 	if reward and #new > 0 then
 		reward.patches = new
 		task.spawn(Patches.badges, player, new)

@@ -51,12 +51,32 @@ local function idOf(instance: Instance): string
 	return ""
 end
 
+-- What the owner reads in Studio's Output.
+local function report(wanted: { [string]: string }, folder: Folder): string
+	local count, missing = 0, {}
+	for name in wanted do
+		if folder:FindFirstChild(name) then
+			count += 1
+		else
+			table.insert(missing, name)
+		end
+	end
+	if count == 0 then
+		return "Audio: none of our own sound files are in the place, the game plays Roblox's (docs/SETUP.md explains the import)"
+	end
+	local text = `Audio: {count} of our {count + #missing} sound and music files are in the place`
+	if #missing > 0 then
+		table.sort(missing)
+		text ..= `, missing: {table.concat(missing, ", ")}`
+	end
+	return text
+end
+
 function AudioReady.init()
 	local wanted = files()
 	local folder = Instance.new("Folder")
 	folder.Name = "OwnAudio"
 
-	local count, total = 0, 0
 	local function keep(name: string, id: string)
 		if folder:FindFirstChild(name) then
 			return
@@ -65,11 +85,9 @@ function AudioReady.init()
 		sound.Name = name
 		sound.SoundId = id
 		sound.Parent = folder
-		count += 1
 	end
 
 	for name, text in wanted do
-		total += 1
 		if text ~= "" then
 			local id = contentId(text)
 			if id then
@@ -93,10 +111,7 @@ function AudioReady.init()
 		end
 	end
 	folder.Parent = ReplicatedStorage
-
-	if count > 0 then
-		print(`Audio: {count} of our {total} sound and music files are in the place`)
-	end
+	print(report(wanted, folder))
 end
 
 return AudioReady

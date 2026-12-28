@@ -119,9 +119,30 @@ end
 
 -- Score cards -------------------------------------------------------------
 
+-- How often a hole counts.
+local function weight(holeNumber: number): number
+	return if Rules.golden(mode, holeNumber, #setup.holes) then 2 else 1
+end
+
+-- What the places count for this hole as long as somebody still plays it: par. Where seconds are the score, what missing
+-- a hole costs, and never less than the slowest of those who are in: the clock still runs for the others.
+local function expected(): number
+	if mode.scoring == "Strokes" then
+		return par * weight(number)
+	end
+	local most = Rules.score(mode, par, "Late", 0, 0) * weight(number)
+	for _, racer in Racers.list do
+		local hole = racer.holes[number]
+		most = math.max(most, if hole and hole.outcome == "Holed" then hole.score else 0)
+	end
+	return most
+end
+
 --[[
-	What the places are made of: the total of the card. Whoever was there for fewer than half of the holes stands behind
-	the others, because nobody should win a match with one good hole. nil: has not played a hole of this match.
+	What the places are made of: the total of the card, and what is expected for the hole that somebody still plays;
+	otherwise a hole in one would send them to the last place until everybody is in. Whoever was there for fewer than half
+	of the holes stands behind the others, because nobody should win a match with one good hole. nil: has not played a hole
+	of this match.
 ]]
 local function rank(racer: Racer): number?
 	local total, holes, played = 0, 0, 0
@@ -132,6 +153,9 @@ local function rank(racer: Racer): number?
 	end
 	if played == 0 then
 		return nil
+	end
+	if number > 0 and not racer.holes[number] then
+		total += expected()
 	end
 	return if played * 2 < holes then total + BEHIND else total
 end
@@ -150,11 +174,6 @@ local function refreshPlaces()
 	for i, place in Rules.places(ranks) do
 		Racers.set(ranked[i], "Place", place)
 	end
-end
-
--- How often a hole counts.
-local function weight(holeNumber: number): number
-	return if Rules.golden(mode, holeNumber, #setup.holes) then 2 else 1
 end
 
 local function refreshCard(racer: Racer)

@@ -12,8 +12,7 @@ local make = Kit.make
 local WIDTH, WIDE = 176, 252 -- on a phone, and where there is room for whole names
 local ROW, HEADER = 25, 26
 local NAME = 44 -- where names begin
-local POINTS, SECONDS = 32, 46 -- how wide a score is: "+12" or "123.4"
-local TICK, NAP = 15, 24
+local EDGE, GAP = 5, 3 -- right of the score, and between it, the tick and the name
 local TOP = 3
 
 export type Ranking = {
@@ -50,24 +49,42 @@ local function newRow(index: number, parent: Instance): Row
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
 	local score = Kit.text("title", "", {
+		Name = "Score",
 		TextSize = 15,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -5, 0, 0),
-		Size = UDim2.new(0, SECONDS, 1, 0),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		LayoutOrder = 2,
 	})
-	local done = Kit.icon("check", { size = 12, colour = Kit.theme.good }, {
-		AnchorPoint = Vector2.new(1, 0.5),
-	})
+	local done = Kit.icon("check", { size = 12, colour = Kit.theme.good }, { LayoutOrder = 1 })
 	local nap = Kit.text("title", "Zzz", {
 		Name = "Nap",
 		TextSize = 12,
 		TextColor3 = Kit.theme.info,
-		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.new(0, NAP - 2, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		LayoutOrder = 1,
 		Rotation = -10,
 		Visible = false,
 	})
+	-- A time or a large letter needs more room than "+2": the name gets what is left.
+	local layout = make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, GAP),
+	})
+	local right = make("Frame", {
+		Name = "Right",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -EDGE, 1, 0),
+	}, { layout, score, done.gui, nap })
+	local function fit()
+		local used = layout.AbsoluteContentSize.X / Kit.display.factor
+		name.Size = UDim2.new(1, -NAME - GAP - EDGE - used, 1, 0)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	fit()
 	local mine = make("Frame", {
 		Name = "Mine",
 		BackgroundColor3 = Kit.theme.shade,
@@ -83,7 +100,7 @@ local function newRow(index: number, parent: Instance): Row
 		Visible = false,
 		ZIndex = 2,
 		Parent = parent,
-	}, { mine, place, avatar.gui, name, score, done.gui, nap })
+	}, { mine, place, avatar.gui, name, right })
 	return {
 		gui = gui,
 		place = place,
@@ -149,12 +166,6 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 		local naps = not done and record:GetAttribute("Idle") == true
 		row.done.gui.Visible = done
 		row.nap.Visible = naps
-		-- The name gets all the room that is left.
-		local right = 5 + (if Racer.mode().scoring == "Time" then SECONDS else POINTS)
-		row.done.gui.Position = UDim2.new(1, -right, 0.5, 0)
-		row.nap.Position = UDim2.new(1, -right, 0, 0)
-		row.name.Size =
-			UDim2.new(1, -NAME - 3 - right - (if done then TICK elseif naps then NAP else 0), 1, 0)
 		row.mine.Visible = Racer.isMe(record)
 		row.gui.Visible = true
 	end

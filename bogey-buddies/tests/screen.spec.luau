@@ -985,6 +985,104 @@ test("the ranking: whole names where there is room, and who is asleep", function
 	game:finish()
 end)
 
+test("the ranking: long times and large letters keep clear of the tick and the name", function()
+	for _, screen in { SCREENS.phone, { viewport = { 667, 375 }, input = "Touch" }, SCREENS.desk } do
+		for _, letters in { "Medium", "Largest" } do
+			local options = table.clone(screen)
+			options.preferredTextSize = letters
+			local game = Game.launch({ seed = 28 })
+			local ana = game:join("Ana", options)
+			game:join("Bartholomew the Bold")
+			awake(game, ana)
+			match(game):SetAttribute("Mode", "Rush")
+			for index, racer in match(game).Racers:GetChildren() do
+				racer:SetAttribute("Total", ({ 648, 7234 })[index] or 6000)
+				racer:SetAttribute("Place", index)
+				racer:SetAttribute("Status", if index == 1 then "Playing" else "Holed")
+			end
+			game:run(4) -- on a phone the ranking makes room for the news
+			local rows = 0
+			for _, score in find(ana, "Hud", "Ranking"):GetDescendants() do
+				if score:IsA("TextLabel") and string.match(score.Text, "^%d+:%d%d%.%d$") then
+					rows += 1
+					local row = score
+					while not string.match(row.Name, "^Row") do
+						row = row.Parent
+					end
+					local from = score.AbsolutePosition.X + score.AbsoluteSize.X - score.TextBounds.X
+					for _, other in row:GetDescendants() do
+						local isSeen = other:IsA("ImageLabel")
+							or (other:IsA("TextLabel") and other.Text ~= "")
+						if isSeen and other ~= score and other.Visible and other.Parent.Visible then
+							local over = other.AbsolutePosition.X + other.AbsoluteSize.X - from
+							check(
+								over <= 0.5,
+								`{screen.viewport[1]} px, {letters}: {other.Name} lies {over} px on {score.Text}`
+							)
+						end
+					end
+				end
+			end
+			check(rows >= 2, `only {rows} rows`)
+			game:finish()
+		end
+	end
+end)
+
+test("the coins of a match are on the podium, also when the message about them was faster", function()
+	-- Roblox does not promise that attributes and messages arrive in the order in which the server sent them.
+	local early = 0
+	for seed = 31, 33 do
+		local game = Game.launch({ seed = seed, jitter = 0.25 })
+		game:service("Match").house.holes = 1
+		for _, name in { "Ana", "Ben", "Cem", "Dora" } do
+			local person = game:join(name, SCREENS.tablet)
+			game:runUntil(function()
+				return person:started()
+			end, 10)
+			local State = person:controller("State")
+			State.told:connect(function(kind)
+				local ended = kind == "Reward" and game:state("Phase") == "Podium"
+				early += if ended and State.get("Phase") ~= "Podium" then 1 else 0
+			end)
+		end
+		check(
+			putAll(game, 60, function()
+				return game:state("Phase") == "Podium"
+			end),
+			"the match does not end"
+		)
+		game:run(10)
+		for _, person in game.people do
+			check(find(person, "Podium", "Coins"), `{person.name}, {seed}: no coins`)
+			check(
+				not reads(person, "Coins come with the holes you play."),
+				`{person.name}, {seed}: earned nothing`
+			)
+		end
+		game:finish()
+	end
+	check(early > 0, "no message was early, this test proves nothing")
+end)
+
+test("nobody hears of somebody else's bad result", function()
+	local game = Game.launch({ seed = 29 })
+	local ana, ben = game:join("Ana", SCREENS.desk), game:join("Ben", SCREENS.phone)
+	awake(game, ana)
+	awake(game, ben)
+	local par = ana:hole().doc.par
+	for strokes, words in { [par + 1] = "Bogey", [par + 2] = "Double Bogey", [par + 5] = "Made it!" } do
+		record(game, ben):SetAttribute("Status", "Playing")
+		game:run(0.3)
+		record(game, ben):SetAttribute("Strokes", strokes)
+		record(game, ben):SetAttribute("Status", "Holed")
+		game:run(0.5)
+		check(reads(ana, words), `{strokes} strokes: Ana does not read "{words}"`)
+		check(not ana.client:findText(" over"), "Ana reads how bad it was")
+	end
+	game:finish()
+end)
+
 test("reactions: four in a row, then the button grows back", function()
 	local game = Game.launch({ seed = 21 })
 	local ana = game:join("Ana", SCREENS.desk)

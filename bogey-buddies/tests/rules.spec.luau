@@ -45,6 +45,14 @@ test("scores by time", function()
 	equal(Rules.score(rush, 3, "TimeUp", 0, 30), 600, "never hit the ball")
 	equal(Rules.score(rush, 3, "Holed", 4, 70, nil, 2), 760, "a room with twice the time")
 	equal(Rules.score(rush, 3, "Late", 0, 0), 300, "joining late costs half")
+	equal(Rules.score(rush, 3, "Late", 2, 40), 530, "leaving a slow hole does not help")
+	equal(
+		Rules.score(rush, 3, "Late", 2, 40),
+		Rules.score(rush, 3, "TimeUp", 2, 40),
+		"like running out of time"
+	)
+	equal(Rules.score(rush, 3, "Cut", 2, 10), 300, "the host went on")
+	equal(Rules.score(rush, 3, "Late", 5, 59), 600, "never worse than the whole clock")
 	equal(Rules.format(rush, 130), "13.0", "seconds")
 	equal(Rules.format(rush, 1234), "2:03.4", "minutes")
 	equal(Rules.format(classic, 7), "7", "strokes")

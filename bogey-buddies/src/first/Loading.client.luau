@@ -20,6 +20,8 @@ local USUAL = 4 -- seconds this usually takes
 local ROLL, DROP, LIFT = 0.35, 0.22, 0.5 -- the end: into the cup, and up it goes
 local WIDTH, HEIGHT = 700, 390 -- the size in which it is drawn
 local LETTERS = 100 -- Roblox draws no larger ones; the UIScale enlarges the whole picture
+local LINE = 109 -- from one line of the name to the next; there is room for two
+local MOST_LETTERS = 10 -- that fit into one line
 local LANE, LANE_HEIGHT, BALL = 370, 42, 30
 local START, CUP = 28 - LANE / 2, LANE / 2 - 32 -- where the ball begins and where it drops, from the middle of the lane
 
@@ -98,7 +100,7 @@ type Hopper = { object: GuiObject, y: number }
 local EYES = 13 -- how far they are from the middle
 local eyes: { GuiObject } = {} -- they look at the rolling ball
 
--- The ball with a face that stands for the first O.
+-- The ball with a face that stands for the letter O.
 local function face(parent: Instance): Frame
 	local ball = circle("Ball", PAPER, 72, 0, 3, 3, parent)
 	circle("Side", WOOD, 78, 0, 9, 1, parent)
@@ -185,15 +187,26 @@ local stage: Frame = make("Frame", {
 	Parent = sheet,
 }, { scale })
 
+-- Every word has a line of its own. A longer name is drawn smaller.
+local words: { string } = {}
+local longest = 1
+for word in string.gmatch(string.upper(NAME), "%S+") do
+	table.insert(words, word)
+	longest = math.max(longest, utf8.len(word) or #word)
+end
+local shrink = math.min(1, 2 / #words, MOST_LETTERS / longest)
+
 local letters: { { Hopper } } = {}
-for row, word in string.split(NAME, " ") do
+for row, word in words do
 	local line = make("Frame", {
 		Name = word,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, (row - 1) * 109),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, LINE + LINE * shrink * (row - 1 - #words / 2)),
 		Size = UDim2.new(1, 0, 0, LETTERS),
 		Parent = stage,
 	}, {
+		make("UIScale", { Scale = shrink }),
 		make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -201,9 +214,12 @@ for row, word in string.split(NAME, " ") do
 			Padding = UDim.new(0, 8),
 		}),
 	})
-	for index, text in string.split(string.upper(word), "") do
+	for position, code in utf8.codes(word) do
 		local count = #letters
-		table.insert(letters, letter(text, COLOURS[count % #COLOURS + 1], (count * 5) % 9 - 4, index, line))
+		table.insert(
+			letters,
+			letter(utf8.char(code), COLOURS[count % #COLOURS + 1], (count * 5) % 9 - 4, position, line)
+		)
 	end
 end
 
@@ -284,6 +300,7 @@ task.spawn(function()
 end)
 
 local shown = 0
+local delay = math.min(0.04, 0.5 / #letters) -- they hop in one after the other, then bob like balls on water
 local wave = RunService.RenderStepped:Connect(function(dt)
 	local time = os.clock() - began
 	local arrived = 1 - math.exp(-time / USUAL)
@@ -298,8 +315,7 @@ local wave = RunService.RenderStepped:Connect(function(dt)
 	)
 	rollTo(shown)
 	for index, hoppers in letters do
-		-- They hop in one after the other, then bob like balls on water.
-		local age = math.max(time - 0.04 * index, 0)
+		local age = math.max(time - delay * index, 0)
 		local hop = if calm then 0 else math.exp(-6 * age) * math.cos(14 * age) * 46
 		local bob = if calm then 0 else math.sin(3 * time - 0.55 * index) * 3
 		for _, hopper in hoppers do

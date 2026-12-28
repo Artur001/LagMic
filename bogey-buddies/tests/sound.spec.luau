@@ -484,6 +484,35 @@ test("ids from Config count more than files in the place", function()
 	game:finish({ "is not an asset id" })
 end)
 
+test("the owner reads which sound files are missing", function()
+	local OTHERS = { "music_cove", "music_frost", "music_manor", "music_nebula" }
+	local function line(isOwn, others)
+		local game = start({ own = isOwn, seed = 14 })
+		game.server:exec(function(env)
+			for index, name in others do
+				local sound = env.Instance.new("Sound")
+				sound.Name, sound.SoundId, sound.Parent = name, `rbxassetid://{9100 + index}`, env.workspace
+			end
+		end)
+		game:run(1)
+		game:finish(NOT_LOADED)
+		for _, entry in game.session.prints do
+			if string.sub(entry.message, 1, 7) == "Audio: " then
+				return entry.message
+			end
+		end
+		return "nothing"
+	end
+	local all = "Audio: 10 of our 10 sound and music files are in the place"
+	equal(line(true, OTHERS), all, "all")
+	equal(
+		line(true, { "music_frost", "music_manor" }),
+		`{string.gsub(all, "10", "8", 1)}, missing: music_cove, music_nebula`,
+		"two are missing"
+	)
+	check(string.find(line(false, {}), "none of our own sound files", 1, true), "none")
+end)
+
 test("nothing piles up in twenty holes", function()
 	local game = start({ own = true, seed = 12, fps = 20 })
 	local ana = game:join("Ana", { fps = 20 })

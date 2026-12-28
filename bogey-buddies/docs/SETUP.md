@@ -54,8 +54,8 @@ ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
 3. **12 players:** in the [Creator Dashboard](https://create.roblox.com/dashboard/creations) open your game, then **Configurations > Places >**
    (the place) **> Access**. Set **Maximum Visitor Count** to **12** and press **Save Changes**.
 4. **Every device:** in Studio open **File > Experience Settings > Basic Info**, look for **Playable Devices** and tick all of them: computer,
-   phone, tablet, console, VR. If Roblox has moved this switch, look for it in the Creator Dashboard, in the settings of your game.
-   How the game plays on each device: [PLATFORMS.md](PLATFORMS.md).
+   phone, tablet, console, VR. Then press **Save** at the bottom of that window; without it nothing changes. If Roblox has moved this switch, look
+   for it in the Creator Dashboard, in the settings of your game. How the game plays on each device: [PLATFORMS.md](PLATFORMS.md).
 
 ## 3. Bring in the real art
 
@@ -81,7 +81,7 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
    | `Art: the painted colours are right` | all is well, go on with number 5 |
    | `Art: the painted colours are too pale` (or `too dark`) | press **Stop** and delete the models called `bogey_…` in **Workspace** (if the line names some, only those). Double-click the file `tools/paint.html`, choose what the line says and then all 15 `.glb` files. It makes repaired files with the same names in your folder for downloads. **From now on import only those**, never again the ones in `assets/art`. First the same three, then press **Play** again: now the line has to say `right` |
    | `Art: the painted colours are missing` | press **Stop**, delete the models and import them again. In the settings of the import **Ignore Vertex Colors** has to be off |
-   | `Art: Studio did not let the game look at the painted colours` | press **Stop**, turn on **File > Experience Settings > Security > Allow Mesh / Image APIs**, press **Play** and read the line again. Turn the switch off afterwards |
+   | `Art: Studio did not let the game look at the painted colours` | press **Stop**, turn on **File > Experience Settings > Security > Allow Mesh / Image APIs** and press **Save** in that window. Then press **Play** and read the line again. Turn the switch off afterwards |
    | `Art: … meshes are ready` | these files have arrived. Look for the line about the painted colours too |
    | `… not imported yet: bogey_cove` | import that file. During the trial twelve names are missing, that is right |
    | `… did not arrive and stay plain parts (such as … in bogey_cove)` | import that file again |
@@ -91,6 +91,8 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
 
 5. Press **Stop** and import the other twelve files the same way. (Had to repair the colours? Then take them from your folder for downloads.) A red
    sign, or a file without a tick? Import the others first and then that file alone. If it fails again, take a picture of the message.
+   **Taking a break?** First press **Stop**, then **File > Save to Roblox**. Later open the game as in number 2 and go on with the files that are
+   missing; the line in **Output** names them.
 6. **Make it light for phones** (once after every import): open the Command Bar with **Ctrl+9** (Mac: **Cmd+9**), paste this line and press **Enter**.
    If Enter only makes a new line there, press **Run**.
 
@@ -151,7 +153,8 @@ Until you do this, the game plays sounds and music from Roblox's free library, a
 
 1. In Studio open **Window > Asset Manager**, press **Import** and select all `.ogg` files in `audio/out` (10 files, free).
 2. When they are done (a green tick), select them all in the Asset Manager, right-click, **Insert**.
-3. Press **Play** and look at **Window > Output**: `Audio: 10 of our 10 sound and music files are in the place`.
+3. Press **Play** and look at **Window > Output**: `Audio: 10 of our 10 sound and music files are in the place`. Is the first number smaller? Then
+   the line also says which ones are missing: import and insert those.
 4. Press **Stop**, then **File > Publish** again (look before you click, as in step 3, number 8).
 
 ## The first real look (10 minutes, once)
@@ -187,7 +190,7 @@ the switch **Friends** is there already, turn it on before number 1, otherwise d
 3. **Free private servers:** Creator Dashboard > your game > **Audience > Advanced Settings**, turn on **Allow private servers**, leave
    **Requires Robux** off, **Save Changes**.
 4. **No voice chat wanted?** It is on in every new game, for players of 13 or older whose age is checked. Studio: **File > Experience Settings >
-   Communication**.
+   Communication**, turn it off, press **Save** and publish again (look before you click, as in step 3, number 8).
 5. **Friends on Xbox or PlayStation?** Then also fill in the whole questionnaire about the content. It is free, and the answers are in
    [PLATFORMS.md](PLATFORMS.md).
 
@@ -243,14 +246,14 @@ badges for them, they also appear on the Roblox profile, where friends see them.
 - **You published something new and friends still see the old game?** Everybody leaves and joins again after a minute. Or: Creator
   Dashboard > your game > **Configurations > Server management > Restart Servers > Restart only servers with outdated versions**.
 - **Coins and levels in Studio** are only saved if you turn on **File > Experience Settings > Security > Enable Studio Access to API
-  Services**. In the published game saving works without that.
+  Services** and press **Save** in that window. In the published game saving works without that.
 - **Private rooms and joining friends** only work in the published game. To look at the room menus in Studio, select **Workspace**, add an
   attribute called `PrivateRoom` (boolean) and tick it. Take the tick away before you publish.
 
 ## Changing things
 
 - Number of holes, robots, times, coins: `ReplicatedStorage > Shared > Config` in Studio.
-- The name on the loading picture: `ReplicatedFirst > Loading`, the line that starts with `local NAME =`.
+- The name on the loading picture: `ReplicatedFirst > Loading`, the line that starts with `local NAME =`. Up to four words look good.
 - How the ball feels: `ReplicatedStorage > Shared > Physics > PhysicsConfig`.
 - For real changes work with the source files, see `README.md`. Then build a new file, open it and put it over the old one: **File >
   Publish As** > your game > the place > **Overwrite** (not **Add as a new place**). The art and the sounds you imported live in the old place:

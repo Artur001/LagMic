@@ -224,10 +224,10 @@ local function bonusText(): string
 	if here > 0 then
 		local now = math.round(math.min(here * Config.FRIEND_BONUS, Config.FRIEND_BONUS_LIMIT) * 100)
 		return if here == 1
-			then `+{now} % coins, because a friend is playing with you!`
-			else `+{now} % coins, because {here} friends are playing with you!`
+			then `+{now} % coins: a friend is here!`
+			else `+{now} % coins: {here} friends are here!`
 	end
-	return `+{each} % coins for every friend in your match`
+	return `Every friend here: +{each} % coins!`
 end
 
 local function refresh()

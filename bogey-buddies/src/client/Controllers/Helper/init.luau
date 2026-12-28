@@ -79,7 +79,7 @@ local function ask(advice: Judge.Advice)
 	card = Card.open({
 		level = level,
 		text = if more
-			then "Would you like some help? You will see where your ball goes."
+			then "Some help? You will see where your ball goes!"
 			else "You are getting good! Try a bit less help?",
 		yes = if more then "Yes, help me" else "Yes, let me try",
 		no = "No, thanks",

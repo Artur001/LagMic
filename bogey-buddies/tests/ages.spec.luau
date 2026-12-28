@@ -222,6 +222,40 @@ test("out of strokes: one card, yes gives help, no second card", function()
 	end
 end)
 
+test("the question can be read with the largest letters, whatever it says", function()
+	for _, screen in { { 667, 375 }, { 844, 390 }, { 1194, 834 } } do
+		for _, letters in { "Medium", "Largest" } do
+			local game, ana = start({ viewport = screen, input = "Touch", preferredTextSize = letters })
+			endHole(game, ana, "Limit", 8)
+			game:runUntil(function()
+				return card(ana) ~= nil
+			end, 20)
+			game:run(1)
+			local question = card(ana):FindFirstChild("Question", true)
+			local function isWhole(what)
+				local yes = card(ana):FindFirstChild("Yes", true)
+				local when = `{screen[1]} px, {letters}, {what}`
+				check(question.TextFits, `{when}: "{question.Text}" is cut off`)
+				check(
+					question.AbsolutePosition.Y + question.TextBounds.Y <= yes.AbsolutePosition.Y,
+					`{when}: a button lies on the question`
+				)
+				check(
+					yes.AbsolutePosition.Y + yes.AbsoluteSize.Y <= screen[2] - 20,
+					`{when}: no room for the button`
+				)
+			end
+			isWhole("English")
+			-- As long as it may get when Roblox translates it.
+			question.Text =
+				"Möchtest du ein bisschen Hilfe? Dann siehst du, wohin dein Ball rollt, bevor du ihn schlägst!"
+			game:run(0.2)
+			isWhole("German")
+			game:finish()
+		end
+	end
+end)
+
 test("two times no is enough", function()
 	local game, ana = start(DESK)
 	set(ana, "refusals", 1)

@@ -23,10 +23,10 @@ Code: `src/client/Aim/Preview*.luau` (line, end of the line, lights, sign above 
 ## The game notices
 
 `src/client/Controllers/Helper` watches the own holes. Out of strokes, twice in a row four over par or more, or 25 seconds on
-the first hole without a hit: one card with a picture and two big buttons asks "Would you like some help?". Three holes in a
-row at par or better with lots of help: "You are getting good! Try a bit less help?". There is at most one card per match, and
-none at all after somebody has said no twice. The card makes room for the score card and the menu, and disappears when somebody
-starts to aim.
+the first hole without a hit: one card with a picture and two big buttons asks "Some help? You will see where your ball
+goes!". Three holes in a row at par or better with lots of help: "You are getting good! Try a bit less help?". There is at
+most one card per match, and none at all after somebody has said no twice. The card makes room for the score card and the
+menu, and disappears when somebody starts to aim.
 
 ## Without reading
 

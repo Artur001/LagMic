@@ -18,6 +18,7 @@ export type Reward = {
 	coins: number, -- all together
 	reasons: { Reason },
 	level: number?, -- reached just now
+	match: boolean?, -- for a whole match: the podium shows it, also when it overtakes the change of the phase
 	medal: string?, -- of the round that just ended
 	patches: { string }?, -- new ones: ids of courses, or "friends"
 	unlocked: { string }?, -- catalog keys that can be worn from now on

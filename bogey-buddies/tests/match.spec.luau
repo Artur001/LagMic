@@ -592,6 +592,61 @@ test("alone and asleep: a hole stays for five minutes, and so does the next one"
 	game:finish()
 end)
 
+for _, mode in { "Classic", "Rush", "Party" } do
+	test(`{mode}: a good hole brings somebody to the top at once, not when everybody is in`, function()
+		local game = shortMatch(mode, { seed = 18 })
+		local ana, ben, cem = game:join("Ana"), game:join("Ben"), game:join("Cem")
+		local people = { ana, ben, cem }
+		check(playUntil(game, phaseIs(game, "HoleResult"), 90), "the first hole did not end")
+		-- Everybody is level after the first hole.
+		local Racers = game:service("Racers")
+		for _, racer in Racers.list do
+			racer.holes[1] = { outcome = "Holed", strokes = 2, score = if mode == "Rush" then 130 else 2 }
+		end
+		game:runUntil(function()
+			return game:state("HoleNumber") == 2 and ana:canShoot() and ben:canShoot() and cem:canShoot()
+		end, 20)
+		local function places()
+			game:run(0.5)
+			return `{ana:mine("Place")} {ben:mine("Place")} {cem:mine("Place")}`
+		end
+		local function onlyFor(player)
+			for _, person in people do
+				person.asleep = person ~= player
+			end
+			sink(game, player)
+		end
+		onlyFor(ana)
+		check(
+			ana:mine("Strokes") < ana:hole().doc.par,
+			"Ana's hole is not a good one, this test proves nothing"
+		)
+		equal(places(), "1 2 2", "Ana is in with a good hole, the others still play")
+		waste(game, ben, 6)
+		if mode == "Rush" then
+			game:run(25)
+		end
+		onlyFor(ben)
+		if mode == "Rush" then
+			equal(places(), "1 2 2", "Ben was slow, but Cem needs even longer")
+		else
+			equal(places(), "1 3 2", "Ben had a bad hole")
+		end
+		onlyFor(cem)
+		check(playUntil(game, phaseIs(game, "HoleResult"), 60), "the second hole did not end")
+		game:run(0.5)
+		-- In the end only the totals count.
+		for _, one in people do
+			local better = 1
+			for _, other in people do
+				better += if other:mine("Total") < one:mine("Total") then 1 else 0
+			end
+			equal(one:mine("Place"), better, `{one.name}'s place at the end`)
+		end
+		game:finish()
+	end)
+end
+
 test("Party: the last hole counts double", function()
 	local game, Match = shortMatch("Party", { seed = 17 })
 	local ana, ben = game:join("Ana"), game:join("Ben")
