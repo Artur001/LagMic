@@ -19,10 +19,13 @@ return function(engine)
 	local Guards = engine.include("services/logic/Guards.luau")(engine)
 
 	local mailbox = {} -- messages on their way to this session
+	local mine = {} -- the subscribers of this session
 
+	-- A topic does not keep a session alive that no test uses any more: hundreds of megabytes each.
 	local function subscribersOf(topic)
 		Shared.topics = Shared.topics or {}
-		Shared.topics[topic] = Shared.topics[topic] or {}
+		Shared.topics[topic] = Shared.topics[topic]
+			or { count = 0, list = setmetatable({}, { __mode = "v" }) }
 		return Shared.topics[topic]
 	end
 
@@ -55,13 +58,17 @@ return function(engine)
 			WebCall.call(peer, "messaging", "MessagingService:SubscribeAsync")
 			local signal, fire = engine.signal(peer, topic)
 			local connection = signal:Connect(callback)
-			table.insert(subscribersOf(topic), {
+			local subscriber = {
 				connection = connection,
 				receive = function(data, sent)
 					local delivery = WebCall.options("messaging").delivery or DEFAULT_DELIVERY
 					table.insert(mailbox, { fire = fire, data = data, sent = sent, delay = delivery })
 				end,
-			})
+			}
+			table.insert(mine, subscriber)
+			local subscribers = subscribersOf(topic)
+			subscribers.count += 1
+			subscribers.list[subscribers.count] = subscriber
 			return connection
 		end,
 
@@ -75,8 +82,10 @@ return function(engine)
 				engine.fail(`MessagingService: Message must be less than {MESSAGE_LIMIT} bytes`)
 			end
 			WebCall.call(peer, "messaging", "MessagingService:PublishAsync")
-			for _, subscriber in subscribersOf(topic) do
-				if subscriber.connection.Connected then
+			local subscribers = subscribersOf(topic)
+			for index = 1, subscribers.count do
+				local subscriber = subscribers.list[index]
+				if subscriber and subscriber.connection.Connected then
 					subscriber.receive((StoredValue.copy(copy, typeof)), engine.unixTime(peer))
 				end
 			end

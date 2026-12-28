@@ -50,6 +50,7 @@ local Evening: Content.Course = {
 	-- The setting sun, its clouds and the first stars are in the paint.
 	painted = {
 		sky = "clubhouse",
+		Lighting = { EnvironmentDiffuseScale = 0.5, OutdoorAmbient = "BCB5C8" },
 		Atmosphere = { Density = 0.22, Offset = 0, Haze = 0, Glare = 0 },
 		Clouds = { Enabled = false },
 		Sky = { StarCount = 0, SunAngularSize = 0, MoonAngularSize = 0 },

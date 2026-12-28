@@ -41,7 +41,7 @@ local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
 local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS = 4 -- lines about where the coins come from
-local PATCH = 74 -- size of a cloth patch that was just earned
+local PATCH, PATCH_OF_TWO = 78, 60 -- size of a cloth patch that was just earned
 local FACES = 6 -- small avatars on a vote card
 
 type Card = {
@@ -179,10 +179,12 @@ local function showReward(current: Show)
 		current.medal.setText(`{string.upper(string.sub(got.medal, 1, 1))}{string.sub(got.medal, 2)} medal`)
 	end
 	current.patches:ClearAllChildren()
-	for index, id in got.patches or {} do
-		local patch = PatchPicture(id, PATCH, {
+	local new = got.patches or {}
+	local size = if #new > 1 then PATCH_OF_TWO else PATCH
+	for index, id in new do
+		local patch = PatchPicture(id, size, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, (0.5 - index) * (PATCH + 4), 0.5, 0),
+			Position = UDim2.new(1, (0.5 - index) * (size + 4), 1, -size / 2),
 			Rotation = if index % 2 == 1 then 9 else -7,
 			Parent = current.patches,
 		})
@@ -265,7 +267,7 @@ local function newResult(parent: Instance): (Frame, any)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, 8, 1, -14),
-		Size = UDim2.fromOffset(2 * PATCH, PATCH),
+		Size = UDim2.fromOffset(2 * (PATCH_OF_TWO + 4), PATCH),
 		ZIndex = 6,
 		Parent = body,
 	})

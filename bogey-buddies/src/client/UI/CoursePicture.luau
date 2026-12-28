@@ -169,7 +169,7 @@ local function picture(course: Content.Course, props: Kit.Props?, radius: number
 
 	task.spawn(function()
 		local image = Art.get():image(course.cover)
-		if image and gui.Parent then
+		if image then
 			local round = corner:Clone()
 			make("ImageLabel", {
 				Name = "Cover",
