@@ -438,7 +438,7 @@ local NUMBERS: { { icon: string, words: string, read: (Profile.Profile) -> numbe
 
 local function newNumbers(parent: Frame): Section
 	local column = Parts.column(parent)
-	local height = 88
+	local height = 94
 	local grid = make("Frame", {
 		Name = "Grid",
 		BackgroundTransparency = 1,
@@ -450,8 +450,8 @@ local function newNumbers(parent: Frame): Section
 		local place, line = (index - 1) % 3, (index - 1) // 3
 		labels[index] = Kit.text("title", "0", {
 			TextSize = 28,
-			Position = UDim2.fromOffset(48, 10),
-			Size = UDim2.new(1, -54, 0, 36),
+			Position = UDim2.fromOffset(48, 6),
+			Size = UDim2.new(1, -54, 0, 44),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		Kit.card({
@@ -464,8 +464,8 @@ local function newNumbers(parent: Frame): Section
 			Kit.text("strong", number.words, {
 				TextSize = 13,
 				TextColor3 = theme.muted,
-				Position = UDim2.fromOffset(8, 48),
-				Size = UDim2.new(1, -16, 0, 32),
+				Position = UDim2.fromOffset(8, 46),
+				Size = UDim2.new(1, -16, 0, 42), -- two lines, even in the largest letters
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),

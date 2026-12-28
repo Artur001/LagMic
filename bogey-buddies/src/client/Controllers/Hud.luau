@@ -56,6 +56,7 @@ local announcer: Announcer.Announcer
 local stale = true -- something changed that the screen shows
 local flying = false -- the camera flies over the hole
 local crowded = false -- a question of the helper or a result is in the middle of the screen
+local carded = false -- the score card is there
 local lastStatus: string? = nil
 local cheers, cheeredAt = CHEERS, 0 -- how many reactions were left when
 
@@ -222,12 +223,17 @@ local function refresh()
 	local solo = alone()
 	-- On a phone the score card needs the place of the buttons.
 	local scores = others("Scores")
+	local hasCard = scores ~= nil and scores.isShown()
+	if hasCard and not carded then
+		actions.toggleReactions(false) -- on a gamepad, A means the arrow of the card from now on
+	end
+	carded = hasCard
 	actions.show({
 		putBack = playing or Practice.active,
 		canPutBack = strokes > 0 or Practice.active,
 		look = phase == "Play",
 		looking = Camera.mode == "Free",
-		react = not (Kit.display.isCompact() and scores ~= nil and scores.isShown()),
+		react = not (Kit.display.isCompact() and hasCard),
 		alone = solo,
 	})
 	local seen = if not playing

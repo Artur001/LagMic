@@ -30,6 +30,10 @@ local function cap(size: number): Frame
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }),
 		make("UIStroke", { Color = Theme.paper, Thickness = 2 }),
 		make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }),
+		make("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
 	})
 end
 

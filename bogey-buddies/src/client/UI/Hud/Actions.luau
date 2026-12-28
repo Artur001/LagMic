@@ -15,6 +15,7 @@ local ITEM = 78
 local REACTION = 50
 local REACTIONS = { "confetti", "horn", "clap", "wave", "dance", "aww" }
 local ITEM_NEWS_SECONDS = 4
+local NEWS = 196 -- width of the message about an item
 local HOLD_BALL, HOLD_HOLE = 0.4, 0.5 -- seconds; the first one as with the key in Controls
 local Code = Enum.KeyCode
 
@@ -112,30 +113,43 @@ function Actions.new(
 		padding = 0,
 		props = {
 			Name = "ItemNews",
-			Size = UDim2.fromOffset(196, 58),
+			Size = UDim2.fromOffset(NEWS, 58),
+			AutomaticSize = Enum.AutomaticSize.Y, -- for those who read large letters
 			Visible = false,
 			Active = false,
 			Parent = parent,
 		},
 	}).gui
-	local newsTitle = Kit.text("title", "", {
-		TextSize = 16,
-		Position = UDim2.fromOffset(12, 6),
-		Size = UDim2.new(1, -24, 0, 19),
-		TextXAlignment = Enum.TextXAlignment.Left,
+	local newsWords = make("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(NEWS, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 2,
 		Parent = news,
+	}, {
+		make("UIPadding", {
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+			PaddingTop = UDim.new(0, 6),
+			PaddingBottom = UDim.new(0, 6),
+		}),
+		make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local newsTitle = Kit.text("title", "", {
+		TextSize = 16,
+		LayoutOrder = 1,
+		Parent = newsWords,
 	})
 	local newsText = Kit.text("body", "", {
 		TextSize = 13,
 		TextColor3 = Kit.theme.muted,
-		Position = UDim2.fromOffset(12, 25),
-		Size = UDim2.new(1, -24, 0, 28),
+		Size = UDim2.fromOffset(NEWS - 24, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 2,
-		Parent = news,
+		LayoutOrder = 2,
+		Parent = newsWords,
 	})
 
 	-- Reactions ------------------------------------------------------------------

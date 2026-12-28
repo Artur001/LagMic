@@ -1032,6 +1032,136 @@ test("the largest letters: every course can be read on the vote cards", function
 	end
 end)
 
+-- All words of something that are cut off, or nil when it cannot be seen. A single line that is only a bit too high for its
+-- label is drawn all the same.
+local function cutOff(person, screen, name)
+	local object = find(person, screen, name)
+	if not object then
+		return nil
+	end
+	local list = {}
+	for _, label in object:GetDescendants() do
+		if label:IsA("TextLabel") and label.Text ~= "" and not label.TextFits then
+			if label.TextWrapped or label.TextBounds.X > label.AbsoluteSize.X + 0.5 then
+				table.insert(list, `"{label.Text}"`)
+			end
+		end
+	end
+	return table.concat(list, ", ")
+end
+
+test("the largest letters: what a party item does, and the next goal of the day", function()
+	for _, device in { { viewport = { 667, 375 }, input = "Touch" }, SCREENS.tablet, SCREENS.desk } do
+		local options = table.clone(device)
+		options.preferredTextSize = "Largest"
+		local game = Game.launch({ seed = 24 })
+		local ana = game:join("Ana", options)
+		awake(game, ana)
+		match(game):SetAttribute("Mode", "Party")
+		local kinds = game.server:exec(function(env)
+			local names = {}
+			for name, item in env.require(env.game:GetService("ReplicatedStorage").Shared.Items) do
+				if type(item) == "table" and item.text then
+					table.insert(names, name)
+				end
+			end
+			table.sort(names)
+			return names
+		end)
+		local seen = 0
+		for _, kind in kinds do
+			record(game, ana):SetAttribute("Item", kind)
+			game:run(0.8)
+			local cut = cutOff(ana, "Hud", "ItemNews")
+			if cut then
+				seen += 1
+				equal(cut, "", `{device.viewport[1]} px, {kind}`)
+				for _, problem in ana.client:checkLayout() do
+					check(not string.find(problem.path, "ItemNews", 1, true), `{kind}: {problem.message}`)
+				end
+			end
+		end
+		check(seen >= 7, `only {seen} items said what they do`)
+		game:finish()
+	end
+
+	local options = table.clone(SCREENS.desk)
+	options.preferredTextSize = "Largest"
+	local game = Game.launch({ seed = 25 })
+	local ana = game:join("Ana", options)
+	game:run(3)
+	openPodium(game, true)
+	local goal = nil
+	check(
+		game:runUntil(function()
+			goal = find(ana, "Podium", "Goal")
+			return goal ~= nil
+		end, 20),
+		"no goal of the day"
+	)
+	equal(cutOff(ana, "Podium", "Goal"), "", "the goal of the day")
+	game:finish()
+end)
+
+test("letters stand in the middle of their key", function()
+	for _, letters in { "Medium", "Largest" } do
+		local options = table.clone(SCREENS.desk)
+		options.preferredTextSize = letters
+		local game = Game.launch({ seed = 26 })
+		local ana = game:join("Ana", options)
+		awake(game, ana)
+		local count = ana.client:exec(function(env)
+			local count = 0
+			for _, label in env.game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+				local cap = label.Parent
+				if
+					label:IsA("TextLabel")
+					and label.Text ~= ""
+					and cap.Parent.Name == "Hint"
+					and cap.Visible
+				then
+					count += 1
+					local off = label.AbsolutePosition
+						+ label.AbsoluteSize / 2
+						- cap.AbsolutePosition
+						- cap.AbsoluteSize / 2
+					check(off.Magnitude < 0.8, `{letters}: "{label.Text}" is {off} px beside the middle`)
+				end
+			end
+			return count
+		end)
+		check(count >= 4, `only {count} keys`)
+		game:finish()
+	end
+end)
+
+test("the score card puts the open cheers away, so that A goes on at once", function()
+	local game = Game.launch({ seed = 27 })
+	local ana = game:join("Ana", SCREENS.tv)
+	game:join("Ben")
+	awake(game, ana)
+	fillCards(game, 1, 9)
+	local said, keys = listen(ana), code(ana)
+	ana.client:gamepad(keys.DPadUp)
+	game:run(0.4)
+	check(find(ana, "Hud", "Reactions"), "the cheers are not open")
+	local state = match(game)
+	state:SetAttribute("PhaseEnds", game.server.game.Workspace:GetServerTimeNow() + 12)
+	state:SetAttribute("Phase", "HoleResult")
+	check(
+		game:runUntil(function()
+			return ana:controller("Scores").isShown()
+		end, 8),
+		"no score card"
+	)
+	game:run(0.5)
+	check(not find(ana, "Hud", "Reactions"), "the cheers stay open behind the card")
+	ana.client:gamepad(keys.ButtonA)
+	game:run(0.2)
+	equal(said.GoOn, 1, "the first A")
+	game:finish()
+end)
+
 test("fading again and again leaves nothing behind", function()
 	local game = Game.launch({ seed = 23 })
 	local ana = game:join("Ana", SCREENS.phone)

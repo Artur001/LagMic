@@ -625,6 +625,51 @@ test("the interface shows our own icons, and nobody forgot to paint one", functi
 	end)
 	equal(table.concat(boxes, ", "), "", "still drawn from boxes")
 	check(#shows(ana, { ["bogey://image/icons"] = true }) > 10, "nobody sees our icons")
+
+	-- A sign for a sound shows the same picture as the button that makes it.
+	for _, leftHanded in { false, true } do
+		ana:act(function()
+			ana:controller("Settings").set("captions", true)
+			ana:controller("Settings").set("leftHanded", leftHanded)
+		end)
+		for _, kind in { "confetti", "horn", "clap", "wave", "dance", "aww" } do
+			game:service("Channel").tellAll("React", { id = 1, kind = kind })
+			game:run(0.4)
+			local sign = ana.client.player.PlayerGui.Captions.Root:FindFirstChild("Caption")
+			check(sign, `no sign for {kind}`)
+			local picture = sign.Icon:FindFirstChildWhichIsA("ImageLabel")
+			equal(picture.ImageRectOffset, library(ana):icon(kind).offset, kind)
+			for _, problem in ana.client:checkLayout() do
+				local text = `{problem.path} {problem.message}`
+				check(not string.find(text, "Caption", 1, true), `left-handed {leftHanded}: {text}`)
+			end
+			game:run(2.5)
+		end
+	end
+end)
+
+test("the sign of a robot can be seen on every colour", function()
+	local game = Game.launch({ seed = SEED, place = realPlace() })
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	local function signs()
+		local found = {}
+		for _, item in ana.client.game.Workspace:GetDescendants() do
+			if item.Name == "Sign" and item:FindFirstChildWhichIsA("ImageLabel") then
+				table.insert(found, item:FindFirstChildWhichIsA("ImageLabel"))
+			end
+		end
+		return found
+	end
+	check(
+		game:runUntil(function()
+			return #signs() > 0
+		end, 30),
+		"no robots, or without a sign"
+	)
+	for _, image in signs() do
+		check(image.ImageColor3.G < 0.3, `a light picture on the coloured name: {image.ImageColor3}`)
+	end
 end)
 
 test("one bad moment costs nobody the art, and what is approved later comes back", function()

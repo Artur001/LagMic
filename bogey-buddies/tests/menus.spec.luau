@@ -732,6 +732,16 @@ for _, device in { "phone", "mini", "tablet" } do
 			open(ana, page)
 			layoutIsFine(ana, `large letters, {page}`)
 		end
+		open(ana, "Progress")
+		tap(ana, "Choice_Numbers")
+		local cards = 0
+		for _, label in need(ana, "Grid"):GetDescendants() do
+			if label:IsA("TextLabel") then
+				cards += 1
+				check(label.TextFits, `"{label.Text}" is cut off`)
+			end
+		end
+		check(cards >= 18, `only {cards} labels`)
 		open(ana, "Room")
 		local about, button = need(ana, "About"), need(ana, "OpenButton")
 		check(

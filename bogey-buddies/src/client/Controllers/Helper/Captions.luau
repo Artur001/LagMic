@@ -23,6 +23,7 @@ local SIZE, ICON = 44, 26
 local SECONDS, FADE = 1.8, 0.25
 local MOST = 5
 local EDGE = 0.09 -- share of the screen between a sign and the edge
+local SIDE, SIDE_LEFT_HANDED = 8, 90 -- from the left edge; left-handers have their buttons there
 local LAST_SECONDS = 10
 
 -- Events of the ball simulation. Everything else is quiet or can only happen to a ball one looks at.
@@ -37,9 +38,9 @@ local REACTIONS: { [string]: string } = {
 	confetti = "confetti",
 	horn = "horn",
 	clap = "clap",
-	aww = "emote",
-	wave = "hand",
-	dance = "music",
+	aww = "aww",
+	wave = "wave",
+	dance = "dance",
 }
 
 type Sign = { gui: Frame, key: string }
@@ -76,12 +77,13 @@ local function show(icon: string, id: number?, place: Vector2?)
 	local record = if id then State.record(id) else nil
 	screen = screen or Kit.screen("Captions", ORDER)
 	local target = screen :: Kit.Screen
+	local side = if Settings.get("leftHanded") == true then SIDE_LEFT_HANDED else SIDE
 	local gui = make("Frame", {
 		Name = "Caption",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = if place
 			then UDim2.fromScale(place.X, place.Y)
-			else UDim2.new(0, SIZE / 2 + 8, 0.42, line * (SIZE + 10)),
+			else UDim2.new(0, SIZE / 2 + side, 0.42, line * (SIZE + 10)),
 		Size = UDim2.fromOffset(SIZE, SIZE),
 		BackgroundColor3 = Kit.theme.ink,
 		Parent = target.root,

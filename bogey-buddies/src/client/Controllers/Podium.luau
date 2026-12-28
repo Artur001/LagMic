@@ -46,7 +46,7 @@ local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS, FEW_REASONS = 4, 3 -- lines about where the coins come from, and with very large letters
 local PATCH, PATCH_OF_TWO = 70, 58 -- size of a cloth patch that was just earned
 local LINE = 18 -- height of a line about coins
-local GOAL = 38 -- height of the next goal of the day
+local GOAL = 42 -- height of the next goal of the day: two lines, even in the largest letters
 local FACES = 6 -- small avatars on a vote card
 
 type Card = {

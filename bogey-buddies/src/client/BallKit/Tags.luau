@@ -71,6 +71,7 @@ local function addSign(tag: Tag, icon: ArtLibrary.Icon?, build: (Frame) -> { Gui
 		image.Image = icon.image
 		image.ImageRectOffset = icon.offset
 		image.ImageRectSize = icon.size
+		image.ImageColor3 = INK
 		image.Parent = holder
 		table.insert(tag.drawn, image)
 	else
