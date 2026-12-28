@@ -8,17 +8,21 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local UI = script.Parent.Parent.UI
 local Actions = require(UI.Hud.Actions)
 local Announcer = require(UI.Hud.Announcer)
 local Camera = require(script.Parent.Camera)
+local Device = require(script.Parent.Parent.Device)
 local Feed = require(UI.Hud.Feed)
 local Frame = require(script.Parent.Parent.Frame)
 local HoleSim = require(ReplicatedStorage.Shared.Netcode.HoleSim)
 local Holes = require(script.Parent.Holes)
 local Kit = require(UI.Kit)
+local Mastery = require(ReplicatedStorage.Shared.Mastery)
+local PreviewLevel = require(script.Parent.Parent.Aim.PreviewLevel)
 local Racer = require(UI.Racer)
 local Ranking = require(UI.Hud.Ranking)
 local Rules = require(ReplicatedStorage.Shared.Rules)
@@ -36,6 +40,8 @@ local ORDER = 10
 local AIMING = 0.35 -- how much of the screen's furniture is left while the player aims
 local INTRO_WINDOW = 8 -- seconds after the start of a hole in which it is still introduced
 local REACT_PAUSE = 1
+local LONG_HOLE = 3 -- strokes over par from which on the result is not named any more
+local HOLD_SECONDS = 0.5 -- keys that change the ball or the hole want to be held
 
 local screen: Kit.Screen
 local strip: Strip.Strip
@@ -48,6 +54,7 @@ local announcer: Announcer.Announcer
 local stale = true -- something changed that the screen shows
 local lastStatus: string? = nil
 local lastReaction = 0
+local holding: { [Enum.KeyCode]: thread } = {}
 
 -- What the player does ---------------------------------------------------------
 
@@ -84,6 +91,29 @@ local function useItem()
 	end
 end
 
+local function alone(): boolean
+	return State.get("Phase") == "Play" and State.mine("Status") == "Playing" and State.alone()
+end
+
+-- A short press only explains itself, so that a wrong key never costs anything.
+local function hold(key: Enum.KeyCode, action: (() -> ())?)
+	holding[key] = task.delay(HOLD_SECONDS, function()
+		holding[key] = nil
+		if action then
+			action()
+		end
+	end)
+end
+
+local function letGo(key: Enum.KeyCode)
+	local waiting = holding[key]
+	if waiting then
+		holding[key] = nil
+		task.cancel(waiting)
+		Toasts.show("Hold it a little longer", "hand", "info")
+	end
+end
+
 local function onKey(key: Enum.KeyCode)
 	local phase = State.get("Phase")
 	if key == Enum.KeyCode.M or key == Enum.KeyCode.DPadDown then
@@ -93,6 +123,23 @@ local function onKey(key: Enum.KeyCode)
 			actions.toggleReactions()
 		elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonR2 then
 			useItem()
+		elseif key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonX then
+			-- The ball itself is put back by Controls.
+			if State.mine("Status") == "Playing" and (State.mine("Strokes") or 0) > 0 then
+				hold(key)
+			end
+		elseif key == Enum.KeyCode.T or key == Enum.KeyCode.DPadLeft then
+			if alone() then
+				hold(key, function()
+					State.act("Restart")
+				end)
+			end
+		elseif key == Enum.KeyCode.N or key == Enum.KeyCode.DPadRight then
+			if alone() then
+				hold(key, function()
+					State.act("Skip")
+				end)
+			end
 		elseif key.Value >= Enum.KeyCode.One.Value then
 			local kind = actions.reactions[key.Value - Enum.KeyCode.One.Value + 1]
 			if kind then
@@ -124,7 +171,7 @@ local function refresh()
 		ranking.update()
 	end
 
-	local solo = playing and State.alone()
+	local solo = alone()
 	-- On a phone the score card needs the place of the buttons.
 	local scores = others("Scores")
 	actions.show({
@@ -155,19 +202,23 @@ local function introduce(hole: Holes.Hole)
 	strip.setHole(number, hole.doc.name, hole.doc.par)
 	Kit.setAccent(Color3.fromHex(hole.course.accent))
 	if State.get("Phase") == "Play" and State.now() - hole.epoch < INTRO_WINDOW then
-		announcer.intro(number, hole.doc.name, hole.doc.par, hole.doc.hint)
+		-- Something to aim for, unless somebody is still busy with the basics.
+		local bold = PreviewLevel.current ~= "big" and not Racer.mode().items
+		announcer.intro(
+			number,
+			hole.doc.name,
+			hole.doc.par,
+			hole.doc.hint,
+			if bold then Mastery.target(hole.doc) else nil
+		)
 	end
 end
 
 local ENDINGS: { [string]: { string } } = {
 	Limit = { "Good try!", "No strokes left. The next hole is yours!" },
-	TimeUp = { "Time is up!", "The next hole is a new chance." },
+	TimeUp = { "Good try!", "Time is up. The next hole is yours!" },
 	Skipped = { "Skipped", "On to the next hole!" },
 }
-
-local function plural(strokes: number): string
-	return if strokes == 1 then "1 stroke" else `{strokes} strokes`
-end
 
 -- The own round on this hole is over: the server says so.
 local function showResult(record: State.Record, status: string)
@@ -182,15 +233,16 @@ local function showResult(record: State.Record, status: string)
 	local par = hole.doc.par
 	local strokes = record:GetAttribute("Strokes") :: number? or 1
 	local mode = Racer.mode()
-	local text = `{plural(strokes)} · Par {par}`
+	local text = `{Racer.strokes(strokes)} · Par {par}`
 	if mode.scoring == "Time" then
 		local score = Rules.unpackCard(record:GetAttribute("Card") :: string? or "")[State.get("HoleNumber")]
 		if score then
-			text = `{Rules.format(mode, score.score)} seconds · {plural(strokes)}`
+			text = `{Rules.format(mode, score.score)} seconds · {Racer.strokes(strokes)}`
 		end
 	end
 	announcer.result({
-		title = `{Rules.strokeName(strokes, par)}!`,
+		-- "Six over" helps nobody. The ball is in, that is what counts.
+		title = if strokes - par >= LONG_HOLE then "You made it!" else `{Rules.strokeName(strokes, par)}!`,
 		text = text,
 		mood = if strokes == 1
 			then "ace"
@@ -208,7 +260,7 @@ local function tellOthers(record: State.Record, status: string)
 		local strokes = record:GetAttribute("Strokes") :: number? or 1
 		feed.add(record, Rules.strokeName(strokes, hole.doc.par), if strokes == 1 then "star" else nil)
 	elseif status == "Limit" then
-		feed.add(record, "No strokes left")
+		feed.add(record, "Good try!")
 	end
 end
 
@@ -262,12 +314,14 @@ local function everyFrame()
 			announcer.hideIntro()
 			actions.toggleReactions(false)
 		end
-		Kit.fade(screen.root, if aiming then AIMING else 1)
-		Kit.fade(strip.pill, if aiming then AIMING else 1)
-		Kit.fade(strip.menu.gui, if aiming then AIMING else 1)
+		-- Whoever asked Roblox for less transparency gets less of it here, too.
+		local seen = if aiming then 1 - (1 - AIMING) * GuiService.PreferredTransparency else 1
+		Kit.fade(screen.root, seen)
+		Kit.fade(strip.pill, seen)
+		Kit.fade(strip.menu.gui, seen)
 	end
 	local left = if State.get("Phase") == "Play" then State.timeLeft() else nil
-	strip.setClock(if left then math.ceil(left) else nil)
+	strip.setClock(if left then math.ceil(left) else nil, PreviewLevel.current == "big")
 	if stale then
 		stale = false
 		refresh()
@@ -276,6 +330,13 @@ end
 
 -- Roblox's own player list would open together with the score card.
 local function hideRobloxParts()
+	-- On a TV nobody can type, and the window would only cover the course.
+	if Device.screen == "TV" then
+		local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+		if chat then
+			chat.Enabled = false
+		end
+	end
 	for _, part in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health } do
 		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, part, false)
 	end
@@ -371,6 +432,9 @@ function Hud.start()
 		if not processed then
 			onKey(input.KeyCode)
 		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		letGo(input.KeyCode)
 	end)
 	Frame.on("Overlay", everyFrame)
 end

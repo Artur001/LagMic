@@ -5,8 +5,8 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Parent.Parent.Device)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Kit = require(script.Parent.Parent.Kit)
 local Modes = require(ReplicatedStorage.Shared.Modes)
@@ -28,18 +28,6 @@ type View = {
 local LESSONS: { Pictures.Lesson } = { "Pull", "Power", "Look", "Back" }
 local MODE_ORDER = { "Classic", "Party", "Rush" }
 
--- Buttons are called "Cross" on some gamepads and "A" on others; Roblox knows which one is connected.
-local function button(code: Enum.KeyCode): string
-	local ok, name = pcall(function(): string
-		return UserInputService:GetStringForKeyCode(code)
-	end)
-	if not ok or type(name) ~= "string" or name == "" then
-		name = code.Name
-	end
-	local short = string.gsub(name, "^Button", "")
-	return short
-end
-
 local function wordsFor(device: Device): { [Pictures.Lesson]: string }
 	if device == "Touch" then
 		return {
@@ -56,18 +44,25 @@ local function wordsFor(device: Device): { [Pictures.Lesson]: string }
 			Back = "Ball in a bad spot? Hold R and it goes back.",
 		}
 	end
-	local hit = button(Enum.KeyCode.ButtonA)
+	local hit = Device.nameOf(Enum.KeyCode.ButtonA)
 	return {
-		Pull = `Hold {hit}, pull the left stick back and let go of {hit}.`,
+		Pull = if Device.vr
+			then `Hold {hit}, draw your hand or the left stick back and let go of {hit}.`
+			else `Hold {hit}, pull the left stick back and let go of {hit}.`,
 		Power = "Pull further and the ball rolls further.",
-		Look = "Look around with the right stick.",
-		Back = `Ball in a bad spot? Hold {button(Enum.KeyCode.ButtonX)} and it goes back.`,
+		Look = if Device.vr
+			then "Look around with your head. The right stick turns you."
+			else "Look around with the right stick.",
+		Back = `Ball in a bad spot? Hold {Device.nameOf(Enum.KeyCode.ButtonX)} and it goes back.`,
 	}
 end
 
 local function keysFor(device: Device): { { string } }
 	if device == "Mouse" then
 		return {
+			{ "Space", "Hold to load a shot, let go to hit" },
+			{ "Arrows", "Aim and look around" },
+			{ "Shift", "Look around with the mouse or trackpad" },
 			{ "M", "Menu" },
 			{ "Tab", "Score card" },
 			{ "G", "Cheer and wave" },
@@ -78,25 +73,17 @@ local function keysFor(device: Device): { { string } }
 	elseif device == "Gamepad" then
 		return {
 			{ "D-pad down", "Menu" },
-			{ button(Enum.KeyCode.ButtonSelect), "Score card" },
+			{ Device.nameOf(Enum.KeyCode.ButtonSelect), "Score card" },
 			{ "D-pad up", "Cheer and wave" },
-			{ button(Enum.KeyCode.ButtonR2), "Use a party item" },
-			{ button(Enum.KeyCode.ButtonY), "Look around freely" },
+			{ Device.nameOf(Enum.KeyCode.ButtonR2), "Use a party item" },
+			{ Device.nameOf(Enum.KeyCode.ButtonY), "Look around freely" },
 			{
-				`{button(Enum.KeyCode.ButtonL1)}  {button(Enum.KeyCode.ButtonR1)}`,
+				`{Device.nameOf(Enum.KeyCode.ButtonL1)}  {Device.nameOf(Enum.KeyCode.ButtonR1)}`,
 				"Zoom, or watch the others",
 			},
 		}
 	end
 	return {}
-end
-
-local function currentDevice(): Device
-	local input = UserInputService.PreferredInput
-	return if input == Enum.PreferredInput.Touch
-		then "Touch"
-		elseif input == Enum.PreferredInput.Gamepad then "Gamepad"
-		else "Mouse"
 end
 
 local function addLine(
@@ -263,7 +250,7 @@ function Help.new(parent: Frame, _: Parts.Host): Parts.Page
 		gui = current.gui,
 		show = function()
 			current.active = true
-			local device = currentDevice()
+			local device = Device.input
 			if device ~= current.device then
 				build(current, device)
 			else
@@ -277,10 +264,10 @@ function Help.new(parent: Frame, _: Parts.Host): Parts.Page
 	}
 end
 
-UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+Device.changed:connect(function()
 	local current = view
-	if current and current.active and currentDevice() ~= current.device then
-		build(current, currentDevice())
+	if current and current.active and Device.input ~= current.device then
+		build(current, Device.input)
 	end
 end)
 

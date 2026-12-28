@@ -18,7 +18,8 @@ export type Result = {
 }
 
 export type Announcer = {
-	intro: (number: number, name: string, par: number, hint: string?) -> (),
+	-- `bold`: strokes that earn the stamp of the hole
+	intro: (number: number, name: string, par: number, hint: string?, bold: number?) -> (),
 	hideIntro: () -> (),
 	result: (result: Result) -> (),
 	coins: (amount: number) -> boolean, -- adds coins to the ribbon; false when there is none
@@ -57,7 +58,7 @@ function Announcer.new(parent: Instance): Announcer
 		end
 	end
 
-	local function intro(number: number, name: string, par: number, hint: string?)
+	local function intro(number: number, name: string, par: number, hint: string?, bold: number?)
 		hideIntro()
 		hideResult()
 		local panel = Kit.panel({
@@ -108,10 +109,20 @@ function Announcer.new(parent: Instance): Announcer
 			ZIndex = 2,
 			Parent = gui,
 		})
-		Kit.chip({
-			text = `Par {par}`,
-			icon = "flag",
-			props = { Position = UDim2.fromOffset(118, 49), ZIndex = 2, Parent = gui },
+		make("Frame", {
+			Name = "Chips",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(118, 49),
+			Size = UDim2.new(1, -138, 0, 26),
+			ZIndex = 2,
+			Parent = gui,
+		}, {
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 8),
+			}),
+			Kit.chip({ text = `Par {par}`, icon = "flag", props = { LayoutOrder = 1 } }).gui,
+			bold and Kit.chip({ text = `Bold line {bold}`, icon = "star", props = { LayoutOrder = 2 } }).gui,
 		})
 		if hint then
 			Kit.text("body", hint, {

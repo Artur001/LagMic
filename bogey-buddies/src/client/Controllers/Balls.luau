@@ -12,6 +12,7 @@ local Art = require(script.Parent.Parent.Art)
 local BallView = require(script.Parent.Parent.BallKit.BallView)
 local Frame = require(script.Parent.Parent.Frame)
 local Holes = require(script.Parent.Holes)
+local Marks = require(script.Parent.Helper.Marks)
 local Preview = require(script.Parent.Parent.BallKit.Preview)
 local Settings = require(script.Parent.Settings)
 local State = require(script.Parent.State)
@@ -22,6 +23,7 @@ local WORN = { Skin = true, Hat = true, Trail = true, Colour = true }
 local Balls = {}
 
 local views: { [number]: BallView.BallView } = {}
+local unmarked: { [number]: boolean } = {} -- whose name needs another sign
 local folder = Instance.new("Folder")
 folder.Name = "Balls"
 
@@ -144,6 +146,7 @@ local function update(dt: number)
 			end
 			view = BallView.new(id, record, folder)
 			views[id] = view
+			unmarked[id] = true
 		end
 		count = BallView.step(view, track, moment, parts, frames, count)
 	end
@@ -157,6 +160,36 @@ local function update(dt: number)
 	end
 end
 
+-- The mitten or the feather behind a name.
+local function mark(view: BallView.BallView)
+	local tag = view.tag
+	if not tag then
+		return
+	end
+	unmarked[view.id] = nil
+	local help = Marks.of(view.record)
+	local old = tag.pill:FindFirstChild("HelpMark")
+	if old then
+		for index = #tag.drawn, 1, -1 do
+			if tag.drawn[index]:IsDescendantOf(old) then
+				table.remove(tag.drawn, index)
+			end
+		end
+		old:Destroy()
+	end
+	if help then
+		local new = Marks.new(help, 14)
+		new.LayoutOrder = 2
+		for _, piece in new:GetChildren() do
+			if piece:IsA("GuiObject") then
+				table.insert(tag.drawn, piece)
+			end
+		end
+		new.Parent = tag.pill
+	end
+	tag.written = -1 -- write its transparency again
+end
+
 local function updateTags(dt: number)
 	local hole = Holes.current
 	if not hole then
@@ -168,6 +201,9 @@ local function updateTags(dt: number)
 	eye.aiming = Controls ~= nil and Controls.aiming == true
 	eye.cup = hole.origin + hole.data.cupPos
 	for _, view in views do
+		if unmarked[view.id] then
+			mark(view)
+		end
 		BallView.label(view, eye, dt)
 	end
 end
@@ -196,6 +232,8 @@ function Balls.start()
 		local view = views[State.idOf(record)]
 		if view and WORN[attribute] then
 			view.stale = true
+		elseif view and attribute == "Help" then
+			unmarked[view.id] = true
 		end
 	end)
 	State.racerRemoved:connect(function(record: State.Record)

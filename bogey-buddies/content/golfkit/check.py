@@ -17,7 +17,7 @@ import shapely
 from embreex import rtcore_scene
 from embreex.mesh_construction import TriangleMesh
 
-from . import outline
+from . import frames, outline
 from .deckplan import OPEN, RAIL
 from .finish import gallery_pad, in_view
 from .hole import ASSETS
@@ -99,7 +99,7 @@ def check_hole(hole, doc, size, thorough=True):
     _rails(hole, solid, report)
     _land(hole, doc, report)
     _names(hole, doc, report)
-    _gallery(hole, report)
+    _gallery(hole, doc, report)
     _scenery(hole, doc, report)
     if thorough and not report.errors:
         _rolls(hole, doc, report)
@@ -353,7 +353,7 @@ def _names(hole, doc, report):
             report.error(f"something rides on {key} {max(r.get(key, 0) for r in records)}, but there are only {count}")
 
 
-def _gallery(hole, report):
+def _gallery(hole, doc, report):
     x, y, z = hole.gallery[:3]
     pad = gallery_pad(hole, 0.3)
     for deck in hole.decks:
@@ -366,6 +366,24 @@ def _gallery(hole, report):
     corners = np.array(outline.rect(x, z, 16, 8, hole.gallery[4]).exterior.coords)[:-1]
     if in_view(hole, corners, 0.3, y + 7).any():
         report.warn("the gallery stands between the camera and the ball: set h.gallery = (x, y, z, 0, turn, 0)")
+    for name, at in in_the_way(hole.gallery, doc["art"]["props"]):
+        report.error(f"{name} at {spot(*at)} stands in the gallery, where the avatars are: move one of them")
+
+
+def in_the_way(gallery, placements):
+    """The props that reach into the room above the gallery: up to twelve avatars stand there, 6 high."""
+    base, turn = np.array(gallery[:3]), frames.rotation(0, gallery[4], 0)
+    found = []
+    for record in placements:
+        prop, scale, at = get_prop(record["prop"]), record.get("scale", 1.0), record["at"]
+        if record["prop"] == "gallery" or not prop.meshes or math.dist(at[:3], base) > math.hypot(*prop.size) * scale + 11:
+            continue
+        points = np.vstack([np.vstack([m.vertices, m.vertices[m.faces].mean(axis=1)]) for m in prop.meshes])
+        points = ((points * scale) @ frames.rotation(*at[3:6]).T + at[:3] - base) @ turn
+        inside = (np.abs(points[:, 0]) < 7.4) & (np.abs(points[:, 2]) < 3.4) & (points[:, 1] > 0.4) & (points[:, 1] < 6)
+        if inside.sum() > 3:
+            found.append((record["prop"], at[:3]))
+    return found
 
 
 def _scenery(hole, doc, report):

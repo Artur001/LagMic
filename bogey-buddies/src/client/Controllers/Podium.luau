@@ -197,7 +197,7 @@ local function newResult(parent: Instance): (Frame, any)
 	if place > 0 and me then
 		summary = if mode.scoring == "Time"
 			then `{Rules.format(mode, total)} in total`
-			else `{total} strokes · {Racer.standing(me, mode)}`
+			else `{Racer.strokes(total)} · {Racer.standing(me, mode)}`
 	end
 	Kit.text("strong", summary, {
 		Name = "Summary",

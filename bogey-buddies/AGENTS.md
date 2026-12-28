@@ -4,7 +4,9 @@ Read `docs/ARCHITECTURE.md` before changing game code and `docs/CONTENT_FORMAT.m
 
 ## Commands
 - `tools/check.sh quick` after every change (format, types, lint), `tools/check.sh` before finishing (adds build and all tests).
-- One test file: `rosim tests/match.spec.luau`. Tests of the running game need `tools/test_place.sh` first. `TEST_FILTER="part of a name"` runs single tests.
+- One test file: `rosim tests/match.spec.luau`. Tests of the running game need `tools/test_place.sh` first, `tests/courses.spec.luau` needs `tools/test_place.sh --real`.
+  `TEST_FILTER="part of a name"` runs single tests.
+- `TEST_FILTER=cove rosim tests/courses.spec.luau` lets bots play a whole course and prints how many strokes they needed: the best measure for how hard a hole is.
 - Holes and props: `cd content && python build.py clover_3` (venv from `tools/setup.sh content`), then
   `rosim tools/solve.luau assets/holes/clover_3.json` proves it can be played, `node tools/render/hole.mjs clover_3 --all-views` shows it.
 - `tools/build.sh` writes `BogeyBuddies.rbxl`. Commit it together with the sources when you want the owner to have it.

@@ -10,9 +10,11 @@ local UserInputService = game:GetService("UserInputService")
 local UI = script.Parent.Parent.UI
 local Content = require(ReplicatedStorage.Shared.Content)
 local Kit = require(UI.Kit)
+local Marks = require(script.Parent.Helper.Marks)
 local Racer = require(UI.Racer)
 local Rules = require(ReplicatedStorage.Shared.Rules)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Settings = require(script.Parent.Settings)
 local State = require(script.Parent.State)
 local others = require(UI.Others)
 
@@ -46,6 +48,7 @@ type Row = {
 	place: TextLabel,
 	name: TextLabel,
 	friend: Kit.Icon,
+	mark: Frame?, -- plays with a lot of help, or without any
 	total: TextLabel,
 	toPar: TextLabel,
 	add: Kit.Button?,
@@ -62,6 +65,7 @@ local holesArea: ScrollingFrame
 local title: TextLabel
 local modeIcon: Kit.Icon
 local close: Kit.Button
+local help: Kit.Button -- how much help the player wants, one tap for the next level
 local outside: TextButton -- a tap beside the card closes it
 local rows: { [State.Record]: Row } = {}
 local heads: { TextLabel } = {}
@@ -199,6 +203,7 @@ local function newRow(record: State.Record): Row
 		place = place,
 		name = name,
 		friend = friend,
+		mark = nil,
 		total = total,
 		toPar = toPar,
 		add = nil,
@@ -209,6 +214,9 @@ end
 
 local function removeRow(row: Row)
 	rows[row.record] = nil
+	if help.gui.Parent == row.left then
+		help.gui.Parent = nil
+	end
 	row.left:Destroy()
 	row.cells:Destroy()
 end
@@ -283,6 +291,16 @@ local function build(): Kit.Screen
 			Parent = body,
 		},
 	})
+	help = Kit.button({
+		onClick = function()
+			local helper = others("Helper")
+			if helper then
+				helper.nextHelp()
+			end
+		end,
+		props = { Name = "HelpLevel", Size = UDim2.fromOffset(FINGER, FINGER), ZIndex = 3 },
+	})
+	Kit.tooltip(help.gui, "How much help you get")
 	screen = new
 	return new
 end
@@ -369,7 +387,7 @@ local function fillCell(cell: Cell, score: Rules.HoleScore?, par: number?, isNow
 		cell.label.Text = if score.outcome == "Limit" then Rules.format(mode, score.score) else ""
 		if score.outcome == "Limit" then
 			cell.mark.Visible = mode.scoring == "Strokes"
-			cell.line.Color = Kit.theme.bad;
+			cell.line.Color = Kit.theme.bronze;
 			(cell.mark:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = SQUARE
 		else
 			cell.icon.set(if score.outcome == "Skipped" then "skip" else "clock")
@@ -405,7 +423,22 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	local player = Racer.player(record)
 	local isFriend = player ~= nil and friends[player.UserId] == true
 	row.friend.gui.Visible = isFriend
-	row.name.Size = UDim2.new(0, nameWidth - (if isFriend then 52 else 32), 1, 0)
+	local mark = if Racer.isMe(record) then nil else Marks.of(record)
+	if row.mark and (mark == nil or row.mark:GetAttribute("Help") ~= mark) then
+		row.mark:Destroy()
+		row.mark = nil
+	end
+	if mark and not row.mark then
+		local new = Marks.new(mark, 16)
+		new:SetAttribute("Help", mark)
+		new.AnchorPoint = Vector2.new(1, 0.5)
+		new.Parent = row.left
+		row.mark = new
+	end
+	if row.mark then
+		row.mark.Position = UDim2.new(0, PLACE + nameWidth - (if isFriend then 24 else 4), 0.5, 0)
+	end
+	row.name.Size = UDim2.new(0, nameWidth - (if isFriend then 52 else 32) - (if mark then 26 else 0), 1, 0)
 
 	local social = others("Social")
 	local wantsButton = player ~= nil
@@ -456,6 +489,35 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	end
 end
 
+-- Stands in the own row; when the rows are too low for a finger, beside the button that closes the card.
+local function placeHelp(row: Row)
+	local level = Settings.get("help")
+	local gui = help.gui
+	if gui:GetAttribute("Help") ~= level then
+		gui:SetAttribute("Help", level)
+		local old = gui:FindFirstChild("HelpMark", true)
+		if old then
+			old:Destroy()
+		end
+		local new = Marks.new(level, 24)
+		new.AnchorPoint = Vector2.new(0.5, 0.5)
+		new.Position = UDim2.new(0.5, 0, 0.5, -2)
+		new.ZIndex = 5
+		new.Parent = gui
+	end
+	local finger = FINGER / sheetScale.Scale
+	if rowHeight - 2 >= finger then
+		gui.AnchorPoint = Vector2.new(1, 0.5)
+		gui.Position = UDim2.new(1, -3, 0.5, 0)
+		gui.Parent = row.left
+	else
+		gui.AnchorPoint = Vector2.new(1, 0)
+		gui.Position = UDim2.new(1, -finger - 6, 0, -5)
+		gui.Parent = body
+	end
+	gui.Size = UDim2.fromOffset(finger, finger)
+end
+
 local function refresh()
 	local count, now = State.get("HoleCount") or 9, State.get("HoleNumber") or 1
 	local ids = holeIds()
@@ -494,6 +556,9 @@ local function refresh()
 	for line, record in list do
 		local row = rows[record]
 		fillRow(row, count, ids, now)
+		if Racer.isMe(record) then
+			placeHelp(row)
+		end
 		local y = (line - 1) * rowHeight
 		local left = { Position = UDim2.fromOffset(0, y) }
 		local cells = { Position = UDim2.fromOffset(0, HEADER + y) }
@@ -575,6 +640,7 @@ function Scores.start()
 	State.racerChanged:connect(touch)
 	Kit.display.changed:connect(touch)
 	State.watch("HoleNumber", touch)
+	Settings.watch("help", touch)
 	State.watch("Phase", function(phase)
 		if phase == "HoleResult" then
 			-- First the own result, then everybody's.

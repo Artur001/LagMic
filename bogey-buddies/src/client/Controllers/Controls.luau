@@ -1,14 +1,14 @@
 --!strict
 --[[
-	Mouse, keyboard, fingers and gamepad become shots and camera moves.
+	Mouse, keyboard, fingers, gamepad and the hands of a headset become shots and camera moves.
 
 	The one rule: a finger that lands on the own ball (or the left mouse button, anywhere) pulls the shot, everything else
 	moves the camera. The shot goes where the camera looks, turned by the direction of the pull (Aim/Gesture.luau).
+	Without a mouse the space bar loads the shot while it is held; letting go hits. On a trackpad Shift turns the camera.
 	While a pull waits for the ball to come to rest it only shows a pale ring; it becomes an aim the moment the ball rests.
 ]]
 
 local GuiService = game:GetService("GuiService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
 local UserInputService = game:GetService("UserInputService")
@@ -17,18 +17,27 @@ local Aim = script.Parent.Parent.Aim
 local Balls = require(script.Parent.Balls)
 local Camera = require(script.Parent.Camera)
 local CupArrow = require(Aim.CupArrow)
+local Device = require(script.Parent.Parent.Device)
 local Frame = require(script.Parent.Parent.Frame)
 local Gesture = require(Aim.Gesture)
 local Guide = require(Aim.Guide)
+local HandPull = require(Aim.HandPull)
 local Haptics = require(Aim.Haptics)
 local HitButton = require(Aim.HitButton)
 local Holes = require(script.Parent.Holes)
 local Line = require(Aim.Line)
 local OtherAims = require(Aim.OtherAims)
 local Outline = require(Aim.Outline)
+local Overlay = require(Aim.Overlay)
 local PowerRing = require(Aim.PowerRing)
+local PhysicsConfig = require(ReplicatedStorage.Shared.Physics.PhysicsConfig)
 local Preview = require(Aim.Preview)
+local PreviewEnd = require(Aim.PreviewEnd)
+local PreviewGlow = require(Aim.PreviewGlow)
+local PreviewLevel = require(Aim.PreviewLevel)
+local PreviewPower = require(Aim.PreviewPower)
 local Settings = require(script.Parent.Settings)
+local Sign = require(Aim.Sign)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local State = require(script.Parent.State)
 local View = require(Aim.View)
@@ -51,17 +60,24 @@ local PULLS: { [Kind]: { grab: number, dead: number, full: number, turn: number 
 }
 local PITCH_SHARE = 0.75 -- looking up and down is slower than turning
 local JERK = 0.05 -- a finger that is lifted moves; the aim from this long ago is what the player meant
-local SHARE = { Classic = 0.6, Party = 0.75, Rush = 0.75 } -- how much of the way the line shows
-local BUDGET = 0.001
+local SHARE = { Classic = 0.6, Party = 0.75, Rush = 0.75 } -- how much of the way the line shows with "a little help"
+local BUDGET, GLOW_BUDGET = 0.001, 0.0007
 local ACTIVE_EVERY = 10
 local HOLD_TIME = 0.4 -- put the ball back
 local WHEEL = 0.88
-local HELP_AFTER, FAR_BALL = 8, 46
+-- Seconds without a pull until the hand shows how it is done: to somebody who has never hit a ball, and to somebody who
+-- asked for a lot of help and may have forgotten.
+local HELP_AFTER, REMIND_AFTER = 4.5, 14
+local FAR_BALL = 46
 
 -- Keys start slowly for fine steps and get faster while they are held.
 local KEY_SLOW, KEY_FAST, KEY_RAMP = math.rad(10), math.rad(75), 0.9
 local STICK_DEAD, STICK_TURN, STICK_AIM = 0.12, math.rad(150), math.rad(55)
 local PULL_DEAD, PULL_FULL = 0.2, 0.95
+-- The space bar: how long a tap may be that does nothing, and the seconds to full power.
+local TAP, LOAD_TIME = 0.12, 2.4
+-- In a headset the view turns in steps, never smoothly.
+local SNAP, SNAP_AT, SNAP_AGAIN = math.rad(30), 0.6, 0.3
 
 local Code, Type = Enum.KeyCode, Enum.UserInputType
 local LEFT, RIGHT = "left button", "right button" -- pointers of the mouse; a finger is its own InputObject
@@ -73,6 +89,9 @@ local keyTime = 0
 local holdTime = 0
 local stickLeft, stickRight = Vector3.zero, Vector3.zero
 local padPull = false
+local loading: number? = nil -- seconds the space bar loads already
+local typing = false -- the keyboard was used last, not the mouse
+local snapped = false
 local held: { turn: number, power: number }? = nil -- button mode: the aim that waits for the button
 -- A shot is let go in the frame after the event. That is not later than doing it at once, and when the window lost the
 -- focus, which lifts all buttons first and tells afterwards, there is still time to take it back.
@@ -85,13 +104,17 @@ local lastActive, touched = -math.huge, false
 local novice, idle = false, 0
 local lastPower: number? = nil
 
-local preview = Preview.new()
+local preview, powerFinder = Preview.new(), PreviewPower.new()
+local ending: PreviewEnd.PreviewEnd
+local glow: PreviewGlow.PreviewGlow
 local line: Line.Line
 local ring: PowerRing.PowerRing
 local others: OtherAims.OtherAims
 local arrow: CupArrow.CupArrow
 local guide: Guide.Guide
 local button: HitButton.HitButton
+local overlay: Overlay.Overlay
+local sign: Sign.Sign?
 
 local function playing(): boolean
 	return not Controls.locked and State.get("Phase") == "Play" and State.mine("Status") == "Playing"
@@ -102,12 +125,18 @@ local function screenKind(): Kind
 	return if math.min(size.X, size.Y) < 520 then "phone" else "tablet"
 end
 
+-- Something aims, or will when the ball rests.
+local function busy(): boolean
+	return gesture.shot ~= nil or padPull or loading ~= nil or held ~= nil
+end
+
 -- Shots ----------------------------------------------------------------------------------------------------------------------
 
 local function dropAim(silent: boolean?)
 	local had = pulled or held ~= nil or loose ~= nil
 	gesture:drop()
-	padPull, held, loose, pulled = false, nil, nil, false
+	padPull, loading, held, loose, pulled = false, nil, nil, nil, false
+	HandPull.stop()
 	if had and not silent then
 		Haptics.cancel()
 		Controls.cancelled:fire()
@@ -135,9 +164,15 @@ local function currentAim(): (number, number)
 		end
 		local length = math.sqrt(x * x + y * y)
 		if length > PULL_DEAD then
+			HandPull.useStick()
 			turn = Gesture.bend(x, y)
 			power = math.clamp((length - PULL_DEAD) / (PULL_FULL - PULL_DEAD), 0.001, 1)
+		elseif Device.vr then
+			x, y, power = HandPull.read()
+			turn = if power > 0 then Gesture.bend(x, y) else 0
 		end
+	elseif loading then
+		power = math.clamp((loading - TAP) / LOAD_TIME, 0, 1)
 	elseif held then
 		turn, power = held.turn, held.power
 	end
@@ -181,7 +216,7 @@ end
 local function press(id: any, x: number, y: number, kind: Kind)
 	local spec = PULLS[kind]
 	local role: Gesture.Role = "orbit"
-	if playing() and not gesture.shot and not padPull then
+	if playing() and not gesture.shot and not padPull and not loading then
 		if kind == "mouse" then
 			role = "shot"
 		else
@@ -244,8 +279,16 @@ end
 
 -- Events ---------------------------------------------------------------------------------------------------------------------
 
+-- A cursor that turns the camera stays where it is.
+local function turnWithMouse(x: number, y: number)
+	dragged = "mouse"
+	gesture:began(RIGHT, x, y, "orbit")
+	UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+end
+
 local function pressKey(code: Enum.KeyCode)
 	keys[code] = true
+	typing = true
 	if code == Code.Escape then
 		dropAim()
 	elseif code == Code.F then
@@ -254,8 +297,17 @@ local function pressKey(code: Enum.KeyCode)
 		Camera.next(-1)
 	elseif code == Code.E and Camera.mode ~= "Free" then
 		Camera.next(1)
+	elseif code == Code.LeftShift or code == Code.RightShift then
+		if not busy() then
+			turnWithMouse(0, 0)
+		end
 	elseif code == Code.Space or code == Code.Return then
-		hitHeld()
+		if held then
+			hitHeld()
+		elseif playing() and not busy() then
+			Camera.play()
+			loading = 0
+		end
 	end
 end
 
@@ -267,6 +319,7 @@ local function pressPad(code: Enum.KeyCode)
 			Camera.play()
 			held = nil
 			gesture:forget()
+			HandPull.begin()
 			padPull = true
 		end
 	elseif code == Code.ButtonB then
@@ -299,14 +352,15 @@ local function onBegan(input: InputObject, processed: boolean)
 	if kind == Type.Touch then
 		press(input, input.Position.X, input.Position.Y, screenKind())
 	elseif kind == Type.MouseButton1 then
-		press(LEFT, input.Position.X, input.Position.Y, "mouse")
+		typing = false
+		if not gesture.pointers[RIGHT] then -- the cursor is not locked in place
+			press(LEFT, input.Position.X, input.Position.Y, "mouse")
+		end
 	elseif kind == Type.MouseButton2 then
 		if gesture.shot or held then
 			dropAim()
 		else
-			dragged = "mouse"
-			gesture:began(RIGHT, input.Position.X, input.Position.Y, "orbit")
-			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+			turnWithMouse(input.Position.X, input.Position.Y)
 		end
 	elseif kind == Type.Keyboard then
 		pressKey(input.KeyCode)
@@ -362,9 +416,15 @@ local function onEnded(input: InputObject)
 		releaseMouse()
 	elseif kind == Type.Keyboard or kind == Type.Gamepad1 then
 		keys[input.KeyCode] = nil
-		if input.KeyCode == Code.ButtonA and padPull then
+		local code = input.KeyCode
+		if code == Code.ButtonA and padPull then
 			release(JERK)
 			padPull = false
+		elseif (code == Code.Space or code == Code.Return) and loading then
+			release(0)
+		elseif code == Code.LeftShift or code == Code.RightShift then
+			gesture:ended(RIGHT)
+			releaseMouse()
 		end
 	end
 end
@@ -415,6 +475,15 @@ local function moveCamera(dt: number)
 	if free then
 		local up = axis(Code.Q, Code.ButtonL1, Code.E, Code.ButtonR1)
 		Camera.fly(Vector3.new(side + curve(stickLeft.X), up, ahead - curve(stickLeft.Y)))
+	elseif loading then
+		-- Holding the key loads, the lower arrow takes power away again; at nothing the shot is taken back.
+		loading += if ahead > 0 then -1.5 * dt else dt
+		loading = math.min(loading, TAP + LOAD_TIME)
+		if loading < 0 then
+			dropAim()
+		end
+		keyTime = if side ~= 0 then keyTime + dt else 0
+		Camera.turn(-side * KEY_SLOW * (1 + keyTime) * sensitivity * dt, 0)
 	elseif side ~= 0 or ahead ~= 0 then
 		keyTime += dt
 		local rate = KEY_SLOW + (KEY_FAST - KEY_SLOW) * math.clamp(keyTime / KEY_RAMP - 0.2, 0, 1)
@@ -430,7 +499,15 @@ local function moveCamera(dt: number)
 	end
 
 	local turnX, turnY = curve(stickRight.X), curve(stickRight.Y)
-	if turnX ~= 0 or turnY ~= 0 then
+	if Device.vr and not aimStick then
+		local pushed = math.abs(stickRight.X)
+		if pushed > SNAP_AT and not snapped then
+			snapped = true
+			Camera.turn(-math.sign(stickRight.X) * SNAP, 0)
+		elseif pushed < SNAP_AGAIN then
+			snapped = false
+		end
+	elseif turnX ~= 0 or turnY ~= 0 then
 		local rate = (if aimStick then STICK_AIM else STICK_TURN) * sensitivity * dt
 		Camera.turn(-turnX * rate, -turnY * rate * PITCH_SHARE * flip)
 	end
@@ -464,7 +541,7 @@ local function update(dt: number)
 		Controls.aiming, Controls.power = false, 0
 		return
 	end
-	if (gesture.shot or padPull or held) and not playing() then
+	if busy() and not playing() then
 		dropAim()
 	end
 	if loose then
@@ -508,23 +585,24 @@ local function colourOf(id: number): number
 end
 
 local function device(): Guide.Device
-	local preferred = UserInputService.PreferredInput
-	return if preferred == Enum.PreferredInput.Touch
-		then "Touch"
-		elseif preferred == Enum.PreferredInput.Gamepad then "Gamepad"
-		else "Mouse"
+	return if Device.input == "Mouse" and typing then "Keys" else Device.input
+end
+
+-- How much of the way the line shows.
+local function share(): number
+	local level = PreviewLevel.current
+	return if level == "big"
+		then Preview.WHOLE
+		elseif level == "none" then 0
+		else (SHARE :: any)[State.get("Mode")] or SHARE.Classic
 end
 
 -- Shows newcomers how to shoot. Returns the power of the demonstration, 0 = none.
 local function help(dt: number, ready: boolean, x: number, y: number): number
-	local wanted = novice
-		and ready
-		and Camera.mode == "Play"
-		and not gesture.shot
-		and not padPull
-		and not held
+	local reminds = PreviewLevel.current == "big"
+	local wanted = (novice or reminds) and ready and Camera.mode == "Play" and not busy()
 	idle = if wanted then idle + dt else 0
-	if not wanted or idle < HELP_AFTER then
+	if not wanted or idle < (if novice then HELP_AFTER else REMIND_AFTER) then
 		guide:stop()
 		return 0
 	end
@@ -532,7 +610,7 @@ local function help(dt: number, ready: boolean, x: number, y: number): number
 	local kind = device()
 	local pull = math.min(size.X, size.Y)
 		* (if kind == "Touch" then PULLS[screenKind()].full else PULLS.mouse.full)
-	guide:update(dt, kind, x, y, pull, Settings.get("invert") == true)
+	guide:update(dt, kind, x, y, pull / overlay.scale, Settings.get("invert") == true)
 	return guide.power
 end
 
@@ -543,9 +621,14 @@ local function draw(dt: number)
 	local calm = Settings.get("reduceMotion") == true or GuiService.ReducedMotionEnabled
 	if not hole or not mine or Camera.mode == "Avatar" or Camera.mode == "Show" then
 		line:update(dt, nil, Vector3.zero, 0, 0, calm, Vector3.zero)
+		ending:update(dt, nil, false, false, Vector3.zero, 0, 0, calm)
+		glow:update(dt, nil, 0, ring.x, ring.y, ring.radius, calm)
 		ring:hide()
 		guide:stop()
 		button:show(false)
+		if sign then
+			sign:hide()
+		end
 		others:update(dt, nil, Vector3.zero, colourOf)
 		arrow:update(dt, false, 0, 0, 1, Camera.size(), 0)
 		Outline.update(dt, nil)
@@ -555,9 +638,11 @@ local function draw(dt: number)
 
 	local ball = hole.origin + mine.pos
 	local x, y, depth = Camera.project(ball)
+	local scale = overlay.scale
+	x, y = x / scale, y / scale
 	local ready = Holes.canShoot() and not Controls.locked
 	local active = playing()
-	ring:place(x, y, View.pixels(70, Camera.size(), depth) * 0.5)
+	ring:place(x, y, View.pixels(70, Camera.size(), depth) * PhysicsConfig.BALL_RADIUS / scale)
 	if ready and not wasReady and Camera.mode == "Play" then
 		ring:callOut()
 	end
@@ -570,24 +655,41 @@ local function draw(dt: number)
 	end
 	local yaw = Camera.yaw + turn
 	local entry = hole.sim.sim.entries[id :: number]
+	local level = PreviewLevel.current
+	local path: Preview.Path? = nil
 	if power > 0 and ready and entry then
-		local share = (SHARE :: any)[State.get("Mode")] or SHARE.Classic
-		preview:update(hole.world, entry.ball, hole.sim.sim.clock, yaw, power, share, BUDGET)
-		line:update(dt, preview.path, hole.origin, yaw, power, calm, Camera.frame().Position)
+		preview:update(hole.world, entry.ball, hole.sim.sim.clock, yaw, power, share(), BUDGET)
+		path = preview.path
+		line:update(dt, path, hole.origin, yaw, power, calm, Camera.frame().Position)
 	else
 		line:update(dt, nil, hole.origin, yaw, 0, calm, Vector3.zero)
 		if line.inUse == 0 then
 			preview:clear()
 		end
 	end
+	ending:update(dt, path, level == "big", level == "none", hole.origin, yaw, power, calm)
 
-	if active and (gesture.shot or padPull or held or shown > 0) then
+	local pulling = active and (busy() or shown > 0)
+	if level == "big" and pulling and ready and entry then
+		powerFinder:update(hole.world, entry.ball, yaw, hole.doc.path, GLOW_BUDGET)
+	end
+	local goal = if level == "big" and pulling and ready then powerFinder.power else nil
+	glow:update(dt, goal, power, ring.x, ring.y, ring.radius, calm)
+
+	if pulling then
 		ring:mark(if Settings.get("lastPower") then lastPower else nil)
 		ring:show(power, ready)
 	else
 		ring:hide()
 	end
 	ring:update(dt)
+	if sign then
+		if pulling and ready and power > 0 then
+			sign:show(ball, power, if shown > 0 then guide.sign.Text else nil)
+		else
+			sign:hide()
+		end
+	end
 	button:show(held ~= nil and ready)
 
 	others:update(dt, if Settings.get("otherAims") then hole.sim else nil, hole.origin, colourOf)
@@ -595,27 +697,29 @@ local function draw(dt: number)
 	local cup = hole.origin + hole.data.cupPos
 	local cupX, cupY, cupDepth = Camera.project(cup)
 	local searching = active and not Controls.aiming and (Camera.mode == "Play" or Camera.mode == "Free")
-	arrow:update(dt, searching, cupX, cupY, cupDepth, Camera.size(), vector.magnitude(cup - ball))
+	arrow:update(
+		dt,
+		searching,
+		cupX / scale,
+		cupY / scale,
+		cupDepth,
+		Camera.size() / scale,
+		vector.magnitude(cup - ball)
+	)
 
 	local lost = active and (Camera.hidden or depth > FAR_BALL or depth < 0)
 	Outline.update(dt, if lost then Balls.model(id :: number) else nil)
 end
 
 function Controls.start()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "Aim"
-	screen.ScreenInsets = Enum.ScreenInsets.None
-	screen.ResetOnSpawn = false
-	screen.DisplayOrder = -5 -- below the buttons and signs of the game
-	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local buttons = Instance.new("ScreenGui")
-	buttons.Name = "AimButtons"
-	buttons.ResetOnSpawn = false
-	buttons.DisplayOrder = 5
-	buttons.Parent = Players.LocalPlayer.PlayerGui
+	overlay = Overlay.new("Aim", -5, true) -- below the buttons and signs of the game
+	local screen, buttons = overlay.root, Overlay.new("AimButtons", 5, false).root
+	sign = if Device.vr then Sign.new() else nil
 
+	PreviewLevel.start()
 	line = Line.new()
+	ending = PreviewEnd.new(line.folder)
+	glow = PreviewGlow.new(screen)
 	ring = PowerRing.new(screen)
 	others = OtherAims.new(line.folder)
 	arrow = CupArrow.new(screen)
@@ -636,6 +740,7 @@ function Controls.start()
 		dropAim(true)
 		gesture:drop()
 		preview:clear()
+		powerFinder:clear()
 	end)
 	Holes.opened:connect(function(hole)
 		lastPower = nil

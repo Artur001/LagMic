@@ -181,10 +181,7 @@ end
 local function build(): Window
 	local size = Kit.display.size
 	local narrow = Kit.display.isCompact()
-	-- The edge of a TV may be cut off.
-	local tv = GuiService.ViewportDisplaySize == Enum.DisplaySize.Large
-	local margin = if tv then math.floor(size.X * 0.05) else 10
-	local bottom = if tv then math.floor(size.Y * 0.05) elseif narrow then 5 else 8
+	local margin, bottom = 10, if narrow then 5 else 8
 
 	local shade = Kit.screen("MenuShade", ORDER - 1, Enum.ScreenInsets.None)
 	local screen = Kit.screen("Menu", ORDER)
@@ -195,7 +192,7 @@ local function build(): Window
 	local top = Kit.display.top
 	local height = math.floor(math.min(room.Y - top - bottom, 640))
 	local padding = if narrow then 7 else 14
-	local tabHeight = if narrow then math.min((height - 2 * padding + 1) / #PAGES, 54) else 72
+	local tabHeight = math.min((height - 2 * padding + 1) / #PAGES, if narrow then 54 else 72)
 	local railWidth = if narrow then 50 else 74
 
 	local backdrop = make("TextButton", {

@@ -14,6 +14,7 @@ local ITEM = 78
 local REACTION = 50
 local REACTIONS = { "confetti", "horn", "clap", "wave", "dance", "aww" }
 local ITEM_NEWS_SECONDS = 4
+local Code = Enum.KeyCode
 
 export type Item = { name: string, icon: string, text: string }
 
@@ -52,7 +53,14 @@ function Actions.new(
 	local open = false
 	local item: Item? = nil
 
-	local function big(name: string, icon: string, tip: string, onClick: () -> ()): Kit.Button
+	local function big(
+		name: string,
+		icon: string,
+		tip: string,
+		pad: Enum.KeyCode,
+		key: string,
+		onClick: () -> ()
+	): Kit.Button
 		local button = Kit.button({
 			icon = icon,
 			round = true,
@@ -60,12 +68,13 @@ function Actions.new(
 			props = { Name = name, Size = UDim2.fromOffset(BUTTON, BUTTON + 2), Parent = parent },
 		})
 		Kit.tooltip(button.gui, tip)
+		Kit.hint(button.gui, pad, key)
 		return button
 	end
-	local putBack = big("PutBack", "reset", "Put the ball back (hold R)", on.putBack)
-	local look = big("Look", "camera", "Look around (F)", on.look)
+	local putBack = big("PutBack", "reset", "Put the ball back (hold R)", Code.ButtonX, "R", on.putBack)
+	local look = big("Look", "camera", "Look around (F)", Code.ButtonY, "F", on.look)
 	local toggleReactions: (boolean?) -> ()
-	local react = big("React", "emote", "Cheer (G)", function()
+	local react = big("React", "emote", "Cheer (G)", Code.DPadUp, "G", function()
 		toggleReactions()
 	end)
 
@@ -83,6 +92,7 @@ function Actions.new(
 		},
 	})
 	Kit.tooltip(use.gui, "Use it (E)")
+	Kit.hint(use.gui, Code.ButtonR2, "E")
 	local news = Kit.panel({
 		stitched = false,
 		padding = 0,
@@ -127,7 +137,7 @@ function Actions.new(
 		},
 	}).gui
 	for index, kind in REACTIONS do
-		Kit.button({
+		local button = Kit.button({
 			icon = kind,
 			round = true,
 			sound = "",
@@ -143,6 +153,7 @@ function Actions.new(
 				Parent = tray,
 			},
 		})
+		Kit.hint(button.gui, nil, tostring(index))
 	end
 	local leaveTray: (() -> ())? = nil
 	function toggleReactions(wanted: boolean?)
@@ -172,6 +183,10 @@ function Actions.new(
 	end
 
 	-- Alone ----------------------------------------------------------------------
+	local restart = Kit.button({ text = "Restart", icon = "flag", size = "small", onClick = on.restart }).gui
+	local skip = Kit.button({ text = "Skip", icon = "skip", size = "small", onClick = on.skip }).gui
+	Kit.hint(restart, Code.DPadLeft, "T")
+	Kit.hint(skip, Code.DPadRight, "N")
 	local solo = make("Frame", {
 		Name = "Alone",
 		BackgroundTransparency = 1,
@@ -184,8 +199,8 @@ function Actions.new(
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, GAP),
 		}),
-		Kit.button({ text = "Restart", icon = "flag", size = "small", onClick = on.restart }).gui,
-		Kit.button({ text = "Skip", icon = "skip", size = "small", onClick = on.skip }).gui,
+		restart,
+		skip,
 	})
 
 	-- Places -----------------------------------------------------------------------

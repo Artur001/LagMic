@@ -35,6 +35,7 @@ step "lint" selene --quiet src
 if [ "${1:-}" != "quick" ]; then
 	step "build" tools/build.sh build/check.rbxl
 	step "test place" tools/test_place.sh
+	step "real courses" tools/test_place.sh --real
 	for spec in tests/*.spec.luau; do
 		step "$(basename "$spec" .spec.luau) tests" rosim "$spec"
 	done

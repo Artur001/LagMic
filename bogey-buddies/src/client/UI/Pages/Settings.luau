@@ -29,6 +29,8 @@ local SWITCHES = {
 	{ name = "lastPower", icon = "strokes", words = "Show how hard the last hit was" },
 	{ name = "otherAims", icon = "friends", words = "Show where the others aim" },
 	{ name = "reduceMotion", icon = "eye", words = "Less movement on the screen" },
+	{ name = "captions", icon = "sound", words = "Show sounds as small pictures" },
+	{ name = "ghost", icon = "ball", words = "Play against a ghost of my best round when I am alone" },
 }
 local QUALITY: { Parts.Option } = {
 	{ value = "auto", text = "Auto" },

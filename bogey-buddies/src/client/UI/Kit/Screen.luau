@@ -8,6 +8,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Device = require(script.Parent.Parent.Parent.Device)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local make = require(script.Parent.Make)
 
@@ -16,14 +17,17 @@ export type Screen = {
 	root: Frame, -- put everything in here
 }
 
-type Entry = { gui: ScreenGui, root: Frame, scale: UIScale }
+type Entry = { gui: ScreenGui, root: Frame, scale: UIScale, whole: boolean }
 
 local Screen = {
 	factor = 1, -- pixels per unit
 	size = Vector2.new(851, 392), -- of the whole screen in units
 	top = 8, -- where free space begins in a normal screen, below the pill in Roblox's top bar
-	changed = Signal.new(), -- (): factor or size are different now
+	changed = Signal.new(), -- (): factor, size or top are different now
 }
+
+-- The edge of a TV may be cut off, and in a headset nobody likes to look into the corners.
+local MARGINS: { [Device.Screen]: number } = { TV = 0.05, Headset = 0.08 }
 
 local entries: { Entry } = {}
 
@@ -39,11 +43,12 @@ local TEXT_FACTORS: { [Enum.PreferredTextSize]: number } = {
 
 local function choose(viewport: Vector2): number
 	local side = math.min(viewport.X, viewport.Y)
-	local display = GuiService.ViewportDisplaySize
 	local factor
-	if display == Enum.DisplaySize.Large then
-		factor = math.clamp(side / 720, 1.25, 3) -- a TV on the other side of the room
-	elseif display == Enum.DisplaySize.Small then
+	if Device.screen == "TV" then
+		factor = math.clamp(side / 570, 1.25, 4) -- a third larger than on a desk: it is on the other side of the room
+	elseif Device.screen == "Headset" then
+		factor = math.clamp(side / 430, 1.7, 5) -- the layout of a phone, in large
+	elseif GuiService.ViewportDisplaySize == Enum.DisplaySize.Small then
 		factor = math.clamp(side / 392, 1, 1.5) -- phone and tablet; never smaller, fingers are not either
 	else
 		factor = math.clamp(side / 768, 0.9, 2.4)
@@ -54,7 +59,10 @@ end
 local function apply(entry: Entry)
 	entry.scale.Scale = Screen.factor
 	-- UIScale also scales the root, so the root gets smaller by the same factor to fit the screen again.
-	entry.root.Size = UDim2.fromScale(1 / Screen.factor, 1 / Screen.factor)
+	local margin = if entry.whole then 0 else MARGINS[Device.screen] or 0
+	local share = (1 - 2 * margin) / Screen.factor
+	entry.root.Size = UDim2.fromScale(share, share)
+	entry.root.Position = UDim2.fromScale(margin, margin)
 end
 
 local function update()
@@ -83,7 +91,7 @@ end
 
 --[[
 	A layer of the interface. Without `insets` its root keeps clear of notches and Roblox's top bar.
-	`Enum.ScreenInsets.TopbarSafeInsets` is the free part of the top bar, `None` the whole screen.
+	`Enum.ScreenInsets.TopbarSafeInsets` is the free part of the top bar, `None` the whole screen without any margin.
 ]]
 function Screen.new(name: string, order: number, insets: Enum.ScreenInsets?): Screen
 	local scale = make("UIScale")
@@ -94,7 +102,7 @@ function Screen.new(name: string, order: number, insets: Enum.ScreenInsets?): Sc
 		ScreenInsets = insets or Enum.ScreenInsets.CoreUISafeInsets,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 	}, { root })
-	local entry = { gui = gui, root = root, scale = scale }
+	local entry = { gui = gui, root = root, scale = scale, whole = insets == Enum.ScreenInsets.None }
 	table.insert(entries, entry)
 	apply(entry)
 	gui.Destroying:Once(function()
@@ -114,7 +122,7 @@ local function watchCamera()
 	update()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
-GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(update)
+Device.changed:connect(update)
 GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(update)
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(update)
 watchCamera()

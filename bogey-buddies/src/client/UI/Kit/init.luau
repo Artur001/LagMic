@@ -9,6 +9,7 @@ local Button = require(script.Button)
 local Choice = require(script.Choice)
 local Dialog = require(script.Dialog)
 local Focus = require(script.Focus)
+local Hint = require(script.Hint)
 local Icon = require(script.Icon)
 local List = require(script.List)
 local Motion = require(script.Motion)
@@ -70,6 +71,7 @@ return {
 	dialog = Dialog.open,
 	tooltip = Dialog.tooltip,
 	focus = Focus,
+	hint = Hint,
 
 	calm = Motion.calm,
 	tween = Motion.tween,

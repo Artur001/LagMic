@@ -46,6 +46,8 @@ function Watching.new(parent: Instance, onStep: (step: number) -> ()): Watching
 	end
 	local previous = arrow("arrow_left", 0, -1)
 	local following = arrow("arrow_right", 1, 1)
+	Kit.hint(previous.gui, Enum.KeyCode.ButtonL1, "Q")
+	Kit.hint(following.gui, Enum.KeyCode.ButtonR1, "E")
 	local plate = Kit.panel({
 		stitched = false,
 		padding = 0,

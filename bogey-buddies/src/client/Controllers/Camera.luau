@@ -12,6 +12,8 @@
 
 	`yaw` belongs to the player: aiming is relative to it. It turns by itself only after the own ball came to rest, and
 	only when the player did not turn the camera since the shot.
+
+	In a headset nothing here glides: Aim/Seat.luau chooses places to sit, the head does the rest.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -20,10 +22,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = script.Parent.Parent.Aim
+local Device = require(script.Parent.Parent.Device)
 local Frame = require(script.Parent.Parent.Frame)
 local Holes = require(script.Parent.Holes)
 local PhysicsConfig = require(ReplicatedStorage.Shared.Physics.PhysicsConfig)
 local Route = require(Aim.Route)
+local Seat = require(Aim.Seat)
 local SeeThrough = require(Aim.SeeThrough)
 local Settings = require(script.Parent.Settings)
 local SightLine = require(Aim.SightLine)
@@ -92,8 +96,12 @@ local script_: ((number) -> (CFrame?, number?))? = nil
 local scriptTime, scriptEnd = 0, 0
 local pending: thread? = nil
 
+local seat: Seat.Seat? = nil -- only in a headset
+local wish: Seat.Wish = { at = Vector3.zero, yaw = 0, size = 1, resting = true, way = nil, clear = nil }
+local USUAL_DISTANCE = 16
+
 local function calm(): boolean
-	return Settings.get("reduceMotion") == true or GuiService.ReducedMotionEnabled
+	return Device.vr or Settings.get("reduceMotion") == true or GuiService.ReducedMotionEnabled
 end
 
 -- What to look at --------------------------------------------------------------------------------------------------------
@@ -150,6 +158,9 @@ local function become(mode: Mode, watching: number?, seconds: number?)
 		lastBall = nil
 	end
 	Walking.allow(mode == "Avatar")
+	if seat then
+		seat:move()
+	end
 	Camera.changed:fire(mode, watching)
 end
 
@@ -426,7 +437,10 @@ local function turnAhead(ball: any, dt: number)
 		wantedYaw = nil
 	end
 	wasReady = ready
-	if wantedYaw then
+	if wantedYaw and seat then
+		Camera.yaw = wantedYaw
+		wantedYaw = nil
+	elseif wantedYaw then
 		-- A critically damped spring: starts softly and arrives without swinging.
 		local gap = View.turn(wantedYaw, Camera.yaw)
 		local push = (yawSpeed + TURN_SPEED * gap) * dt
@@ -525,6 +539,73 @@ local function camera(): Camera
 	return workspace.CurrentCamera
 end
 
+-- Whether nothing stands between this place and the ball.
+local function seesBall(eye: Vector3): boolean
+	local hole = Holes.current
+	return hole == nil or SightLine.trace(hole.world, focus - hole.origin, eye - hole.origin) >= 1
+end
+
+-- In a headset: what the player sits in front of.
+local function seated(sitting: Seat.Seat, hole: Holes.Hole?, dt: number)
+	local mode = Camera.mode
+	local ball: Vector3? = nil
+	wish.yaw, wish.size, wish.resting, wish.way, wish.clear =
+		Camera.yaw, distance / USUAL_DISTANCE, true, nil, nil
+	if mode == "Show" then
+		-- One still picture out of the scene instead of a flight.
+		scriptTime += dt
+		local shot = script_
+		local place = if shot then shot(math.min(1, scriptEnd / 2)) else nil
+		if not place or scriptTime >= scriptEnd then
+			Camera.endShow()
+			return
+		end
+		wish.yaw = View.yawOf(place.LookVector)
+		wish.at = place.Position + place.LookVector * 24
+	elseif not hole then
+		return
+	elseif mode == "Free" then
+		-- From further away the whole hole lies on the table.
+		local wide = high - low
+		wish.at = (low + high) / 2
+		wish.size = 1 + math.max(wide.X, wide.Z) / 45
+	elseif mode == "Cup" then
+		wish.at = cupPlace() or focus
+	else
+		local seen = track(followed())
+		if not seen then
+			return
+		end
+		follow(hole.origin + seen.pos, dt)
+		turnAhead(seen.ball, dt)
+		wish.yaw = Camera.yaw
+		focus = hole.origin + seen.pos
+		ball = focus
+		wish.at = focus
+		wish.resting = seen.ball ~= nil and seen.ball.ready
+		wish.way = if seen.ball then seen.ball.vel else nil
+		wish.clear = seesBall
+	end
+	local object = camera()
+	straight = sitting:update(dt, wish, object)
+	frame = straight
+	Camera.hidden = false
+	if scenery then
+		scenery:update(dt, ball or wish.at, frame.Position, false)
+		Camera.hidden = ball ~= nil and scenery.hidden
+	end
+	if object.CameraType ~= Enum.CameraType.Scriptable then
+		object.CameraType = Enum.CameraType.Scriptable
+	end
+	if object.HeadScale ~= Seat.SCALE then
+		Seat.toy(object, true)
+	end
+	if object.CFrame ~= frame then
+		object.CFrame = frame
+		object.Focus = CFrame.new(wish.at)
+	end
+end
+
 local function present(place: CFrame, angle: number)
 	local object = camera()
 	if object.CameraType ~= Enum.CameraType.Scriptable then
@@ -544,6 +625,9 @@ local function update(dt: number)
 	size = camera().ViewportSize
 	local hole, mode = Holes.current, Camera.mode
 	if mode == "Avatar" or mode == "None" or not (hole or mode == "Show") then
+		return
+	elseif seat then
+		seated(seat, hole, dt)
 		return
 	end
 
@@ -649,7 +733,10 @@ local function begin(hole: Holes.Hole)
 end
 
 function Camera.start()
-	distance = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 14 else 16
+	distance = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		then 14
+		else USUAL_DISTANCE
+	seat = if Device.vr then Seat.new() else nil
 	size = camera().ViewportSize
 	Holes.opened:connect(begin)
 	Holes.shot:connect(function()
@@ -693,7 +780,11 @@ function Camera.start()
 				then character:FindFirstChildOfClass("Humanoid") :: any
 				else nil
 			object.CameraType = Enum.CameraType.Custom
-			object.FieldOfView = FOV
+			if seat then
+				Seat.toy(object, false)
+			else
+				object.FieldOfView = FOV
+			end
 		end
 	end)
 	Frame.on("Camera", update)

@@ -14,7 +14,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local Art = require(script.Parent.Parent.Art)
@@ -22,6 +21,7 @@ local BallSim = require(Shared.Physics.BallSim)
 local Bursts = require(script.Parent.Parent.Fx.Bursts)
 local Camera = require(script.Parent.Camera)
 local Celebrations = require(script.Parent.Parent.Fx.Celebrations)
+local Device = require(script.Parent.Parent.Device)
 local Colours = require(Shared.Colours)
 local Figures = require(script.Parent.Parent.Fx.Figures)
 local Frame = require(script.Parent.Parent.Frame)
@@ -180,7 +180,7 @@ end
 
 -- Time seems to stop: the camera glides around the cup and the world steps back a little behind the gold.
 local function aceMoment(cup: Vector3)
-	if Bursts.calm or UserInputService.VREnabled then
+	if Bursts.calm or Device.vr then
 		return
 	end
 	local start = workspace.CurrentCamera.CFrame
@@ -585,11 +585,7 @@ local function updateRush(hole: Holes.Hole?)
 	local track = if hole and id then hole.sim.tracks[id] else nil
 	local ball = if track then track.ball else nil
 	if hole and track and ball and ball.state == BallSim.MOVING and not Bursts.calm then
-		Rush.update(
-			hole.origin + track.pos,
-			ball.vel,
-			if UserInputService.VREnabled then 0 else Quality.level / 3
-		)
+		Rush.update(hole.origin + track.pos, ball.vel, if Device.vr then 0 else Quality.level / 3)
 	else
 		Rush.update(nil, Vector3.zero, 0)
 	end

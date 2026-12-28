@@ -13,13 +13,14 @@ local GAP = 9
 local DISC, STROKES, CLOCK = 38, 62, 76
 local MENU = 46
 local MOST_PIPS = 8
+local LAST_SECONDS = 10
 
 export type Strip = {
 	pill: Frame,
 	menu: Kit.Button,
 	setHole: (number: number, name: string, par: number) -> (),
 	setStrokes: (strokes: number?) -> (), -- nil: not playing
-	setClock: (seconds: number?) -> (),
+	setClock: (seconds: number?, quiet: boolean?) -> (), -- quiet: small and never in another colour
 	setNews: (count: number) -> (), -- rewards that wait in the menu
 }
 
@@ -141,6 +142,7 @@ function Strip.new(onMenu: () -> ()): Strip
 		},
 	})
 	Kit.tooltip(menu.gui, "Menu: friends, shop, settings")
+	Kit.hint(menu.gui, Enum.KeyCode.DPadDown, "M")
 	local news = Kit.badge("1", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 5, 0, -4),
@@ -177,7 +179,7 @@ function Strip.new(onMenu: () -> ()): Strip
 			dot.Visible = i <= math.max(par, used)
 			dot.BackgroundColor3 = if i > used
 				then Kit.theme.thread
-				elseif i > par then Kit.theme.bad
+				elseif i > par then Kit.theme.bronze
 				else Kit.theme.good
 		end
 	end
@@ -217,7 +219,7 @@ function Strip.new(onMenu: () -> ()): Strip
 				Kit.pop(count, 1.5)
 			end
 		end,
-		setClock = function(seconds: number?)
+		setClock = function(seconds: number?, quiet: boolean?)
 			if seconds == clock then
 				return
 			end
@@ -225,11 +227,12 @@ function Strip.new(onMenu: () -> ()): Strip
 			clock = seconds
 			if seconds then
 				digits.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
-				local hurry = seconds <= 10
-				capsule.BackgroundColor3 = if hurry then Kit.theme.bad else Kit.theme.ink
-				if hurry then
-					Kit.pop(capsule, 1.14)
-				end
+				-- The last seconds are golden, and that is all: nothing blinks, nobody is hurried.
+				local last = seconds <= LAST_SECONDS
+				local face = if quiet then Kit.theme.shade elseif last then Kit.theme.gold else Kit.theme.ink
+				capsule.BackgroundColor3 = face
+				digits.TextColor3 = if quiet then Kit.theme.muted else Kit.theme.on(face)
+				digits.TextSize = if quiet then 16 else 20
 			end
 			if appears then
 				layout()

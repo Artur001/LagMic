@@ -59,6 +59,10 @@ function Racer.sorted(): { Record }
 	return list
 end
 
+function Racer.strokes(count: number): string
+	return if count == 1 then "1 stroke" else `{count} strokes`
+end
+
 -- The whole match so far: "-2", "E", or a time in modes that are scored by time. "–" before the first hole.
 function Racer.standing(record: Record, mode: Modes.Mode): string
 	if rank(record) == 1000 then

@@ -7,13 +7,15 @@
 local Draw = require(script.Parent.Draw)
 local Tint = require(script.Parent.Tint)
 
-export type Device = "Touch" | "Mouse" | "Gamepad"
+export type Device = "Touch" | "Mouse" | "Keys" | "Gamepad"
 
 type Data = {
 	holder: Frame,
 	hand: Frame,
 	mouse: Frame,
 	pad: Frame,
+	space: Frame,
+	cap: Frame,
 	stick: Frame,
 	scales: { UIScale },
 	sign: TextLabel,
@@ -31,6 +33,7 @@ export type Guide = typeof(setmetatable({} :: Data, Guide))
 local WORDS: { [Device]: string } = {
 	Touch = "Touch the ball, pull back, let go!",
 	Mouse = "Hold the button, pull back, let go!",
+	Keys = "Hold the space bar, let go to hit!",
 	Gamepad = "Hold the button, pull the stick back, let go of the button!",
 }
 -- Seconds of one round: come, take, pull, wait, let go, pause.
@@ -149,12 +152,29 @@ local function buildPad(parent: Instance): (Frame, Frame)
 	return holder, stick
 end
 
+-- A long key that goes down. Returns the sign and the part that moves.
+local function buildSpace(parent: Instance): (Frame, Frame)
+	local holder = Draw.frame(parent, { clear = true, size = UDim2.fromOffset(170, 48), layer = 5 })
+	Draw.stroke(Draw.frame(holder, { round = 12, color = SHADE }), Tint.EDGE, 3.5)
+	local cap = Draw.frame(holder, { round = 12, color = GLOVE, layer = 2 })
+	Draw.stroke(cap, Tint.EDGE, 3.5)
+	Draw.frame(cap, {
+		size = UDim2.fromOffset(74, 7),
+		at = UDim2.fromScale(0.5, 0.6),
+		round = 3,
+		color = Color3.fromHex("FF7A59"),
+		layer = 3,
+	})
+	return holder, cap
+end
+
 function Guide.new(parent: Instance): Guide
 	local holder = Draw.frame(parent, { clear = true, layer = 4 })
 	holder.Name = "Guide"
 	holder.Visible = false
 	local hand, mouse = buildHand(holder), buildMouse(holder)
 	local pad, stick = buildPad(holder)
+	local space, cap = buildSpace(holder)
 	local scales = {}
 	for index, thing in { hand, mouse } do
 		local scale = Instance.new("UIScale")
@@ -180,6 +200,8 @@ function Guide.new(parent: Instance): Guide
 			hand = hand,
 			mouse = mouse,
 			pad = pad,
+			space = space,
+			cap = cap,
 			stick = stick,
 			scales = scales,
 			sign = sign,
@@ -223,13 +245,19 @@ function Guide.update(
 		self.hand.Visible = device == "Touch"
 		self.mouse.Visible = device == "Mouse"
 		self.pad.Visible = device == "Gamepad"
+		self.space.Visible = device == "Keys"
 		self.holder.Visible = true
 	end
 	self.time = (self.time + dt) % LOOP
 	local time = self.time
 	local amount = smooth(TAKE, PULL, time)
 	self.power = if time < TAKE or time > WAIT then 0 else amount * STRENGTH
-	if device == "Gamepad" then
+	if device == "Keys" then
+		local down = smooth(COME, TAKE, time) - smooth(WAIT, LEAVE, time)
+		self.space.Position = UDim2.fromOffset(x + 170, y + 40)
+		self.cap.Position = UDim2.new(0.5, 0, 0.5, -11 * (1 - down))
+		return
+	elseif device == "Gamepad" then
 		local back = if time < WAIT then amount else 1 - smooth(WAIT, LEAVE, time)
 		self.pad.Position = UDim2.fromOffset(x + 130, y + 70)
 		self.stick.Position = UDim2.new(0, 30, 0.5, back * (if invert then -14 else 14))

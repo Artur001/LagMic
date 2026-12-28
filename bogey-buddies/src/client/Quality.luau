@@ -2,13 +2,14 @@
 --[[
 	How much this device can take: 1 = phones that struggle, 2 = normal, 3 = plenty.
 	Starts with a guess and goes down when frames take too long. It never goes up again by itself,
-	so that the picture does not flicker between two levels.
+	so that the picture does not flicker between two levels. A headset needs twice as many frames to feel well.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Device = require(script.Parent.Device)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 
 local Quality = {
@@ -17,6 +18,7 @@ local Quality = {
 }
 
 local automatic = true
+local ENOUGH = if Device.vr then 62 else 34 -- frames per second
 
 local function set(level: number)
 	if level ~= Quality.level then
@@ -37,7 +39,7 @@ function Quality.choose(choice: string)
 	end
 end
 
-if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+if Device.vr or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then
 	Quality.level = 2
 end
 
@@ -51,7 +53,7 @@ task.spawn(function()
 		end)
 		task.wait(3)
 		connection:Disconnect()
-		slow = if frames / 3 < 34 then slow + 1 else 0
+		slow = if frames / 3 < ENOUGH then slow + 1 else 0
 		if automatic and slow >= 3 and Quality.level > 1 then
 			slow = 0
 			set(Quality.level - 1)
