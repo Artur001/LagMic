@@ -251,6 +251,9 @@ test("a match: platform, podium, clubhouse and back again", function()
 	game:run(2)
 	check(ana.client:findText("Wins this week"), "the board is empty")
 	game:run(6)
+	equal(ana:controller("Camera").mode, "Show", "a phone shows the winners as long as the cards are there")
+	ana.client:tap(ana.client:findText("Walk around"))
+	game:run(0.5)
 	for _, person in game.people do
 		equal(person:controller("Camera").mode, "Avatar", `{person.name}: then walking around`)
 	end

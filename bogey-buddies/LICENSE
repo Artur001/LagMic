@@ -1,0 +1,12 @@
+Bogey Buddies
+
+Copyright (c) 2026 the owner of this repository. All rights reserved.
+
+This licence covers everything in this folder: the game and its source code, courses, models, textures, pictures, sounds, music, tools
+and texts. The MIT License in the folder above belongs to another program and does not cover this folder. Nobody may copy, change,
+publish or sell the game or parts of it without permission of the owner.
+
+Not covered, because they are the work of others under their own licence:
+
+- src/server/Vendor/ProfileStore and tests/vendor: ProfileStore by loleris (MAD STUDIO), Apache License 2.0. The licence text is next to
+  the files.

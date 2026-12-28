@@ -535,8 +535,7 @@ end)
 
 test("the whole match: every hole starts at the tee, the podium gives the camera back", function()
 	local game = Game.launch({ seed = 5 })
-	local ana = game:join("Ana", PHONE)
-	game:join("Ben")
+	local ana, ben = game:join("Ana", PHONE), game:join("Ben", PHONE)
 	local Camera
 	local modes = {}
 	for number = 1, 9 do
@@ -558,13 +557,20 @@ test("the whole match: every hole starts at the tee, the podium gives the camera
 	end
 	check(modes.Fly, "no flight over the holes")
 	check(game:reach("Podium", 15), "no podium")
-	game:run(9) -- first the picture of the winners
-	equal(Camera.mode, "Avatar", "podium")
-	equal(ana.client.workspace.CurrentCamera.CameraType.Name, "Custom", "Roblox's camera is back")
+	game:run(9)
+	equal(Camera.mode, "Show", "the winners stay in the picture on a phone")
+	ben.client:tap(ben.client:findText("Walk around"))
+	game:run(0.5)
+	equal(ben:controller("Camera").mode, "Avatar", "walking around")
+	equal(ben.client.workspace.CurrentCamera.CameraType.Name, "Custom", "Roblox's camera is back")
 	check(game:reach("Play", 40), "no next match")
 	game:run(1)
-	check(Camera.mode == "Fly" or Camera.mode == "Play", `mode on the next course: {Camera.mode}`)
-	equal(ana.client.workspace.CurrentCamera.CameraType.Name, "Scriptable", "our camera is back")
+	for _, person in { ana, ben } do
+		local mode = person:controller("Camera").mode
+		check(mode == "Fly" or mode == "Play", `{person.name}: mode on the next course: {mode}`)
+		local kind = person.client.workspace.CurrentCamera.CameraType.Name
+		equal(kind, "Scriptable", `{person.name}: our camera is back`)
+	end
 	game:finish()
 end)
 

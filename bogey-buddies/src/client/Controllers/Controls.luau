@@ -647,8 +647,10 @@ end
 -- Shows newcomers how to shoot. Returns the power of the demonstration, 0 = none.
 local function help(dt: number, ready: boolean, x: number, y: number): number
 	local reminds = PreviewLevel.current == "big"
-	local scores = screens("Scores")
-	local covered = Controls.locked or (scores ~= nil and scores.isShown())
+	local scores, helper = screens("Scores"), screens("Helper")
+	local covered = Controls.locked
+		or (scores ~= nil and scores.isShown())
+		or (helper ~= nil and helper.isAsking())
 	local wanted = (novice or reminds) and ready and not covered and Camera.mode == "Play" and not busy()
 	idle = if wanted then idle + dt else 0
 	local shown = idle - (if novice then HELP_AFTER else REMIND_AFTER)

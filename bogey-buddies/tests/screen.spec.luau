@@ -661,6 +661,14 @@ test("the question of the helper: nothing is answered by accident, every device 
 	equal(settings.get("help"), "some", "A turned on lots of help")
 	game:finish()
 
+	game, ana = ask(SCREENS.phone)
+	for _ = 1, 8 do
+		game:run(0.5)
+		check(ana:controller("Helper").isAsking(), "the question went away by itself")
+		check(not find(ana, "Aim", "Guide"), "the hand that shows how to shoot lies under the question")
+	end
+	game:finish()
+
 	game, ana, keys, said, settings = ask(SCREENS.tv)
 	game:run(1.2)
 	ana.client:gamepad(keys.DPadRight)
