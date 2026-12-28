@@ -10,6 +10,8 @@
 //
 // Usage: rosim script.luau [args...]
 
+#include "datatypes.h"
+
 #include "lua.h"
 #include "lualib.h"
 #include "luacode.h"
@@ -31,6 +33,7 @@ namespace fs = std::filesystem;
 
 static bool gCodegenReady = false;
 static double gDeadline = 0; // seconds on the steady clock, 0 = no deadline
+static double gTimeLimit = 0; // what host.setDeadline was given, to start over after a timeout
 
 static double steadySeconds()
 {
@@ -44,8 +47,11 @@ static void onInterrupt(lua_State* L, int gc)
 		return;
 	if (gDeadline > 0 && steadySeconds() > gDeadline)
 	{
-		gDeadline = 0;
-		luaL_error(L, "Script timeout: exhausted allowed execution time");
+		gDeadline = steadySeconds() + gTimeLimit;
+		luaL_where(L, 0);
+		lua_pushliteral(L, "Script timeout: exhausted allowed execution time");
+		lua_concat(L, 2);
+		lua_error(L);
 	}
 }
 
@@ -65,6 +71,8 @@ static bool readWholeFile(const std::string& path, std::string& out)
 static int pushCompiled(lua_State* L, const std::string& source, const char* chunkname, int env, bool native, int optimize, int debug, bool overrideTypeof)
 {
 	static const char* const kDisabled[] = {"typeof", "type", nullptr};
+	// Globals whose fields change at run time: the compiler must not read `workspace.Hole` once at load time.
+	static const char* const kMutable[] = {"Game", "Workspace", "_G", "game", "host", "plugin", "script", "shared", "workspace", nullptr};
 
 	lua_CompileOptions opts = {};
 	opts.optimizationLevel = optimize;
@@ -73,6 +81,7 @@ static int pushCompiled(lua_State* L, const std::string& source, const char* chu
 	opts.vectorLib = "Vector3";
 	opts.vectorCtor = "new";
 	opts.vectorType = "Vector3";
+	opts.mutableGlobals = kMutable;
 	if (overrideTypeof)
 		opts.disabledBuiltins = kDisabled;
 
@@ -142,12 +151,33 @@ static int h_setVectorMetatable(lua_State* L)
 	return 0;
 }
 
-// host.setDeadline(seconds?): raise an error in whatever Luau code is still running after that long
+// host.userdata(metatable): an empty userdata object. Everything about it, including what typeof() says (__type), comes
+// from the metatable, which scripts can neither see nor change.
+static int h_userdata(lua_State* L)
+{
+	luaL_checktype(L, 1, LUA_TTABLE);
+	lua_newuserdata(L, 0);
+	lua_pushvalue(L, 1);
+	lua_setmetatable(L, -2);
+	return 1;
+}
+
+// host.setDeadline(seconds?): raise an error in whatever Luau code is still running after that long, and again after the
+// same time for as long as the deadline is not moved or removed
 static int h_setDeadline(lua_State* L)
 {
-	double s = luaL_optnumber(L, 1, 0);
-	gDeadline = s > 0 ? steadySeconds() + s : 0;
+	gTimeLimit = luaL_optnumber(L, 1, 0);
+	gDeadline = gTimeLimit > 0 ? steadySeconds() + gTimeLimit : 0;
 	return 0;
+}
+
+// host.functionEnv(fn): the environment table of a function. Unlike getfenv it leaves the fast paths of that
+// environment alone.
+static int h_functionEnv(lua_State* L)
+{
+	luaL_checktype(L, 1, LUA_TFUNCTION);
+	lua_getfenv(L, 1);
+	return 1;
 }
 
 // ---------------------------------------------------------------- files
@@ -607,6 +637,8 @@ static const luaL_Reg kHost[] = {
 	{"compile", h_compile},
 	{"markSafeEnv", h_markSafeEnv},
 	{"setVectorMetatable", h_setVectorMetatable},
+	{"userdata", h_userdata},
+	{"functionEnv", h_functionEnv},
 	{"setDeadline", h_setDeadline},
 	{"readFile", h_readFile},
 	{"writeFile", h_writeFile},
@@ -652,6 +684,7 @@ int main(int argc, char** argv)
 		lua_pushcfunction(L, r->func, r->name);
 		lua_setfield(L, -2, r->name);
 	}
+	registerDatatypes(L);
 	lua_createtable(L, argc - 2, 0);
 	for (int i = 2; i < argc; ++i)
 	{

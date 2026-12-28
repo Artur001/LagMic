@@ -1,0 +1,232 @@
+--!strict
+--[[
+	The mood of a course: light, air, clouds, sky, picture effects, water and the colours of the land.
+
+	A course file only names what it wants to be different. Everything a course can change is listed here with its usual
+	value and is written every time, so nothing is left over from the course before.
+]]
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local ArtLibrary = require(script.Parent.ArtLibrary)
+local Content = require(ReplicatedStorage.Shared.Content)
+local Quality = require(script.Parent.Parent.Quality)
+local Values = require(script.Parent.Values)
+
+local GLIDE = TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local SKY_SIDES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
+
+local plainSky = Instance.new("Sky")
+
+-- A clear early afternoon.
+local USUAL: { [string]: { [string]: any } } = {
+	Lighting = {
+		ClockTime = 14.5,
+		GeographicLatitude = 0,
+		Brightness = 3,
+		Ambient = Color3.fromRGB(70, 74, 82),
+		OutdoorAmbient = Color3.fromRGB(84, 92, 106),
+		ColorShift_Top = Color3.fromRGB(20, 14, 0),
+		ColorShift_Bottom = Color3.new(),
+		EnvironmentDiffuseScale = 1,
+		EnvironmentSpecularScale = 0.6,
+		ExposureCompensation = 0.1,
+		ShadowSoftness = 0.2,
+		GlobalShadows = true,
+	},
+	Atmosphere = {
+		Density = 0.3,
+		Offset = 0.25,
+		Color = Color3.fromRGB(199, 214, 224),
+		Decay = Color3.fromRGB(106, 132, 158),
+		Glare = 0.2,
+		Haze = 1,
+	},
+	Clouds = { Enabled = true, Cover = 0.5, Density = 0.55, Color = Color3.new(1, 1, 1) },
+	Bloom = { Enabled = true, Intensity = 0.6, Size = 24, Threshold = 1.6 },
+	ColorCorrection = {
+		Enabled = true,
+		Brightness = 0.02,
+		Contrast = 0.06,
+		Saturation = 0.15,
+		TintColor = Color3.fromRGB(255, 252, 244),
+	},
+	SunRays = { Enabled = true, Intensity = 0.04, Spread = 0.3 },
+	Sky = {
+		StarCount = 0,
+		SunAngularSize = 14,
+		MoonAngularSize = 0,
+		CelestialBodiesShown = true,
+		SkyboxOrientation = Vector3.zero,
+		SunTextureId = plainSky.SunTextureId,
+		MoonTextureId = plainSky.MoonTextureId,
+		SkyboxBk = plainSky.SkyboxBk,
+		SkyboxDn = plainSky.SkyboxDn,
+		SkyboxFt = plainSky.SkyboxFt,
+		SkyboxLf = plainSky.SkyboxLf,
+		SkyboxRt = plainSky.SkyboxRt,
+		SkyboxUp = plainSky.SkyboxUp,
+	},
+	Terrain = {
+		WaterColor = Color3.fromRGB(38, 132, 168),
+		WaterTransparency = 0.5,
+		WaterReflectance = 0.6,
+		WaterWaveSize = 0.1,
+		WaterWaveSpeed = 8,
+	},
+	Workspace = { GlobalWind = Vector3.new(6, 0, 3) },
+}
+
+-- What slow devices get instead, whatever the course says.
+local WEAK: { [string]: { [string]: any } } = {
+	Lighting = { GlobalShadows = false },
+	Clouds = { Enabled = false },
+	Bloom = { Enabled = false },
+	SunRays = { Enabled = false },
+	Terrain = { WaterReflectance = 0, WaterWaveSize = 0 },
+}
+
+local Theme = {}
+
+local current: Content.Course? = nil
+local running: { Tween } = {}
+local usualLand: { [Enum.Material]: Color3 } = {} -- of every material a course has painted so far
+
+-- Uses the object that is there, so that a place never ends up with two skies.
+local function child(parent: Instance, className: string): Instance
+	local found = parent:FindFirstChildOfClass(className)
+	if found then
+		return found
+	end
+	local new = Instance.new(className :: any) :: Instance
+	new.Parent = parent
+	return new
+end
+
+local function targets(): { [string]: Instance }
+	local terrain = workspace.Terrain
+	return {
+		Lighting = Lighting,
+		Atmosphere = child(Lighting, "Atmosphere"),
+		Clouds = child(terrain, "Clouds"),
+		Bloom = child(Lighting, "BloomEffect"),
+		ColorCorrection = child(Lighting, "ColorCorrectionEffect"),
+		SunRays = child(Lighting, "SunRaysEffect"),
+		Sky = child(Lighting, "Sky"),
+		Terrain = terrain,
+		Workspace = workspace,
+	}
+end
+
+local function decode(value: any, usual: any): any
+	if typeof(usual) == "Color3" then
+		return Values.color(value)
+	elseif typeof(usual) == "Vector3" then
+		return Values.vector(value)
+	end
+	return value
+end
+
+-- A course names its sky pictures as they are called in the art files. Without all six the usual sky is better.
+local function resolveSky(sky: { [string]: any })
+	for _, side in SKY_SIDES do
+		local name = sky[side]
+		if not string.find(name, "^rbxasset") then
+			sky[side] = ArtLibrary.get():image(name)
+		end
+	end
+	for _, side in SKY_SIDES do
+		if sky[side] == nil then
+			for _, other in SKY_SIDES do
+				sky[other] = USUAL.Sky[other]
+			end
+			return
+		end
+	end
+end
+
+local function valuesOf(course: Content.Course, section: string): { [string]: any }
+	local values = table.clone(USUAL[section])
+	for property, value in course.lighting[section] or {} do
+		if values[property] == nil then
+			warn(`{course.id}: a course cannot change {section}.{property}`)
+		else
+			values[property] = decode(value, values[property])
+		end
+	end
+	if section == "Sky" then
+		resolveSky(values)
+	end
+	if Quality.level == 1 then
+		for property, value in WEAK[section] or {} do
+			values[property] = value
+		end
+	end
+	return values
+end
+
+local function paintLand(colors: { [string]: string })
+	local terrain = workspace.Terrain
+	for name in colors do
+		local material = (Enum.Material :: any)[name]
+		if not usualLand[material] then
+			usualLand[material] = terrain:GetMaterialColor(material)
+		end
+	end
+	for material, usual in usualLand do
+		local color = colors[material.Name]
+		terrain:SetMaterialColor(material, if color then Values.color(color) else usual)
+	end
+end
+
+local function show(target: Instance, values: { [string]: any }, instant: boolean?)
+	local glides = {}
+	for property, value in values do
+		local kind = typeof(value)
+		if not instant and (kind == "number" or kind == "Color3" or kind == "Vector3") then
+			glides[property] = value
+		else
+			(target :: any)[property] = value
+		end
+	end
+	if next(glides) then
+		local tween = TweenService:Create(target, GLIDE, glides)
+		tween:Play()
+		table.insert(running, tween)
+	end
+end
+
+-- Changes the whole mood within a second, or at once.
+function Theme.apply(course: Content.Course, instant: boolean?)
+	current = course
+	local wanted = {}
+	for section in USUAL do
+		wanted[section] = valuesOf(course, section) -- waits when the sky needs pictures that have not arrived yet
+	end
+	if current ~= course then
+		return -- somebody chose another course in the meantime
+	end
+	for _, tween in running do
+		tween:Cancel()
+	end
+	table.clear(running)
+	for section, target in targets() do
+		show(target, wanted[section], instant)
+	end
+	paintLand(course.terrainColors)
+end
+
+function Theme.waterColor(course: Content.Course?): Color3
+	local own = if course then course.lighting.Terrain else nil
+	return if own and own.WaterColor then Values.color(own.WaterColor) else USUAL.Terrain.WaterColor
+end
+
+Quality.changed:connect(function()
+	if current then
+		Theme.apply(current, true)
+	end
+end)
+
+return Theme

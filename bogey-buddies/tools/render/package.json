@@ -1,0 +1,9 @@
+{
+  "name": "bogey-buddies-preview",
+  "private": true,
+  "type": "module",
+  "description": "Pictures of holes, props and scenes without Roblox Studio",
+  "devDependencies": {
+    "three": "0.188.0"
+  }
+}

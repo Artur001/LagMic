@@ -1,0 +1,270 @@
+"""Art files: every mesh, material and picture as .glb files for Studio's Import 3D, and the index that says what is where.
+
+    write_art(meshes)       meshes of all props and holes; writes assets/art/bogey_<file>.glb and index.json
+
+Studio may turn, move and scale what it imports. Four little cubes at known places in each file let the game work out
+what happened, so nothing here has to know how Studio does it. The format is described in docs/CONTENT_FORMAT.md.
+"""
+
+import io
+import json
+import struct
+
+import numpy as np
+from PIL import Image
+
+from . import forms, frames
+from .hole import ASSETS
+from .mesh import Mesh
+from .shading import to_linear
+
+PROBES = {"o": (0, 0, 0), "x": (10, 0, 0), "y": (0, 5, 0), "z": (0, 0, 20)}
+LARGEST_FILE = 20 * 1024 * 1024  # Studio's limit for one import
+LARGEST_MESH = 10_000  # triangles; Roblox takes 20,000, but nothing in a toy box needs that many
+
+# Where the shelf of meshes begins and how it is laid out, in studs.
+_SHELF_START, _SHELF_WIDTH, _SHELF_GAP = 30.0, 320.0, 3.0
+
+
+def write_art(meshes, folder=ASSETS / "art"):
+    """Writes the art file of every world that has a mesh in the list; the others and their index entries stay."""
+    folder.mkdir(parents=True, exist_ok=True)
+    index = _read_index(folder / "index.json")
+    files = {}
+    for mesh in meshes:
+        files.setdefault(mesh.file, []).append(mesh)
+    for file, own in sorted(files.items()):
+        _forget(index, file)
+        data = _write_file(folder, file, own, index)
+        print(f"bogey_{file}.glb: {len(own)} meshes, {sum(len(m.faces) for m in own)} triangles, {data / 1e6:.1f} MB")
+    for section in ("files", "meshes", "looks", "images"):
+        index[section] = dict(sorted(index[section].items()))
+    (folder / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
+    return index
+
+
+def _read_index(path):
+    if path.exists():
+        return json.loads(path.read_text())
+    return {"format": 1, "files": {}, "meshes": {}, "looks": {}, "images": {}}
+
+
+def _forget(index, file):
+    for section in ("meshes", "looks", "images"):
+        index[section] = {name: entry for name, entry in index[section].items() if entry["file"] != file}
+
+
+def _write_file(folder, file, meshes, index):
+    """Writes one .glb, notes in the index what it contains and returns its size in bytes."""
+    names = [mesh.name for mesh in meshes]
+    twice = {name for name in names if names.count(name) > 1}
+    if twice:
+        raise ValueError(f"these meshes have the same name: {', '.join(sorted(twice))}")
+    glb = Glb()
+    paint = glb.material("paint", roughness=0.6)
+    for letter, place in PROBES.items():
+        glb.mesh(f"probe_{letter}", forms.box((1, 1, 1), 0.06), place, paint)
+
+    spots = _shelf([mesh.bounds for mesh in meshes])
+    for mesh, at in zip(meshes, spots):
+        if len(mesh.faces) > LARGEST_MESH:
+            raise ValueError(f"{mesh.name} has {len(mesh.faces)} triangles, at most {LARGEST_MESH} are allowed")
+        glb.mesh(mesh.name, mesh, at, paint)
+        low, high = mesh.bounds
+        index["meshes"][mesh.name] = {
+            "file": file,
+            "at": frames.rounded(at),
+            "center": frames.rounded((low + high) / 2),
+            "size": frames.rounded(high - low),
+            "tris": len(mesh.faces),
+        }
+    if file == "core":
+        _add_carriers(glb, index)
+
+    index["files"][file] = {"root": f"bogey_{file}", "probes": {k: list(v) for k, v in PROBES.items()}}
+    data = glb.to_bytes()
+    if len(data) > LARGEST_FILE:
+        raise ValueError(f"bogey_{file}.glb is {len(data) / 1e6:.1f} MB, Studio takes at most 20 MB")
+    (folder / f"bogey_{file}.glb").write_bytes(data)
+    return len(data)
+
+
+def _shelf(bounds):
+    """Places for the origins of all meshes: side by side in rows, standing on the ground, tallest rows at the back."""
+    order = sorted(range(len(bounds)), key=lambda i: (-round(float(bounds[i][1][1] - bounds[i][0][1]), 3), i))
+    spots, x, z, depth = [None] * len(bounds), 0.0, 0.0, 0.0
+    for i in order:
+        low, high = bounds[i]
+        width = float(high[0] - low[0])
+        if x and x + width > _SHELF_WIDTH:
+            x, z, depth = 0.0, z + depth + _SHELF_GAP, 0.0
+        spots[i] = tuple(round(float(v), 3) for v in (_SHELF_START + x - low[0], -low[1], z - low[2]))
+        x += width + _SHELF_GAP
+        depth = max(depth, float(high[2] - low[2]))
+    return spots
+
+
+# Carriers ---------------------------------------------------------------------------------------------------------
+
+
+def _add_carriers(glb, index):
+    """Small tiles that carry materials and pictures into Studio, in front of the shelf."""
+    looks = json.loads((ASSETS / "looks.json").read_text()) if (ASSETS / "looks.json").exists() else {}
+    x = _SHELF_START
+    for look, entry in sorted(looks.items()):
+        maps = _texture_files(entry["texture"]) if "texture" in entry else {}
+        if "color" not in maps:
+            continue
+        name = f"look_{look}"
+        glb.mesh(name, _tile(), (x, 2, -20), glb.textured(name, maps))
+        index["looks"][look] = {"file": "core", "mesh": name}
+        x += 5
+    x = _SHELF_START
+    for path in sorted((ASSETS / "images").glob("*.png")):
+        name = f"image_{path.stem}"
+        glb.mesh(name, _tile(), (x, 2, -30), glb.textured(name, {"color": path}))
+        index["images"][path.stem] = {"file": "core", "mesh": name}
+        x += 5
+
+
+def _texture_files(name):
+    """The picture files of a texture: color, normal, rough, metal, emissive, only what exists."""
+    found = {}
+    for kind in ("color", "normal", "rough", "metal", "emissive"):
+        for ending in ("png", "jpg"):
+            path = ASSETS / "textures" / f"{name}_{kind}.{ending}"
+            if path.exists():
+                found[kind] = path
+    plain = ASSETS / "textures" / f"{name}.png"
+    if "color" not in found and plain.exists():
+        found["color"] = plain
+    return found
+
+
+def _tile():
+    """A plate of 4 x 4 studs that shows a whole picture on its front and back."""
+    plate = forms.box((4, 4, 0.4), 0.05)
+    plate.uvs = plate.vertices[:, :2] / 4 + 0.5
+    # Seen from the front (-Z) +X is on the left.
+    plate.uvs[plate.vertices[:, 2] < 0, 0] = 1 - plate.uvs[plate.vertices[:, 2] < 0, 0]
+    plate.colors = None
+    return plate
+
+
+# The file format --------------------------------------------------------------------------------------------------
+
+_FLOAT, _SHORT, _INT = 5126, 5123, 5125
+
+
+class Glb:
+    """A glTF 2.0 file in its binary form, with nothing in it that an importer could stumble over."""
+
+    def __init__(self):
+        self.binary = bytearray()
+        self.doc = {
+            "asset": {"version": "2.0", "generator": "Bogey Buddies content kit"},
+            "scene": 0,
+            "scenes": [{"nodes": []}],
+            "nodes": [],
+            "meshes": [],
+            "materials": [],
+            "accessors": [],
+            "bufferViews": [],
+        }
+
+    def mesh(self, name, mesh: Mesh, at, material):
+        """Adds a mesh as its own node. `at` is where its origin stands."""
+        attributes = {"POSITION": self._numbers(mesh.vertices, _FLOAT, limits=True)}
+        if mesh.normals is not None:
+            attributes["NORMAL"] = self._numbers(mesh.normals, _FLOAT)
+        if mesh.uvs is not None:
+            # Our pictures count from the bottom, glTF from the top.
+            attributes["TEXCOORD_0"] = self._numbers(np.asarray(mesh.uvs) * [1, -1] + [0, 1], _FLOAT)
+        if mesh.colors is not None:
+            linear = np.column_stack([to_linear(np.clip(mesh.colors[:, :3], 0, 1)), mesh.colors[:, 3]])
+            attributes["COLOR_0"] = self._numbers(np.round(linear * 65535), _SHORT, normalized=True)
+        kind = _SHORT if len(mesh.vertices) < 65535 else _INT
+        indices = self._numbers(mesh.faces.reshape(-1, 1), kind, target=34963)
+        nodes, meshes = self.doc["nodes"], self.doc["meshes"]
+        self.doc["scenes"][0]["nodes"].append(len(nodes))
+        nodes.append({"name": name, "mesh": len(meshes), "translation": [float(v) for v in at]})
+        primitive = {"attributes": attributes, "indices": indices, "material": material, "mode": 4}
+        meshes.append({"name": name, "primitives": [primitive]})
+
+    def material(self, name, roughness):
+        """A plain white material; vertex colours give the rest."""
+        look = {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": roughness}
+        self.doc["materials"].append({"name": name, "pbrMetallicRoughness": look})
+        return len(self.doc["materials"]) - 1
+
+    def textured(self, name, maps):
+        """A material from picture files: color, and if there are any normal, rough, metal and emissive."""
+        color = self._picture(f"{name}_color", maps["color"])
+        look = {"baseColorTexture": color, "metallicFactor": 1 if "metal" in maps else 0, "roughnessFactor": 1}
+        record = {"name": name, "pbrMetallicRoughness": look}
+        if "rough" in maps or "metal" in maps:
+            look["metallicRoughnessTexture"] = self._picture(f"{name}_orm", _packed(maps))
+        if "normal" in maps:
+            record["normalTexture"] = self._picture(f"{name}_normal", maps["normal"])
+        if "emissive" in maps:
+            record["emissiveTexture"] = self._picture(f"{name}_emissive", maps["emissive"])
+            record["emissiveFactor"] = [1, 1, 1]
+        if maps["color"].suffix == ".png" and Image.open(maps["color"]).mode in ("RGBA", "LA", "P"):
+            record["alphaMode"] = "BLEND"
+        self.doc["materials"].append(record)
+        return len(self.doc["materials"]) - 1
+
+    def to_bytes(self):
+        """The finished file."""
+        doc = {**self.doc, "buffers": [{"byteLength": len(self.binary)}]}
+        text = json.dumps(doc, separators=(",", ":")).encode()
+        text += b" " * (-len(text) % 4)
+        binary = bytes(self.binary)
+        header = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(binary))
+        return b"".join(
+            [header, struct.pack("<I4s", len(text), b"JSON"), text, struct.pack("<I4s", len(binary), b"BIN\0"), binary]
+        )
+
+    def _numbers(self, values, kind, normalized=False, limits=False, target=34962):
+        """Stores a table of numbers and returns the number of its accessor."""
+        types = {_FLOAT: np.float32, _SHORT: np.uint16, _INT: np.uint32}
+        table = np.ascontiguousarray(values, dtype=types[kind])
+        width = table.shape[1]
+        record = {
+            "bufferView": self._view(table.tobytes(), target=target),
+            "componentType": kind,
+            "count": len(table),
+            "type": {1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}[width],
+        }
+        if normalized:
+            record["normalized"] = True
+        if limits:
+            record["min"], record["max"] = ([float(v) for v in side] for side in (table.min(axis=0), table.max(axis=0)))
+        self.doc["accessors"].append(record)
+        return len(self.doc["accessors"]) - 1
+
+    def _view(self, data, **more):
+        self.doc["bufferViews"].append({"buffer": 0, "byteOffset": len(self.binary), "byteLength": len(data), **more})
+        self.binary += data + bytes(-len(data) % 4)
+        return len(self.doc["bufferViews"]) - 1
+
+    def _picture(self, name, source):
+        """Embeds a picture (a file, or the bytes of a PNG) and returns a reference to it."""
+        data = source if isinstance(source, bytes) else source.read_bytes()
+        kind = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+        for key, empty in (("images", []), ("textures", []), ("samplers", [{"wrapS": 10497, "wrapT": 10497}])):
+            self.doc.setdefault(key, empty)
+        self.doc["images"].append({"name": name, "mimeType": kind, "bufferView": self._view(data)})
+        self.doc["textures"].append({"name": name, "sampler": 0, "source": len(self.doc["images"]) - 1})
+        return {"index": len(self.doc["textures"]) - 1}
+
+
+def _packed(maps):
+    """glTF wants roughness in the green and metal in the blue channel of one picture."""
+    grey = {kind: Image.open(maps[kind]).convert("L") for kind in ("rough", "metal") if kind in maps}
+    size = max(picture.size for picture in grey.values())
+    plain = {"rough": Image.new("L", size, 200), "metal": Image.new("L", size, 0)}
+    rough, metal = (grey[kind].resize(size) if kind in grey else plain[kind] for kind in ("rough", "metal"))
+    out = io.BytesIO()
+    Image.merge("RGB", (Image.new("L", size, 255), rough, metal)).save(out, "PNG", optimize=True)
+    return out.getvalue()

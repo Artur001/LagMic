@@ -17,5 +17,5 @@ set(LUAU_BUILD_CLI OFF CACHE BOOL "" FORCE)
 set(LUAU_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${LUAU_DIR} luau-build EXCLUDE_FROM_ALL)
 
-add_executable(rosim main.cpp)
+add_executable(rosim main.cpp datatypes.cpp)
 target_link_libraries(rosim PRIVATE Luau.VM Luau.Compiler Luau.CodeGen)

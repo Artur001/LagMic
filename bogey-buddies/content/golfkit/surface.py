@@ -1,0 +1,323 @@
+"""Turns outlines and height functions into triangles, and flat pieces into plain parts.
+
+The same routine makes the collision mesh, the visible floor and the coarser floor of the part version, so they always
+describe the same surface.
+"""
+
+import math
+
+import numpy as np
+import shapely
+import triangle
+from scipy.spatial import cKDTree
+from shapely.geometry import Polygon
+
+from . import frames
+from .parts import BLOCK, WEDGE, Part
+
+# Points closer together than this are one point.
+WELD = 0.004
+# Where a triangle is compared with the height function: weights of its corners.
+_PROBES = np.array(
+    [[4, 4, 4], [6, 6, 0], [0, 6, 6], [6, 0, 6], [8, 2, 2], [2, 8, 2], [2, 2, 8], [9, 3, 0], [3, 9, 0]]
+    + [[0, 9, 3], [0, 3, 9], [9, 0, 3], [3, 0, 9]]
+) / 12.0
+
+
+def rounded(points):
+    """Coordinates exactly as they are written to the hole file."""
+    return np.round(np.asarray(points, float), 3) + 0.0
+
+
+class Sheet:
+    """Triangles on a height function. Corners run counter-clockwise seen from above."""
+
+    def __init__(self, points, heights, triangles):
+        self.points, self.heights, self.triangles = points, heights, triangles
+
+    @property
+    def vertices(self):
+        return np.column_stack([self.points[:, 0], self.heights, self.points[:, 1]])
+
+    @property
+    def centres(self):
+        return self.points[self.triangles].mean(axis=1)
+
+
+def _weld(points):
+    """Number of the first point within WELD of each point."""
+    parent = np.arange(len(points))
+    for a, b in sorted(cKDTree(points).query_pairs(WELD)):
+        while parent[a] != a:
+            a = parent[a]
+        while parent[b] != b:
+            b = parent[b]
+        if a != b:
+            parent[max(a, b)] = min(a, b)
+    for i in range(len(parent)):
+        parent[i] = parent[parent[i]]
+    return parent
+
+
+def triangulate(loops, lines, seeds, height, level=0.02, bend=6.0, smallest=0.05):
+    """Fills the area inside `loops` (outer edge first, then holes) with triangles.
+
+    `lines` are drawn as edges of triangles, `seeds` are extra corners. Where the height curves, triangles get smaller
+    until the floor differs by less than `level` studs from `height(points)` and neighbours meet at less than `bend`
+    degrees.
+    """
+    loops = [rounded(loop) for loop in loops]
+    lines = [rounded(line) for line in lines]
+    chunks = [*loops, *lines]
+    points = np.concatenate(chunks)
+    parent = _weld(points)
+    used, numbers = np.unique(parent, return_inverse=True)
+    points = points[used]
+    segments, offset = set(), 0
+    for i, chunk in enumerate(chunks):
+        own = numbers[offset : offset + len(chunk)]
+        offset += len(chunk)
+        for a, b in zip(own, np.roll(own, -1) if i < len(loops) else own[1:]):
+            if a != b:
+                segments.add((min(a, b), max(a, b)))
+    segments = np.array(sorted(segments))
+
+    area = Polygon(loops[0], loops[1:])
+    seeds = _spread(rounded(np.asarray(seeds, float).reshape(-1, 2)), area, points, segments)
+    mesh = {"vertices": np.vstack([points, seeds]), "segments": segments}
+    holes = [Polygon(loop).representative_point().coords[0] for loop in loops[1:]]
+    if holes:
+        mesh["holes"] = holes
+    mesh = triangle.triangulate(mesh, "p")
+    fixed = len(points) + len(seeds)
+
+    for _ in range(10):
+        corners = mesh["vertices"].copy()
+        corners[fixed:] = rounded(corners[fixed:])
+        faces = mesh["triangles"]
+        y = np.round(height(corners), 3)
+        size = _areas(corners, faces)
+        limit = _wanted_size(corners, y, faces, size, height, level, bend, smallest)
+        if (limit < 0).all() or len(faces) > 30000:
+            break
+        mesh["triangle_max_area"] = limit
+        mesh = triangle.triangulate(mesh, "rpYYa")
+    corners = mesh["vertices"].copy()
+    corners[fixed:] = rounded(corners[fixed:])
+    faces = mesh["triangles"]
+    faces = faces[_areas(corners, faces) > 1e-6]
+    return Sheet(corners, np.round(height(corners), 3) + 0.0, faces[:, ::-1])
+
+
+def _areas(points, faces):
+    a, b, c = (points[faces[:, i]] for i in range(3))
+    return ((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])) / 2
+
+
+def _spread(seeds, area, points, segments, gap=0.3):
+    """Drops seeds that are outside, too close to an edge or too close to each other."""
+    if not len(seeds):
+        return seeds
+    edges = shapely.multilinestrings(shapely.linestrings(points[segments]))
+    shapely.prepare(edges)
+    spots = shapely.points(seeds)
+    seeds = seeds[shapely.contains_xy(area, seeds) & (shapely.distance(spots, edges) > gap)]
+    if len(seeds) < 2:
+        return seeds
+    keep = np.ones(len(seeds), bool)
+    for a, b in sorted(cKDTree(seeds).query_pairs(gap)):
+        if keep[a]:
+            keep[b] = False
+    return seeds[keep]
+
+
+def _wanted_size(points, y, faces, size, height, level, bend, smallest):
+    """Largest allowed area per triangle, -1 where it is fine as it is."""
+    limit = np.full(len(faces), -1.0)
+    corners, heights = points[faces], y[faces]
+    probes = np.einsum("pk,mkd->mpd", _PROBES, corners)
+    ideal = height(probes.reshape(-1, 2)).reshape(probes.shape[:2])
+    error = np.abs(ideal - heights @ _PROBES.T).max(axis=1)
+    rough = (error > level) & (size > smallest)
+    limit[rough] = size[rough] * np.clip(level / error[rough], 0.12, 0.7)
+
+    for a, b in _creases(points, y, faces, bend):
+        for face in (a, b):
+            if size[face] > smallest * 2 and limit[face] < 0:
+                limit[face] = size[face] * 0.6
+    return limit
+
+
+def face_normals(points, y, faces):
+    v = np.column_stack([points[:, 0], y, points[:, 1]])
+    a, b, c = (v[faces[:, i]] for i in range(3))
+    n = np.cross(b - a, c - a)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    return np.where(n[:, 1:2] < 0, -n, n)
+
+
+def neighbours(faces):
+    """Pairs of triangles that share an edge, and that edge."""
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    owner = np.tile(np.arange(len(faces)), 3)
+    edges = np.sort(edges, axis=1)
+    order = np.lexsort((edges[:, 1], edges[:, 0]))
+    edges, owner = edges[order], owner[order]
+    same = (edges[1:] == edges[:-1]).all(axis=1)
+    return np.stack([owner[:-1][same], owner[1:][same]], axis=1), edges[:-1][same]
+
+
+def _creases(points, y, faces, bend):
+    pairs, _ = neighbours(faces)
+    if not len(pairs):
+        return pairs
+    n = face_normals(points, y, faces)
+    cos = np.einsum("ij,ij->i", n[pairs[:, 0]], n[pairs[:, 1]])
+    return pairs[cos < math.cos(math.radians(bend * 1.25))]
+
+
+# Plain parts ----------------------------------------------------------------------------------------------------------
+
+THINNEST = 0.05  # Roblox parts cannot be thinner
+
+
+def _basis(right, up, back, centre):
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = right, up, back, centre
+    return frames.to_frame(m)
+
+
+def _unit(v):
+    return v / max(np.linalg.norm(v), 1e-12)
+
+
+def _right_triangle(corner, along, across, depth, paint):
+    """A wedge whose flat side is the triangle with its right angle at `corner`; the solid lies below it."""
+    leg_a, leg_b = along - corner, across - corner
+    a, b = np.linalg.norm(leg_a), np.linalg.norm(leg_b)
+    if a < THINNEST or b < THINNEST:
+        return []
+    back, up = -leg_a / a, leg_b / b
+    right = np.cross(up, back)
+    down = -right if right[1] > 0 else right
+    centre = (along + across) / 2 + down * depth / 2
+    return [Part(WEDGE, _basis(right, up, back, centre), (depth, b, a), paint)]
+
+
+def triangle_parts(a, b, c, depth, paint):
+    """One or two wedges whose upper sides are exactly the triangle a, b, c."""
+    corners = [np.asarray(p, float) for p in (a, b, c)]
+    sides = [np.linalg.norm(corners[(i + 1) % 3] - corners[(i + 2) % 3]) for i in range(3)]
+    top = int(np.argmax(sides))
+    p, q, r = corners[top], corners[(top + 1) % 3], corners[(top + 2) % 3]
+    along = _unit(r - q)
+    foot = q + along * np.dot(p - q, along)
+    if np.linalg.norm(p - foot) < THINNEST:
+        return []
+    return _right_triangle(foot, q, p, depth, paint) + _right_triangle(foot, r, p, depth, paint)
+
+
+def trapezoid_parts(a0, a1, b0, b1, depth, paint):
+    """A block and up to two wedges for the flat shape a0, a1, b1, b0 whose sides a0-a1 and b0-b1 are parallel."""
+    a0, a1, b0, b1 = (np.asarray(p, float) for p in (a0, a1, b0, b1))
+    u = _unit(a1 - a0 if np.linalg.norm(a1 - a0) > np.linalg.norm(b1 - b0) else b1 - b0)
+    lift = b0 - a0
+    v = lift - u * np.dot(lift, u)
+    tall = np.linalg.norm(v)
+    if tall < THINNEST:
+        return []
+    v /= tall
+    normal = np.cross(u, v)
+    normal = -normal if normal[1] < 0 else normal
+    ends = [(np.dot(p - a0, u), np.dot(q - a0, u)) for p, q in ((a0, a1), (b0, b1))]
+    low, high = max(e[0] for e in ends), min(e[1] for e in ends)
+    if high - low < 0.01:
+        corners = [a0, a1, b1, b0]
+        whole = [p for i, p in enumerate(corners) if np.linalg.norm(p - corners[i - 1]) > 0.01]
+        if len(whole) < 3:
+            return []
+        parts = triangle_parts(*whole[:3], depth, paint)
+        return parts + (triangle_parts(whole[0], whole[2], whole[3], depth, paint) if len(whole) == 4 else [])
+
+    def spot(along, side):
+        return a0 + u * along + v * (tall * side)
+
+    parts = []
+    if high - low >= THINNEST:
+        centre = spot((low + high) / 2, 0.5) - normal * depth / 2
+        back = np.cross(u, normal)
+        parts.append(Part(BLOCK, _basis(u, normal, back, centre), (high - low, depth, tall), paint))
+    for edge, pick in ((low, 0), (high, 1)):
+        for side in (0, 1):
+            tip = ends[side][pick]
+            if abs(tip - edge) > 0.01:
+                parts += _right_triangle(spot(edge, side), spot(tip, side), spot(edge, 1 - side), depth, paint)
+    return parts
+
+
+def plate_parts(shape, heading, plane, depth, paint):
+    """Blocks and wedges for a flat 2D polygon lying on `plane(points)`. `heading` (radians) is its main direction."""
+    points = np.array(shape.exterior.coords)[:-1]
+    c, s = math.cos(heading), math.sin(heading)
+    turn = np.array([[c, -s], [s, c]])  # across, along (negative) <- x, z
+    best = None
+    for swap in (False, True):
+        axes = turn[::-1] if swap else turn
+        parts = _slabs(shape, points, axes, plane, depth, paint)
+        if parts is not None and (best is None or len(parts) < len(best)):
+            best = parts
+    return best or []
+
+
+def _slabs(shape, points, axes, plane, depth, paint):
+    """Cuts a polygon into strips along the first axis; every strip is a trapezoid."""
+    local = points @ axes.T
+    levels = []
+    for value in np.sort(local[:, 1]):
+        if not levels or value - levels[-1] > 0.06:
+            levels.append(value)
+    if len(levels) < 2:
+        return []
+    turned = Polygon(local)
+    left, right = local[:, 0].min() - 1, local[:, 0].max() + 1
+
+    def ends(level, inside):
+        """Where the polygon starts and ends just inside this level."""
+        cut = turned.intersection(shapely.LineString([(left, inside), (right, inside)]))
+        spans = [g for g in getattr(cut, "geoms", [cut]) if g.length > 1e-7]
+        return [(g.bounds[0], g.bounds[2]) for g in sorted(spans, key=lambda g: g.bounds[0])]
+
+    parts = []
+    for low, high in zip(levels, levels[1:]):
+        a, b = low + (high - low) * 1e-3, high - (high - low) * 1e-3
+        at_a, at_b = ends(low, a), ends(high, b)
+        if len(at_a) != len(at_b):
+            return None
+        for (a0, a1), (b0, b1) in zip(at_a, at_b):
+            # Prolong the sides over the last thousandth of the strip.
+            reach = 1e-3 / (1 - 2e-3)
+            corners = [
+                (a0 - (b0 - a0) * reach, low),
+                (a1 - (b1 - a1) * reach, low),
+                (b0 + (b0 - a0) * reach, high),
+                (b1 + (b1 - a1) * reach, high),
+            ]
+            flat = np.array(corners) @ axes
+            solid = np.column_stack([flat[:, 0], plane(flat), flat[:, 1]])
+            parts += trapezoid_parts(*solid, depth, paint)
+    return parts
+
+
+def beam_part(a, b, out, up, across, tall, paint, before=0.0, after=0.0):
+    """A block along the line a-b. `across` (from, to) is measured along `out`, `tall` (from, to) along `up`; `before`
+    and `after` make it longer at its ends."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    along = _unit(b - a)
+    out = _unit(out - along * np.dot(out, along))
+    up_across = np.cross(along, out)
+    up_across = -up_across if np.dot(up_across, up) < 0 else up_across
+    length = np.linalg.norm(b - a) + before + after
+    centre = (a + b) / 2 + along * (after - before) / 2
+    centre = centre + out * (across[0] + across[1]) / 2 + up_across * (tall[0] + tall[1]) / 2
+    frame = _basis(np.cross(up_across, -along), up_across, -along, centre)
+    return Part(BLOCK, frame, (across[1] - across[0], tall[1] - tall[0], length), paint)

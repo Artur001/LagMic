@@ -1,0 +1,436 @@
+--!strict
+--[[
+	Puts a hole into the world: its pieces, props, lights, land and water, and the game's own cup, flag and tee marker.
+	All of it exists on this player's machine only and is for looking at. Balls roll on the hole's physics data, and the
+	places where avatars stand are made elsewhere.
+
+		local built = HoleBuilder.build(hole, CFrame.new(Content.origin(1)), library, { course = course })
+		if built:wait() then -- false when it was destroyed before it was finished
+			...
+		end
+		built:update(seconds) -- every frame, with the time since the hole started
+		built:destroy()
+
+	Building is spread over frames, so a hole can be prepared while another one is played.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ArtLibrary = require(script.Parent.ArtLibrary)
+local ArtTypes = require(script.Parent.ArtTypes)
+local Content = require(ReplicatedStorage.Shared.Content)
+local Flag = require(script.Parent.Flag)
+local PieceBuilder = require(script.Parent.PieceBuilder)
+local PropCache = require(script.Parent.PropCache)
+local Rig = require(script.Parent.Rig)
+local TerrainBuilder = require(script.Parent.TerrainBuilder)
+local Theme = require(script.Parent.Theme)
+local Values = require(script.Parent.Values)
+
+local BUDGET = 4 -- milliseconds of work per frame
+local WEAK_LIGHTS = 4 -- a slow device shows only this many lights
+
+export type Options = {
+	course: Content.Course?, -- gives the flag, the tee marker and the sea their colours
+	weak: boolean?, -- for slow devices: no small extras, fewer lights, unseen scenery stands still
+	budgetMs: number?, -- math.huge builds everything at once
+}
+
+-- What other systems need to know about the scenery. cframe is always up to date, `moving` tells whether it changes.
+export type SoundMarker = { sound: string, range: number, cframe: CFrame, moving: boolean }
+export type EffectMarker = { effect: string, scale: number, color: Color3?, cframe: CFrame, moving: boolean }
+-- A prop where the hole wants it. Parts that do not move are left alone from now on, so anybody may play with them.
+export type PropMarker = { prop: string, model: Model, cframe: CFrame, moving: boolean }
+
+type Data = {
+	hole: Content.Hole,
+	origin: CFrame,
+	library: ArtLibrary.ArtLibrary,
+	options: Options,
+
+	model: Model,
+	cup: Model?,
+	flag: Model?,
+	teeMarker: Model?,
+	sounds: { SoundMarker },
+	effects: { EffectMarker },
+	props: { PropMarker },
+	done: boolean,
+
+	_thread: thread?,
+	_waiting: { thread },
+	_destroyed: boolean,
+	_pauseAt: number,
+	_batch: Folder, -- finished things that are not in the world yet
+	_rig: Rig.Rig,
+	_joints: { [string]: Rig.Joint },
+	_cloth: Flag.Flag?,
+	_land: TerrainBuilder.TerrainBuilder?,
+	_lights: number,
+}
+
+local HoleBuilder = {}
+
+local BuiltHole = {}
+BuiltHole.__index = BuiltHole
+
+export type BuiltHole = typeof(setmetatable({} :: Data, BuiltHole))
+
+-- Lights need a part to sit on.
+local lampPrototype = Instance.new("Part")
+lampPrototype.Name = "Light"
+lampPrototype.Size = Vector3.one * 0.1
+lampPrototype.Transparency = 1
+lampPrototype.Anchored = true
+lampPrototype.CanCollide = false
+lampPrototype.CanTouch = false
+lampPrototype.CanQuery = false
+lampPrototype.CastShadow = false
+
+-- Working in frames ---------------------------------------------------------------------------------------------------
+
+-- Called after every bit of work: waits for the next frame once this one's time is used up.
+function BuiltHole._step(self: BuiltHole)
+	if os.clock() < self._pauseAt then
+		return
+	end
+	self:_showBatch()
+	task.wait()
+	self:_startSlice()
+end
+
+function BuiltHole._startSlice(self: BuiltHole)
+	self._pauseAt = os.clock() + (self.options.budgetMs or BUDGET) / 1000
+end
+
+-- Everything built in one frame enters the world together, which is much cheaper than part by part.
+function BuiltHole._showBatch(self: BuiltHole)
+	self._batch.Parent = self.model
+	self._batch = Instance.new("Folder")
+end
+
+-- Scenery --------------------------------------------------------------------------------------------------------------
+
+-- What a piece or prop with these numbers rides on: a mover of the hole's physics, a motion of its scenery, or one
+-- riding on the other.
+function BuiltHole._joint(self: BuiltHole, mover: number?, decor: number?): Rig.Joint?
+	if not mover and not decor then
+		return nil
+	end
+	local key = `{mover or 0} {decor or 0}`
+	local joint = self._joints[key]
+	if not joint then
+		local record = if decor then self.hole.art.movers[decor] else self.hole.physics.movers[mover]
+		local parent = if decor then self:_joint(mover) else nil
+		joint = self._rig:joint(Values.mover(record), parent, self.origin, 1, decor ~= nil)
+		self._joints[key] = joint
+	end
+	return joint
+end
+
+function BuiltHole._piece(self: BuiltHole, piece: ArtTypes.Piece, paints: { PieceBuilder.Paint })
+	local joint = self:_joint(piece.mover, piece.decor)
+	PieceBuilder.build(piece, paints, self.origin, nil, self.library, function(part)
+		part.Parent = self._batch
+		if joint then
+			Rig.attach(joint, part)
+		end
+		self:_step()
+	end)
+end
+
+-- Lights, sounds and effects of a hole or prop. frame: its place in the world. jointOf: what an entry rides on.
+function BuiltHole._extras(
+	self: BuiltHole,
+	art: ArtTypes.Art,
+	frame: CFrame,
+	scale: number,
+	jointOf: (entry: any) -> Rig.Joint?
+)
+	local function place(at: ArtTypes.Frame): CFrame
+		local inside = Values.frame(at)
+		return frame * (inside.Rotation + inside.Position * scale)
+	end
+	for _, light in art.lights or {} do
+		if self.options.weak and self._lights >= WEAK_LIGHTS then
+			break
+		end
+		self._lights += 1
+		local part = lampPrototype:Clone()
+		part.CFrame = place(light.at)
+		local lamp = Instance.new("PointLight")
+		lamp.Color = Values.color(light.color)
+		lamp.Range = light.range * scale
+		lamp.Brightness = light.brightness
+		lamp.Parent = part
+		part.Parent = self._batch
+		local joint = jointOf(light)
+		if joint then
+			Rig.attach(joint, part)
+		end
+	end
+	for _, entry in art.sounds or {} do
+		local joint = jointOf(entry)
+		local marker: SoundMarker = {
+			sound = entry.sound,
+			range = entry.range * scale,
+			cframe = place(entry.at),
+			moving = joint ~= nil,
+		}
+		table.insert(self.sounds, marker)
+		if joint then
+			Rig.attachMarker(joint, marker)
+		end
+	end
+	for _, entry in art.effects or {} do
+		local joint = jointOf(entry)
+		local marker: EffectMarker = {
+			effect = entry.effect,
+			scale = (entry.scale or 1) * scale,
+			color = if entry.color then Values.color(entry.color) else nil,
+			cframe = place(entry.at),
+			moving = joint ~= nil,
+		}
+		table.insert(self.effects, marker)
+		if joint then
+			Rig.attachMarker(joint, marker)
+		end
+	end
+end
+
+-- Puts a copy of a prop into the current batch. Nothing comes back when there is no such prop.
+function BuiltHole._prop(
+	self: BuiltHole,
+	name: string,
+	frame: CFrame,
+	scale: number,
+	tint: string?,
+	carrier: Rig.Joint?
+): Model?
+	if not Content.hasProp(name) then
+		warn(`{self.hole.id}: there is no prop called "{name}"`)
+		return nil
+	end
+	local template = PropCache.get(self.library, name, tint)
+	local model = template.model:Clone()
+	if scale ~= 1 then
+		model:ScaleTo(scale)
+	end
+	model:PivotTo(frame)
+
+	local joints: { Rig.Joint } = {}
+	for number, mover in template.movers do
+		joints[number] = self._rig:joint(mover, carrier, frame, scale, true)
+	end
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") then
+			if carrier then
+				Rig.attach(carrier, child)
+			end
+		else
+			local joint = joints[tonumber(string.match(child.Name, "%d+")) :: number]
+			for _, part in child:GetChildren() do
+				Rig.attach(joint, part :: BasePart)
+			end
+		end
+	end
+	self:_extras(template.art, frame, scale, function(entry)
+		return if entry.decor then joints[entry.decor] else carrier
+	end)
+	model.Parent = self._batch
+	return model
+end
+
+function BuiltHole._placement(self: BuiltHole, placement: ArtTypes.Placement)
+	local joint = self:_joint(placement.mover, placement.decor)
+	local frame = self.origin * Values.frame(placement.at)
+	local model = self:_prop(placement.prop, frame, placement.scale or 1, placement.tint, joint)
+	if model then
+		local marker: PropMarker = { prop = placement.prop, model = model, cframe = frame, moving = joint ~= nil }
+		table.insert(self.props, marker)
+		if joint then
+			Rig.attachMarker(joint, marker)
+		end
+	end
+end
+
+-- Cup, flag and tee marker are the same on all holes, so the hole files do not mention them.
+function BuiltHole._furniture(self: BuiltHole)
+	local physics = self.hole.physics
+	if not physics then
+		return -- the clubhouse
+	end
+	local course = self.options.course
+	local ahead = -Vector3.zAxis
+	local cup = self.origin
+		* Values.standing(Values.vector(physics.cup), Values.vector(physics.cupUp or { 0, 1, 0 }), ahead)
+	self.cup = self:_prop("cup", cup, 1)
+	local flag = self:_prop("flag", cup, 1, if course then course.flag else nil)
+	self.flag = flag
+	self._cloth = if flag then Flag.new(flag, cup) else nil
+	local tee = Values.standing(Values.vector(physics.tee), Vector3.yAxis, Values.vector(physics.look))
+	self.teeMarker = self:_prop("tee_marker", self.origin * tee, 1, if course then course.accent else nil)
+end
+
+-- Land ----------------------------------------------------------------------------------------------------------------
+
+-- Sculpted land replaces the terrain only as a whole: half of each would show double ground.
+function BuiltHole._hasSculptedLand(self: BuiltHole): boolean
+	local any = false
+	for _, piece in self.hole.art.pieces or {} do
+		if PieceBuilder.isLand(piece) then
+			if not PieceBuilder.usesMesh(piece, self.library) then
+				return false
+			end
+			any = true
+		end
+	end
+	return any
+end
+
+function BuiltHole._terrain(self: BuiltHole, sculpted: boolean)
+	local terrain: ArtTypes.Terrain? = self.hole.terrain
+	if not terrain then
+		return
+	end
+	local land = TerrainBuilder.new(terrain, self.origin, sculpted)
+	self._land = land
+	local floor = land:seaFloor(Theme.waterColor(self.options.course))
+	if floor then
+		floor.Parent = self._batch
+	end
+	land:write(function()
+		self:_step()
+	end)
+end
+
+-- Life of a hole ------------------------------------------------------------------------------------------------------
+
+function BuiltHole._build(self: BuiltHole)
+	self:_startSlice()
+	local art: ArtTypes.Art = self.hole.art
+	local paints = PieceBuilder.paints(art.paints)
+	local sculpted = self:_hasSculptedLand()
+	for _, piece in art.pieces or {} do
+		if sculpted or not self.hole.terrain or not PieceBuilder.isLand(piece) then
+			self:_piece(piece, paints)
+		end
+	end
+	self:_furniture()
+	self:_extras(art, self.origin, 1, function(entry)
+		return self:_joint(entry.mover, entry.decor)
+	end)
+	for _, placement in art.props or {} do
+		if not (placement.detail and self.options.weak) then
+			self:_placement(placement)
+			self:_step()
+		end
+	end
+	self:_terrain(sculpted)
+	self:_showBatch()
+end
+
+-- Starts building and returns at once. origin: where the hole's own zero lies; holes with land need an upright one
+-- whose x and z are multiples of 4.
+function HoleBuilder.build(
+	hole: Content.Hole,
+	origin: CFrame,
+	library: ArtLibrary.ArtLibrary,
+	options: Options?
+): BuiltHole
+	local model = Instance.new("Model")
+	model.Name = hole.id
+	model.WorldPivot = origin
+	model.Parent = workspace
+	local self = setmetatable(
+		{
+			hole = hole,
+			origin = origin,
+			library = library,
+			options = options or {},
+			model = model,
+			sounds = {},
+			effects = {},
+			props = {},
+			done = false,
+			_waiting = {},
+			_destroyed = false,
+			_pauseAt = 0,
+			_batch = Instance.new("Folder"),
+			_rig = Rig.new(),
+			_joints = {},
+			_lights = 0,
+		} :: Data,
+		BuiltHole
+	)
+	self._thread = task.spawn(function()
+		-- A mistake in one file must not leave the players waiting: report it and go on with what is there.
+		local problem: string? = nil
+		xpcall(self._build, function(message)
+			problem = debug.traceback(tostring(message))
+		end, self)
+		if problem then
+			task.spawn(error, `{hole.id} could not be built completely: {problem}`, 0)
+		end
+		self.done = true
+		self:_wake()
+	end)
+	return self
+end
+
+function BuiltHole._wake(self: BuiltHole)
+	local waiting = self._waiting
+	self._waiting = {}
+	for _, thread in waiting do
+		task.spawn(thread, self.done)
+	end
+end
+
+-- Waits until everything is there. Returns false when the hole was destroyed before that.
+function BuiltHole.wait(self: BuiltHole): boolean
+	if self.done or self._destroyed then
+		return self.done
+	end
+	table.insert(self._waiting, coroutine.running())
+	local complete: boolean = coroutine.yield()
+	return complete
+end
+
+-- Moves windmills, bridges, scenery and the flag to where they are `time` seconds after the hole started.
+function BuiltHole.update(self: BuiltHole, time: number)
+	local camera = workspace.CurrentCamera
+	self._rig:update(time, if self.options.weak and camera then camera.CFrame else nil)
+	local cloth = self._cloth
+	if cloth then
+		cloth:update(time)
+	end
+end
+
+-- Raises the flag when a ball is near: 0 leaves it in the cup, 1 takes it out of the way. It glides there by itself.
+function BuiltHole.setFlagLift(self: BuiltHole, amount: number)
+	local cloth = self._cloth
+	if cloth then
+		cloth:setLift(amount)
+	end
+end
+
+-- Removes the hole; also stops building it if that is still going on.
+function BuiltHole.destroy(self: BuiltHole)
+	if self._destroyed then
+		return
+	end
+	self._destroyed = true
+	local thread = self._thread
+	if thread and not self.done then
+		task.cancel(thread)
+	end
+	self.model:Destroy()
+	self._batch:Destroy()
+	local land = self._land
+	if land then
+		land:clear()
+	end
+	self:_wake()
+end
+
+return HoleBuilder
