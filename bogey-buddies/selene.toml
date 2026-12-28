@@ -1,4 +1,7 @@
 std = "roblox"
+# The list of Roblox's classes is the file roblox.yml in this folder, so that nothing has to be downloaded.
+# `selene update-roblox-std` renews it.
+roblox-std-source = "pinned"
 
 [rules]
 # Records of the simulation are filled field by field on purpose.
