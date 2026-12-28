@@ -70,6 +70,8 @@ function Engine.launch(options)
 	local models = include("core/models.luau")(engine, Instances, parts)
 	engine.characters = include("core/characters.luau")(engine, Instances, parts, models)
 	engine.camera = include("core/camera.luau")(engine, Instances)
+	local terrain = include("core/terrain.luau")(engine, Instances)
+	include("core/world.luau")(engine, Instances, parts, terrain)
 	include("core/tweens.luau")(engine, Instances)
 	include("core/common.luau")(engine, Instances)
 
