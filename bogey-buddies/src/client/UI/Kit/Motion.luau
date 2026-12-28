@@ -171,8 +171,8 @@ local function remember(fade: Fade, instance: any)
 end
 
 --[[
-	Fades an element and everything in it: 1 = normal, 0 = invisible. Meanwhile nobody else may
-	change transparencies in there.
+	Fades an element and everything in it: 1 = normal, 0 = invisible; 0 seconds: at once. Meanwhile
+	nobody else may change transparencies in there.
 ]]
 function Motion.fade(object: GuiObject, opacity: number, seconds: number?)
 	local fade = fades[object]
@@ -191,7 +191,7 @@ function Motion.fade(object: GuiObject, opacity: number, seconds: number?)
 		remember(fade, child)
 	end
 	local start = fade.opacity
-	Motion.run(fade, seconds or 0.15, function(progress)
+	local function show(progress: number)
 		fade.opacity = start + (opacity - start) * progress
 		for _, entry in fade.entries do
 			entry.instance[entry.name] = 1 - (1 - entry.rest) * fade.opacity
@@ -199,7 +199,13 @@ function Motion.fade(object: GuiObject, opacity: number, seconds: number?)
 		if progress == 1 and opacity == 1 then
 			fades[object] = nil
 		end
-	end)
+	end
+	if seconds == 0 then
+		Motion.stop(fade)
+		show(1)
+	else
+		Motion.run(fade, seconds or 0.15, show)
+	end
 end
 
 return Motion

@@ -1,1 +1,1 @@
-{"format":1,"name":"bay_foam","size":[0.84,0.06,2.494],"paints":[["8FD9EC","SmoothPlastic"]],"movers":[],"pieces":[{"name":"tint","look":"gloss","mesh":"bay_foam_tint","color":"8FD9EC","tint":true,"parts":[["B",0,0.03,0,-90,0,0,0.7,0.05,2.2,1]]}],"lights":[],"effects":[],"sounds":[]}
+{"format":1,"name":"bay_foam","size":[0.84,0.06,2.494],"paints":[["8FD9EC","SmoothPlastic"]],"movers":[],"pieces":[{"name":"tint","look":"gloss","mesh":"bay_foam_tint","color":"8FD9EC","tint":true,"parts":[["B",0,0.03,0,-90,0,0,0.7,2.2,0.05,1]]}],"lights":[],"effects":[],"sounds":[]}

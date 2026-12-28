@@ -25,7 +25,15 @@ def keep_your_head_on(h):
     exit_.cup(-1)
     green.rail(exit_.stretch(0, 40), 1.8)
     tummy.to(exit_.start())
-    h.island(around=[green], hills=[(12, 12, 17, 7)], margin=14, shape=outline.ellipse(13, -6, 17, 24))
+    # The spectators look over the cup into his face.
+    x, z = exit_.xz(-1)
+    h.gallery = (x - 6, 1.3, z + 15.5, 0, -21, 0)
+    h.island(
+        around=[green],
+        hills=[(12, 12, 17, 7)],
+        margin=14,
+        shape=outline.ellipse(13, -6, 17, 24) | outline.circle(x - 6, z + 17, 13),
+    )
 
     giant = (gx, 0, gz, 0, 180, 0)
     h.place("giant_body", giant)
@@ -35,15 +43,16 @@ def keep_your_head_on(h):
     h.light((gx, 7, gz), "CDEBFF", range=26)
     h.effect("ice_glitter", (gx, 6, gz), scale=2)
     # A village at his feet shows how big he is.
-    for x, z, turn, tint in ((11, -4, 150, "9CC9E4"), (17, 3, 120, "F8E7CF"), (20, -9, 170, "F3C3B4")):
-        h.stand("tiny_house", x, z, turn, tint=tint)
+    for tx, tz, turn, tint in ((11, -4, 150, "9CC9E4"), (17, 3, 120, "F8E7CF"), (20, -9, 170, "F3C3B4")):
+        h.stand("tiny_house", tx, tz, turn, tint=tint)
+    for prop, tx, tz in (("pine_a", 25, 2), ("pine_c", 13, -14), ("pine_b", 27, -5)):
+        h.stand(prop, tx, tz)
     h.stand("snowman_builder", 21, 10, turn=60, scale=0.8)
     street_lamp(h, -1, 31, turn=-60)
     horizon(h, ("far_village", 40), ("far_peaks", -14))
     forest(h, 5, clumps=2, seed=11)
-    x, z = exit_.xz(-1)
     h.flyover = [
-        (x - 4, 9, z + 14, x, 0.5, z),
+        (x + 11, 8, z + 8, x, 0.5, z),
         (gx - 6, 21, gz + 58, gx, 15, gz),
         (gx + 40, 25, gz + 20, gx, 14, gz),
         (13.6, 22, 32.2, 3.5, 14.8, 9.5),

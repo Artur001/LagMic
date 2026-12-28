@@ -29,7 +29,7 @@ def the_sock_kraken(h):
     # The lane sinks into the whirlpool on its way round, so even a soft shot rolls a long way.
     ring.lane((-5.5, HIGH, 4.5), heading=-22, width=9).straight(20).tee(4)
     ring.rect(-3.6, -13.2, 9.5, 7)
-    ring.cut(outline.circle(-3.3, -5.2, 1.5))
+    ring.cut(outline.circle(-3.3, -5.2, 1.15))
     lane = ring.lane((0, HIGH, -12), heading=-90, width=9.5).left(215, RING, rise=-HIGH)
     mouth = (MIDDLE[0], 11.6, MIDDLE[1])
     # The way ends on a round plaza; its cannon looks at the kraken and can be hit from everywhere on it.
@@ -37,6 +37,8 @@ def the_sock_kraken(h):
     out = (math.sin(away), math.cos(away))
     plaza = (MIDDLE[0] + RING * out[0], MIDDLE[1] + RING * out[1])
     ring.circle(*plaza, 8)
+    # No corner beside the cannon, from where its horn could not be hit.
+    ring.cut(outline.circle(-13.0, -33.6, 3.5))
     end = (plaza[0] - 5.6 * out[0], 0, plaza[1] - 5.6 * out[1])
     isle = h.deck(felt=("CF9A2E", "DBA93E"))
     isle.circle(0, -96, 12)
@@ -50,7 +52,7 @@ def the_sock_kraken(h):
     h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
     # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
     gadgets.cannon(h, (-3.2, HIGH, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
-    for i, d in enumerate((20, 40, 60)):
+    for i, d in enumerate((18, 36, 54)):
         sway(h, lane.at(d), 4.4, i * 0.33)
     horn = (end[0] + 2.6 * out[0], 0, end[2] + 2.6 * out[1])
     way = [tuple(lane.at(d)[:3]) for d in range(2, 72, 7)]

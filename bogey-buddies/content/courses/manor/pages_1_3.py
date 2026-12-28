@@ -90,7 +90,6 @@ def mirror_mirror(h):
     hall = floor(h)
     # The floor sinks a little towards the mirror, so that shy putts get there as well.
     lane = hall.lane(width=8).straight(17).straight(9, rise=-1).straight(4).tee()
-    hall.rail(lane.stretch(-1, 8), 1.9)
     balcony = floor(h, y=5)
     walk = balcony.lane((18, -5), width=8).straight(17).left(80, 12).straight(8)
     balcony.circle(*walk.xz(-1), 8.5)

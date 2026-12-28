@@ -99,7 +99,7 @@ def way_in(h, at, tint=MINT, sign=None):
     h.place("haunt_mirror", spot(at, turn=(0, 180, 0)), tint=tint)
     h.effect("magic_dust", spot(at, (0, 3.2, -0.6))[:3], 0.8, tint)
     if sign:
-        h.place(sign, spot(at, (0, 7.9, 0.75), (0, 180, 0)))
+        h.place(sign, spot(at, (0, 3.7, 0.35), (0, 180, 0)), scale=0.95, solid=False)
     return h.zone("Portal", spot(at, (0, 2.4, 1.1)), (4.3, 4.8, 2.8))
 
 

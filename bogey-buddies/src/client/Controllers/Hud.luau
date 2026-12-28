@@ -2,7 +2,8 @@
 --[[
 	What is on the screen while a hole is played. The parts are in UI/Hud; this file decides what they
 	show. Nothing here ever covers the ball: big things stay at the top, buttons in the lower corners,
-	and everything fades while the player aims.
+	and everything fades while the player aims. The flight over a new hole belongs to the scenery: there is
+	only the title at the lower edge, and the rest arrives with the ball.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -52,6 +53,7 @@ local watching: Watching.Watching
 local announcer: Announcer.Announcer
 
 local stale = true -- something changed that the screen shows
+local flying = false -- the camera flies over the hole
 local lastStatus: string? = nil
 local lastReaction = 0
 local holding: { [Enum.KeyCode]: thread } = {}
@@ -156,8 +158,8 @@ local function refresh()
 	local me = State.me()
 	local status = me and me:GetAttribute("Status")
 	local onHole = Holes.current ~= nil and (phase == "Play" or phase == "HoleResult")
-	screen.gui.Enabled = onHole
-	strip.pill.Visible = onHole
+	screen.gui.Enabled = onHole and not flying
+	strip.pill.Visible = onHole and not flying
 	if not onHole then
 		return
 	end
@@ -204,14 +206,27 @@ local function introduce(hole: Holes.Hole)
 	if State.get("Phase") == "Play" and State.now() - hole.epoch < INTRO_WINDOW then
 		-- Something to aim for, unless somebody is still busy with the basics.
 		local bold = PreviewLevel.current ~= "big" and not Racer.mode().items
-		announcer.intro(
-			number,
-			hole.doc.name,
-			hole.doc.par,
-			hole.doc.hint,
-			if bold then Mastery.target(hole.doc) else nil
-		)
+		announcer.intro({
+			number = number,
+			name = hole.doc.name,
+			par = hole.doc.par,
+			hint = hole.doc.hint,
+			bold = if bold then Mastery.target(hole.doc) else nil,
+			low = Camera.mode == "Fly",
+		})
 	end
+end
+
+local function onCamera(mode: Camera.Mode)
+	stale = true
+	if flying and mode ~= "Fly" then
+		announcer.hideIntro()
+		for _, part in { screen.root, strip.pill } do
+			Kit.fade(part, 0, 0)
+			Kit.fade(part, 1, 0.3)
+		end
+	end
+	flying = mode == "Fly"
 end
 
 local ENDINGS: { [string]: { string } } = {
@@ -387,7 +402,8 @@ function Hud.start()
 	State.racerAdded:connect(touch)
 	State.racerRemoved:connect(touch)
 	State.racerChanged:connect(onRacerChanged)
-	Camera.changed:connect(touch)
+	Camera.changed:connect(onCamera)
+	flying = Camera.mode == "Fly"
 	local scores = others("Scores")
 	if scores then
 		scores.changed:connect(touch)
@@ -414,7 +430,8 @@ function Hud.start()
 	end)
 	Holes.opened:connect(function(hole)
 		stale = true
-		introduce(hole)
+		-- The camera has to decide first whether it flies over the hole.
+		task.defer(introduce, hole)
 	end)
 	if Holes.current then
 		introduce(Holes.current)

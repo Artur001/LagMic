@@ -16,7 +16,7 @@ def snowball_alley(h):
     lane.cup(-1)
     deck.rail(outline.circle(*lane.xz(-1), 11), 2.8)
     deck.rail(lane.stretch(20, 90, "left"), 3)
-    deck.rail(lane.stretch(20, 90, "right"), 2.2)
+    deck.rail(lane.stretch(20, 90, "right"), 2.7)
     balls = ((25, 0), (45, 0.35), (62.5, 0.7), (89, 0.55))
     for distance, phase in balls:
         snowball(h, lane.at(distance), phase=phase, period=3.6)
@@ -29,7 +29,7 @@ def snowball_alley(h):
         snowball_houses(h, lane.at(distance))
         for side in (-5, 5):
             h.place("snow_step", lane.at(distance, side))
-    h.stand("cottage_b", 12, -10, turn=80)
+    h.stand("snowman_headless", 10.5, -9, turn=150, scale=1.25)  # one of the snowballs is his head
     h.stand("cottage_a", -13, -10, turn=-90)
     x, z = lane.xz(-1)
     side = lane.at(lane.length + 2, 17)

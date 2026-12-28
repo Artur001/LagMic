@@ -16,8 +16,12 @@ def broadside(h):
     # The masts stand on two blocks that lead every ball into one of three bays.
     ship.cut(outline.polygon([(-7.6, -16.4), (-3.1, -24.8), (-3.1, -26.5), (-11, -26.5), (-11, -18.2)]))
     ship.cut(outline.polygon([(7.6, -16.4), (3.1, -24.8), (3.1, -26.5), (11, -26.5), (11, -21)]))
-    # A capstan in the straight line to the golden cannon.
-    ship.cut(outline.circle(-7.2, -10.4, 1.25))
+    # The way to the golden cannon is a slit between two blocks, and the left one has a nose that
+    # turns away balls which come along the rail.
+    ship.cut(outline.polygon([(-18, -11.5), (-13.7, -14.2), (-15.2, -16.9), (-15.2, -18.9), (-18, -18.9)]))
+    ship.cut(outline.rect(-11.7, -17.9, 2.6, 2.0))
+    # A capstan in the straight line to it. Past it on either side, off a rail or between two beats of the hatch.
+    ship.cut(outline.circle(-9.6, -13.2, 1.3))
     isle = h.deck()
     isle.polygon([(-9, -56), (9, -56), (12, -62), (22, -64), (25, -74), (20, -82), (6, -82), (-3, -91), (-14, -93), (-23, -86), (-23, -76), (-14, -69)])
     isle.patch(outline.ellipse(1.5, -77, 2.6, 3.4, 30), "Sand")
@@ -25,8 +29,8 @@ def broadside(h):
     # Red to the wide front beach, teal to the bay beside the bunker, gold to the cup while its hatch is open.
     gadgets.cannon(h, ship.at(0, -24), target=(-2.5, 0, -62), angle=38, tint=CORAL)
     gadgets.cannon(h, ship.at(14, -24, 0), target=(16.5, 0, -70), angle=38, tint=TEAL)
-    gadgets.gate(h, ship.at(-14, -19.2), width=6)
-    gadgets.cannon(h, ship.at(-14, -24), target=(-14, 0, -76), angle=55, tint=GOLD)
+    gadgets.gate(h, ship.at(-14.1, -19.9), width=6)
+    gadgets.cannon(h, ship.at(-14, -24), target=(-14, 0, -81.2), angle=55, mark=False, tint=GOLD)
     h.path = [(0, 2, -2), (0, 2, -16), (0, 2, -25), (-1, 18, -43), (-2.5, 0, -62), (-7, 0, -74), (-14, 0, -82)]
     h.island(around=[isle], margin=14)
 

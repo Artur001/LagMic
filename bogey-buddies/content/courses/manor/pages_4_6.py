@@ -21,7 +21,7 @@ def grandfathers_clock(h):
     # The mouse has a cottage in the rail right behind the clock, and another one at the green.
     mousehole(h, lane.at(29, side=4, turn=90), ring(x, z, 8.4, 60))
     main_way(h, lane)
-    book_land(h, (18, -48), popups=[(-20, -62, 2.4), (30, -30, 1.8), (56, -50, 2.4)], shape=outline.rect(18, -86, 58, 28), wild=0.7)
+    book_land(h, (18, -48), popups=[(-20, -62, 2.4), (30, -30, 1.8), (56, -16, 2.0)], shape=outline.rect(18, -86, 58, 28), wild=0.7)
 
     h.stand("haunt_cogs", -11.5, -27, 165, 1.4)
     h.stand("haunt_cogs", 12, -24, 200, 1.15)

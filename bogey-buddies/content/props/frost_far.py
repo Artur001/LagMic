@@ -1,7 +1,6 @@
 """What stands around every hole of Frosty Hollow in the distance: rolling hills with villages whose windows are lit.
 They are seen from a hundred studs and more through the haze, so shapes are big and simple. Front (-Z) towards the hole."""
 
-
 from golfkit.props import prop
 from golfkit.shapes import block, lump, orb, rod
 

@@ -14,7 +14,7 @@ def pond_skaters(h):
     deck.circle(*away.xz(-1), 8)
     # The brave line: a plank from the ice straight to the cup, in one line with the tee.
     x, z = away.xz(-1)
-    plank = deck.path([(0.61 * x, 0.61 * (z + 3) - 3), (0.95 * x, 0.95 * (z + 3) - 3)], width=3.8)
+    deck.path([(0.61 * x, 0.61 * (z + 3) - 3), (0.95 * x, 0.95 * (z + 3) - 3)], width=3.8)
     lane.tee()
     away.cup(-1)
     deck.rail(outline.circle(*away.xz(-1), 11), 1.6)

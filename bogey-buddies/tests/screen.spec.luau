@@ -140,20 +140,42 @@ test("a hole from the card to the result, on every kind of device", function()
 		end, 8),
 		"nobody can play"
 	)
-	game:run(0.4)
+	game:run(0.5)
 	for _, person in game.people do
+		equal(person:controller("Camera").mode, "Fly", `{person.name}: camera`)
+		local card = find(person, "HudNews", "HoleIntro")
+		local height = person.client:exec(function(env)
+			return env.workspace.CurrentCamera.ViewportSize.Y
+		end)
+		check(card and card.AbsolutePosition.Y > height * 0.6, `{person.name}: the title hides the scenery`)
+		for screen, name in { HudTop = "HoleName", Hud = "Ranking" } do
+			check(not find(person, screen, name), `{person.name}: {name} disturbs the flight`)
+		end
+	end
+
+	-- Whoever is in a hurry ends the flight, for everybody else it ends by itself.
+	ana.client:touchStart(1, 425, 120)
+	game:run(0.05)
+	ana.client:touchEnd(1)
+	game:run(0.4)
+	check(find(ana, "HudTop", "HoleName") and not find(ben, "HudTop", "HoleName"), "Ana's tap")
+	check(not ana:controller("Hud").announcing(), "the card of the hole is in the way")
+	game:run(3)
+	for _, person in game.people do
+		equal(person:controller("Camera").mode, "Play", `{person.name}: camera after the flight`)
 		check(find(person, "HudTop", "HoleName"), `{person.name} sees no strip`)
-		check(find(person, "Hud", "Ranking"), `{person.name} sees no ranking`)
+		local ranking = find(person, "Hud", "Ranking")
+		check(ranking and ranking.BackgroundTransparency < 0.05, `{person.name} sees no ranking`)
+		check(not find(person, "HudNews", "HoleIntro"), `{person.name}: the title stays`)
 		layoutIsFine(person, "start")
 	end
 
-	-- The first touch of the ball takes the card away and makes everything pale.
+	-- The first touch of the ball makes everything pale.
 	ana.client:touchStart(1, 425, 260)
 	game:run(0.1)
 	ana.client:touchMove(1, 425, 320)
 	game:run(0.5)
 	check(ana:controller("Hud").calm, "the screen does not step back while aiming")
-	check(not ana:controller("Hud").announcing(), "the card of the hole is in the way")
 	ana.client:touchMove(1, 425, 260)
 	ana.client:touchEnd(1)
 	game:run(0.3)

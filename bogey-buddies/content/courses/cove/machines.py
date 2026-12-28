@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from golfkit import forms, frames, rails
 
-RIM = 270  # studs from the middle of a hole to the rim of the tub
+RIM = 200  # studs from the middle of a hole to the rim of the tub
 
 # Two more rails besides the roped planks: white china for the tub, and soap.
 def _brass_nail():

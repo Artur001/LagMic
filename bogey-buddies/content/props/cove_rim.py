@@ -8,12 +8,12 @@ from golfkit.shading import BRASS, CREAM, INK
 from golfkit.shapes import block, orb, rod
 
 PORCELAIN, CORAL, TEAL, GOLD, PINK = "FFFFFF", "FF6B5A", "3FB7B0", "FFC83D", "FF9DB0"
-RADIUS, THICK, PIECES = 270.0, 13.0, 16
+RADIUS, THICK, PIECES = 200.0, 13.0, 16
 
 
 @prop("bay_rim", file="cove")
 def rim(p):
-    """The rim of the tub, 270 studs away in every direction. Origin on the water in its middle."""
+    """The rim of the tub, 200 studs away in every direction. Origin on the water in its middle."""
     p.handmade = 0
     long = 2 * (RADIUS + THICK) * math.tan(math.pi / PIECES)
     ring = []
@@ -38,7 +38,7 @@ def shampoo(p):
     p.cylinder(10.5, 1.4, at=(0, 31, -14.2), axis="z", segments=20, bevel=0.4, color="8ED8EE", material="SmoothPlastic")
     for x in (-3.6, 3.6):
         p.ball((1.5, 2.3, 0.8), at=(x, 33.5, -15), detail=2, color=INK)
-    p.tube([(-4.6, 27.5, -15), (-2.4, 25.4, -15), (0, 24.8, -15), (2.4, 25.4, -15), (4.6, 27.5, -15)], 0.75, color=INK, parts=[block((7.5, 1.5, 1), (0, 25.4, -15))])
+    p.tube([(-4.6, 27.5, -15), (-2.4, 25.4, -15), (0, 24.8, -15), (2.4, 25.4, -15), (4.6, 27.5, -15)], 0.75, color=INK, parts=[block((5, 1.5, 1), (0, 25, -15)), block((3.8, 1.5, 1), (3.8, 26.4, -15), (0, 0, 42)), block((3.8, 1.5, 1), (-3.8, 26.4, -15), (0, 0, -42))])
 
 
 @prop("bay_mug", file="cove")
@@ -61,13 +61,12 @@ def towel(p):
     """A striped towel that hangs over the rim into the water. Put it on the rim, facing the middle."""
     p.handmade = 0
     for i, tone in enumerate((CORAL, CREAM, CORAL, CREAM, CORAL)):
-        x = 13 * (i - 2)
+        x = 10 * (i - 2)
         # Over the top of the rim and down its inside.
-        path = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in (70, 90, 112, 135, 158, 180)]
+        path = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in (78, 128, 178)]
         for k in range(len(path) - 1):
             (z0, y0), (z1, y1) = path[k], path[k + 1]
-            r = THICK + 0.8
+            r = THICK + 2.2
             middle = ((z0 + z1) / 2 * r, (y0 + y1) / 2 * r)
-            long = math.hypot(z1 - z0, y1 - y0) * r + 0.8
-            p.box((13, 1.6, long), at=(x, middle[1], middle[0]), rot=(-math.degrees(math.atan2(y1 - y0, z1 - z0)), 0, 0), bevel=0.1, look="fabric", material="Fabric", color=tone,
-                  parts=k in (1, 3))
+            long = math.hypot(z1 - z0, y1 - y0) * r + 0.6
+            p.box((10, 1.6, long), at=(x, middle[1], middle[0]), rot=(-math.degrees(math.atan2(y1 - y0, z1 - z0)), 0, 0), bevel=0.1, look="fabric", material="Fabric", color=tone)

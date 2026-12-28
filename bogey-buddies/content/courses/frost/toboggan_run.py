@@ -26,7 +26,7 @@ def toboggan_run(h):
     low.rail(out.stretch(-1, 10), 2.4)
     ramp = track.jump(h, out.end(), angle=6, speed=38)
     ramp.rail_height = 2.6
-    x, y, z, _, turn, _ = ramp.lands(-1)
+    x, _, z, _, turn, _ = ramp.lands(-1)
     away = math.radians(turn)
     end = h.deck(y=-1, rails="snow")
     green = (

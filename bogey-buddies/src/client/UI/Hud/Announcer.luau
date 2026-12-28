@@ -8,8 +8,18 @@ local Kit = require(script.Parent.Parent.Kit)
 
 local make = Kit.make
 
-local INTRO_SECONDS = 2.8
+local INTRO_SECONDS, LOW_SECONDS = 2.8, 2.3
 local RESULT_SECONDS, ACE_SECONDS = 2.8, 4.2
+local WIDE = 570
+
+export type Hole = {
+	number: number,
+	name: string,
+	par: number,
+	hint: string?,
+	bold: number?, -- strokes that earn the stamp of the hole
+	low: boolean?, -- like the title of a film, at the lower edge, because the scenery is shown at the moment
+}
 
 export type Result = {
 	title: string,
@@ -18,8 +28,7 @@ export type Result = {
 }
 
 export type Announcer = {
-	-- `bold`: strokes that earn the stamp of the hole
-	intro: (number: number, name: string, par: number, hint: string?, bold: number?) -> (),
+	intro: (hole: Hole) -> (),
 	hideIntro: () -> (),
 	result: (result: Result) -> (),
 	coins: (amount: number) -> boolean, -- adds coins to the ribbon; false when there is none
@@ -34,49 +43,56 @@ local function top(): number
 end
 
 function Announcer.new(parent: Instance): Announcer
-	local card: Frame? = nil
+	local card: Frame?, low = nil, false
 	local ribbon: Frame? = nil
 	local price: Kit.Price? = nil
 	local coins = 0
 
-	local function leave(object: Frame)
+	local function leave(object: Frame, down: boolean)
 		Kit.fade(object, 0, 0.22)
-		Kit.tween(object, 0.22, { Position = object.Position - UDim2.fromOffset(0, 40) })
+		Kit.tween(
+			object,
+			0.22,
+			{ Position = object.Position + UDim2.fromOffset(0, if down then 40 else -40) }
+		)
 		task.delay(0.25, object.Destroy, object)
 	end
 
 	local function hideIntro()
 		if card then
-			leave(card)
+			leave(card, low)
 			card = nil
 		end
 	end
 	local function hideResult()
 		if ribbon then
-			leave(ribbon)
+			leave(ribbon, false)
 			ribbon, price = nil, nil
 		end
 	end
 
-	local function intro(number: number, name: string, par: number, hint: string?, bold: number?)
+	local function intro(hole: Hole)
 		hideIntro()
 		hideResult()
+		low = hole.low == true
+		local edge = if low then 1 else 0
+		local height = if hole.hint then 92 else 76
 		local panel = Kit.panel({
 			padding = 0,
 			props = {
 				Name = "HoleIntro",
 				Active = false,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, -150),
-				Size = UDim2.fromOffset(410, if hint then 122 else 96),
+				AnchorPoint = Vector2.new(0.5, edge),
+				Position = UDim2.new(0.5, 0, edge, if low then height + 30 else -height - 30),
+				Size = UDim2.fromOffset(math.min(WIDE, Kit.display.size.X - 40), height),
 				Parent = parent,
 			},
 		})
 		local gui = panel.gui
 		local patch = make("Frame", {
 			Name = "Patch",
-			Position = UDim2.fromOffset(16, 16),
-			Size = UDim2.new(0, 86, 1, -32),
+			Position = UDim2.fromOffset(12, 12),
+			Size = UDim2.new(0, 78, 1, -24),
 			ZIndex = 2,
 			Parent = gui,
 		}, {
@@ -86,51 +102,48 @@ function Announcer.new(parent: Instance): Announcer
 		local accent = Kit.theme.accent
 		patch.BackgroundColor3 = accent.base;
 		(seam:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = accent.dark:Lerp(accent.base, 0.35)
-		Kit.text("strong", "Hole", {
-			TextSize = 14,
-			TextColor3 = accent.on,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0.5, -12),
-			Parent = patch,
-		})
-		Kit.text("title", tostring(number), {
+		Kit.text("title", tostring(hole.number), {
 			TextSize = 42,
 			TextColor3 = accent.on,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 10),
+			Position = UDim2.fromScale(0.5, 0.5),
 			Parent = patch,
 		})
-		Kit.text("title", name, {
+		local chips = make("Frame", {
+			Name = "Chips",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -18, 0.5, 0),
+			Size = UDim2.fromOffset(if hole.bold then 128 else 76, 58),
+			ZIndex = 2,
+			Parent = gui,
+		}, {
+			make("UIListLayout", {
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+			}),
+			Kit.chip({ text = `Par {hole.par}`, icon = "flag", props = { LayoutOrder = 1 } }).gui,
+			hole.bold
+				and Kit.chip({ text = `Bold line {hole.bold}`, icon = "star", props = { LayoutOrder = 2 } }).gui,
+		})
+		local left, right = 104, chips.Size.X.Offset + 28
+		Kit.text("title", hole.name, {
 			TextSize = 25,
-			Position = UDim2.fromOffset(118, 15),
-			Size = UDim2.new(1, -138, 0, 30),
+			Position = UDim2.fromOffset(left, if hole.hint then 12 else 23),
+			Size = UDim2.new(1, -left - right, 0, 30),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 2,
 			Parent = gui,
 		})
-		make("Frame", {
-			Name = "Chips",
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(118, 49),
-			Size = UDim2.new(1, -138, 0, 26),
-			ZIndex = 2,
-			Parent = gui,
-		}, {
-			make("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				Padding = UDim.new(0, 8),
-			}),
-			Kit.chip({ text = `Par {par}`, icon = "flag", props = { LayoutOrder = 1 } }).gui,
-			bold and Kit.chip({ text = `Bold line {bold}`, icon = "star", props = { LayoutOrder = 2 } }).gui,
-		})
-		if hint then
-			Kit.text("body", hint, {
+		if hole.hint then
+			Kit.text("body", hole.hint, {
 				Name = "Hint",
 				TextSize = 15,
 				TextColor3 = Kit.theme.muted,
-				Position = UDim2.fromOffset(118, 78),
-				Size = UDim2.new(1, -138, 0, 36),
+				Position = UDim2.fromOffset(left, 43),
+				Size = UDim2.new(1, -left - right, 0, 38),
 				TextWrapped = true,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -141,8 +154,9 @@ function Announcer.new(parent: Instance): Announcer
 		end
 		card = gui
 		Kit.sound("hole_start")
-		Kit.spring(gui, { Position = UDim2.new(0.5, 0, 0, top()) }, 0.45)
-		task.delay(INTRO_SECONDS, function()
+		local margin = if Kit.display.isCompact() then 14 else 34
+		Kit.spring(gui, { Position = UDim2.new(0.5, 0, edge, if low then -margin else top()) }, 0.45)
+		task.delay(if low then LOW_SECONDS else INTRO_SECONDS, function()
 			if card == gui then
 				hideIntro()
 			end
