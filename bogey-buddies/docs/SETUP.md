@@ -102,7 +102,8 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
 8. Press **Stop**, then **File > Publish**. **Look before you click:** if the window offers **Invite** and **Continue**, or asks about age-restricted
    content, close it. That is the way to open the game for everybody (step 6). Use **File > Save to Roblox** instead. If it only asks for a name for
    this version, type anything, for example `art`, and press **Publish**.
-9. **Then check it once:** start your game in the Roblox app, not in Studio. Do you see the new models? Good. Still the simple version after a few
+9. **Then check it once** in the Roblox app, not in Studio: [Creator Dashboard](https://create.roblox.com/dashboard/creations) > move the mouse over
+   your game > **⋯ > Copy URL**, open that address and press the play button. Do you see the new models? Good. Still the simple version after a few
    hours? Then Roblox has perhaps only saved your work and not published it. In Studio open **Window > Version History** and look whether the newest
    version is a published one. If not: **File > Publish with Notes**, type anything and press **Publish**. If that window talks about age-restricted
    content, close it.
