@@ -2,6 +2,11 @@
 
 A multiplayer minigolf game for Roblox. Up to 12 friends putt the same hole at the same time.
 
+![A ball flies out of a cannon and into the hole, four balls roll through a giant toy cow](docs/pictures/play.gif)
+
+*Real shots of the simulated game, drawn by our own preview program. The whole trailer (30 seconds, with sound):
+[promo/trailer.mp4](promo/trailer.mp4)*
+
 - **5 worlds, 45 holes:** a wind-up farm, a snow globe, a pirate bath, a friendly ghost house and a toy space station
 - **3 modes:** Classic (fewest strokes), Rush (against the clock), Party (power-ups, and the balls bump into each other)
 - **Friends:** invite them, join them, add new ones, open a private room with a code
