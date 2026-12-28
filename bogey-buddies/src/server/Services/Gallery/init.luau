@@ -1,8 +1,8 @@
 --!strict
 --[[
 	The players' avatars. While a hole is played they stand together on the platform beside it, friends next to each other,
-	and cannot walk. After the match everybody is in the clubhouse: the first three on the podium, the others in front of
-	it, and all may run around until the next match begins.
+	and cannot walk. After the match everybody is in the clubhouse: the first three on the podium, two more on the small steps
+	beside it, the others in front, and all may run around until the next match begins.
 
 	The avatars are loaded here (Players.CharacterAutoLoads is off) and come back whenever something removes them. What
 	they do (emotes, looking after the balls) is up to the clients, see src/client/Avatars.
@@ -55,6 +55,7 @@ local inside = false -- everybody is in the clubhouse
 local club: Content.Hole? = nil -- nil when there is no file for it: then everybody stays on the platform
 local spawns: { CFrame } = {}
 local podium: { CFrame } = {}
+local beside: { CFrame } = {} -- the small steps next to the winners
 local floorY = 0
 local nextSpawn = 0
 
@@ -207,10 +208,18 @@ local function toClubhouse(results: { Match.Result })
 	for _, racer in Racers.list do
 		Racers.set(racer, "Podium", 0)
 	end
-	-- The list is sorted. Whoever is tied stands on the next step; the screen tells their real places.
+	-- The list is sorted. Whoever is tied stands on the next step; the screen tells their real places. The next two people get
+	-- the small steps, so that five friends are together in every picture.
+	local steps: { [Racer]: CFrame } = {}
+	local small = 0
 	for step, result in results do
+		local racer = result.racer
 		if step <= 3 then
-			Racers.set(result.racer, "Podium", step)
+			Racers.set(racer, "Podium", step)
+			steps[racer] = podium[step]
+		elseif guests[racer] and beside[small + 1] then
+			small += 1
+			steps[racer] = beside[small]
 		end
 	end
 	if not club then
@@ -221,8 +230,7 @@ local function toClubhouse(results: { Match.Result })
 	for _, racer in Racers.list do
 		local guest = guests[racer]
 		if guest then
-			local step = racer.record:GetAttribute("Podium") :: number
-			stand(guest, podium[step] or crowdSpot(), false)
+			stand(guest, steps[racer] or crowdSpot(), false)
 		end
 	end
 end
@@ -238,6 +246,9 @@ local function openClubhouse()
 	end
 	for _, row in doc.spots.podium do
 		table.insert(podium, origin * Ground.frame(row))
+	end
+	for _, row in doc.spots.beside or {} do
+		table.insert(beside, origin * Ground.frame(row))
 	end
 	floorY = spawns[1].Y
 	Ground.clubhouse(doc.walk, Content.CLUBHOUSE_ORIGIN)

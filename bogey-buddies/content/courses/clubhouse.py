@@ -82,7 +82,7 @@ class Club(Hole):
             count = len(doc["art"][kind]) + sum(len(get_prop(p["prop"]).doc.get(kind, ())) for p in doc["art"]["props"])
             if count > limit:
                 errors.append(f"{count} {kind}, at most {limit} are allowed")
-        for name in ("spawn", "podium"):
+        for name in ("spawn", "podium", "beside"):
             for spot in doc["spots"][name]:
                 ground = [self._top(row, spot) for row in doc["walk"]]
                 if not any(abs(y - spot[1]) < 0.02 for y in ground if y is not None):
@@ -290,6 +290,10 @@ def ground(h):
 
 def people(h):
     h.spots["podium"] = [(x, high, kit.PODIUM_Z, 0, 180, 0) for x, _, high in kit.PODIUM]
+    # Whoever comes fourth and fifth: on the small steps, a little outside and in front, so that arms and feet do not meet those
+    # of the winners.
+    small = kit.PODIUM_STEPS[0], kit.PODIUM_STEPS[2]
+    h.spots["beside"] = [(x + math.copysign(0.25, x), high, kit.PODIUM_Z + 1.2, 0, 180, 0) for x, _, high in small]
     h.spots["board"] = kit.BOARD
     # Two loose arcs in front of the podium with a free lane in the middle for the camera.
     spots = []

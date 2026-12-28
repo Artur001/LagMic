@@ -238,6 +238,16 @@ test("a match: platform, podium, clubhouse and back again", function()
 		end
 	end
 	check(steps[1] and steps[2] and steps[3], "a step of the podium is empty")
+	-- Whoever comes fourth stands on a small step beside the others, so that four friends are together in the picture.
+	for _, person in game.people do
+		if (racer(game, person.name):GetAttribute("Podium") or 0) == 0 then
+			local at = avatar(game, person.name).Position - CLUBHOUSE
+			check(
+				math.abs(math.abs(at.X) - 9) < 1.2 and math.abs(at.Z + 9.4) < 1.2,
+				`{person.name} came fourth and stands at {at}`
+			)
+		end
+	end
 	local best = racer(game, steps[1]):GetAttribute("Place")
 	equal(best, 1, "place of whoever stands on the highest step")
 

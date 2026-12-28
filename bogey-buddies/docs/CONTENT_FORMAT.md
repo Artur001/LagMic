@@ -243,7 +243,7 @@ in `content`). As soon as all six are imported they are shown, and the other tab
 clouds and haze are in the picture already. Until then the course has Roblox's own sky.
 
 The clubhouse (`assets/holes/clubhouse.json`) is a hole without `physics`, `path` and `flyover`. Instead it has
-`"walk": [["B", x, y, z, rx, ry, rz, sx, sy, sz], ...]` (invisible parts avatars stand on) and `"spots": { "spawn": [frame, ...], "podium": [frame × 3], "board": frame }`.
+`"walk": [["B", x, y, z, rx, ry, rz, sx, sy, sz], ...]` (invisible parts avatars stand on) and `"spots": { "spawn": [frame, ...], "podium": [frame × 3], "beside": [frame × 2], "board": frame }`: where the first three stand, the next two (small steps beside the podium) and all others.
 
 ## Budgets
 
