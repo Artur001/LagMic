@@ -4,7 +4,85 @@
 		"$className": "DataModel",
 		"ReplicatedStorage": {
 			"$className": "ReplicatedStorage",
-			"Shared": { "$path": "src/shared" }
+			"Shared": {
+				"$path": "src/shared"
+			},
+			"Content": {
+				"$className": "Folder",
+				"Holes": {
+					"$path": {
+						"optional": "assets/holes"
+					},
+					"$className": "Folder"
+				},
+				"Props": {
+					"$path": {
+						"optional": "assets/props"
+					},
+					"$className": "Folder"
+				},
+				"Courses": {
+					"$path": {
+						"optional": "assets/courses"
+					},
+					"$className": "Folder"
+				},
+				"Looks": {
+					"$path": {
+						"optional": "assets/looks.json"
+					}
+				},
+				"ArtIndex": {
+					"$path": {
+						"optional": "assets/art/index.json"
+					}
+				}
+			},
+			"Remotes": {
+				"$className": "Folder",
+				"Shot": {
+					"$className": "RemoteEvent"
+				},
+				"Ball": {
+					"$className": "RemoteEvent"
+				},
+				"Snapshot": {
+					"$className": "UnreliableRemoteEvent"
+				},
+				"Action": {
+					"$className": "RemoteEvent"
+				},
+				"Notify": {
+					"$className": "RemoteEvent"
+				},
+				"Request": {
+					"$className": "RemoteFunction"
+				}
+			},
+			"Match": {
+				"$className": "Folder",
+				"$attributes": {
+					"Phase": "Loading"
+				},
+				"Racers": {
+					"$className": "Folder"
+				}
+			}
+		},
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"Server": {
+				"$path": "src/server"
+			}
+		},
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"Client": {
+					"$path": "src/client"
+				}
+			}
 		}
 	}
 }

@@ -1,0 +1,69 @@
+--!strict
+--[[
+	The settings an owner may want to change. Everything here is safe to edit; how the ball feels
+	is in Physics/PhysicsConfig, and how the modes differ is in Modes.
+]]
+
+local Config = {
+	-- The name shown in the game. Change it here before publishing if you want another one.
+	GAME_NAME = "Bogey Buddies",
+
+	-- People per server. Also set "Max players" to this number in the Creator Dashboard.
+	MAX_PLAYERS = 12,
+	HOLES_PER_MATCH = 9,
+
+	-- Practice opponents for somebody who is alone in a public server.
+	BOTS = true,
+	BOTS_FOR_ONE_PLAYER = 2,
+
+	-- The course that a fresh server starts with (an easy one).
+	FIRST_COURSE = "clover",
+	FIRST_MODE = "Classic",
+
+	-- Coins (in-game only, never sold).
+	START_COINS = 100,
+	FRIEND_BONUS = 0.2, -- extra share of coins per friend in the match ...
+	FRIEND_BONUS_LIMIT = 0.6, -- ... up to this
+
+	-- Saved data. Raise the version only to wipe everybody's progress.
+	DATA_STORE = "Players_v1",
+	LEADERBOARD_STORE = "Board_v1",
+
+	-- Your own sounds and music: ids after uploading the files in audio/out (see docs/SETUP.md).
+	-- Without them the game uses sounds from Roblox's free library.
+	OWN_SOUNDS = {
+		main = "",
+		loops = "",
+		ambience = "",
+	},
+	OWN_MUSIC = {
+		clubhouse = "",
+		clover = "",
+		frost = "",
+		cove = "",
+		manor = "",
+		nebula = "",
+		podium = "",
+	},
+
+	-- All times in seconds.
+	Time = {
+		-- A hole's clock starts when everybody has had time to look at it.
+		INTRO = 4,
+		-- Once two thirds have finished, the others get this long.
+		HURRY = 20,
+		-- After the last ball dropped.
+		LAST_LOOK = 3,
+		HOLE_RESULT = 5.5,
+		PODIUM = 22,
+		-- A ball that still rolls when the time is up may finish.
+		OVERTIME = 5,
+		-- Alone in a server there is no clock, only this limit.
+		SOLO_LIMIT = 300,
+		-- Joining with less time than this left means watching until the next hole.
+		LATE_LIMIT = 30,
+		IDLE = 45,
+	},
+}
+
+return Config

@@ -1,0 +1,106 @@
+--!strict
+--[[
+	Finds the holes, courses, props and materials that the course kit made (docs/CONTENT_FORMAT.md).
+	The returned tables are shared by everybody: never change them.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local HoleData = require(script.Parent.Physics.HoleData)
+
+export type Hole = {
+	id: string,
+	course: string,
+	index: number,
+	name: string,
+	par: number,
+	hint: string?,
+	physics: any,
+	terrain: any?,
+	path: { { number } },
+	gallery: { number },
+	flyover: { { number } },
+	art: any,
+	solver: any?,
+	walk: any?, -- clubhouse only
+	spots: any?, -- clubhouse only
+}
+
+export type Course = {
+	id: string,
+	name: string,
+	tagline: string,
+	difficulty: number,
+	holes: { string },
+	music: string,
+	ambience: string,
+	air: string,
+	cover: string,
+	flag: string,
+	accent: string,
+	titleFont: string,
+	lighting: { [string]: { [string]: any } },
+	terrainColors: { [string]: string },
+}
+
+local Content = {}
+
+local root = ReplicatedStorage:WaitForChild("Content")
+
+local function load(folder: string, name: string): any
+	local module = root:WaitForChild(folder):FindFirstChild(name)
+	if not module then
+		error(`there is no {folder} file called "{name}"`, 3)
+	end
+	return require(module) :: any
+end
+
+function Content.hole(id: string): Hole
+	return load("Holes", id)
+end
+
+-- The part of a hole the ball simulation needs.
+function Content.physics(id: string): HoleData.HoleData
+	return HoleData.parse(load("Holes", id))
+end
+
+function Content.course(id: string): Course
+	return load("Courses", id)
+end
+
+function Content.prop(name: string): any
+	return load("Props", name)
+end
+
+function Content.hasProp(name: string): boolean
+	return root:WaitForChild("Props"):FindFirstChild(name) ~= nil
+end
+
+function Content.looks(): any
+	return require(root:WaitForChild("Looks")) :: any
+end
+
+function Content.artIndex(): any
+	return require(root:WaitForChild("ArtIndex")) :: any
+end
+
+-- All courses, easiest first.
+function Content.courses(): { Course }
+	local list = {}
+	for _, module in root:WaitForChild("Courses"):GetChildren() do
+		table.insert(list, require(module) :: any)
+	end
+	table.sort(list, function(a: Course, b: Course)
+		return if a.difficulty ~= b.difficulty then a.difficulty < b.difficulty else a.id < b.id
+	end)
+	return list
+end
+
+-- Holes float far away from each other: the next one is built while the current one is still played.
+function Content.origin(slot: number): Vector3
+	return Vector3.new(slot * 2000, 100, 0)
+end
+
+Content.CLUBHOUSE_ORIGIN = Vector3.new(0, 100, 3000)
+
+return Content

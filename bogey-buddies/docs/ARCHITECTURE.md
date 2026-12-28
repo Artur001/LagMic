@@ -1,0 +1,171 @@
+# How the game fits together
+
+One place, one kind of server, no lobby: a server plays match after match, and whoever joins gets a ball at once.
+That is why Roblox's own Join button, invites and parties simply work.
+
+```
+Loading → Play (hole 1) → HoleResult → Play (hole 2) → … → HoleResult → Podium (results + vote) → next match
+```
+
+## Ideas behind it
+
+- **Own ball physics.** `Shared/Physics` simulates the ball at a fixed 120 ticks per second in plain Luau. Roblox's
+  physics engine is not used. The same code runs on the server, on every client and in the tests.
+- **Shared clock instead of positions.** A hole has an *epoch* (server time at tick 0). Moving obstacles are functions of the
+  tick. Clients send shots ("tick 812, this way, this hard"), the server applies them at that tick, checks them, and tells
+  everybody. The own ball reacts at once; others are shown a moment late and catch up. Details in `Shared/Netcode`.
+- **The server builds nothing you can see.** Holes are data. Each client builds the scenery itself, moves the obstacles and
+  draws the balls. The server only has invisible floors for the avatars.
+- **State is attributes, events are remotes.** What is true right now is written to attributes, so late joiners need no
+  special treatment. Remotes carry actions, ball messages and one-time news.
+
+## Folders
+
+| Path | In the game | What |
+|---|---|---|
+| `src/shared` | `ReplicatedStorage.Shared` | rules, physics, netcode, catalog: no Instances, testable without Roblox (except `Content`, `Remotes`) |
+| `src/server` | `ServerScriptService.Server` | `init.server.luau` loads every module in `Services/` |
+| `src/client` | `StarterPlayerScripts.Client` | `init.client.luau` loads every module in `Controllers/`; `World/`, `UI/` and others are libraries |
+| `assets` | `ReplicatedStorage.Content` | holes, props, courses, looks, art index (see CONTENT_FORMAT.md) |
+| `content` | – | the Python course kit that writes `assets` |
+| `sim` | – | the headless stand-in for Roblox used by the tests |
+
+A **service** (server) or **controller** (client) is a ModuleScript that returns a table. All are loaded first, then every
+`init()` runs (connect to others, must not wait), then every `start()` in its own thread. To add one, add a file; there is no
+list to edit. If one fails, the others go on. Modules may require each other as long as it stays one-way:
+`Racers`, `Channel` ← `Balls` ← `Match` ← everything else. The lower ones offer `Signal`s to listen to.
+
+Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
+
+## What everybody can read
+
+### `ReplicatedStorage.Match` (attributes)
+
+| Attribute | Meaning |
+|---|---|
+| `Phase` | `Loading`, `Play`, `HoleResult`, `Podium` |
+| `PhaseEnds` | server time when it ends at the latest, 0 = no clock (somebody plays alone) |
+| `Course`, `Mode` | ids of the running match (`Shared/Modes`) |
+| `HoleCount`, `HoleNumber` | 9, 1..9 |
+| `HoleId`, `NextHoleId` | for example `clover_3`; `""` after the last one |
+| `HoleSerial` | goes up with every hole this server plays; set last, so it is the signal that all the others are new |
+| `HoleEpoch`, `Slot`, `Collisions`, `StrokeLimit` | tick 0; which of the two building sites (`Content.origin(slot)`); balls bump; strokes allowed |
+| `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards |
+| `Voting`, `Winner` | podium: vote or host's choice; winning card, 0 while open |
+| `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers |
+
+### `ReplicatedStorage.Match.Racers`
+
+One `Configuration` per player or bot. Its name is the racer's **id**, which is also the number of the ball.
+
+| Attribute | Meaning |
+|---|---|
+| `UserId`, `DisplayName`, `Bot`, `Colour` | 0 for bots; name to show; colour number 1..12 (`Shared/Colours`) |
+| `Status` | `Waiting` (joined too late, plays the next hole), `Playing`, `Holed`, `Limit`, `TimeUp`, `Skipped` |
+| `Strokes` | on this hole |
+| `Card`, `Total`, `ToPar`, `Place` | `Rules.unpackCard(Card)` gives outcome, strokes and score per hole; place 1 is leading, 0 = no score yet |
+| `Vote` | 1..3, 0 = not voted |
+| `Idle` | no input for a while |
+| `Level`, `Skin`, `Trail`, `Hat`, `Celebration` | ids from `Shared/Catalog` |
+| `Item` | party item in the pocket, `""` = none |
+| `FriendsHere` | how many of their Roblox friends are in this server |
+
+## Remotes (`ReplicatedStorage.Remotes`)
+
+| Remote | Direction | Content |
+|---|---|---|
+| `Shot` | client → server | `Codec.shot` |
+| `Ball` | server → client | `Codec` messages: operations, resting places, full state |
+| `Snapshot` | both ways, unreliable | server: moving balls and other players' aim; client: own aim (`Codec.aim`) |
+| `Action` | client → server | name, arguments. Fire and forget |
+| `Request` | client → server → client | name, arguments → `ok, result or reason` |
+| `Notify` | server → client | name, payload: news that is not state |
+
+Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Channel.tellAll`. Client code uses `State.act`,
+`State.request`, `State.told`. Every argument from a client is checked by the handler; the channel limits the rate.
+
+| Action | Arguments | Handled by |
+|---|---|---|
+| `Ready` | serial: this client has loaded the hole, send all balls | Match |
+| `Active` | sign of life, at most every 10 s while there is input | Match |
+| `Reset` | put my ball back to where I hit it from | Match |
+| `Restart`, `Skip` | only when alone | Match |
+| `Vote` | card 1..3 | Match |
+| `React` | kind: see Reactions | Gallery |
+| `UseItem` | yaw (0..65535) | Items |
+| `Settings` | table of changed settings | Data |
+
+| Request | Arguments → result | Handled by |
+|---|---|---|
+| `Buy` | catalog key → nil | Data |
+| `Equip` | kind, id or `""` → nil | Data |
+| `ClaimMission` | mission number → coins | Rewards |
+| `Board` | board name → `{ rows = { { userId, name, value, place } }, me = { value, place }? }` | Boards |
+| `CreateRoom` | nil → nil (then teleports) | Rooms |
+| `JoinRoom` | code → nil (then teleports) | Rooms |
+| `JoinFriend` | userId → nil (then teleports) | Friends |
+| `House` | table of changed room settings (host only) → nil | Rooms |
+| `Host` | command, argument (host only): `"Next"` course mode, `"SkipHole"`, `"EndMatch"`, `"Kick"` userId | Rooms |
+
+| Notify | Payload |
+|---|---|
+| `Profile` | the player's saved data as a client may see it (type `Profile` in `Shared/Profile`), after loading and after every change |
+| `Reward` | `{ coins, reasons = { { text, coins } }, level?, medal?, unlocked? }` |
+| `React` | `{ id, kind }` |
+| `Item` | `{ item, by, target?, pos? }` |
+| `Toast` | `{ text, icon?, tone = "good" | "bad" | "info" }` |
+
+## Server
+
+| Service | Job | Offers |
+|---|---|---|
+| `Racers` | everybody who takes part | `list`, `of(player)`, `byId(id)`, `add(nil, name)` for bots, `remove`, `set(racer, attribute, value)`, `touch`, `people()`; signals `added`, `removed` |
+| `Channel` | incoming calls | see above |
+| `Balls` | the simulation of the current hole | `hole`, `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
+| `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)`, `voteCast(racer)` |
+| `Data` | saved progress, shop | `get(player)`, `loaded(player, profile)` signal, `change(player, function(profile) end)`, `earn(player, coins)` |
+| `Rewards` | coins, medals, missions | – |
+| `Boards` | leaderboards | – |
+| `Friends` | who knows whom, joining friends | `friendsHere(player)` |
+| `Rooms` | private rooms and their host | – |
+| `Bots` | practice opponents | – |
+| `Items` | party items and item boxes | – |
+| `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | – |
+
+## Client
+
+Work that happens every frame registers with `Frame.on(step, callback)`; the steps run in this order:
+`Input` → `Simulate` → `World` → `Balls` → `Camera` → `Overlay`.
+
+| Controller | Job | Offers |
+|---|---|---|
+| `State` | everything the server says | `get`, `watch`, `records`, `record(id)`, `me()`, `myId()`, `mine(attribute)`, `alone()`, `timeLeft()`, `act`, `request`; signals `racerAdded`, `racerRemoved`, `racerChanged(record, attribute)`, `told(name, payload)` |
+| `Settings` | the player's settings | `get(name)`, `set(name, value)`, `watch(name, callback)` |
+| `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`; signals `opened(hole)`, `closed(hole)`, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
+| `Balls` | balls, trails, hats, names | `position(id)`, `velocity(id)`, `preview(kind, id)` for the shop |
+| `Camera` | where we look | `yaw`, `mode`, `watching`, `shake(strength)`, `focus(id)` |
+| `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it) |
+| `Sounds`, `Music` | what we hear | `Sounds.play(name, options)` |
+| `Effects` | particles, flashes, celebrations | `Effects.play(name, position, options)` |
+| `Weather` | the air of a course: pollen, snow, fireflies, effect markers of the scenery | – |
+| `Hud`, `Podium`, `Menu` … | the screen | see `UI/Kit` |
+| `Clubhouse` | the podium scene and walking around | – |
+
+Libraries: `World/` (ArtLibrary, HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high).
+
+## The life of a shot
+
+1. `Controls` turns input into direction and power and calls `SimClient.shoot`. The own ball moves in the same frame.
+2. The message goes to the server with the tick. `Balls` checks with `Match` whether the racer may play, then
+   `SimServer.shoot` goes back to that tick, checks that the ball could be hit, applies it and tells everybody.
+3. Every client applies the same operation. For the shooter nothing changes; the others see the ball start and catch up.
+4. While balls move, snapshots 15 times a second correct tiny differences. When one stops, its place is sent reliably.
+5. `Holes.happened` reports bounces, splashes, the cup … on every client when they are *seen*. Sounds and effects hang on it.
+6. The server notices that the ball sank, writes the score to the racer's attributes, and the banner appears.
+
+## Rules of the house
+
+- The server decides everything that counts: strokes, scores, coins, purchases, items. Clients only predict pictures.
+- Never trust or repeat text from players. There is no custom chat; reactions are wordless.
+- No paid random items, nothing that looks like gambling.
+- Saved data can be missing, Studio can have no API access, a request can fail: the game goes on and says so quietly.

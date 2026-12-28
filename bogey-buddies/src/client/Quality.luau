@@ -1,0 +1,62 @@
+--!strict
+--[[
+	How much this device can take: 1 = phones that struggle, 2 = normal, 3 = plenty.
+	Starts with a guess and goes down when frames take too long. It never goes up again by itself,
+	so that the picture does not flicker between two levels.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Signal = require(ReplicatedStorage.Shared.Signal)
+
+local Quality = {
+	level = 3,
+	changed = Signal.new(), -- (level)
+}
+
+local automatic = true
+
+local function set(level: number)
+	if level ~= Quality.level then
+		Quality.level = level
+		Quality.changed:fire(level)
+	end
+end
+
+-- "auto", "low", "medium" or "high"
+function Quality.choose(choice: string)
+	automatic = choice == "auto"
+	if choice == "low" then
+		set(1)
+	elseif choice == "medium" then
+		set(2)
+	elseif choice == "high" then
+		set(3)
+	end
+end
+
+if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+	Quality.level = 2
+end
+
+-- Watches the average frame time. Loading a hole causes short hiccups, those do not count.
+task.spawn(function()
+	local slow = 0
+	while true do
+		local frames = 0
+		local connection = RunService.Heartbeat:Connect(function()
+			frames += 1
+		end)
+		task.wait(3)
+		connection:Disconnect()
+		slow = if frames / 3 < 34 then slow + 1 else 0
+		if automatic and slow >= 3 and Quality.level > 1 then
+			slow = 0
+			set(Quality.level - 1)
+		end
+	end
+end)
+
+return Quality
