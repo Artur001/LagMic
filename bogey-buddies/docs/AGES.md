@@ -98,21 +98,21 @@ Average strokes per hole (10 for a hole that is not finished):
 
 | | No help | A little help | Lots of help |
 |---|---|---|---|
-| Child | 4.55 | 4.04 | **3.05** |
-| Casual adult | 2.15 | **1.99** | 1.69 |
-| Expert | **1.85** | 1.67 | 1.49 |
+| Child | 4.54 | 4.04 | **3.05** |
+| Casual adult | 2.19 | **2.04** | 1.74 |
+| Expert | **1.83** | 1.67 | 1.48 |
 
-A child with lots of help needs 1.06 strokes per hole more than a casual adult with the usual help; the goal was 1.5. By course:
-Clover Hills 0.7, Midnight Manor 0.8, Frosty Hollow 1.0, Neon Nebula 1.4, Cannonball Cove 1.5. It finishes 99.6 % of all holes, without
+A child with lots of help needs 1.01 strokes per hole more than a casual adult with the usual help; the goal was 1.5. By course:
+Clover Hills 0.7, Midnight Manor 0.8, Frosty Hollow 1.0, Cannonball Cove 1.2, Neon Nebula 1.4. It finishes 99.6 % of all holes, without
 any help 98 %.
 
 What is behind these numbers, honestly: nobody has measured real children. Somebody who sees a line is assumed to pull back and
 forth, to keep the best of three looks and then to have 30 % of the usual error left in the hand that lets go. With the short
 line only the direction gets better that way. A child that never looks at the line and only profits from the cup that pulls needs
-4.17 strokes, a little less than without any help. The line does the work, not the cup.
+4.16 strokes, a little less than without any help. The line does the work, not the cup.
 
-The largest gap between a child with help and an adult is on Ring Road (nebula_4) with 3.2 strokes; then come Meteor Belt (nebula_8),
-Three Mills (clover_8) and The Sock Kraken (cove_9) with a little over 2. Three Mills is also the hole that a child without help
+The largest gap between a child with help and an adult is on Ring Road (nebula_4) with 3.2 strokes; then come Meteor Belt (nebula_8), Three Mills
+(clover_8), The Icicle Organ (frost_8) and Robot Works (nebula_5) with a little over 2. Three Mills is also the hole that a child without help
 fails most often, one time in seven.
 
 `rosim tests/ages_players.luau 60 clover_1 clover_2` makes these numbers again, `tests/ages.spec.luau` checks the goal on the small
