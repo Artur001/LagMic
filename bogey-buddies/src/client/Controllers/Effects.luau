@@ -56,7 +56,7 @@ local ACE_SECONDS = 2.8
 local ALWAYS = { "putt", "bounce", "land", "kick", "sparks", "splash", "drop", "poof", "back", "confetti" }
 
 -- What the engineer of a course may call things that throw a ball back.
-local SPRINGY = { "bump", "tramp", "spring", "mushroom", "drum", "cushion", "button" }
+local SPRINGY = { "bump", "tramp", "spring", "toadstool", "duck", "drum", "cushion", "button" }
 
 local Effects = {}
 
