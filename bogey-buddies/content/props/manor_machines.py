@@ -116,10 +116,10 @@ def clock(p):
     """A grandfather clock over a lane 8 wide: 8.4 between its sides, 10.4 high inside, 25 studs tall. A dial with a
     sleepy moustache, hands that turn, cog wheels on both sides."""
     p.handmade = 0
-    wood, light = "7B4A8F", "9A66AE"
+    wood, light, trim = "A8603F", "D08A55", "4B3A8F"
     for side in p.mirror("x"):
         p.box((2.0, 11.4, 4.6), foot=(5.25, -0.6, 0), bevel=0.25, color=wood, solid="Wood")
-        p.box((2.7, 1.8, 5.4), foot=(5.35, -0.6, 0), bevel=0.25, color=VELVET, solid="Wood")
+        p.box((2.7, 1.8, 5.4), foot=(5.35, -0.6, 0), bevel=0.25, color=trim, solid="Wood")
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, -2.35), bevel=0.12, color=light)
         p.box((1.1, 7.0, 0.3), at=(5.3, 5.9, 2.35), bevel=0.12, color=light, parts=False)
         turn = p.decor("Spin", (7.0, 6.6, 0), (1, 0, 0), period=9)
@@ -127,9 +127,9 @@ def clock(p):
             p.prism(gear(2.1, 9), 0.5, bevel=0.1, look="gloss", color=BRASS, decor=turn, parts=[block((0.8, 3.7, 0.5), rot=(0, 0, a)) for a in (0, 60, 120)])
         p.box((1.0, 3.2, 1.0), foot=(6.0, 20.2, -1.4), bevel=0.2, color=light)
         p.ball(0.8, at=(6.0, 23.8, -1.4), detail=3, **GOLD)
-    p.box((13.4, 1.5, 5.8), at=(0, 11.4, 0), bevel=0.3, color=VELVET)
+    p.box((13.4, 1.5, 5.8), at=(0, 11.4, 0), bevel=0.3, color=trim)
     p.box((12.4, 8.6, 4.8), at=(0, 16.2, 0), bevel=0.35, color=wood)
-    p.box((13.6, 1.0, 5.8), at=(0, 20.6, 0), bevel=0.28, color=VELVET)
+    p.box((13.6, 1.0, 5.8), at=(0, 20.6, 0), bevel=0.28, color=trim)
     peak = [(-6.2, 0), (6.2, 0), (4.6, 1.5), (2.4, 2.1), (1.2, 4.0), (0, 4.6), (-1.2, 4.0), (-2.4, 2.1), (-4.6, 1.5)]
     p.prism(peak, 3.6, at=(0, 21.0, 0), bevel=0.25, color=wood, parts=[block((11.4, 1.5, 3.6), (0, 0.75, 0)), block((4.4, 2.0, 3.5), (0, 1.8, 0)), block((2.2, 3.2, 3.5), (0, 2.9, 0))])
     p.prism(star(0.95), 0.6, at=(0, 23.2, -1.8), look="neon", color=FLAME, parts=[orb((0.75, 0.75, 0.4))])
@@ -428,9 +428,9 @@ def _wall(name, lit):
     def build(p):
         """A piece of papered wall, 14 long and 10 high, for the side of a lane."""
         p.handmade = 0
-        p.box((14, 9.6, 0.8), foot=(0, 0, 0), bevel=0.08, color=PLUM)
+        p.box((14, 9.6, 0.8), foot=(0, 0, 0), bevel=0.08, color="8C3F68")
         for i in range(4):
-            p.box((1.5, 7, 0.9), foot=(-5.25 + 3.5 * i, 2.4, 0), bevel=0.04, color="8D62C4", parts=False)
+            p.box((1.5, 7, 0.9), foot=(-5.25 + 3.5 * i, 2.4, 0), bevel=0.04, color="A4547E", parts=False)
         p.box((14.2, 2.6, 1.3), foot=(0, 0, 0), bevel=0.14, color=BONE)
         p.box((14.4, 0.6, 1.6), foot=(0, 2.4, 0), bevel=0.12, color=LILAC)
         p.box((14.6, 0.8, 1.7), foot=(0, 9.5, 0), bevel=0.16, color=BONE)

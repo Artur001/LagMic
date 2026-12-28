@@ -193,7 +193,7 @@ local function addBand(sketch: Sketch, band: Recipes.Band, colours: { Color3 }, 
 			add(sketch, slice, function(bit, time)
 				local at = time * 5 - along * 6 + phase
 				local shift = if band.move == "Jump"
-					then math.sin(math.floor(time * 18) * 12.9 + index * 78.2 + phase) * 0.4
+					then math.sin(math.floor(time * 7) * 12.9 + index * 78.2 + phase) * 0.4
 					elseif band.move == "Twist" then math.sin(at) * 0.36
 					else math.sin(at) * 0.2
 				bit.gui.Position = UDim2.fromScale(x, y + shift * STUD)

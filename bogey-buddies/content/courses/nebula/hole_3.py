@@ -5,7 +5,7 @@ import math
 from golfkit import outline, track
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, neon_line, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, bar, loop_boost, neon_line, sky
 
 
 @hole("nebula_3", "Loop the Loop", par=2, hint="Follow the arrows all the way round.")
@@ -16,13 +16,14 @@ def loop_the_loop(h):
     right = deck.lane((3, -13), width=6).straight(4)
     left = deck.lane((-5, -13), width=6).straight(6)
     loop = track.loop(h, right.end(), radius=6.5)
+    loop_boost(h, loop)
     green = h.deck(**FELT)
     out = green.lane(loop.end(), width=6).straight(12).straight(26)
     x, z = out.xz(-13)
     green.rect(x, z, 17, 26)
     green.patch(out.stretch(5, 11), "Rough")
     calm = green.lane(left.end(), width=6).left(35, 7).right(35, 7).straight(17).right(50, 8).straight(11)
-    out.cup(-11, -1.2)
+    out.cup(-10, -2)
     green.rail(outline.rect(6, -45, 60, 70), 1.9)
     h.connect(left.at(-1), calm.at(1))
     h.island()
@@ -50,7 +51,6 @@ def loop_the_loop(h):
     h.place("glow_star", (top, high + 11.2, middle, 0, 0, 8), scale=1.9, tint="FFE27A", solid=False)
     h.stand("robot_dizzy", -13, -42, turn=215)
     h.stand("neon_arrow", -13, -8, turn=180, tint=PINK, scale=1.1)
-    h.stand("moon_cheese", -16, -40, turn=60, scale=1.3)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 2, clumps=2, scale=(0.8, 1.4))
     h.scatter("crater_small", 2, scale=(0.6, 1.3))
     h.stand("nut_big", 13, -14, turn=20)

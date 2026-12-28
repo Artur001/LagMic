@@ -40,6 +40,9 @@ def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, aroun
     for record, size in h.prop_sizes():
         x, _, z = record["at"][:3]
         h.land.taken.append((x, z, max(size[0], size[2]) / 2 * record.get("scale", 1)))
+    # No round tree tops beside the tee, where they would fill half the picture.
+    tee = [(h.tee[0] + side, h.tee[2] - 1, 11) for side in (-15, 15)]
+    h.land.taken.extend(tee)
     h.scatter(
         ["tree_a", "tree_b", "tree_c"],
         trees,
@@ -50,6 +53,7 @@ def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, aroun
         seed=seed,
         region=region,
     )
+    h.land.taken = [place for place in h.land.taken if place not in tee]
     h.scatter(["bush_a", "bush_b", "bush_a"], bushes, clumps=3, scale=(0.75, 1.15), keep_off=3, seed=seed + 1, region=region)
     h.scatter(
         ["flowers_a", "flowers_b", "tulips"], flowers, clumps=3, scale=(0.8, 1.15), keep_off=around, seed=seed + 2, region=region
@@ -63,6 +67,11 @@ def sky(h, *places):
     """Cotton clouds: (name, x, y, z, turn, scale)."""
     for name, x, y, z, turn, scale in places:
         h.place(f"cloud_{name}", (x, y, z, 0, turn, 0), scale)
+
+
+def float_(h):
+    """A motion for what hangs in the sky: slowly up and down."""
+    return h.decor("Slide", (0, 0, 0), (0, 2.2, 0), 9)
 
 
 def fence(h, x, z, turn, count):

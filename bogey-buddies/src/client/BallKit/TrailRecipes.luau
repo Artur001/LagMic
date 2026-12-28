@@ -304,6 +304,32 @@ local recipes: { [string]: Recipe } = {
 			},
 		},
 	},
+	gilded = {
+		bands = {
+			{
+				colours = { 1, 2 },
+				width = 0.3,
+				life = 0.8,
+				longest = 16,
+				clear = 0.05,
+				glow = 0.8,
+				taper = 0.2,
+			},
+		},
+		flocks = {
+			{
+				sprite = "star",
+				colours = { 1, 2 },
+				perStud = 0.5,
+				life = { 0.5, 1.1 },
+				speed = { 0.3, 1.2 },
+				size = { 0.34, 0.05 },
+				up = 0.8,
+				turn = 60,
+				glow = 0.9,
+			},
+		},
+	},
 	aurora = {
 		bands = { curtain(1, { 1 }), curtain(2, { 1, 2 }), curtain(3, { 2, 3 }), curtain(4, { 3 }) },
 		flocks = {

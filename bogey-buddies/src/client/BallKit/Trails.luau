@@ -48,6 +48,7 @@ local TAU = 2 * math.pi
 local AMOUNT = { 0.35, 0.7, 1 } -- of particles, by quality
 local MOST_AT_ONCE = 5
 local SINK_TIME, SINK_DEPTH = 0.35, 0.12
+local JUMP_EVERY = 0.15 -- seconds; faster would flicker
 local PARKED = CFrame.new(0, 3000, 0) -- out of everybody's sight
 
 local FLUTTER = NumberSequence.new({
@@ -340,7 +341,7 @@ function Trails.step(
 	end
 	if step.travelled > 0 then
 		local time = step.time
-		local jumps = time - self.lastJump > 0.03
+		local jumps = time - self.lastJump > JUMP_EVERY
 		if jumps then
 			self.lastJump = time
 		end

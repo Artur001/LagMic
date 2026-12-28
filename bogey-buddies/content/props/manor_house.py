@@ -11,7 +11,7 @@ from golfkit.shapes import block, orb, rod, softened, star, triangle
 
 from .manor_scenery import BERRY, BONE, FLAME, LILAC, MIDNIGHT, MINT, MOSS, PAGE, PLUM, PUMPKIN, VELVET
 
-WALL, ROOF, WARM = "8D6BC2", "4A3D94", "FFB94D"
+WALL, ROOF, WARM = "B0587F", "4A3D94", "FFB94D"
 
 
 def window(p, at, wide=1.5, high=2.2, lean=0.0, frame=PAGE, cross=False):
@@ -58,9 +58,9 @@ def tabs(p, count, wide, z):
 @prop("haunt_house", file="manor")
 def house(p):
     """The crooked paper house, 18 studs wide and 24 high. Two storeys that lean apart, a tower, a crooked chimney."""
-    p.box((11.5, 8.6, 8), foot=(0, 0, 0), taper=(1.12, 1), rot=(0, 0, 1.5), bevel=0.12, color=WALL, parts=[block((12.0, 8.6, 8))])
+    p.box((11.5, 8.6, 8), foot=(0, 0, 0), taper=(1.12, 1), rot=(0, 0, 1.5), bevel=0.12, color="3F8F8C", parts=[block((12.0, 8.6, 8))])
     p.box((13.6, 0.7, 9), at=(-0.1, 8.7, 0), rot=(0, 0, -1), bevel=0.14, color=PAGE)
-    p.box((12.8, 5.4, 8.2), foot=(-0.2, 8.9, 0), taper=(1.08, 1), rot=(0, 0, -2.5), bevel=0.12, color="9C7ACF", parts=[block((13.2, 5.4, 8.2))])
+    p.box((12.8, 5.4, 8.2), foot=(-0.2, 8.9, 0), taper=(1.08, 1), rot=(0, 0, -2.5), bevel=0.12, color="5BAAA0", parts=[block((13.2, 5.4, 8.2))])
     gable(p, 14.6, 7.4, 8.6, (0.1, 14.2, 0), -4)
     gable(p, 5.4, 4.2, 3.4, (-2.6, 14.4, -3.6), 4, BERRY, 0.5)
     turret(p, (8.4, 0, 1.2), 4.4, 14.5, 9.5, -3)

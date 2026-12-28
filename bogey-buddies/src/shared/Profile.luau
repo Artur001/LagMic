@@ -18,6 +18,9 @@ export type Settings = {
 	otherAims: boolean, -- show where others aim
 	reduceMotion: boolean,
 	quality: string, -- auto, low, medium, high
+	captions: boolean, -- show sounds as small pictures
+	ghost: boolean, -- a ghost of the own best round, when alone
+	refusals: number, -- how often somebody said no when the game offered help
 	help: string, -- big: long aim preview and a cup that pulls a little; some: short preview; none
 }
 
@@ -41,8 +44,10 @@ export type Profile = {
 		strokes: number,
 		aces: number,
 		friendMatches: number, -- together with at least one friend
+		boldCourses: number, -- with the stamp of every hole
 	},
 	best: { [string]: { strokes: number, medal: string } }, -- by course, complete rounds only
+	stamps: { [string]: number }, -- by course, one bit for every hole whose bold line was equalled (Shared/Mastery)
 	missions: { day: number, list: { Mission }, played: boolean }, -- played: finished a match on that day
 	visits: number,
 	lastDay: number, -- days since 1970, for the daily gift
@@ -69,10 +74,22 @@ function Profile.new(): Profile
 			otherAims = true,
 			reduceMotion = false,
 			quality = "auto",
+			captions = false,
+			ghost = false,
+			refusals = 0,
 			help = "some",
 		},
-		stats = { matches = 0, wins = 0, holes = 0, strokes = 0, aces = 0, friendMatches = 0 },
+		stats = {
+			matches = 0,
+			wins = 0,
+			holes = 0,
+			strokes = 0,
+			aces = 0,
+			friendMatches = 0,
+			boldCourses = 0,
+		},
 		best = {},
+		stamps = {},
 		missions = { day = 0, list = {}, played = false },
 		visits = 0,
 		lastDay = 0,

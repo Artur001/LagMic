@@ -15,6 +15,7 @@ local Channel = require(script.Parent.Channel)
 local Content = require(Shared.Content)
 local Data = require(script.Parent.Data)
 local Feats = require(script.Feats)
+local Mastery = require(Shared.Mastery)
 local Match = require(script.Parent.Match)
 local Missions = require(Shared.Missions)
 local Profile = require(Shared.Profile)
@@ -33,6 +34,8 @@ local GIFTS = { 30, 40, 50, 60, 70, 80, 150 }
 local GIFT_DELAY = 5 -- seconds after joining: first things first
 local FIRST_MATCH = 50 -- of a day
 local BEST_ROUND = 30
+local NO_HELP = 0.1 -- extra share of the coins of a hole for those who play without any help
+local STAMP = 25 -- for the bold line of a hole, once
 local MEDAL_COINS: { [string]: number } = { [""] = 0, bronze = 40, silver = 80, gold = 160 }
 local KIND_WORDS = { Skin = "ball", Hat = "hat", Trail = "trail", Celebration = "celebration" }
 local KIND_ICONS = { Skin = "ball", Hat = "hat", Trail = "trail", Celebration = "celebrate" }
@@ -228,7 +231,8 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 	if not player or score.strokes == 0 then
 		return -- somebody who is away does not earn anything
 	end
-	local par = Content.hole(Match.setup().holes[number]).par
+	local id = Match.setup().holes[number]
+	local par = Content.hole(id).par
 	local hits = math.max(Feats.hits(racer), score.strokes)
 	if hits > score.strokes then
 		thrown[racer.userId] = thrown[racer.userId] or {}
@@ -244,7 +248,15 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 			coins = math.max(math.floor(Rules.holeCoins(score.outcome, score.strokes, par) * rate + 0.5), 1),
 		},
 	}
+	if racer.record:GetAttribute("Help") == "none" then
+		local extra = math.floor(reasons[1].coins * NO_HELP + 0.5)
+		if extra > 0 then
+			table.insert(reasons, { text = "Without help", coins = extra })
+		end
+	end
 	withFriends(racer, reasons)
+	-- Items and the second try after "Restart" do not make a bold line.
+	local bold = holed and not Match.mode().items and hits <= Mastery.target(Content.hole(id) :: any)
 	local coins = 0
 	for _, reason in reasons do
 		coins += reason.coins
@@ -258,7 +270,15 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 				stats.holes += 1
 				stats.aces += if hits == 1 then 1 else 0
 			end
-			return table.clone(reasons)
+			local paid = table.clone(reasons)
+			if bold and Mastery.stamp(profile, id) then
+				table.insert(paid, { text = "Bold line", coins = STAMP })
+				local course = Content.hole(id).course
+				if Mastery.count(profile, course) == Mastery.HOLES then
+					stats.boldCourses += 1
+				end
+			end
+			return paid
 		end)
 	)
 	noteEarned(racer.userId, coins)

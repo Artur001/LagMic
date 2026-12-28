@@ -244,6 +244,53 @@ test("somebody with a lot of help earns, but not for the leaderboards", function
 	game:finish()
 end)
 
+test("playing without help pays a little more, and bold lines give stamps once", function()
+	local game = launch({ studio = false })
+	local ana = join(game, "Ana", { userId = 551 })
+	waitLoaded(ana)
+	set(ana, "Help", "none")
+	local Mastery = shared(game, "Mastery")
+	-- One stamp is missing in this course.
+	change(ana, function(profile)
+		profile.stamps = { clover = 2 ^ Mastery.HOLES - 2 }
+	end)
+	check(playUntil(game, "HoleResult"), "hole 1")
+	game:run(0.5)
+	local reward, texts = last(ana, "Reward"), {}
+	for _, reason in reward.reasons do
+		texts[reason.text] = reason.coins
+	end
+	check(texts["Without help"] and texts["Without help"] >= 1, "coins for playing without help")
+	local profile = profileOf(ana)
+	local card = racerOf(ana).holes[1]
+	local bold = card.outcome == "Holed" and card.score <= 1
+	equal(profile.stamps.clover, if bold then 511 else 510, "stamps")
+	equal(texts["Bold line"], if bold then 25 else nil, "coins for the stamp")
+	equal(profile.stats.boldCourses, if bold then 1 else 0, "whole courses")
+	game:finish()
+end)
+
+test("saved stamps and new settings come back, nonsense does not", function()
+	local game = launch({ studio = false })
+	local Clean = game:service("Data")
+		and game.server:exec(function(env)
+			return env.require(env.game:GetService("ServerScriptService").Server.Services.Data.Clean)
+		end)
+	local profile = Clean.profile({
+		stamps = { clover = 7, cove = 9999, manor = "x", ["bad key!"] = 3 },
+		settings = { captions = true, ghost = "yes", refusals = 7 },
+	})
+	equal(profile.stamps.clover, 7, "clover")
+	equal(profile.stamps.cove, 511, "cove")
+	equal(profile.stamps.manor, nil, "manor")
+	equal(profile.stamps["bad key!"], nil, "bad key")
+	equal(profile.settings.captions, true, "captions")
+	equal(profile.settings.ghost, false, "ghost")
+	equal(profile.settings.refusals, 2, "refusals")
+	equal(next(Clean.profile({ stamps = 5 }).stamps), nil, "damaged")
+	game:finish()
+end)
+
 test("a private server pays, but not for the leaderboards", function()
 	local game = launch({ studio = false, privateServerId = "secret", privateServerOwnerId = 531 })
 	local ana = join(game, "Ana", { userId = 531 })
@@ -355,7 +402,7 @@ test("levels bring gifts and unlock things", function()
 	check(toasted(ana, "You earned a new"), "and says what")
 	equal(ana:mine("Level"), 2, "everybody sees it")
 	equal(profileOf(ana).coins, 100 + reward.coins, "with the gift")
-	equal(profileOf(ana).xp, 95 + 40, "gifts are no experience")
+	equal(profileOf(ana).xp, 95 + 40 + 25, "hole and bold line count, gifts are no experience")
 	game:finish()
 end)
 

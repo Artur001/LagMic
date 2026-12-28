@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
+local Mastery = require(Shared.Mastery)
 local Missions = require(Shared.Missions)
 local Profile = require(Shared.Profile)
 
@@ -61,6 +62,9 @@ local SETTINGS: { [string]: Checker } = {
 	otherAims = yesOrNo,
 	reduceMotion = yesOrNo,
 	quality = oneOf("auto", "low", "medium", "high"),
+	captions = yesOrNo,
+	ghost = yesOrNo,
+	refusals = between(0, 2),
 	help = oneOf("big", "some", "none"),
 }
 
@@ -127,6 +131,15 @@ function Clean.profile(saved: unknown): Profile.Profile
 				strokes = math.floor(strokes),
 				medal = if medal == "gold" or medal == "silver" or medal == "bronze" then medal else "",
 			}
+		end
+	end
+
+	left = KEYS
+	for course, bits in tableOf(raw.stamps) do
+		local stamps = number(bits, 0, 2 ^ Mastery.HOLES - 1)
+		if isKey(course) and stamps and left > 0 then
+			left -= 1
+			profile.stamps[course] = math.floor(stamps)
 		end
 	end
 

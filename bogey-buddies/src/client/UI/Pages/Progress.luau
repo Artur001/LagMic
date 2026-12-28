@@ -12,6 +12,7 @@ local Colours = require(ReplicatedStorage.Shared.Colours)
 local Content = require(ReplicatedStorage.Shared.Content)
 local CoursePicture = require(script.Parent.Parent.CoursePicture)
 local Kit = require(script.Parent.Parent.Kit)
+local Mastery = require(ReplicatedStorage.Shared.Mastery)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Parts = require(script.Parent.Parts)
 local Profile = require(ReplicatedStorage.Shared.Profile)
@@ -296,7 +297,11 @@ local function newMedals(parent: Frame): Section
 			for place, shade in shades do
 				shade.Visible = place > won
 			end
-			best.Text = if record then `Best round: {record.strokes} hits` else "Not played to the end yet"
+			local bold = Mastery.count(profile, course.id)
+			best.Text = if record
+				then `Best round: {record.strokes} hits. Bold lines: {bold} of {Mastery.HOLES}`
+				elseif bold > 0 then `Bold lines: {bold} of {Mastery.HOLES}`
+				else "Not played to the end yet"
 			local target = MEDALS[won + 1]
 			nextOne.Text = if target
 				then `{NAMES[target]}: all {#course.holes} holes with {hitsFor(target, par)} hits or less`

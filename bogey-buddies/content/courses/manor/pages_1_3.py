@@ -3,21 +3,21 @@
 from golfkit import outline
 from golfkit.course import hole
 
-from .looks import MINT, face, floor, mirrors, spot, towards, wild_paper
+from .looks import book_land, face, floor, mirrors, welcome, wild_paper
 
 
 @hole("manor_1", "Page One", par=2, hint="Around the pumpkin bed, left or right.")
 def page_one(h):
     deck = floor(h)
-    lane = deck.lane(width=9).straight(15).left(55, 15).right(55, 15).straight(10).tee()
+    lane = deck.lane(width=9.6).straight(15).left(55, 15).right(55, 15).straight(10).tee()
     deck.circle(*lane.xz(-1), 9)
-    lane.cup(-1)
+    lane.cup(-1, dish=0.35)
     # The bed in the bend: the inner way is short and narrow, the outer one wide and easy.
     bed = lane.xz(28, 0.9)
     deck.cut(outline.ellipse(*bed, 1.4, 2.7, lane.heading(28)))
     deck.rail(lane.stretch(40, 60), 1.7)
     x, z = lane.xz(-1)
-    h.island(shape=outline.ellipse(x, z - 20, 25, 13), hills=[(x, z - 21, 15, 2.2)])
+    book_land(h, (-12, -40), popups=[(-44, -48, 2.2), (-40, -22, 1.6), (24, -36, 2.0)], shape=outline.ellipse(x, z - 20, 25, 13), hills=[(x, z - 21, 15, 2.2)])
 
     # The book opens: two pages stand up behind the crooked house.
     h.stand("haunt_pages_night", x, z - 31, 180, up=-1.5)
@@ -37,6 +37,7 @@ def page_one(h):
     h.stand("haunt_tree_b", -17, -13, 160, 1.25)
     h.stand("haunt_tree_a", x + 17, z - 12, 0, 1.2)
     h.stand("haunt_vine", x + 13, z - 5, 40)
+    welcome(h, ("haunt_tuft", 7.6, -5, 1.1), ("haunt_tuft", -8, 0.5, 1), ("haunt_tuft", 9, -20, 1.2))
     wild_paper(h, trees=5, pumpkins=4, small=8, seed=3)
     h.sound("manor", (x, 8, z - 14), 60)
     h.flyover = [(x + 15, 14, z + 20, x, 9, z - 18), (9, 9, -12, -9, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
@@ -51,9 +52,9 @@ def bookworm_bend(h):
     # The worm has eaten a way through the shelf, straight from the tee to the green, 3.4 wide.
     worm = deck.lane((4, -9.5), heading=-50.7, width=3.4).straight(31)
     deck.tee(-3.2, -3.6)
-    deck.cup(37, -31.2)
+    deck.cup(36.5, -31.6, dish=0.3)
     deck.cut(outline.circle(18, -31.2, 1.2))
-    h.island(shape=outline.rect(12, -46, 50, 22), wild=0.5)
+    book_land(h, (14, -28), popups=[(-26, -52, 2.0), (56, -58, 1.8)], shape=outline.rect(12, -46, 50, 22), wild=0.5)
 
     h.stand("haunt_atlas", -4.6, -37, 180 + 45, up=0.2)
     h.place("haunt_wormhole", worm.at(11.5))
@@ -73,7 +74,9 @@ def bookworm_bend(h):
     h.place("haunt_wall_candle", (18, 1.3, -31.2, 0, 0, 0), scale=1.1, solid=False)
     h.scatter(["haunt_books_a", "haunt_books_b", "haunt_candles"], 5, scale=(0.7, 1.1), keep_off=3.5, seed=5)
     h.scatter(["haunt_page_leaf", "haunt_pumpkin_3_plain"], 8, scale=(0.7, 1), seed=2)
+    welcome(h, ("haunt_tuft", 8, 1, 1.1), ("haunt_candles", -10, 1.5, 1), ("haunt_tuft", -8.6, -3.5, 1))
     h.light((-1, 9, -30), "FFC878", 22)
+    h.gallery = (31.5, 1.6, -16, 0, -3.5, 0)
     h.sound("manor", (10, 8, -40), 60)
     h.flyover = [(20, 12, -27, 38, 1, -32), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
@@ -87,10 +90,10 @@ def mirror_mirror(h):
     walk = balcony.lane((18, -5), width=8).straight(17).left(80, 12).straight(8)
     balcony.circle(*walk.xz(-1), 8.5)
     balcony.rail(walk.stretch(15, 60), 1.9)
-    walk.cup(-1)
+    walk.cup(-1, dish=0.35)
     mirrors(h, lane.at(28.6), walk.at(1.4))
     x, z = walk.xz(-1)
-    h.island(shape=outline.rect(4, -44, 50, 30), wild=0.6)
+    book_land(h, (2, -30), popups=[(-32, -58, 2.2), (40, -26, 1.8), (37, -58, 2.2)], shape=outline.rect(4, -44, 50, 30), wild=0.6)
 
     h.place("haunt_moon_carpet", lane.at(20))
     h.place("haunt_moon_carpet", walk.at(8.5))
@@ -107,6 +110,7 @@ def mirror_mirror(h):
     face(h, "haunt_armchair", 27.5, -30, (18, -20), 1.1)
     h.stand("haunt_tree_b", x - 17, z - 4, 150, 1.2)
     h.place("haunt_bats", (24, 20, -42, 0, 180, 0))
+    welcome(h, ("haunt_tuft", 7, 1.5, 1.2), ("haunt_mushrooms", 9, -12, 1.3), ("haunt_tuft", 7, -13, 1.1), ("haunt_books_b", 11.5, -5, 0.9))
     wild_paper(h, trees=5, pumpkins=4, small=7, seed=8)
     h.sound("manor", (0, 8, -30), 60)
     h.flyover = [(23, 16, -16, x - 4, 9, z - 8), (10, 12, 0, -6, 3, -24), (0, 7.6, 11, 0, 1.0, -14)]

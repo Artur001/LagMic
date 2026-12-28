@@ -115,7 +115,8 @@ def hay_stack(p):
     p.prism(
         front, 7.6, look="hay", bevel=0.4, material="Grass",
         parts=[
-            *(block((3.5, 3.4, 7.6), (x * 3.5, 1.2, 0), color=STRAW) for x in (-1, 1)), block((7.4, 1.9, 7.6), (0, 3.7, 0), color=STRAW),
+            *(orb((2.3, 3.0, 4.6), (x * 3.7, 1.0, 0), color=STRAW) for x in (-1, 1)), *(block((2.6, 3.4, 7.4), (x * 3.05, 1.2, 0), color=STRAW) for x in (-1, 1)),
+            block((7.4, 1.9, 7.6), (0, 3.7, 0), color=STRAW),
         ],
     )  # fmt: skip
     for x in (-1, 1):
@@ -124,7 +125,8 @@ def hay_stack(p):
     for y, radius, high in ((4.0, 5.9, 2.0), (5.8, 4.7, 1.9), (7.5, 3.3, 1.7), (9.0, 1.9, 1.5)):
         p.lathe(
             [(0, y), (radius * 0.86, y), (radius, y + high * 0.2), (radius * 0.8, y + high), (0, y + high)], bevel=0.25, segments=22, look="hay",
-            material="Grass", warp=_shaggy, parts=[rod(radius * 0.93, high, (0, y + high / 2, 0), color=STRAW)],
+            material="Grass", warp=_shaggy,
+            parts=[orb((radius * 1.02, high * 0.95, radius * 1.02), (0, y + high * 0.35, 0), color=STRAW)],
         )  # fmt: skip
         p.torus(radius * 0.93, 0.16, at=(0, y + high * 0.42, 0), axis="y", segments=16, color="D99A3A", parts=False)
     p.solid("Cylinder", "Rough", (6, 9.6, 9.6), at=(0, 7.2, 0), rot=(0, 0, 90))

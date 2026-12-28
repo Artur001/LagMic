@@ -222,6 +222,20 @@ def inlay(h, points, color, width=0.35, closed=False, up=0.05, look="neon", name
         h.scenery(name, flat, parts=[part])
 
 
+def wide_boost(h, at, length, power):
+    """Boosters are 4 wide. In a lane 6 wide this catches the balls that hug a rail as well: nobody understands why the
+    arrows should not work for them."""
+    base = frames.to_matrix(tuple(at))
+    for side in (-2.55, 2.55):
+        spot = base @ frames.to_matrix((side, -0.22, 0, 0, 0, 0))
+        h.solid("Box", "Boost", frames.to_frame(spot), (1.1, 0.5, length), power=power)
+
+
+def loop_boost(h, loop):
+    """The same for the booster in front of a loop."""
+    wide_boost(h, loop.at(loop.run_up - 4.3, lying=True), 8, loop.power)
+
+
 def bar(h, a, b, thick, color, look="metallic", name="bars"):
     """A strut from a to b, for scaffolds that have to fit a hole exactly."""
     _bar(h, name, a, b, thick, color, look)

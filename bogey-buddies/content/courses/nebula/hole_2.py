@@ -47,7 +47,7 @@ def moon_hop(h):
     # Three hoops of neon hang exactly where a well hit ball flies: they show the way over the crater, and it feels grand
     # to go through them.
     _, lip, edge = ramp.end()[:3]
-    for t, color, size in ((0.3, PINK, 2.0), (0.62, CYAN, 2.2), (0.92, LIME, 2.4)):
+    for t, color, size in ((0.16, PINK, 1.9), (0.38, CYAN, 2.1), (0.6, LIME, 2.3)):
         up, along = 36 * math.sin(math.radians(22)), 36 * math.cos(math.radians(22))
         cy, cz = lip + 0.6 + up * t - 47.5 / 2 * t * t, edge - along * t
         ring = [

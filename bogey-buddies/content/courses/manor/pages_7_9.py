@@ -3,7 +3,7 @@
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .looks import face, floor, ghost_gate, page_turn, rug, spot, swinging, way_out, wild_paper
+from .looks import book_land, face, floor, ghost_gate, mousehole, page_turn, ring, rug, spot, swinging, way_out, welcome
 
 
 @hole("manor_7", "Upstairs, Downstairs", par=3, hint="Fall into the mirror and fly over the stairs.")
@@ -33,13 +33,15 @@ def upstairs_downstairs(h):
     h.place("haunt_floor_mirror", (0, 0, -23.2, 0, 0, 0), solid=False)
     h.place("haunt_doorway", walk.at(36))
     swinging(h, walk.at(36), "haunt_chandelier", period=5)
-    h.island(around=[pit], shape=outline.rect(6, -40, 56, 84), wild=0.4)
+    h.place("haunt_down_arrow", (0, 11.4, -23.2, 0, 180, 0), solid=False)
+    book_land(h, (6, -44), popups=[(-34, -52, 2.8), (-30, -30, 2.4), (46, -48, 2.6)], around=[pit], shape=outline.rect(6, -40, 56, 84), wild=0.4)
 
     h.stand("haunt_stairs", 0, -38.4, 0, 1.0)
     h.stand("haunt_pages_hall", 2, -92, 180, up=2)
     h.place("haunt_portrait_egg", (-6.0, 4.4, -23.2, 0, -90, 0), solid=False)
     h.place("haunt_ghost_stuck", (-10.5, h.ground(-10.5, -38), -38, 0, -150, 0), scale=1.6)
     h.scatter(["haunt_books_b", "haunt_candles", "haunt_pumpkin_1_plain", "haunt_tree_c"], 6, keep_off=4, seed=3)
+    welcome(h, ("haunt_tree_a", -14, -10, 1.25), ("haunt_tree_b", -17, -20, 1.5), ("haunt_tree_c", 15, -22, 1.4))
     h.sound("manor", (0, 8, -40), 70)
     h.flyover = [(17, 23, -42, 0, 9, -74), (14, 24, -6, 0, 3, -27), (-1.5, 17.6, 11, -1.5, 11.0, -14)]
 
@@ -58,12 +60,15 @@ def long_hall(h):
     rug(deck, lane, 25.5, 8)
     rug(deck, lane, 40.5, 8)
     rug(deck, lane, 87, 4)
-    gadgets.conveyor(h, lane.at(63), length=8, speed=24, tint="C8446C")
-    h.place("haunt_carpet_rolls", lane.at(63))
+    gadgets.conveyor(h, lane.at(66), length=8, speed=24, tint="C8446C")
+    h.place("haunt_carpet_rolls", lane.at(66))
     h.place("haunt_doorway", lane.at(-15))
     swinging(h, lane.at(-15), "haunt_duster", period=5)
     x, z = lane.xz(-1)
-    h.island(shape=outline.rect(20, -94, 60, 18), wild=0.4)
+    # Straight across from the end of the corridor the mouse has its front door.
+    mousehole(h, lane.at(58.5, side=4, turn=90), ring(x, z, 8.9, 90))
+    book_land(h, (18, -54), popups=[(-24, -72, 2.4), (30, -40, 2.0), (56, -60, 2.2)], shape=outline.rect(20, -94, 60, 18), wild=0.4)
+    face(h, "haunt_mouse", 9.5, -55, (0, -30), 1.4)
 
     for i, prop in enumerate(("haunt_wall_window", "haunt_wall_plain", "haunt_wall_window")):
         h.stand(prop, 7.4, -12 - 14.4 * i, -90, up=-0.3)
@@ -80,7 +85,8 @@ def long_hall(h):
     h.scatter(["haunt_books_a", "haunt_candles", "haunt_pumpkin_2_plain", "haunt_page_leaf"], 5, keep_off=3, seed=9)
     h.scatter(["haunt_tree_c"], 3, scale=(0.8, 1.1), keep_off=5, seed=9)
     h.sound("manor", (0, 8, -40), 60)
-    h.sound("conveyor", (0, 1, -63), 25)
+    welcome(h, ("haunt_tuft", -7.5, 1, 1.2), ("haunt_candles", -9.5, -4, 1.1), ("haunt_tuft", 7.5, 0, 1.1))
+    h.sound("conveyor", (0, 1, -66), 25)
     h.flyover = [(36, 14, -66, 20, 3, -90), (-10, 13, 4, 1, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -124,7 +130,7 @@ def last_page(h):
     # His napkin catches balls that come down the slide too fast.
     tray.patch(outline.rect(x + 9.5, z, 5.5, 5, 90), "Sand", depth=0, look="fabric", color="C8446C")
     book = outline.rect(0, -22, 38, 58)
-    h.island(margin=8, around=[], shape=[book, outline.rect(x / 2 + 6, z - 3, 80, 30)], hills=[(0, -22, 46, -4)], wild=0.2)
+    book_land(h, (-14, -44), y=-0.6, popups=[(-60, -60, 2.0), (34, -56, 2.4)], margin=8, around=[], shape=[book, outline.rect(x / 2 + 6, z - 3, 80, 30)], hills=[(0, -22, 46, -4)], wild=0.2)
 
     h.place("haunt_giant_book", (0, level - 5.6, -22, 0, 0, 0))
     h.place("haunt_mansion", (0, level, front, 0, 180, 0))
@@ -132,6 +138,12 @@ def last_page(h):
     h.place("haunt_tray", (x, e.at(-1)[1], z, 0, 0, 0))
     h.place("haunt_giant_ghost", (x, e.at(-1)[1] - 11.2, z - 16.5, 0, 180, 0), scale=1.3)
     h.place("haunt_moon", (34, 40, front - 12, 0, 180, 0), scale=1.2)
+    # Small pop-ups on both pages beside the lane.
+    for prop, px, pz, turn, scale in (
+        ("haunt_tree_a", -13, -12, 170, 0.75), ("haunt_tree_c", -15.5, -20, 200, 0.75), ("haunt_hills_b", 13, -15, 175, 0.8),
+        ("haunt_tree_b", 14, -36, 190, 0.8), ("haunt_hills_b", -13, -38, 185, 0.8), ("haunt_tuft", 9, -4, 180, 1), ("haunt_tuft", -9, -3, 180, 1),
+    ):  # fmt: skip
+        h.place(prop, (px, level - 2.2, pz, 0, turn, 0), scale=scale, solid=False)
     h.sound("manor", (0, 8, -50), 70)
-    h.gallery = (x + 2, e.at(-1)[1] + 2.5, z + 17, 0, 0, 0)
+    h.gallery = (x - 18, e.at(-1)[1] + 2.5, z + 2, 0, -90, 0)
     h.flyover = [(-18, 24, -36, -46, 19, -88), (17, 25, -26, 0, 17, -75), (0, level + 7.6, 11, 0, level + 1, -14)]

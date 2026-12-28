@@ -1,23 +1,54 @@
-"""Hole 6: a breather. The lane runs into the edge of a big plate, and the ball spirals down to the cup."""
+"""Hole 6: a breather. The lane runs into the edge of a big plate, and the ball spirals down between three ducks that swim
+rounds. The bottom of the plate is level, so that the last little putt is up to the player."""
 
 import math
 
+import numpy as np
+from shapely.geometry import LineString
+
 from golfkit import outline
 from golfkit.course import hole
+from golfkit.deck import Feature
 
 from . import farm
 
 
-@hole("clover_6", "Duck Pond", par=2, hint="Round and round it goes. The ducks do it too.")
+def _plate(deck, x, z, rings, corners=10):
+    """A deep plate with flat facets, folded like paper: the plain version gets by with few parts. `rings` are
+    (radius, height above the bottom) from the inside out; the first ring is the level bottom."""
+    angles = 2 * math.pi * np.arange(corners) / corners
+    sides = np.column_stack([np.cos(angles), np.sin(angles)])
+    folds = [
+        [(x + r * math.cos(a), z + r * math.sin(a)) for a in angles + math.pi / corners]
+        for r in (radius / math.cos(math.pi / corners) for radius, _ in rings)
+    ]
+    radii, heights = zip(*rings, strict=True)
+
+    def height(points):
+        out = ((np.asarray(points) - (x, z)) @ sides.T).max(axis=1)
+        return np.interp(out, radii, heights) - heights[-1]
+
+    lines = [LineString([ring[i - 1], ring[i]]) for ring in folds for i in range(corners)]
+    lines += [LineString([a[i], b[i]]) for a, b in zip(folds, folds[1:], strict=False) for i in range(corners)]
+    places = np.array([point for ring in folds for point in ring])
+    deck._feature(Feature(height, outline.polygon(folds[-1]), lines=lines, seeds=places, coarse=places))
+
+
+@hole("clover_6", "Duck Pond", par=2, hint="Round and round, past the ducks, into the middle!")
 def duck_pond(h):
     deck = h.deck()
     lane = deck.lane(width=7).straight(33)
     x, z, radius = -9, -33, 12.5
     deck.circle(x, z, radius)
-    deck.bowl(x, z, 11.8, 2.2)
+    _plate(deck, x, z, ((3.8, 0.0), (8.0, 0.65), (11.6, 2.1)))
     deck.rail(outline.circle(x, z, radius + 1.5), 3)
     lane.tee(3)
     deck.cup(x, z)
+    swim = h.mover("Spin", (x, 0, z), (0, 1, 0), 15)
+    for turn in (0, 120, 240):
+        a = math.radians(turn)
+        spot = deck.at(x + 7.4 * math.cos(a), z - 7.4 * math.sin(a), turn)
+        h.place("duck_swimmer", spot, mover=swim)
     pond = outline.circle(x, z, 25.5) - outline.circle(x, z, 15.2) - outline.rect(4, -5, 46, 24)
     farm.island(h, ponds=[pond], shape=outline.circle(x, z, 31))
     # Ducks go round on the pond as the ball does on the plate; the captain leads, the sheep takes it easy.

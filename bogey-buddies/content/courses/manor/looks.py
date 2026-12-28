@@ -3,7 +3,7 @@
 import math
 from dataclasses import replace
 
-from golfkit import forms, frames, gadgets
+from golfkit import forms, frames, gadgets, land
 from golfkit.course import tune
 from golfkit.parts import BALL, Paint, Part
 from golfkit.rails import STYLES, Ornament, tinted
@@ -36,11 +36,46 @@ def _knob():
     for ball, x in zip(balls, (-0.2, 0.2)):
         ball.vertices[:, 0] += x
         ball.vertices[:, 1] += 0.16
-    parts = [Part(BALL, (x, 0.16, 0, 0, 0, 0), (0.54, 0.5, 0.52), Paint("E9E2CF", "SmoothPlastic")) for x in (-0.2, 0.2)]
+    parts = [Part(BALL, (0, 0.16, 0, 0, 0, 0), (0.92, 0.52, 0.54), Paint("E9E2CF", "SmoothPlastic"))]
     return Ornament([(tinted(ball, "E9E2CF"), None) for ball in balls], parts)
 
 
 STYLES["manor_stone"] = replace(STYLES["stone_bone"], ornament=_knob, beam=7.0)
+
+
+# In the part version the book under the land stands in for the plates of the land, which the terrain hides anyway.
+PLATES = tuple(replace(plate, paint=None) for plate in land.STYLES["graveyard"].layers)
+
+
+def book_land(h, middle, y=-5.2, popups=(), **options):
+    """The land of a hole, on an open double page of the book. `middle` is the centre of the page (x, z); `popups` are
+    paper hills that stand on it, (x, z, scale) each, small ones first."""
+    h.kill_depth = 9
+    h.island(layers=PLATES, **options)
+    h.place(f"haunt_spread_{h.id.rsplit('_', 1)[1]}", (middle[0], y, middle[1], 0, 0, 0), solid=False)
+    for i, (x, z, scale) in enumerate(popups):
+        h.place("haunt_hills_b" if i % 2 else "haunt_hills_a", (x, y + 0.4, z, 0, towards(x, z, (0, 8)), 0), scale, solid=False)
+
+
+def mousehole(h, entry, exit):
+    """The mice's secret way: a small door in one rail, and its twin in another. Both frames stand on the floor at the
+    inner face of the rail and look into the lane."""
+    h.place("haunt_mousehole", entry, solid=False)
+    h.place("haunt_mousehole", exit, solid=False)
+    zone = h.zone("Portal", spot(entry, (0, 0.8, 0.1)), (1.8, 1.6, 1.6))
+    h.link(zone, h.zone("PortalExit", spot(exit, (0, 0.56, -0.9)), (1.8, 1.6, 1.6)))
+
+
+def ring(x, z, radius, heading):
+    """The place on a round rail from which `heading` leads to the middle; height 0."""
+    a = math.radians(heading)
+    return (x + radius * math.sin(a), 0, z + radius * math.cos(a), 0, heading, 0)
+
+
+def welcome(h, *things):
+    """Small stories beside the tee: (prop, x, z, scale) each, all looking at the player."""
+    for prop, x, z, scale in things:
+        face(h, prop, x, z, (0, 8), scale)
 
 
 def floor(h, y=0.0, felt=MOSS, **more):

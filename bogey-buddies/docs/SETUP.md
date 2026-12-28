@@ -31,7 +31,7 @@ Good to know:
 - In the [Creator Dashboard](https://create.roblox.com/dashboard/creations) open your game, then **Configure > Places > (the place) > Access** and set the
   maximum number of players to **12**.
 - The game is made for every device. So that friends on phones, tablets, consoles and VR headsets see it too, look for **Playable Devices**
-  in **File > Experience Settings > Basic Info** and tick all of them.
+  in **File > Experience Settings > Basic Info** and tick all of them. How it plays on each of them: [PLATFORMS.md](PLATFORMS.md).
 - To see saved coins and levels in Studio too, turn on **File > Experience Settings > Security > Enable Studio Access to API Services**.
   In the published game saving works without that.
 - Private rooms and joining friends only work in the published game, not in Studio. To look at the room menus in Studio, select

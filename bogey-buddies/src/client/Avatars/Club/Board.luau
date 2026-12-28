@@ -24,16 +24,16 @@ local TOP = 82 -- where the first line begins
 local LEFT_WIDTH = 338
 
 local function text(words: string, size: number, colour: Color3, props: Kit.Props): TextLabel
-	local label = Kit.text("title", words, {
+	local all: Kit.Props = {
 		TextSize = size,
 		TextColor3 = colour,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
+	}
 	for name, value in props do
-		(label :: any)[name] = value
+		all[name] = value
 	end
-	return label
+	return Kit.text("title", words, all)
 end
 
 -- One line: place, name, result.

@@ -55,7 +55,7 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
 ## What you have to set once
 
 1. **Playable devices.** In Studio: **File > Experience Settings > Basic Info > Playable Devices**. Tick all: computer, phone,
-   tablet, console, VR. Leave VR off until somebody has played one match with a headset.
+   tablet, console, VR. Before you open the game for strangers, let somebody with a headset play one match. If it does not feel right, untick VR.
 2. **Screen direction** is already set: landscape, both ways round.
 3. **Questions about the content** (Creator Dashboard > your game > questionnaire). The first question is about age-restricted content:
    **No**. If Roblox asks for more, this is what is in the game:

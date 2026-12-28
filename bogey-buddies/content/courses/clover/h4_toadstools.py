@@ -33,11 +33,13 @@ def toadstool_bounce(h):
     h.place("log_tunnel", log.at(18), solid=True)
     h.stand("sheep_sun", -21, -20, 210)
     h.stand("number_sign_4", 8.4, -8, 200)
-    for dx, dz, s, name in ((-22, -44, 1.2, "big"), (-26, -38, 1.1, "mid"), (-18, -53, 1.0, "small"), (24, -20, 0.9, "mid")):
+    for dx, dz, s, name in ((-22, -44, 1.2, "big"), (-26, -38, 1.1, "mid"), (-19, -53, 1.0, "small"), (24, -20, 0.9, "mid")):
         h.stand(f"toadstool_{name}", dx, dz, dx * 7, s, up=-0.2, solid=False)
-    h.stand("bee_hive", -11, -9, 200)
-    h.stand("paper_sun", 8, -66, 170, 0.9)
+    # Whoever lives here is used to the noise.
+    h.stand("toadstool_house", -9, -62, 205, 1.05, up=-0.2)
+    h.stand("signpost_farm", -9, -9, 165, 0.9)
     h.stand("sunflowers", 15, -12, 190)
     farm.grow(h, 12, trees=8, bushes=4, flowers=5)
+    h.place("balloon_sheep", (28, 9, -92, 0, 160, 0), 0.9, decor=farm.float_(h))
     farm.sky(h, ("a", -34, 8, -74, 15, 1.1), ("b", 50, 6, -28, 0, 1.2), ("c", 30, 6, -100, 0, 1.0))
     h.sound("meadow", (0, 3, -33), range=60)

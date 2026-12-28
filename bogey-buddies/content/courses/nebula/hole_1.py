@@ -30,7 +30,12 @@ def lift_off(h):
     # Over the arrows, once off the right rail and past the can: that is the way to a hole in one.
     deck.cup(*CUP)
     deck.slope(0, 2.6, about=(x, z + 9), shape=outline.rect(x, z - 12, 40, 42))  # the star leans towards the players
-    inlay(h, [deck.at(*p)[:3] for p in small], "FFE27A", 0.45, closed=True)
+    line = [
+        deck.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)[:3]
+        for a, b in zip(small, small[1:] + small[:1])
+        for t in (0, 0.33, 0.67)
+    ]
+    inlay(h, line, "FFE27A", 0.45, closed=True, up=0.09)
     h.island(hills=[(-24, -34, 9, 3)])
 
     h.stand("launch_pad", 18, -29, turn=0)

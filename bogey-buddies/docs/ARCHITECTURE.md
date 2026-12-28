@@ -77,7 +77,7 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | `Item` | party item in the pocket, `""` = none |
 | `FriendsHere` | how many of their Roblox friends are in this server |
 | `Podium` | 1 to 3 on the steps in the clubhouse, otherwise 0 |
-| `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; show a small mitten next to the name for `big` |
+| `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; a small mitten next to the name stands for `big`, a feather for `none` |
 
 ## Remotes (`ReplicatedStorage.Remotes`)
 
@@ -169,10 +169,13 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Items` | what lies on the lane and what items look like | – |
 | `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.open(page?)`, `close()`, `toggle()`, `isOpen()`, `covers()`, signal `changed(open)`; the player's saved data for all pages is in `UI/Pages/Store` (`profile`, `claimable()`, signal `changed`); the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
 | `Connection` | says so when the connection is bad | `slow` |
+| `Helper` | offers more or less help at the right moment, sounds as pictures, stamps for bold lines, the ghost of the own best round | `setHelp("big" \| "some" \| "none")`, `nextHelp()`. How much the aim line shows on this hole: `Aim/PreviewLevel` (`current`, signal `changed`); the pictures of mitten and feather: `Helper/Marks` |
 | `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
 
 `Device` knows what we play on: `screen` (`Phone`, `Tablet`, `Computer`, `TV`, `Headset`), `input` (`Touch`, `Mouse`, `Gamepad`), `vr`,
 `nameOf(button)`, `pictureOf(button)`, signal `changed`. In a headset `Aim/Seat` decides where we sit. See `PLATFORMS.md`.
+
+`Shared/Mastery` knows the bold line of every hole (from the solver's numbers in the hole file, otherwise one below par) and counts the stamps in a profile.
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).

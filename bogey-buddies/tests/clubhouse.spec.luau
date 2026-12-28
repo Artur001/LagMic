@@ -195,7 +195,8 @@ test("a match: platform, podium, clubhouse and back again", function()
 			check(not steps[step], `two people on step {step}`)
 			steps[step] = person.name
 			local root = avatar(game, person.name)
-			equal(math.round(root.Position.Z), 7990, `{person.name} stands on step {step}`)
+			local far = root.Position.Z - 7990 -- the real clubhouse has its steps a little further back
+			check(math.abs(far) < 2, `{person.name} stands on step {step}, not at {root.Position}`)
 		end
 	end
 	check(steps[1] and steps[2] and steps[3], "a step of the podium is empty")

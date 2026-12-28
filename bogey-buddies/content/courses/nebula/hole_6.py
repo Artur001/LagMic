@@ -43,7 +43,7 @@ def crater_bowl(h):
     h.place("glow_star", (0, 21.4, CRATER[1], 0, 0, 0), scale=1.4, tint="FFE27A", solid=False)
     drift = h.decor("Slide", (0, 0, 0), (-13, 2.5, -4), 26)
     h.place("sandwich", (7, 9.5, -34, 14, 30, -12), scale=0.95, solid=False, decor=drift)
-    h.stand("robot_fisher", -11.5, -4, turn=250)
+    h.stand("robot_fisher", -11.5, -5, turn=135)
     h.stand("control_desk", 12, -5, turn=205)
     h.scatter("crater_small", 7, scale=(0.6, 1.5))
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 8, clumps=3, scale=(0.8, 1.5))

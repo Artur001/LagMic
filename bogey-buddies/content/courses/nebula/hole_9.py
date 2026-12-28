@@ -5,7 +5,7 @@ import math
 from golfkit import gadgets, outline, track
 from golfkit.course import hole
 
-from .pieces import CYAN, FELT, LIME, ORANGE, PINK, beam, glass_lid, glass_wall, neon_line, plate, sky
+from .pieces import CYAN, FELT, LIME, ORANGE, PINK, beam, glass_lid, glass_wall, inlay, loop_boost, neon_line, plate, sky, wide_boost
 
 LEFT, RIGHT, LAUNCH = -21.0, 20.75, 17.75  # sides of the table, and the middle of its launch lane
 FOOT, ARCH = -25.0, -58.0  # where the table begins to climb, and where its top begins to close
@@ -33,6 +33,8 @@ def star_machine(h):
     run = link.lane(loop.end(), width=6).straight(11)
     # On level ground, not on the slope: a ball that rolls back down is launched again.
     gadgets.boost(h, run.at(5.5, lying=True), 8, 1.75)
+    wide_boost(h, run.at(5.5, lying=True), 8, 1.75)
+    loop_boost(h, loop)
     green = h.deck(**FELT)
     field = green.lane((-4, FOOT), 180, width=33).straight(25)
     for deck in (green, link, start):
@@ -97,6 +99,10 @@ def star_machine(h):
                 h.place("glow_peg", at, tint=(CYAN, LIME, PINK)[(row + i) % 3])
     glass_wall(h, [(-21.6, 0, FOOT), (-21.6, 0, 1), (13.6, 0, 1), (13.6, 0, FOOT)], 8, low=1.5, posts=False)
 
+    # The biggest star of all is drawn on the table.
+    spikes = [(math.radians(36 * i), 12 if i % 2 == 0 else 5.2) for i in range(10)]
+    inlay(h, [on(-3 + r * math.sin(a), -48 - r * math.cos(a)) for a, r in spikes], "FFE27A", 0.45, closed=True, up=0.08)
+
     # The two flippers keep the cup from being too easy: through the middle, or past one of the ends.
     for a, b in (((-17, 0, -15.5), (-7.5, 0, -10.5)), ((9, 0, -15.5), (-0.5, 0, -10.5))):
         beam(h, *((x, -0.5, z) for x, _, z in (a, b)), 1.5, 2.2, ORANGE, solid="Metal")
@@ -119,7 +125,7 @@ def star_machine(h):
             beam(h, (x, -9, z + 0.5), (x, top[1], z), 1.6, 1.6, "C9D2F0")
     x, y, z = on(middle, ARCH - half)
     h.place("machine_head", (x, y - 1, z - 2.5, 0, 180, 0), solid=False)
-    h.stand("robot_champion", -27.5, -14, turn=235, scale=1.15)
+    h.stand("robot_champion", 9.8, 6.5, turn=0, scale=1.15)
     h.stand("neon_arrow", 35, 1, turn=180, tint=PINK, scale=1.2)
     h.stand("cable_reel", 35, -12, tint=LIME, turn=200)
     h.scatter(["crystal_a", "crystal_b", "crystal_c"], 5, clumps=2, scale=(0.8, 1.3))

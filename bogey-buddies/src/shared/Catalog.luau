@@ -658,6 +658,15 @@ trail(
 	withMedal("manor", "Midnight Manor", "silver")
 )
 trail(
+	"gilded",
+	"Gilded Thread",
+	3,
+	0,
+	{ "FFC83D", "FFF3B8" },
+	"A narrow ribbon of golden thread with small stars along it, for somebody who knows a whole course by heart.",
+	{ unlock = { stat = "boldCourses", count = 1, text = "Collect the bold line stamps of a whole course" } }
+)
+trail(
 	"duo",
 	"Duo",
 	3,

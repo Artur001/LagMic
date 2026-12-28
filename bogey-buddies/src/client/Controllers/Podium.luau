@@ -33,6 +33,7 @@ local CARD_WIDTH, CARD_GAP = 146, 10
 local PICTURE, CARD_HEIGHT = 74, 142
 local EDGE, BOTTOM = 12, 20
 local FINGER = 46
+local MENU = 62 -- the room of the menu button in the top bar (UI/Hud/Strip)
 local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
 local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
 local MOST_REASONS = 4 -- lines about where the coins come from
@@ -58,6 +59,7 @@ type Reward = {
 -- Everything that exists while the podium is on the screen.
 type Show = {
 	screen: Kit.Screen,
+	head: Kit.Screen, -- the top bar, for the title on a phone
 	sheet: Frame,
 	scale: UIScale,
 	title: Frame,
@@ -580,17 +582,27 @@ local function fit(current: Show)
 	)
 	current.scale.Scale = size
 	current.sheet.Size = UDim2.fromScale(1 / size, 1 / size)
+	-- A phone has nothing to spare in the middle, there the winners stand: the title goes into the top bar.
+	local compact = Kit.display.isCompact()
+	current.title.Parent = if compact then current.head.root else current.sheet
 	-- Where the panel with the own result takes much of the width, the title goes beside it.
 	local width = free.X / size
 	local middle = if width < 1000 and not current.walking
 		then (EDGE + RESULT_WIDTH + width) / 2
 		else width / 2
-	Kit.spring(current.title, { Position = UDim2.fromOffset(middle, top / size - 2) }, 0.5)
+	Kit.spring(current.title, {
+		Position = if compact
+			then UDim2.new(0.5, -MENU / 2, 0, 4)
+			else UDim2.fromOffset(middle, top / size - 2),
+	}, 0.5)
 	-- What a finger has to hit does not get smaller.
 	local finger = math.max(FINGER / size, FINGER)
 	current.scoreCard.gui.Size = UDim2.fromOffset(finger, finger)
 	if current.walk then
-		current.walk.gui.Position = UDim2.fromOffset(middle, top / size + 56)
+		current.walk.gui.AnchorPoint = Vector2.new(if compact then 1 else 0.5, 0)
+		current.walk.gui.Position = if compact
+			then UDim2.new(1, -EDGE, 0, top / size)
+			else UDim2.fromOffset(middle, top / size + 56)
 		current.walk.gui.Size = UDim2.fromOffset(0, finger)
 	end
 end
@@ -615,6 +627,7 @@ end
 
 local function open()
 	local screen = Kit.screen("Podium", ORDER)
+	local head = Kit.screen("PodiumTitle", ORDER, Enum.ScreenInsets.TopbarSafeInsets)
 	local scale = make("UIScale", {})
 	local sheet = make("Frame", {
 		Name = "Sheet",
@@ -674,6 +687,7 @@ local function open()
 
 	local current: Show = {
 		screen = screen,
+		head = head,
 		sheet = sheet,
 		scale = scale,
 		title = title,
@@ -725,11 +739,7 @@ local function open()
 					clubhouse.walk() -- not after the picture of the winners, now
 				end
 			end,
-			props = {
-				Name = "Walk",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Parent = sheet,
-			},
+			props = { Name = "Walk", Parent = sheet },
 		})
 		current.walk = walk
 	end
@@ -763,6 +773,7 @@ local function close()
 			current.leave()
 		end
 		current.screen.gui:Destroy()
+		current.head.gui:Destroy()
 	end
 end
 

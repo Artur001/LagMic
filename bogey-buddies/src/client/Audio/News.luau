@@ -114,9 +114,9 @@ local function countDown()
 	if second ~= lastSecond then
 		lastSecond = second
 		if second > FINAL_SECONDS then
-			Voices.play("clock_tick", { volume = 0.5 + 0.5 * (LAST_SECONDS - second) / LAST_SECONDS })
+			Voices.play("clock_tick", { volume = 0.22 })
 		elseif second > 0 then
-			Voices.play("countdown", { volume = 0.8 })
+			Voices.play("countdown", { volume = 0.25 })
 		end
 	end
 end

@@ -115,7 +115,9 @@ def barn(p):
     p.cylinder(0.16, 2.6, at=(0, 18.4, -4), color=INK)
     turn = p.decor("Spin", (0, 20.0, -4), (0, 1, 0), 9)
     p.key(3.0, at=(0, 19.4, -4), rot=(90, 0, 0), decor=turn)
+    p.box((20.8, 3.0, 14.4), at=(0, -1.5, 0.2), bevel=0.2, look="stone", color="B9A58C", material="Cobblestone")
     p.solid("Box", "Wood", (20, 14, 13.6), at=(0, 7, 0))
+    p.solid("Box", "Wood", (9, 9, 1.4), at=(0, 4.0, -7.3))
 
 
 @prop("silo", file="clover")
