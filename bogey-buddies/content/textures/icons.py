@@ -1,8 +1,8 @@
-"""The icon sheets: 64 chunky little pictures, once in white for tinting and once in colour.
+"""The icon sheets: chunky little pictures, once in white for tinting and once in colour.
 
 Everything a player must see to understand an icon is an outline, a gap or a hole, never just a shade of grey: a dark tint
-would swallow it. The order of the functions is the order on the sheet, eight in a row. To add an icon, replace one that
-is no longer used or make the sheet larger here and in the game.
+would swallow it. The order of the functions is the order on the sheet, nine in a row and at most nine rows. The size of a
+cell is known to the game as well (World/ArtLibrary).
 """
 
 import numpy as np
@@ -12,8 +12,9 @@ from .ink import (
     shrink_picture, smooth, soften, star, turn,
 )  # fmt: skip
 
-CELL = 128
-COLUMNS = 8
+CELL = 112
+COLUMNS = 9
+SIDE = 1024  # of the whole sheet, the largest that Roblox takes
 
 GOLD, AMBER, SILVER, BRONZE = "FFC83D", "D98A1F", "D3DBEA", "D98B54"
 RED, CORAL, BERRY, PINK = "E8465A", "FF6B5A", "C8446C", "FF9DB0"
@@ -166,6 +167,16 @@ def emote(p):
 
 
 @icon
+def aww(p):
+    p.add(disc(0, 0, 43), GOLD)
+    p.cut(ellipse(-15, 5, 5.4, 7.6) | ellipse(15, 5, 5.4, 7.6))
+    brows = line((-24, 17), (-9, 24), width=5.5) | line((24, 17), (9, 24), width=5.5)
+    p.cut(brows | arc(0, -29, 13, 6.5, 28, 152))
+    drop = soften(disc(27, -17, 9) | polygon((20, -12), (34, -12), (27, 3)), 1.5)
+    p.add(drop, SKY)
+
+
+@icon
 def confetti(p):
     cone = polygon((-45, -43), (-17, 12), (16, -20), corner=4)
     p.add(cone, VIOLET)
@@ -199,6 +210,21 @@ def clap(p):
     p.add(move(turn(open_hand(), -24), 19, -9), ORANGE)
     p.add(move(turn(open_hand(), 8), -11, -18), GOLD)
     p.add(line((-22, 30), (-28, 42), width=7) | line((-5, 32), (-3, 45), width=7), CORAL)
+
+
+@icon
+def wave(p):
+    p.add(move(turn(scale(open_hand(), 1.2), -8), 0, -8), GOLD)
+    p.add(arc(4, 0, 51, 7.5, 20, 48) | arc(-2, 0, 50, 7.5, 132, 160), CORAL)
+
+
+@icon
+def dance(p):
+    legs = curve((0, -10), (-13, -19), (-9, -42), width=11) | curve((0, -10), (15, -16), (30, -30), width=11)
+    p.add(soften(legs | line((-9, -42), (-19, -42), width=9) | line((30, -30), (36, -22), width=9), 2), TEAL)
+    arms = curve((-2, 13), (-20, 10), (-30, 30), width=9.5) | curve((2, 13), (19, 4), (33, 14), width=9.5)
+    p.add(soften(arms | curve((0, 13), (2, 2), (0, -8), width=21), 3), CORAL)
+    p.add(disc(2, 35, 13.5), GOLD)
 
 
 # Friends ----------------------------------------------------------------------------------------------------------
@@ -279,6 +305,17 @@ def bag(p):
     p.cut(line((-22, 6), (22, 6), width=5), "7C2145")
     p.add(box(0, -20, 40, 26, 8), CORAL)
     p.cut(line((0, -9), (0, -16), width=5.5), "7C2145")
+
+
+@icon
+def toybox(p):
+    p.add(disc(-20, 22, 20), WHITE)
+    p.cut(dimples(20, -20, 22, rings=((6, 0.6, 0.15),)) & box(-20, 32, 60, 30), DIMPLE)
+    p.add(line((13, 0), (13, 45), width=7), CREAM)
+    p.add(polygon((22, 49), (49, 37), (22, 25), corner=2.5), RED)
+    p.add(box(0, -25, 78, 42, 8), BLUE)
+    p.add(box(0, 0, 92, 15, 6), SKY)
+    p.cut(line((-10, -24), (10, -24), width=10), "1F3F77")
 
 
 @icon
@@ -485,6 +522,22 @@ def info(p):
     p.cut(disc(0, 20, 7) | line((0, 1), (0, -22), width=12), WHITE)
 
 
+def question():
+    hook = curve((-15, 12), (-10, 25), (3, 28), (15, 18), (11, 5), (1, -3), (0, -11), width=11)
+    return hook | disc(0, -27, 7)
+
+
+@icon
+def help_(p):
+    p.add(disc(0, 0, 43), BLUE)
+    p.cut(question(), WHITE)
+
+
+@icon
+def mystery(p):
+    p.add(scale(question(), 1.4), VIOLET)
+
+
 @icon
 def warning(p):
     p.add(polygon((0, 49), (49, -39), (-49, -39), corner=9), GOLD)
@@ -583,8 +636,7 @@ def draw(name):
 
 def sheets(oversampling=4):
     """(alpha, white picture) and (alpha, coloured picture) of all icons."""
-    rows = -(-len(NAMES) // COLUMNS)
-    shape = (rows * CELL, COLUMNS * CELL)
+    shape = (SIDE, SIDE)
     white, colored = [(np.zeros(shape, np.float32), np.ones((*shape, 3), np.float32)) for _ in range(2)]
     for i, name in enumerate(NAMES):
         row, column = divmod(i, COLUMNS)

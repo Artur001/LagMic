@@ -445,6 +445,30 @@ test("pictures of materials that are refused are not used either", function()
 	nothingMissing(ana, set, "first hole")
 end)
 
+test("the interface shows our own icons, and nobody forgot to paint one", function()
+	local game = Game.launch({ seed = SEED, place = realPlace() })
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	game:run(5)
+	local boxes = ana.client:exec(function(env)
+		local found = {}
+		for _, item in ana.client.player.PlayerGui:GetDescendants() do
+			if item.Name == "Icon" and item:FindFirstChildWhichIsA("Frame") then
+				table.insert(found, item:GetFullName())
+			end
+		end
+		local Shapes = env.require(ana.client.player.PlayerScripts.Client.UI.Kit.Shapes)
+		for name in Shapes do
+			if not library(ana):icon(name) or not library(ana):icon(name, true) then
+				table.insert(found, name)
+			end
+		end
+		return found
+	end)
+	equal(table.concat(boxes, ", "), "", "still drawn from boxes")
+	check(#shows(ana, { ["bogey://image/icons"] = true }) > 10, "nobody sees our icons")
+end)
+
 test("one bad moment costs nobody the art, and what is approved later comes back", function()
 	local place = realPlace()
 	local _, list = files({ "clover_1_", "ball_classic", "icons" })
@@ -466,7 +490,7 @@ test("one bad moment costs nobody the art, and what is approved later comes back
 	equal(next(held.meshes) or next(held.carriers), nil, "something was taken out")
 	equal(#shows(ana, { ["bogey://mesh/clover_1_deck1_felt"] = true }), 1, "the lane that everybody sees")
 	check(#shows(ana, { ["bogey://image/icons"] = true }) > 0, "nobody sees our icons")
-	check(#shows(ana, { ["bogey://mesh/ball_classic"] = true }) > 0, "nobody sees our ball")
+	check(#shows(ana, { ["bogey://mesh/ball_classic_gloss"] = true }) > 0, "nobody sees our ball")
 
 	game = Game.launch({ seed = SEED, place = place, badAssets = list })
 	game:service("Match").house.holes = 1

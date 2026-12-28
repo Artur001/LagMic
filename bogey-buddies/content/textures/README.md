@@ -16,8 +16,8 @@ starts with these words, `--list` prints all names. Building twice gives identic
 ## Adding one
 
 - Material: a function with `@material(name, studs)` in `ground.py` or `made.py`, plus its closest Roblox material in `ROBLOX` in `build.py`.
-- Icon: a function with `@icon` in `icons.py`. Append it: the order gives the place on the sheet (8 x 8 cells of 128 pixels; the
-  sheet grows a row when it is full). Check it at 32 pixels and in one colour.
+- Icon: a function with `@icon` in `icons.py`. Append it: the order gives the place on the sheet (9 x 9 cells of 112 pixels, there is
+  room for 81; the game knows the size of a cell, too). Check it at 32 pixels and in one colour.
 - Badge: a function with `@emblem(rim colour)` in `emblems.py`, one big thing in the middle, readable at 48 pixels.
 - Sky: a function with `@sky` in `skies.py` that turns directions into colours.
 

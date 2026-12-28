@@ -38,6 +38,11 @@
 						"optional": "assets/looks.json"
 					}
 				},
+				"Icons": {
+					"$path": {
+						"optional": "assets/images/icons.json"
+					}
+				},
 				"ArtIndex": {
 					"$path": {
 						"optional": "assets/art/index"

@@ -931,7 +931,7 @@ class Tube(Pipe):
     crest = None
     collar = 3.5
     count = 16
-    solid = 112.0  # degrees from the bottom up to which it is painted, the rest is glass
+    solid = 67.5  # degrees from the bottom up to which it is painted, the rest is glass: the ball must be seen from the side
 
     def __init__(self, hole, start, radius, heading=None):
         self.radius = radius

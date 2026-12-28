@@ -22,7 +22,7 @@ local ImportFit = require(script.Parent.ImportFit)
 local Values = require(script.Parent.Values)
 
 local PATIENCE = 10 -- seconds to wait for the server to collect the imports
-local ICON_SIZE = 128 -- pixels
+local ICON_SIZE = 112 -- pixels of the sheet, see content/textures/icons.py
 local WHITE = Color3.new(1, 1, 1)
 local PLAIN: ArtTypes.Look = { material = "SmoothPlastic" }
 local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
