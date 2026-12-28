@@ -5,7 +5,9 @@ It merges two public sources: the client's API dump (classes, members, types, se
 property values that ship with the open source `rbx_reflection_database` crate (Rojo and Lune use the same file).
 The BrickColor palette comes from the `rbx_types` crate.
 
-Usage: tools/api_trim.py [Mini-API-Dump.json] [database.msgpack] [output.json]
+Usage: tools/api_trim.py <Mini-API-Dump.json> [database.msgpack] [output.json]
+The dump is in https://github.com/MaximumADHD/Roblox-Client-Tracker; the database is found in the sources that cargo
+keeps after tools/setup.sh has installed rojo.
 
 Output, kept short on purpose because it is parsed on every test run:
   classes[name] = {
@@ -296,7 +298,9 @@ def brick_colors():
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     args = sys.argv[1:]
-    dump_path = args[0] if args else "/home/user/roblox/client-tracker/Mini-API-Dump.json"
+    if not args:
+        sys.exit(__doc__)
+    dump_path = args[0]
     if len(args) > 1:
         database_path = args[1]
     else:

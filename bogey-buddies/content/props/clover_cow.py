@@ -136,7 +136,7 @@ def cow_head(p):
         p.cylinder(1.5, 0.5, at=(3.0, 9.6, -2.7), axis="z", segments=26, bevel=0.15, color="FFFFFF")
         p.cylinder(0.95, 0.36, at=(2.8, 9.4, -2.95), axis="z", segments=18, bevel=0.1, color=INK)
         p.ball(0.26, at=(2.45, 9.85, -3.25), detail=1, color="FFFFFF")
-        p.box((3.4, 0.9, 0.9), at=(3.0, 10.8, -2.75), rot=(0, 0, 8), bevel=0.35, color=HIDE, material="Fabric")
+        p.box((3.4, 0.9, 0.9), at=(3.05, 10.85, -2.75), rot=(0, 0, -13), bevel=0.35, color=HIDE, material="Fabric")
         p.ball((1.1, 0.75, 0.2), at=(5.9, 5.6, -2.75), detail=2, color="FFB0A0", parts=False)
         # Ears and horns.
         flap = p.decor("Swing", (6.0, 9.6, 1.0), (0, 0, 1), 2.8, 0.13)

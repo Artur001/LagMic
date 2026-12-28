@@ -21,13 +21,13 @@ def broadside(h):
     isle = h.deck()
     isle.polygon([(-9, -56), (9, -56), (12, -62), (22, -64), (25, -74), (20, -82), (6, -82), (-3, -91), (-14, -93), (-23, -86), (-23, -76), (-14, -69)])
     isle.patch(outline.ellipse(1.5, -77, 2.6, 3.4, 30), "Sand")
-    isle.cup(-13, -83)
+    isle.cup(-14, -82)
     # Red to the wide front beach, teal to the bay beside the bunker, gold to the cup while its hatch is open.
     gadgets.cannon(h, ship.at(0, -24), target=(-2.5, 0, -62), angle=38, tint=CORAL)
     gadgets.cannon(h, ship.at(14, -24, 0), target=(16.5, 0, -70), angle=38, tint=TEAL)
     gadgets.gate(h, ship.at(-14, -19.2), width=6)
-    gadgets.cannon(h, ship.at(-14, -24), target=(-13, 0, -75), angle=55, tint=GOLD)
-    h.path = [(0, 2, -2), (0, 2, -16), (0, 2, -25), (-1, 18, -43), (-2.5, 0, -62), (-7, 0, -74), (-13, 0, -83)]
+    gadgets.cannon(h, ship.at(-14, -24), target=(-14, 0, -74), angle=55, tint=GOLD)
+    h.path = [(0, 2, -2), (0, 2, -16), (0, 2, -25), (-1, 18, -43), (-2.5, 0, -62), (-7, 0, -74), (-14, 0, -82)]
     h.island(around=[isle], margin=14)
 
     h.place("bay_hull", (0, 2, -21, 0, 0, 0), solid=False)
@@ -37,7 +37,7 @@ def broadside(h):
     cork_trail(h, (0, -30), (-2, -52), 5)
     h.stand("bay_palm_a", -21, -66, turn=10, scale=1.1)
     h.stand("bay_palm_b", 26, -86, turn=200, scale=1.1)
-    h.stand("bay_chest", 3, -95, turn=195, scale=1.1)
+    h.stand("bay_chest", 11, -88.5, turn=195, scale=1.1)
     h.place("bay_duck", (-19.6, 1.7, -21, 0, 195, 0), scale=0.7, solid=False)
     afloat(h, "bay_buoy", -30, -40)
     afloat(h, "bay_buoy", 31, -46)

@@ -4,7 +4,7 @@ from golfkit.course import hole
 from .machines import afloat, bathroom, ferry
 
 
-@hole("cove_5", "Sponge Ferry", par=3, hint="Hop on the sponge and enjoy the ride.")
+@hole("cove_5", "Sponge Ferry", par=4, hint="Hop on the sponge and enjoy the ride.")
 def sponge_ferry(h):
     dock = h.deck()
     dock.rect(0, -8, 15, 18)

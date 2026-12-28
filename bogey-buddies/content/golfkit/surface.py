@@ -323,10 +323,13 @@ def _ears(points, plane, depth, paint):
 def _slabs(shape, points, axes, plane, depth, paint):
     """Cuts a polygon into strips along the first axis; every strip is a trapezoid."""
     local = points @ axes.T
+    # Corners at nearly the same level count as one level: (its lowest corner, its highest corner).
     levels = []
     for value in np.sort(local[:, 1]):
-        if not levels or value - levels[-1] > 0.06:
-            levels.append(value)
+        if not levels or value - levels[-1][0] > 0.06:
+            levels.append((value, value))
+        else:
+            levels[-1] = levels[-1][0], value
     if len(levels) < 2:
         return []
     turned = Polygon(local)
@@ -339,19 +342,19 @@ def _slabs(shape, points, axes, plane, depth, paint):
         return [(g.bounds[0], g.bounds[2]) for g in sorted(spans, key=lambda g: g.bounds[0])]
 
     parts = []
-    for low, high in zip(levels, levels[1:]):
-        a, b = low + (high - low) * 1e-3, high - (high - low) * 1e-3
+    for (low, above), (below, high) in zip(levels, levels[1:]):
+        a, b = above + (below - above) * 1e-3, below - (below - above) * 1e-3
         at_a, at_b = ends(low, a), ends(high, b)
         if len(at_a) != len(at_b):
             return None
         for (a0, a1), (b0, b1) in zip(at_a, at_b):
-            # Prolong the sides over the last thousandth of the strip.
-            reach = 1e-3 / (1 - 2e-3)
+            # Prolong the sides to the ends of the strip.
+            before, after = (a - low) / (b - a), (high - b) / (b - a)
             corners = [
-                (a0 - (b0 - a0) * reach, low),
-                (a1 - (b1 - a1) * reach, low),
-                (b0 + (b0 - a0) * reach, high),
-                (b1 + (b1 - a1) * reach, high),
+                (a0 - (b0 - a0) * before, low),
+                (a1 - (b1 - a1) * before, low),
+                (b0 + (b0 - a0) * after, high),
+                (b1 + (b1 - a1) * after, high),
             ]
             flat = np.array(corners) @ axes
             solid = np.column_stack([flat[:, 0], plane(flat), flat[:, 1]])

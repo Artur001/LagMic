@@ -13,7 +13,14 @@ FAR_PINE, FAR_ROOF, FAR_WALL, FAR_WINDOW = "23584F", "F4F9FF", "B4674F", "FFC861
 def _island(p, wide, deep, hills):
     """A floating island like the one we play on: snow on top, blue rock below."""
     p.lathe(
-        [(0.1 * wide, -0.42 * wide), (0.5 * wide, -0.24 * wide), (0.86 * wide, -0.1 * wide), (wide, -1), (0.9 * wide, 0.6), (0, 0.8)],
+        [
+            (0.1 * wide, -0.42 * wide),
+            (0.5 * wide, -0.24 * wide),
+            (0.86 * wide, -0.1 * wide),
+            (wide, -1),
+            (0.9 * wide, 0.6),
+            (0, 0.8),
+        ],
         smooth=True,
         segments=15,
         wobble=0.06,
@@ -94,18 +101,35 @@ def far_peaks(p):
     """An island with two round-topped mountains and a wood at their feet; 64 wide, 45 high."""
     p.handmade = 0
     _island(p, 32, 12, [(0, -8, 24, 5, 12)])
-    for x, z, wide, tall, turn in ((-8, 5, 18, 30, 10), (13, 3, 14, 20, 40)):
-        p.lathe(
-            [(wide, 0), (0.62 * wide, 0.42 * tall), (0.3 * wide, 0.8 * tall), (0.1 * wide, 0.98 * tall), (0, tall)],
-            at=(x, 0, z),
-            rot=(0, turn, 0),
-            smooth=True,
-            segments=11,
-            wobble=0.05,
-            color="C5D8F2",
-            gradient=("9DB9E4", "FFFFFF"),
-            material="SmoothPlastic",
-            parts=[rod(0.8 * wide, 0.5 * tall, (0, 0.25 * tall, 0)), orb((0.72 * wide, 0.62 * tall, 0.7 * wide), (0, 0.38 * tall, 0))],
-        )
-    for i, (x, z, tall) in enumerate(((-25, -10, 12), (-17, -17, 9), (22, -14, 11), (-7, -20, 8), (8, -20, 9), (28, -4, 9))):
+    for x, z, wide, tall, turn in ((-8, 5, 18, 32, 10), (13, 3, 14, 21, 40)):
+        with p.group(at=(x, 0, z), rot=(0, turn, 0)):
+            p.lathe(
+                [(wide, 0), (0.72 * wide, 0.3 * tall), (0.4 * wide, 0.68 * tall), (0, 0.7 * tall)],
+                smooth=True,
+                segments=9,
+                wobble=0.05,
+                color="8FAAD8",
+                gradient=("7F9CCF", "B5CBEC"),
+                material="SmoothPlastic",
+                parts=[
+                    rod(0.86 * wide, 0.3 * tall, (0, 0.15 * tall, 0)),
+                    rod(0.66 * wide, 0.22 * tall, (0, 0.4 * tall, 0)),
+                ],
+            )
+            p.lathe(
+                [(0.58 * wide, 0.5 * tall), (0.42 * wide, 0.68 * tall), (0.13 * wide, 0.97 * tall), (0, tall)],
+                smooth=True,
+                segments=9,
+                wobble=0.05,
+                color="F8FBFF",
+                material="SmoothPlastic",
+                parts=[
+                    rod(0.46 * wide, 0.2 * tall, (0, 0.6 * tall, 0)),
+                    rod(0.27 * wide, 0.18 * tall, (0, 0.78 * tall, 0)),
+                    rod(0.11 * wide, 0.12 * tall, (0, 0.92 * tall, 0)),
+                ],
+            )
+    for i, (x, z, tall) in enumerate(
+        ((-25, -10, 12), (-17, -17, 9), (22, -14, 11), (-7, -20, 8), (8, -20, 9), (28, -4, 9))
+    ):
         _pine(p, (x, 0.8, z), tall, plain=i in (0, 2))

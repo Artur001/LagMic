@@ -6,7 +6,7 @@
     python build.py "windmill*" props   props by name, or all of them
     python build.py courses             only names, light and colours of the courses
 
-Run it from content/ with /opt/art/venv/bin/python, or any Python that has the packages of requirements.txt. Every hole
+Run it from content/ with a Python that has the packages of requirements.txt. Every hole
 is checked (golfkit/check.py); the exit code is 1 when something is wrong. Holes of the courses "lab" and "sample" are
 for testing the kit and go to build/lab/ instead of assets/.
 

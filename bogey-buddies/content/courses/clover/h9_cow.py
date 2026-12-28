@@ -37,7 +37,7 @@ def clockwork_cow(h):
     h.stand("number_sign_9", -8.4, -7, 160)
     h.stand("sunflowers", -11, -22, 170)
     h.stand("field_cabbage", 16, -20, 85)
-    farm.grow(h, 41, trees=7, bushes=4, flowers=5)
+    farm.grow(h, 41, trees=7, bushes=4, flowers=5, daisies=4)
     farm.sky(h, ("a", -50, 12, -84, 15, 1.2), ("b", 38, 10, -50, 0, 1.2), ("c", 6, 18, -128, 5, 1.1))
     h.effect("steam", (cx + 8, cy + 22, cz + 12), 0.7)
     # Our own flight: the planned one goes too close to her back.

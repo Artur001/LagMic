@@ -97,6 +97,7 @@ def spot(at, move=(0, 0, 0), turn=(0, 0, 0)):
 def way_in(h, at, tint=MINT, sign=None):
     """A mirror across the end of a lane; `at` is its place on the lane, looking the way the ball travels."""
     h.place("haunt_mirror", spot(at, turn=(0, 180, 0)), tint=tint)
+    h.effect("magic_dust", spot(at, (0, 3.2, -0.6))[:3], 0.8, tint)
     if sign:
         h.place(sign, spot(at, (0, 7.9, 0.75), (0, 180, 0)))
     return h.zone("Portal", spot(at, (0, 2.4, 1.1)), (4.3, 4.8, 2.8))
@@ -121,7 +122,7 @@ def swinging(h, at, arm, period=5.0, angle=17.0, phase=0.0, axle=10.2):
     h.place(arm, at, mover=swing)
 
 
-def ghost_gate(h, at, period=5.0, phase=0.0, open_share=0.58):
+def ghost_gate(h, at, period=5.0, phase=0.0, open_share=0.64):
     """A bedsheet ghost who blocks the lane, loses his nerve and floats up."""
     clear, rise = gadgets._GATE_CLEAR, gadgets.GATE_RISE
     blocked = math.acos(1 - 2 * clear / rise) / math.pi

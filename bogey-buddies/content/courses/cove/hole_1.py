@@ -31,7 +31,7 @@ def land_ahoy(h):
     h.path = [(0, HIGH, -4), (0, HIGH, -9), (0, 0, -24), *[tuple(lane.at(d)[:3]) for d in (4, 10, 16, 24)], tuple(lane.at(-2, 2.5)[:3])]
     back = lane.xz(-1)
     h.island(around=[isle], margin=17, hills=[(back[0] - 9, back[1] - 18, 9, 2.6)])
-    h.gallery = (back[0] + 18, 0, back[1] - 5, 0, 75, 0)
+    h.gallery = (back[0] + 18, 0, back[1] - 5, 0, 100, 0)
 
     h.stand("bay_lighthouse", back[0] - 9, back[1] - 18, turn=200, scale=1.25)
     h.stand("bay_palm_a", *lane.xz(18, -11), turn=30, scale=1.15)

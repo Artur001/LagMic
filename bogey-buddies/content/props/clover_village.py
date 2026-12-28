@@ -6,7 +6,7 @@ import numpy as np
 
 from golfkit.props import prop
 from golfkit.shading import BRASS, CREAM, INK, RED, SKY, SUN, WOOD
-from golfkit.shapes import orb, rod
+from golfkit.shapes import block, orb, rod
 
 from .clover_animals import _duck, head
 
@@ -20,13 +20,21 @@ def balloon_sheep(p):
     def slice_(low, high, color, **more):
         """A band of the envelope between two heights, given as angles from its equator."""
         around = [(radius * math.cos(a), middle + radius * 1.06 * math.sin(a)) for a in np.linspace(low, high, 6)]
-        p.lathe([(0, around[0][1]), *around, (0, around[-1][1])], bevel=0.02, segments=26, color=color, material="Fabric", **more)
+        p.lathe(
+            [(0, around[0][1]), *around, (0, around[-1][1])], bevel=0.02, segments=26, color=color, material="Fabric", **more
+        )
 
     slice_(-1.0, -0.3, RED, parts=[orb((radius, radius * 1.06, radius), (0, middle, 0), color=RED)])
     slice_(-0.3, 0.3, CREAM, parts=[rod(radius * 1.01, 2.0, (0, middle, 0))])
     slice_(0.3, 1.1, SKY, parts=[orb((radius * 0.93, 2.9, radius * 0.93), (0, middle + 2.0, 0))])
     slice_(1.1, math.pi / 2, SUN, parts=[rod(1.9, 0.5, (0, middle + 4.6, 0))])
-    p.lathe([(1.3, 5.2), (2.4, 6.75), (2.2, 6.75), (1.1, 5.2)], segments=20, color=SUN, material="Fabric", parts=[rod(2.0, 1.5, (0, 6.2, 0))])
+    p.lathe(
+        [(1.3, 5.2), (2.4, 6.75), (2.2, 6.75), (1.1, 5.2)],
+        segments=20,
+        color=SUN,
+        material="Fabric",
+        parts=[rod(2.0, 1.5, (0, 6.2, 0))],
+    )
     for turn in p.repeat_circle(6, radius=radius * 0.985):
         p.cylinder(0.8, 0.3, at=(0, middle, 0), axis="z", segments=14, color=SUN if turn % 2 else RED)
     for x in (-1, 1):
@@ -48,18 +56,19 @@ def toadstool_house(p):
     )  # fmt: skip
     dome = [(6.2 * math.cos(a), 5.4 + 5.0 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 9)]
     p.lathe(
-        [(2.6, 5.3), (5.2, 4.5), (6.1, 4.8), *dome[:-1], (0, 10.4)], smooth=True, segments=30, color=RED, gradient=("C93A22", "F0653F"),
+        [(2.6, 5.3), (5.2, 4.5), (6.1, 4.8), *dome[:-1], (0, 10.4)], smooth=True, segments=24, color=RED, gradient=("C93A22", "F0653F"),
         parts=[rod(6.15, 0.9, (0, 5.0, 0)), orb((6.17, 2.3, 6.17), (0, 6.0, 0)), orb((5.5, 3.4, 5.5), (0, 7.05, 0))],
     )  # fmt: skip
     p.torus(5.2, 0.2, at=(0, 4.55, 0), axis="y", segments=24, color="FFF3D0", parts=[rod(5.4, 0.3)])
-    for turn, lean, size in ((-90, 40, 1.1), (-140, 62, 0.8), (-38, 64, 0.95), (20, 38, 0.9), (95, 45, 1.0), (165, 48, 1.1), (-70, 76, 0.55), (60, 70, 0.8)):
+    spots = ((-90, 40, 1.1), (-140, 62, 0.8), (-38, 64, 0.95), (20, 38, 0.9), (95, 45, 1.0), (165, 48, 1.1), (60, 70, 0.8))
+    for turn, lean, size in spots:
         a, b = math.radians(turn), math.radians(lean)
         out = np.array([math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a)])
         normal = out / [6.2, 5.0, 6.2]
         normal /= np.linalg.norm(normal)
         lie = (math.degrees(math.asin(normal[2])), 0, math.degrees(math.atan2(-normal[0], normal[1])))
         with p.group(at=tuple(out * [6.1, 4.95, 6.1] + [0, 5.4, 0]), rot=lie):
-            p.cylinder(size, 0.34, bevel=0.12, segments=16, color="FFF8E6")
+            p.cylinder(size, 0.34, bevel=0.1, segments=12, color="FFF8E6")
     # The front door, round at the top, with a button for a knob, and a doormat.
     p.box((2.3, 2.9, 0.5), at=(0, 1.65, -3.75), bevel=0.1, look="planks", color="4E9A8E", material="WoodPlanks")
     p.cylinder(1.15, 0.5, at=(0, 3.1, -3.55), axis="z", segments=20, color="4E9A8E", material="WoodPlanks")
@@ -86,8 +95,24 @@ def mill_little(p):
         p.box((1.0, 12.0, 3.2), at=(2.85, -0.4, 0.4), bevel=0.15, look="timber", color=WOOD, material="Wood")
         p.box((1.7, 1.6, 4.2), at=(2.95, -5.2, 0.4), bevel=0.25, look="stone", color="B9A58C", material="Cobblestone")
     p.box((7.6, 0.6, 5.0), at=(0, 5.7, 0.4), bevel=0.15, look="planks", color="C98B4E", material="WoodPlanks")
-    p.frustum(3.0, 2.3, 4.2, at=(0, 8.0, 0.4), segments=8, color=CREAM, gradient=("E2D2B0", "FFF6E2"), parts=[rod(2.9, 2.2, (0, -1.0, 0)), rod(2.5, 2.2, (0, 1.0, 0))])
-    p.cone(3.1, 2.8, at=(0, 11.4, 0.4), segments=12, color=SUN, parts=[rod(2.9, 0.7, (0, -1.0, 0)), rod(2.1, 0.8, (0, -0.3, 0)), rod(1.2, 1.2, (0, 0.6, 0))])
+    p.frustum(
+        3.0,
+        2.3,
+        4.2,
+        at=(0, 8.0, 0.4),
+        segments=8,
+        color=CREAM,
+        gradient=("E2D2B0", "FFF6E2"),
+        parts=[rod(2.9, 2.2, (0, -1.0, 0)), rod(2.5, 2.2, (0, 1.0, 0))],
+    )
+    p.cone(
+        3.1,
+        2.8,
+        at=(0, 11.4, 0.4),
+        segments=12,
+        color=SUN,
+        parts=[rod(2.9, 0.7, (0, -1.0, 0)), rod(2.1, 0.8, (0, -0.3, 0)), rod(1.2, 1.2, (0, 0.6, 0))],
+    )
     p.ball(0.45, at=(0, 13.0, 0.4), color=RED)
     p.cylinder(0.35, 1.6, at=(0, 8.1, 2.9), axis="z", color=WOOD, material="Wood")
     p.cylinder(0.65, 0.3, at=(0, 9.0, -2.1), axis="z", segments=14, color="FFE08A", material="Neon", look="neon")
@@ -115,16 +140,40 @@ def brook_bed(p):
         for i in range(6):
             size = 0.3 + 0.12 * ((i * 5 + side) % 3)
             at = (side * (2.42 + 0.06 * (i % 2)), 0.02, -3.4 + 1.33 * i)
-            p.ball((0.26, 0.17, size + 0.16), at=at, detail=2, color=("E6DCC8", "C9BBA2", "F4EBDA")[(i + side) % 3], material="Slate")
+            p.ball(
+                (0.26, 0.17, size + 0.16), at=at, detail=2, color=("E6DCC8", "C9BBA2", "F4EBDA")[(i + side) % 3], parts=False
+            )
+        p.box((0.45, 0.3, 7.96), at=(side * 2.45, 0.0, 0), color="E6DCC8", material="Slate", mesh=False)
 
 
 @prop("brook_waves", file="clover")
 def brook_waves(p):
     """Crests of paper-white foam, 1.6 studs apart, that point the way the water runs."""
     p.handmade = 0
-    crest = [(-1.5, -0.35), (-0.75, 0.1), (0, 0.35), (0.75, 0.1), (1.5, -0.35), (1.5, -0.05), (0.75, 0.42), (0, 0.68), (-0.75, 0.42), (-1.5, -0.05)]
+    crest = [
+        (-1.5, -0.35),
+        (-0.75, 0.1),
+        (0, 0.35),
+        (0.75, 0.1),
+        (1.5, -0.35),
+        (1.5, -0.05),
+        (0.75, 0.42),
+        (0, 0.68),
+        (-0.75, 0.42),
+        (-1.5, -0.05),
+    ]
     for i in range(5):
         p.prism(
             crest, 0.07, at=(0.35 * (-1) ** i, 0.07, 3.0 - 1.6 * i), axis="y", bevel=0.02, color="E9F8FF" if i % 2 else "9ADCF5",
             parts=[block((1.6, 0.3, 0.07), (x * 0.74, 0.12, 0), (0, 0, -x * 23)) for x in (-1, 1)],
         )  # fmt: skip
+
+
+@prop("daisies", file="clover")
+def daisies(p):
+    """Four small daisies, like buttons on the lawn."""
+    p.handmade = 0
+    for x, z, size in ((-1.3, 0.4, 0.5), (0.2, -0.9, 0.62), (1.4, 0.5, 0.46), (0.0, 1.2, 0.4)):
+        petals = [(size * r * math.cos(a), size * r * math.sin(a)) for r, a in zip([1, 0.55] * 7, np.arange(14) * math.pi / 7)]
+        p.prism(petals, 0.14, at=(x, 0.16, z), axis="y", bevel=0, color="FFFDF6", parts=[rod(size * 0.9, 0.14, rot=(90, 0, 0))])
+        p.ball((size * 0.36, 0.14, size * 0.36), at=(x, 0.24, z), detail=1, color=SUN)

@@ -46,7 +46,8 @@ def tub(p):
     curve = [(14.3, 0.35), (14.9, 0.0), (14.7, -0.75), (13.9, -1.2), (13.0, -2.6), (10.2, -4.2), (6.4, -5.2), (3.0, -5.6)]
     p.lathe([*curve, (3.0, -5.2), (6.2, -4.8), (9.8, -3.8), (12.6, -2.2), (13.4, -0.6), (14.3, 0.35)], segments=26, look="gloss", material="SmoothPlastic", color=PORCELAIN,
             gradient=("BFD6DE", PORCELAIN), smooth=False,
-            parts=[rod(13.9, 0.9, (0, -1.75, 0)), rod(12.4, 0.9, (0, -2.65, 0)), rod(10.4, 0.9, (0, -3.55, 0)), rod(7.6, 0.9, (0, -4.45, 0))])
+            parts=[*(block((7.2, 4.3, 0.5), (12.1 * math.sin(math.radians(a)), -2.3, 12.1 * math.cos(math.radians(a))), (46, a, 0)) for a in range(0, 360, 30)),
+                   rod(9.6, 0.8, (0, -4.0, 0)), rod(7.2, 0.8, (0, -4.75, 0))])
     for k in range(4):
         a = math.radians(45 + 90 * k)
         c, s = math.cos(a), math.sin(a)
@@ -163,7 +164,7 @@ def _smooth(points, count=16):
 @prop("bay_kraken", file="cove")
 def kraken(p):
     """A friendly monster that used to be a sock. Its cuff is its mouth: open to the sky, 9.6 above the water, 5 wide."""
-    bands = ((4.9, -1.5, 5.3, 1.0), (5.3, 1.0, 5.2, 2.7), (5.2, 2.7, 4.9, 4.3), (4.9, 4.3, 4.4, 5.8), (4.4, 5.8, 3.8, 7.2))
+    bands = ((4.6, -5.0, 4.9, -1.5), (4.9, -1.5, 5.3, 1.0), (5.3, 1.0, 5.2, 2.7), (5.2, 2.7, 4.9, 4.3), (4.9, 4.3, 4.4, 5.8), (4.4, 5.8, 3.8, 7.2))
     for i, (r0, y0, r1, y1) in enumerate(bands):
         middle = (r0 + r1) / 2 * 1.03
         p.lathe([(r0, y0), (middle, (y0 + y1) / 2), (r1, y1)], segments=30, look="fabric", material="Fabric", color=SOCK[i % 4], bevel=0,
@@ -242,4 +243,19 @@ def whirl(p):
             r = 7.2 + 0.72 * i
             path.append((r * math.cos(a), 0.05, r * math.sin(a)))
         p.tube(path, [0.12, 0.3, 0.42, 0.5, 0.5, 0.46, 0.4, 0.28, 0.1], color="EAFBFA", decor=spin,
-               parts=[block((2.9, 0.3, 0.75), tuple((np.array(path[i]) + np.array(path[i + 1])) / 2), (0, -(turn + 17 * (i + 0.5)) - 93 , 0)) for i in (1, 3, 5)])
+               parts=[block((2.9, 0.2, (0.3, 0.55, 0.8, 0.95, 0.95, 0.85, 0.65, 0.35)[i]), tuple((np.array(path[i]) + np.array(path[i + 1])) / 2), (0, -(turn + 17 * (i + 0.5)) - 93 , 0)) for i in range(8)])
+
+
+@prop("bay_drain", file="cove")
+def drain(p):
+    """The brass ring around the plughole and the dark below it. The floor is at y = 0."""
+    p.torus(1.95, 0.2, at=(0, 0.0, 0), axis="y", segments=26, look="metallic", color=BRASS, parts=[rod(2.15, 0.12, (0, -0.14, 0))])
+    p.cylinder(1.62, 0.1, at=(0, -0.6, 0), segments=22, color="26324A", bevel=0.02, parts=[rod(1.62, 0.1, (0, 0.5, 0))])
+
+
+@prop("bay_foam", file="cove")
+def foam(p):
+    """A stroke of foam that lies flat on the porcelain, along Z. Several in a row show the way the water turns."""
+    p.handmade = 0
+    p.prism([(0.1 * math.sin(math.radians(a)) + 0.42 * math.cos(math.radians(a)), 1.25 * math.sin(math.radians(a))) for a in range(0, 360, 30)], 0.06, at=(0, 0.03, 0), axis="y",
+            bevel=0.01, tint=True, color="8FD9EC", look="gloss", material="SmoothPlastic", parts=[block((0.7, 2.2, 0.05))])

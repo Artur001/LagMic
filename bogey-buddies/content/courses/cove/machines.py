@@ -72,8 +72,8 @@ def bathroom(h, middle, *things):
         a = math.radians(heading)
         hangs = name == "bay_towel"
         far = RIM if hangs else RIM + 6
-        at = (x - far * math.sin(a), level + (6 if hangs else 19), z - far * math.cos(a))
-        h.place(name, (*at, 0, heading + 180 + (turn[0] if turn else 0), 0), solid=False, scale=16 if name == "bay_duck" else 1)
+        at = (x - far * math.sin(a), level + (3 if hangs else 14), z - far * math.cos(a))
+        h.place(name, (*at, 0, heading + 180 + (turn[0] if turn else 0), 0), solid=False, scale={"bay_duck": 7, "bay_towel": 1}.get(name, 0.46))
 
 
 def cork_trail(h, start, end, count, high=0.0):

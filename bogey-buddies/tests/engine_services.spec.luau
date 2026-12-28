@@ -1013,18 +1013,19 @@ end)
 
 -- ------------------------------------------------------------ ProfileStore, the module that saves our players
 
-local PROFILE_STORE = "/home/user/roblox/ProfileStore/"
+local PROFILE_STORE = "src/server/Vendor/ProfileStore/init.luau"
+local ITS_OWN_TEST = "tests/vendor/ProfileStoreTest.server.luau" -- from the same authors, see the licence next to it
 
 local function launchWithProfileStore(options, selfTest)
 	local scripts = {
 		{
 			c = "ModuleScript",
 			n = "ProfileStore",
-			p = { Source = host.readFile(PROFILE_STORE .. "ProfileStore.luau") },
+			p = { Source = host.readFile(PROFILE_STORE) },
 		},
 	}
 	if selfTest then
-		local source = host.readFile(PROFILE_STORE .. "ProfileStoreTest.server.luau")
+		local source = host.readFile(ITS_OWN_TEST)
 		table.insert(scripts, { c = "Script", n = "ProfileStoreTest", p = { Source = source } })
 	end
 	options.placeId, options.gameId = 100, 7

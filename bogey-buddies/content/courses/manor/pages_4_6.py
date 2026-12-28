@@ -39,6 +39,8 @@ def grandfathers_clock(h):
     welcome(h, ("haunt_books_b", -10, -3.5, 0.9), ("haunt_tuft", -7.4, -3, 1.1), ("haunt_tuft", 7.4, 0, 1.1), ("haunt_mushrooms", 10, -2, 1.0))
     h.sound("clockwork", (0, 8, -20), 45)
     h.sound("manor", (10, 8, -60), 60)
+    h.effect("fireflies", (14, 3, -44))
+    h.effect("sparks", (-11.5, 5, -27), 0.6, "FFD98A")
     h.flyover = [(x + 6, 17, z + 26, x, 2, z - 4), (3, 15, 17, 0, 12.5, -20), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -76,6 +78,7 @@ def three_mirrors(h):
     h.stand("haunt_tree_b", -19, -14, 170, 1.1)
     h.scatter(["haunt_pumpkin_3_plain", "haunt_page_leaf"], 5, scale=(0.7, 1.1), keep_off=2.5, seed=6)
     h.sound("manor", (0, 8, -40), 60)
+    h.sound("portal_hum", (0, 3, -30), 26)
     h.flyover = [(14, 20, -42, -7, 5, -70), (3, 9, -8, 0, 6, -31), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -110,4 +113,6 @@ def pumpkin_belly(h):
     h.scatter(["haunt_tree_a", "haunt_tree_b", "haunt_tree_c"], 6, scale=(0.8, 1.1), keep_off=8, seed=5)
     h.scatter(["haunt_pumpkin_1_plain", "haunt_pumpkin_2_plain", "haunt_pumpkin_3_plain", "haunt_mushrooms"], 12, clumps=4, scale=(0.5, 1.4), keep_off=7, seed=7)
     h.sound("manor", (0, 8, -34), 60)
+    h.effect("embers", (0, 2, -46), 1, "FFB35C")
+    h.effect("fireflies", (12, 3, -8))
     h.flyover = [(15, 8, -14, -3, 11, -50), (-13, 15, 2, 0, 3, -34), (0, 7.6, 11, 0, 1.0, -14)]

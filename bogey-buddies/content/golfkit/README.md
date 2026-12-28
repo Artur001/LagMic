@@ -12,14 +12,17 @@ the spectators. This page is all you need to start. Three more pages have the de
 
 ```bash
 cd content
-/opt/art/venv/bin/python build.py clover_3 --no-art    # seconds: the hole, its checks, no meshes
-/opt/art/venv/bin/python build.py clover_3             # the same with the sculpted meshes
-/opt/art/venv/bin/python build.py clover               # a course; without names: everything
+python build.py clover_3 --no-art    # seconds: the hole, its checks, no meshes
+python build.py clover_3             # the same with the sculpted meshes
+python build.py clover               # a course; without names: everything
 cd ..
 node tools/render/hole.mjs clover_3 --all-views                      # sculpted
 node tools/render/hole.mjs clover_3 --all-views --version parts      # what players see before the art files are uploaded
 rosim tools/solve.luau assets/holes/clover_3.json --quick            # can it be finished, and in how many strokes?
 ```
+
+`python` has to have the packages of `content/requirements.txt`; `tools/setup.sh content` makes one that does, in
+`~/.cache/bogey-buddies/venv/bin`.
 
 Holes live in `content/courses/<course>.py` (or in files of the package `content/courses/<course>/`), props in
 `content/props/`. `build.py` prints errors and hints with the place where they are. Errors must go; hints are worth a look.

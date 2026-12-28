@@ -18,7 +18,7 @@ def snow_globe(h):
     h.place("tiny_tower", deck.at(0, -24))
     for x, z, turn, tint in ((-6.8, -34.5, -70, "9CC9E4"), (6.2, -35.5, 55, "F8E7CF")):
         h.place("tiny_house", deck.at(x, z, turn), tint=tint)
-    h.island(margin=16)
+    h.island(margin=16, shape=outline.ellipse(8, 4, 24, 15))
 
     h.gallery = (24.5, 2.1, -31, 0, 90, 0)
     h.place("globe_glass", (0, 0.8, -31, 0, 0, 0))

@@ -13,9 +13,9 @@ def keep_your_head_on(h):
     lane.tee()
     x, _, z = lane.at(-1)[:3]
     gx, gz = x - 15.5, z - 13  # the middle of his tummy
-    scarf = Scarf(h, lane.end(), rail_height=2.9)
+    scarf = Scarf(h, lane.end(), rail_height=3.0)
     scarf.straight(13, rise=-0.3).left(180, 15.5, rise=-1.2, bank=11).left(90, 6.5, rise=-0.3).straight(9)
-    scarf.boost(6, power=0.6)
+    scarf.boost(5)
     scarf.boost(44)
     tummy = Scarf(h, scarf.end(), width=4.6, felt=("7CC4E8", "C9ECFB"), material="Ice", facet=18.0)
     tummy.left(630, 6.5, rise=0.5 - scarf.end()[1], bank=9)
@@ -25,7 +25,7 @@ def keep_your_head_on(h):
     exit_.cup(-1)
     green.rail(exit_.stretch(0, 40), 1.8)
     tummy.to(exit_.start())
-    h.island(margin=14, shape=outline.ellipse(13, -6, 17, 24))
+    h.island(around=[green], hills=[(12, 12, 17, 7)], margin=14, shape=outline.ellipse(13, -6, 17, 24))
 
     giant = (gx, 0, gz, 0, 180, 0)
     h.place("giant_body", giant)
@@ -41,4 +41,11 @@ def keep_your_head_on(h):
     street_lamp(h, -1, 31, turn=-60)
     horizon(h, ("far_village", 40), ("far_peaks", -14))
     forest(h, 5, clumps=2, seed=11)
+    x, z = exit_.xz(-1)
+    h.flyover = [
+        (x - 4, 9, z + 14, x, 0.5, z),
+        (gx - 6, 21, gz + 58, gx, 15, gz),
+        (gx + 40, 25, gz + 20, gx, 14, gz),
+        (13.6, 22, 32.2, 3.5, 14.8, 9.5),
+    ]
     h.sound("snow", (gx, 4, gz + 20), range=70)

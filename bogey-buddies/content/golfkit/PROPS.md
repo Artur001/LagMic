@@ -28,7 +28,7 @@ def sheep_a(p):
 Build and look:
 
 ```
-cd content && /opt/art/venv/bin/python build.py sheep_a      writes assets/props/sheep_a.json and the art file
+cd content && python build.py sheep_a      writes assets/props/sheep_a.json and the art file
 node tools/render/sheet.mjs sheep_a --out sheep.png          both versions side by side
 node tools/render/sheet.mjs --file core                      every shared prop on one sheet
 ```

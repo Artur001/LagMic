@@ -405,29 +405,3 @@ def ice_fountain(p):
             else False,
         )
     p.cone(0.5, 2.4, foot=(0, 3.8, 0), look="gloss", color="D9F2FD", material="Ice")
-
-
-@prop("icicles", file="frost")
-def icicles(p):
-    """A row of icicles, 5 wide, that hangs down from y = 0."""
-    for i in range(7):
-        x, tall = -2.2 + 0.73 * i, 1.0 + 0.75 * abs(math.sin(2.3 * i + 0.7))
-        p.cone(
-            0.3,
-            tall,
-            at=(x, -tall / 2, 0),
-            rot=(180, 0, 0),
-            look="gloss",
-            color="CDEEFC",
-            material="Ice",
-            parts=[rod(0.2, 0.6 * tall, (0, -0.2 * tall, 0)), rod(0.1, 0.5 * tall, (0, 0.25 * tall, 0))]
-            if i % 2 == 0
-            else [rod(0.17, tall)],
-        )
-    p.blob(
-        [lump((-1.2, 0.1, 0), (1.6, 0.3, 0.6)), lump((1.3, 0.1, 0), (1.5, 0.32, 0.6))],
-        melt=0.4,
-        triangles=150,
-        **SNOW,
-        parts=[block((5.2, 0.4, 0.9), (0, 0.1, 0))],
-    )

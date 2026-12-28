@@ -34,7 +34,7 @@ def _belt(h, lane, start, speed):
         h.solid("Box", "Conveyor", frames.to_frame(bed), (5, 0.5, 2.04), power=speed)
 
 
-def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, around=2.0):
+def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, around=2.0, daisies=7):
     """Trees far from the lane, bushes nearer, flowers in clumps, one lucky clover for those who look."""
     # What the hole has put up by hand keeps its place.
     for record, size in h.prop_sizes():
@@ -56,8 +56,16 @@ def grow(h, seed=1, trees=7, bushes=4, flowers=5, pumpkins=0, region=None, aroun
     h.land.taken = [place for place in h.land.taken if place not in tee]
     h.scatter(["bush_a", "bush_b", "bush_a"], bushes, clumps=3, scale=(0.75, 1.15), keep_off=3, seed=seed + 1, region=region)
     h.scatter(
-        ["flowers_a", "flowers_b", "tulips"], flowers, clumps=3, scale=(0.8, 1.15), keep_off=around, seed=seed + 2, region=region
+        ["flowers_a", "flowers_b", "tulips"],
+        flowers,
+        clumps=3,
+        scale=(0.8, 1.15),
+        keep_off=around,
+        seed=seed + 2,
+        region=region,
     )
+    if daisies:
+        h.scatter("daisies", daisies, scale=(0.8, 1.2), keep_off=2.5, seed=seed + 5)
     if pumpkins:
         h.scatter("pumpkin", pumpkins, clumps=1, scale=(0.7, 1.2), keep_off=2.5, seed=seed + 3, region=region)
     h.scatter("lucky_clover", 1, scale=(0.8, 0.9), keep_off=2.5, seed=seed + 4)

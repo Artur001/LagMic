@@ -274,7 +274,7 @@ def glass_wall(h, points, tall, closed=False, neon=PINK, low=0.6, posts=True, la
             _bar(h, "pane_post", a - normal * 0.15, a - normal * 0.15 + (0, tall, 0), 0.4, "C9D2F0", "metallic")
 
 
-def plate(h, corners, colors, surface_name="Metal", name="plate", thick=0.6, material="Metal", look="painted"):
+def plate(h, corners, colors, surface_name="Metal", name="plate", thick=0.6, material="SmoothPlastic", look="painted"):
     """A flat convex floor through corners (x, y, z); `colors` (one or two) change from corner to corner of its fan."""
     corners = np.array(corners, float)
     faces = np.array([(0, i, i + 1) for i in range(1, len(corners) - 1)])

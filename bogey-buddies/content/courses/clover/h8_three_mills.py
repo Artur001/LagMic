@@ -23,7 +23,7 @@ def three_mills(h):
     deck.rail(lane.stretch(23, 70), 2.4)
     # The plank cuts the corner, past the gate and the second mill.
     x, z = lane.xz(35, -1)
-    top = lane.xz(-5, side=-3.2)
+    top = lane.xz(-5, side=-6.5)
     aim = math.degrees(math.atan2(x - top[0], z - top[1]))
     away = math.hypot(x - top[0], z - top[1])
     stub = deck.lane((x, z), heading=aim, width=4).straight(7)
@@ -39,13 +39,13 @@ def three_mills(h):
     h.path = [lane.at(d)[:3] for d in range(3, int(lane.length) - 4, 6)] + [lane.at(-5)[:3]]
     farm.island(h, around=[deck], shape=outline.rect(-18, -38, 30, 24))
     # The sheep has a mill as well, on her cap.
-    h.stand("sheep_mill", -20, -40, 215, 1.25)
+    h.stand("sheep_mill", -25, -26, 215, 1.25)
     h.stand("flour_sacks", 8.6, -17, 200)
     h.stand("cat", 8.4, -36, 120)
     h.stand("number_sign_8", -8.2, -8, 160)
     h.stand("field_cabbage", -30, -31, 75)
     h.stand("field_wheat", -13, -24, 60)
-    farm.grow(h, 31, trees=7, bushes=4, flowers=5)
+    farm.grow(h, 31, trees=7, bushes=4, flowers=5, daisies=2)
     farm.sky(h, ("a", -36, 10, -96, 15, 1.1), ("b", 34, 8, -40, 0, 1.2), ("c", -84, 6, -50, 85, 1.0))
     h.sound("windmill", (0, 8, -15), range=40)
     h.sound("windmill", (-28, 12, -59), range=40)

@@ -31,21 +31,21 @@ def the_sock_kraken(h):
     ring.rect(-3.6, -13.2, 9.5, 7)
     ring.cut(outline.circle(-3.3, -5.2, 1.15))
     lane = ring.lane((0, HIGH, -12), heading=-90, width=9.5).left(215, RING, rise=-HIGH)
-    mouth = (MIDDLE[0], 8.6, MIDDLE[1])
+    mouth = (MIDDLE[0], 11.6, MIDDLE[1])
     # The way ends on a round plaza; its cannon looks at the kraken and can be hit from everywhere on it.
     away = math.radians(234)
     out = (math.sin(away), math.cos(away))
     plaza = (MIDDLE[0] + RING * out[0], MIDDLE[1] + RING * out[1])
     ring.circle(*plaza, 8)
     end = (plaza[0] - 5.6 * out[0], 0, plaza[1] - 5.6 * out[1])
-    isle = h.deck()
+    isle = h.deck(felt=("CF9A2E", "DBA93E"))
     isle.circle(0, -96, 12)
     isle.cup(0, -98)
     turn = math.degrees(math.atan2(-(mouth[0] - end[0]), -(mouth[2] - end[2])))
     gadgets.cannon(h, (*end, 0, turn, 0), target=mouth, angle=55, mark=False, tint="FF6B5A")
     # The kraken swallows, thinks about it, and hiccups the ball over to Treasure Island.
     gulp = h.zone("Cannon", (*mouth, 0, 0, 0), (5.4, 3.4, 5.4), power=1)
-    lips = (mouth[0], 10.8, mouth[2] - 0.5)
+    lips = (mouth[0], mouth[1] + 2.2, mouth[2] - 0.5)
     speed = launch(lips, (0, 0, -88), 70)
     h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
     # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
@@ -59,9 +59,9 @@ def the_sock_kraken(h):
     h.island(around=[isle], margin=15)
 
     water = h.land.water
-    h.place("bay_kraken", (MIDDLE[0], water + 0.9, MIDDLE[1], 0, 180, 0))
+    h.place("bay_kraken", (MIDDLE[0], water + 3.9, MIDDLE[1], 0, 180, 0))
     h.place("bay_whirl", (MIDDLE[0], water + 0.15, MIDDLE[1], 0, 0, 0), solid=False)
-    for angle in (200, 245):
+    for angle in (200,):
         a = math.radians(angle)
         afloat(h, "bay_kraken_tip", MIDDLE[0] + 11 * math.cos(a), MIDDLE[1] - 11 * math.sin(a), turn=angle, scale=0.8)
     h.stand("bay_chest", -13.5, -107.5, turn=195, scale=1.4)

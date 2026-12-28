@@ -12,8 +12,8 @@ def slippery_when_wet(h):
     dock.rect(0, -7, 15, 18)
     dock.tee(0, -3)
     dock.open(outline.rect(0, -16, 5.8, 3))
-    walk = dock.lane((5, 0, -6), heading=-90, width=8).straight(6).left(90, 9).straight(6)
-    walk.right(45, 8).straight(9).left(45, 8).straight(9.54).left(45, 8).straight(9).right(45, 8).straight(6).left(90, 9)
+    walk = dock.lane((5, 0, -6), heading=-90, width=8).straight(6).left(90, 9).straight(18)
+    walk.right(25, 20).left(25, 20).straight(22).left(90, 9).straight(6)
     # The secret of the drain: through the slit in the rail, and out again beside the cup.
     dock.rect(-8, -9, 3, 2)
     dock.rect(-12.6, -9, 7, 7)
@@ -36,7 +36,7 @@ def slippery_when_wet(h):
     green.lane(walk.end(), width=8).straight(5)
     ferry(h, (0, 0, -19.2, 0, 0, 0), (0, 0, -30.3, 0, 0, 0), period=9)
     ferry(h, (1, 0, -63.2, 0, 0, 0), (1, 0, -73.3, 0, 0, 0), period=9, phase=0.5)
-    h.path = [(0, 0, -3), (5, 0, -6), *[tuple(walk.at(d)[:3]) for d in range(5, 112, 6)], (1, 0, -84), (-1, 0, -92)]
+    h.path = [(0, 0, -3), (5, 0, -6), *[tuple(walk.at(d)[:3]) for d in range(5, int(walk.length), 6)], (1, 0, -84), (-1, 0, -92)]
     h.island(around=[green], margin=14)
 
     afloat(h, "bay_tap", -17, -44, turn=-70, scale=2.0, up=-1)

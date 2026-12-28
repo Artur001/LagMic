@@ -5,7 +5,6 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 ROBLOX_TYPES="${ROBLOX_TYPES:-${XDG_CACHE_HOME:-$HOME/.cache}/bogey-buddies/globalTypes.d.luau}"
-[ -f "$ROBLOX_TYPES" ] || ROBLOX_TYPES=/home/user/roblox/luau-lsp/scripts/globalTypes.d.luau
 
 failed=0
 step() {

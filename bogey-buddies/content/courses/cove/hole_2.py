@@ -16,7 +16,6 @@ def message_in_a_bottle(h):
     # The open sand path round it.
     deck.path([(4, -6), (13, -11), (16, -28), (13, -44), (3, -52)], width=7, radius=7)
     deck.patch(outline.ellipse(15.5, -24, 6, 4.5), "Sand")
-    deck.patch(outline.ellipse(14.5, -39, 6, 3), "Sand")
     deck.circle(0, -52, 9)
     deck.rail(outline.rect(8, -34, 40, 60) - outline.rect(0, -25, 14, 38), 1.7)
     deck.cup(3.3, -53.5)

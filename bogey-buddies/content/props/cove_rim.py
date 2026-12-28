@@ -7,8 +7,8 @@ from golfkit.props import prop
 from golfkit.shading import BRASS, CREAM, INK
 from golfkit.shapes import block, orb, rod
 
-PORCELAIN, CORAL, TEAL, GOLD, PINK = "F4F8F8", "FF6B5A", "3FB7B0", "FFC83D", "FF9DB0"
-RADIUS, THICK, PIECES = 270.0, 17.0, 16
+PORCELAIN, CORAL, TEAL, GOLD, PINK = "FFFFFF", "FF6B5A", "3FB7B0", "FFC83D", "FF9DB0"
+RADIUS, THICK, PIECES = 270.0, 13.0, 16
 
 
 @prop("bay_rim", file="cove")
@@ -22,7 +22,7 @@ def rim(p):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         ring.append(rod(THICK, long, (RADIUS * s, 0, RADIUS * c), (0, a, 90)))
     round_top = [(RADIUS - THICK * math.cos(math.radians(a)), THICK * math.sin(math.radians(a))) for a in range(-30, 211, 30)]
-    p.lathe(round_top[::-1], at=(0, 6, 0), segments=48, bevel=0, smooth=True, look="gloss", material="SmoothPlastic", color=PORCELAIN, parts=ring)
+    p.lathe(round_top[::-1], at=(0, 3, 0), segments=48, bevel=0, smooth=True, look="gloss", material="SmoothPlastic", color=PORCELAIN, parts=ring)
 
 
 @prop("bay_shampoo", file="cove")

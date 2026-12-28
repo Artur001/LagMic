@@ -115,7 +115,7 @@ def hay_stack(p):
     p.prism(
         front, 7.6, look="hay", bevel=0.4, material="Grass",
         parts=[
-            *(orb((2.3, 3.0, 4.6), (x * 3.7, 1.0, 0), color=STRAW) for x in (-1, 1)), *(block((2.6, 3.4, 7.4), (x * 3.05, 1.2, 0), color=STRAW) for x in (-1, 1)),
+            *(orb((2.5, 3.6, 4.7), (x * 3.75, 0.1, 0), color=STRAW) for x in (-1, 1)), *(block((2.6, 3.4, 7.4), (x * 3.05, 1.2, 0), color=STRAW) for x in (-1, 1)),
             block((7.4, 1.9, 7.6), (0, 3.7, 0), color=STRAW),
         ],
     )  # fmt: skip

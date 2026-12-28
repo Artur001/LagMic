@@ -1,6 +1,7 @@
 """Hole 6: a breather. The lane runs into the edge of a big plate, and the ball spirals down between three ducks that swim
 rounds. The bottom of the plate is level, so that the last little putt is up to the player."""
 
+import itertools
 import math
 
 import numpy as np
@@ -29,7 +30,7 @@ def _plate(deck, x, z, rings, corners=10):
         return np.interp(out, radii, heights) - heights[-1]
 
     lines = [LineString([ring[i - 1], ring[i]]) for ring in folds for i in range(corners)]
-    lines += [LineString([a[i], b[i]]) for a, b in zip(folds, folds[1:], strict=False) for i in range(corners)]
+    lines += [LineString([a[i], b[i]]) for a, b in itertools.pairwise(folds) for i in range(corners)]
     places = np.array([point for ring in folds for point in ring])
     deck._feature(Feature(height, outline.polygon(folds[-1]), lines=lines, seeds=places, coarse=places))
 
@@ -51,7 +52,7 @@ def duck_pond(h):
         h.place("duck_swimmer", spot, mover=swim)
     pond = outline.circle(x, z, 25.5) - outline.circle(x, z, 15.2) - outline.rect(4, -5, 46, 24)
     a = math.radians(160)
-    h.gallery = (x + 26.4 * math.cos(a), 0.2, z + 26.4 * math.sin(a), 0, math.degrees(math.atan2(math.cos(a), math.sin(a))), 0)
+    h.gallery = (x + 26.4 * math.cos(a), 3.6, z + 26.4 * math.sin(a), 0, math.degrees(math.atan2(math.cos(a), math.sin(a))), 0)
     farm.island(h, ponds=[pond], shape=outline.circle(x, z, 33))
     # Ducks go round on the pond as the ball does on the plate; the captain leads, the sheep takes it easy.
     water = h.land.water
@@ -67,7 +68,9 @@ def duck_pond(h):
         a = math.radians(turn)
         r = 17.9
         h.place(name, (x + r * math.cos(a), water - 0.25, z + r * math.sin(a), 0, -turn + 180, 0), size, decor=ride)
-    for a, s in ((40, 1.0), (100, 1.2), (150, 0.9)):
+    # Their mother has come to watch: she is as big as a house.
+    h.place("duck_captain", (x + 6, water - 0.9, z - 25.5, 0, 200, 0), 3.4)
+    for a, s in ((52, 1.0), (112, 1.2), (135, 0.9)):
         h.stand("reeds", x + 26.5 * math.cos(math.radians(a)), z - 26.5 * math.sin(math.radians(a)), a * 3, s)
     h.stand("number_sign_6", 7, -8, 200)
     h.stand("sunflowers", 13, -12, 160)

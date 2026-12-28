@@ -40,6 +40,8 @@ def page_one(h):
     welcome(h, ("haunt_tuft", 7.6, -5, 1.1), ("haunt_tuft", -8, 0.5, 1), ("haunt_tuft", 9, -20, 1.2))
     wild_paper(h, trees=5, pumpkins=4, small=8, seed=3)
     h.sound("manor", (x, 8, z - 14), 60)
+    h.effect("fireflies", (6, 3, -22))
+    h.effect("mist", (x + 6, 1, z - 12))
     h.flyover = [(x + 15, 14, z + 20, x, 9, z - 18), (9, 9, -12, -9, 2, -36), (0, 7.6, 11, 0, 1.0, -14)]
 
 
@@ -78,6 +80,8 @@ def bookworm_bend(h):
     h.light((-1, 9, -30), "FFC878", 22)
     h.gallery = (31.5, 1.6, -16, 0, -3.5, 0)
     h.sound("manor", (10, 8, -40), 60)
+    h.effect("magic_dust", (worm.at(11.5)[0], 5, worm.at(11.5)[2]), 0.8, "FFD98A")
+    h.effect("fireflies", (20, 6, -46))
     h.flyover = [(20, 12, -27, 38, 1, -32), (12, 15, -2, 8, 1, -32), (-3.2, 7.6, 11, -3.2, 1.0, -14)]
 
 
@@ -86,6 +90,7 @@ def mirror_mirror(h):
     hall = floor(h)
     # The floor sinks a little towards the mirror, so that shy putts get there as well.
     lane = hall.lane(width=8).straight(17).straight(9, rise=-1).straight(4).tee()
+    hall.rail(lane.stretch(-1, 8), 1.9)
     balcony = floor(h, y=5)
     walk = balcony.lane((18, -5), width=8).straight(17).left(80, 12).straight(8)
     balcony.circle(*walk.xz(-1), 8.5)
@@ -113,4 +118,6 @@ def mirror_mirror(h):
     welcome(h, ("haunt_tuft", 7, 1.5, 1.2), ("haunt_mushrooms", 9, -12, 1.3), ("haunt_tuft", 7, -13, 1.1), ("haunt_books_b", 11.5, -5, 0.9))
     wild_paper(h, trees=5, pumpkins=4, small=7, seed=8)
     h.sound("manor", (0, 8, -30), 60)
+    h.sound("portal_hum", (0, 3, -28), 24)
+    h.effect("fireflies", (12, 3, -12))
     h.flyover = [(23, 16, -16, x - 4, 9, z - 8), (10, 12, 0, -6, 3, -24), (0, 7.6, 11, 0, 1.0, -14)]
