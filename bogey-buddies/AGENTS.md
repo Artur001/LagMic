@@ -4,13 +4,15 @@ Read `docs/ARCHITECTURE.md` before changing game code and `docs/CONTENT_FORMAT.m
 
 ## Commands
 - `tools/check.sh quick` after every change (format, types, lint), `tools/check.sh` before finishing (adds build and all tests).
-- One test file: `rosim tests/match.spec.luau`. Tests of the running game need `tools/test_place.sh` first, `tests/courses.spec.luau` needs `tools/test_place.sh --real`.
+- One test file: `rosim tests/match.spec.luau`. Tests of the running game need `tools/test_place.sh` first, those with the real courses (`arrival`, `courses`, `goal`,
+  `view`) also `tools/test_place.sh --real`.
   `TEST_FILTER="part of a name"` runs single tests.
 - `TEST_FILTER=cove rosim tests/courses.spec.luau` lets bots play a whole course and prints how many strokes they needed: the best measure for how hard a hole is.
 - `rosim tests/evening.luau 6 1 4` plays a long evening on one server and shows whether anything piles up; `rosim tests/ages_players.luau 6 cove_7` how a child, a casual adult and an expert do on a hole.
-- Holes and props: `cd content && python build.py clover_3` (venv from `tools/setup.sh content`), then
+- Holes and props: `cd content && ~/.cache/bogey-buddies/venv/bin/python build.py clover_3` (`tools/setup.sh content` makes that Python), then
   `rosim tools/solve.luau assets/holes/clover_3.json` proves it can be played, `node tools/render/hole.mjs clover_3 --all-views` shows it.
-- `tools/build.sh` writes `BogeyBuddies.rbxl`. Commit it together with the sources when you want the owner to have it.
+- `tools/showcase.sh && tools/build.sh` writes `BogeyBuddies.rbxl` (in this order: the place contains the showcase, the scene one sees in Studio before
+  pressing Play). Commit both together with the sources when you want the owner to have it.
 
 ## Rules
 - The simulation in `src/shared/Physics` and `src/shared/Netcode` must give identical results on every machine: no `math.random`, no `os.clock`, no

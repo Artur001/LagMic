@@ -207,7 +207,7 @@ files (`cove`, `cove_2`), because Studio takes at most 20 MB at once.
 ```jsonc
 {
   "format": 1,
-  "files": { "core": { "root": "bogey_core", "probes": { "o": [0,0,0], "x": [10,0,0], "y": [0,5,0], "z": [0,0,20] } } },
+  "files": { "core": { "root": "bogey_core", "paint": "804020", "probes": { "o": [0,0,0], "x": [10,0,0], "y": [0,5,0], "z": [0,0,20] } } },
   "meshes": { "oak_a_body": { "file": "core", "at": [x, y, z], "center": [cx, cy, cz], "size": [sx, sy, sz], "tris": 1240 } },
   "looks":  { "turf": { "file": "core", "mesh": "look_turf" } },
   "images": { "icon_coin": { "file": "core", "mesh": "image_icon_coin" } }
@@ -219,7 +219,12 @@ bounding box around its own origin. `looks` and `images` point to small carrier 
 or reads the picture's id from it. The four probe cubes sit at known places, so the game can work out how Studio turned
 and scaled the import.
 
-Vertex colours are linear in glTF; the exporter converts from the sRGB colours used everywhere else.
+**Painted colours.** What is painted onto a mesh stands in its vertex colours (`COLOR_0`), as the same sRGB numbers that are used everywhere else. The glTF
+standard says these numbers are linear, but what we found about Studio (little, see `RESEARCH.md`) says that it shows them as they are; linear numbers
+would come out far too dark. The probe cubes are painted in one known colour (`paint` in the index). In Studio the game reads it back from the imported cube and
+says in the output whether it is right. If it is not, `tools/paint.html` rewrites the files, and `golfkit/glb.py` is the place to change it for good.
+
+A flat sheet gets a tiny foot under it, because Studio wants every mesh to have a volume.
 
 ## Course
 
@@ -240,7 +245,8 @@ Lighting values are property names with plain JSON values; colours as `"RRGGBB"`
 
 `painted` is the sky we have drawn ourselves: six pictures called `sky_clover_ft`, `_bk`, `_lf`, `_rt`, `_up` and `_dn` (`python -m textures.build sky_clover`
 in `content`). As soon as all six are imported they are shown, and the other tables in `painted` take the place of the same values in `lighting`, because
-clouds and haze are in the picture already. Until then the course has Roblox's own sky.
+clouds and haze are in the picture already (so haze, clouds, stars, sun and moon should be 0 or off in `painted`). Until then the course has Roblox's own sky.
+A sky also lights the course: compare felt, rails and ball before and after changing one.
 
 The clubhouse (`assets/holes/clubhouse.json`) is a hole without `physics`, `path` and `flyover`. Instead it has
 `"walk": [["B", x, y, z, rx, ry, rz, sx, sy, sz], ...]` (invisible parts avatars stand on) and `"spots": { "spawn": [frame, ...], "podium": [frame × 3], "beside": [frame × 2], "board": frame }`: where the first three stand, the next two (small steps beside the podium) and all others.

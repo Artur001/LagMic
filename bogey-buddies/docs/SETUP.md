@@ -6,7 +6,7 @@ You need a PC or Mac, [Roblox Studio](https://create.roblox.com/) (free) and you
 |---|---|---|
 | 0 and 1 | look at the game | 5 minutes |
 | 2 | put it online, only for you | 10 minutes |
-| 3 | bring in the real models, textures and pictures | about 20 minutes, once |
+| 3 | bring in the real models, textures and pictures | about 30 minutes, once |
 | 4 | play with up to 10 friends | 5 minutes |
 | 5 | bring in our own sounds and music. Worth it | 5 minutes, once |
 | 6, 7, 8 | more players, other languages, badges | when you like |
@@ -21,7 +21,7 @@ ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
    file**). If you do not see the folder, pick the other branch in the menu at the top left of the list of files.
 3. For the pictures in step 2, the art in step 3 and the music in step 5 you need the other files too. Go to the front page of the
    repository. **Do you see the folder `bogey-buddies` in the list of files? If not, pick the other branch first**, in the menu at the top
-   left of the list. Then press the green **Code** button and **Download ZIP** (about 90 MB), and unpack it (Windows: right-click, **Extract
+   left of the list. Then press the green **Code** button and **Download ZIP** (about 120 MB), and unpack it (Windows: right-click, **Extract
    All**; Mac: double-click). Everything is in the folder `bogey-buddies`; the rest belongs to another program.
 
 ## 1. Try it
@@ -64,27 +64,47 @@ Do step 2 first: the game has to be online once, so that Roblox gives it the rig
 
 1. **Do you want to keep the art to yourself? Decide now, it cannot be changed later.** Normally every Roblox creator may use the
    pictures and models that somebody uploads. To prevent that: [Creator Dashboard](https://create.roblox.com/dashboard/creations) > your name at
-   the top right > **Settings > Advanced > Asset Privacy** > turn on **Opt-in to restrict assets on creation**.
-2. Open your published game in Studio. **File > Import**, go to the folder `assets/art` and select **all** `.glb` files: click the first one, hold
-   **Shift**, click the last one.
-3. Leave the settings as they are (*Add to Workspace* must be on) and press **Import**. This can take a while. Everything lands
-   somewhere in the world, in rows. That is fine: the game finds it, tidies it away and uses it. Do not rename or move anything.
-4. Press **Play** and open **Window > Output**. A line that starts with `Art:` says what was found:
+   the top right > **Settings > Advanced > Asset Privacy** > turn on **Opt-in to restrict assets on creation**. Leave the switch **Asset Draft
+   Status** below it off, otherwise your friends may not see the new models.
+2. **Is the game from step 2 still open in Studio?** Go on. **Closed it?** Then open it from the internet: [Creator
+   Dashboard](https://create.roblox.com/dashboard/creations) > move the mouse over your game > **Edit in Studio**. From now on do not open the
+   downloaded `BogeyBuddies.rbxl` any more: that is still the untouched file, and publishing it would make a second game.
+3. **First a small trial with three files.** **File > Import**, go to the folder `assets/art`, hold **Ctrl** (Mac: **Cmd**) and click
+   `bogey_core.glb`, `bogey_core_2.glb` and `bogey_clover.glb`. In the list that opens every file needs a tick in front, and **Import Preset**
+   has to be **Studio Default**. An orange sign is only a warning. Press **Import** and wait. Everything lands somewhere in the world, in rows.
+   That is fine: the game finds it, tidies it away and uses it. Do not rename or move anything.
+4. Press **Play**. The game always begins with Clover Hills, the world of these three files. Open **Window > Output**: the lines that start with `Art:`
+   say what was found:
 
    | The line says | What to do |
    |---|---|
-   | `Art: … meshes are ready` | nothing, all is well |
-   | `… not imported yet: bogey_cove` | import that file again |
-   | `… do not fit and stay plain parts` | delete that import in the world and do it again |
+   | `Art: the painted colours are right` | all is well, go on with number 5 |
+   | `Art: the painted colours are too pale` (or `too dark`) | press **Stop** and delete the models called `bogey_…` in **Workspace**. Double-click the file `tools/paint.html`, choose what the line says and then all 15 `.glb` files. It makes repaired files with the same names in your folder for downloads: import those |
+   | `Art: the painted colours are missing` | delete the models and import them again. In the settings of the import **Ignore Vertex Colors** has to be off |
+   | `Art: … meshes are ready` | all is well |
+   | `… not imported yet: bogey_cove` | import that file. During the trial twelve names are missing, that is right |
+   | `… did not arrive and stay plain parts (such as … in bogey_cove)` | import that file again |
+   | `… do not fit and stay plain parts` | delete that model and import the file again |
    | `Art: no imported files` | the import did not reach this place. Look for models called `bogey_…` in **Workspace** |
+   | `Art: Roblox does not show … meshes and … pictures (yet)` | wait a few hours, Roblox is still checking them |
 
-5. Press **Stop**, then **File > Publish** again. If Roblox asks for a version name, type anything, for example `art`.
+5. Press **Stop** and import the other twelve files the same way. A red sign, or a file without a tick? Import the others first and then that file
+   alone. If it fails again, take a picture of the message.
+6. **Make it light for phones** (once after every import): open the Command Bar with **Ctrl+9** (Mac: **Cmd+9**), paste this line and press **Enter**.
+   If Enter only makes a new line there, press **Run**.
 
-**Careful with File > Publish:** does the window offer **Invite** and **Continue**, or ask about age-restricted content? That is the way to open the
-game for everybody (step 6). If you do not want that yet, close the window and use **File > Save to Roblox** instead.
+   ```lua
+   for _, p in workspace:GetDescendants() do if p:IsA("MeshPart") then p.CollisionFidelity = Enum.CollisionFidelity.Box p.Anchored = true end end
+   ```
 
-Roblox checks every upload. Pieces that are still being checked look simple until then. If a single picture or model is refused, the
-game uses its simple version for that one thing.
+7. Press **Play** once more. Now the line says `Art: … meshes are ready` and nothing behind it.
+8. Press **Stop**, then **File > Publish**. **Look before you click:** if the window offers **Invite** and **Continue**, or asks about age-restricted
+   content, close it. That is the way to open the game for everybody (step 6). Use **File > Save to Roblox** instead. If it only asks for a name for
+   this version, type anything, for example `art`, and press **Publish**.
+
+**Best wait a few hours before you invite anybody.** Roblox checks every upload. You see everything at once, but other people only when the check is
+over. Until then the game shows them its simple version of each piece; it notices that by itself. Look once in the Roblox app, not in Studio, what others
+see. Was a piece refused? Then the game keeps the simple version of that one thing. You can delete the piece in the **Explorer** and publish again.
 
 ## 4. Invite your friends
 
@@ -123,7 +143,7 @@ Until you do this, the game plays sounds and music from Roblox's free library, a
 1. In Studio open **Window > Asset Manager**, press **Import** and select all `.ogg` files in `audio/out` (10 files, free).
 2. When they are done (a green tick), select them all in the Asset Manager, right-click, **Insert**.
 3. Press **Play** and look at **Window > Output**: `Audio: 10 of our 10 sound and music files are in the place`.
-4. Press **Stop**, then **File > Publish** again, with the same care as in step 3.
+4. Press **Stop**, then **File > Publish** again (look before you click, as in step 3, number 8).
 
 ## The first real look (10 minutes, once)
 
@@ -146,16 +166,21 @@ Something is different? Copy the red lines of **Output**, or take a picture, and
 
 ## 6. Open it for more people (when you like it)
 
+**Read numbers 1 to 5 before you click.** Number 1 opens the game for everybody of 16 or older. You only want your friends? Look at number 2 first: if
+the switch **Friends** is there already, turn it on before number 1, otherwise directly after it.
+
 1. **File > Publish > Continue**. Roblox asks whether there is age-restricted content: **No**. Then **Publish**. Now everybody who is 16 or
-   older and age-checked can play, and your Trusted Friends. Your account must be at least two days old.
+   older and age-checked can play, and your Trusted Friends. Your account must be at least two days old. **Does somebody you know have a headset?**
+   Let them play one match before you do this: it is the one device where we could only calculate how it feels. If it is not good, take the tick off
+   VR (step 2, number 4).
 2. **Only for friends:** Creator Dashboard > your game > **Publish settings > Manage Audience > Manage access > Public**, turn on **Friends**, **Save
    Changes**.
 3. **Free private servers:** Creator Dashboard > your game > **Audience > Advanced Settings**, turn on **Allow private servers**, leave
    **Requires Robux** off, **Save Changes**.
 4. **No voice chat wanted?** It is on in every new game, for players of 13 or older whose age is checked. Studio: **File > Experience Settings >
    Communication**.
-5. **Does somebody have a headset?** Let them play one match before strangers can come in. The headset is the one device where we could only
-   calculate how it feels. If it is not good, take the tick off VR (step 2, number 4).
+5. **Friends on Xbox or PlayStation?** Then also fill in the whole questionnaire about the content. It is free, and the answers are in
+   [PLATFORMS.md](PLATFORMS.md).
 
 ### All children, not only the ones you know
 
@@ -202,7 +227,7 @@ badges for them, they also appear on the Roblox profile, where friends see them.
 
 2. Your game > **Engagement > Badges**: **⋯ > Copy Asset ID** at each badge. In Studio open `ReplicatedStorage > Shared > Config`, find `BADGES`
    and put the numbers in place of the zeros, for example `clover = 1234567890,`.
-3. **File > Publish** again. Badges are only given in the published game, not in Studio.
+3. **File > Publish** again (look before you click, as in step 3, number 8). Badges are only given in the published game, not in Studio.
 
 ## Good to know
 

@@ -45,6 +45,12 @@ Luau numbers behave the same everywhere as long as `math.lerp`/`vector.lerp` (wh
   of plain parts and looks for the imported art piece by piece.
 - Studio's importer reads `.glb` with PBR textures and vertex colours and turns them into `MeshPart` and `SurfaceAppearance`. "Add to Workspace" gives the game the right to use the files only if the game was
   published or saved to Roblox before.
+- **Vertex colours (?).** Neither the documentation nor the API says whether the importer takes the numbers in `COLOR_0` of a `.glb` as linear (glTF's rule) or as sRGB. Two weak hints say it keeps
+  the numbers as they are and shows them as sRGB: the title of a forum thread ("Vertex colored mesh appears darker when imported into Roblox Studio", 3067141) and another project that converts to sRGB for
+  that reason (`S4US/Roqer`, pull request 31). So our files hold sRGB numbers, the game checks one known colour in Studio, and `tools/paint.html` repairs the files if this is wrong.
+- **Uploads are checked**, "generally within a few hours". Until then, and if they are refused, other players do not get them; the owner does. `ContentProvider:PreloadAsync` tells: `AssetFetchStatus.Failure`
+  for those, `TimedOut` for a slow connection. The game shows its plain version of every piece that failed.
+- The importer adds collision shapes to every mesh. Our scenery never collides, so the guide sets `CollisionFidelity` to `Box` once with the command bar (scripts of a running game cannot change it).
 - Only about eight particle pictures inside the client can be used as sprites. `ParticleEmitter.Color` runs over the life of a particle, so confetti needs one emitter per colour. Additive particles turn white in daylight.
 - Lighting settings that only the place file can hold (`LightingStyle`, `PrioritizeLightingQuality`, `Use2022Materials` ...) are in `default.project.json`; everything else is set per course by the client.
 - Below graphics level 4 there are no shadows: airborne balls get their own.
@@ -67,6 +73,7 @@ Luau numbers behave the same everywhere as long as `math.lerp`/`vector.lerp` (wh
 3. Colours and brightness of every course at graphics level 1 and 10.
 4. Sizes and colours of particles; trails.
 5. Sounds: do the library sounds load, is the mix pleasant.
-6. After the import of the art: does the line in the output say that everything was found, do models stand where the simple versions stood.
+6. After the import of the art: does the line in the output say that everything was found and that the painted colours are right, do models stand where the simple versions stood.
+   Do the patterns on large meshes repeat (felt, planks)? Our texture coordinates go beyond 0 to 1, which the documentation neither promises nor forbids for meshes.
 7. Frame rate on the weakest phone at hand with several balls rolling.
 8. Two accounts: join a friend, invite, private room, leaving and coming back, saved coins.

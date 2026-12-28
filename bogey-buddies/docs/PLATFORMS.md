@@ -62,8 +62,9 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
    somebody with a headset play one match. If it does not feel right, untick VR.
 2. **Screen direction** is already set: landscape, both ways round.
 3. **Questions about the content.** When you open the game for others (**File > Publish > Continue**) Roblox asks one question, about
-   age-restricted content: **No**. Only if you want all children to play you need the rest: Creator Dashboard > your game > **Publish
-   settings > Content ratings > Get a rating**. Fill in name, description and genre first.
+   age-restricted content: **No**. You need the rest if somebody plays on **Xbox or PlayStation** (Roblox wants full ratings for consoles, otherwise the
+   game can be removed there), if the game does not show up in a friend's country, or if you want all children to play: Creator Dashboard > your
+   game > **Publish settings > Content ratings > Get a rating**. Fill in name, description and genre first.
 
    Look at the game yourself before you send your answers; you are the one who signs them. These are the answers that fit:
 
@@ -92,5 +93,5 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
    The questions change from time to time. Answer what you see on the screen, not what stands here.
 4. **Voice chat** is on in every new game, for players of 13 or older whose age is checked. To turn it off: **File > Experience Settings >
    Communication**. The game itself has no chat of its own.
-5. **Children under 16** can play when they are your friends (`SETUP.md`, step 4). All other children only find the game after Roblox's extra
-   steps (`SETUP.md`, step 6).
+5. **Children under 16** can play when they are your *Trusted Friends*, or when their age fits the table in `SETUP.md`, step 4. All other children
+   only find the game after Roblox's extra steps (`SETUP.md`, step 6).

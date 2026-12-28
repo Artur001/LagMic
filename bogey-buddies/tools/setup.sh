@@ -52,6 +52,7 @@ if [ "${1:-}" = "content" ]; then
 	python3 -m venv "$CACHE/venv"
 	"$CACHE/venv/bin/pip" install -r content/requirements.txt
 	(cd tools/render && npm ci && npx playwright install chromium)
+	echo "Python for the course kit: $CACHE/venv/bin/python"
 fi
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "Add $BIN to your PATH." ;; esac
 echo "Ready. Try: tools/check.sh quick"

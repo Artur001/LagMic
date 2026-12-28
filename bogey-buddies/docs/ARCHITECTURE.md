@@ -42,7 +42,8 @@ Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
 
 1. `src/first/Loading.client.luau` shows our name and a ball that rolls to the cup, drawn without a single picture.
 2. The place arrives, `init.client.luau` starts the controllers. `Holes` builds the first hole, `Preload` fetches its meshes and
-   pictures (`ContentProvider:PreloadAsync`), and `Curtain` tells the loading screen how far that is (its attribute `Share`).
+   pictures (`ContentProvider:PreloadAsync`), and `Curtain` tells the loading screen how far that is (its attribute `Share`). Icons, particle pictures, balls, hats and
+   toys are fetched before anything uses them (`Preload.basics`, at most 4 s), course covers and patches after the curtain went up.
 3. The curtain goes up (attribute `Lifting`), and only then `Holes.opened` fires: the flight, the name of the hole and the music start
    when somebody can see and hear them. During the podium the clubhouse takes the place of the hole.
 
@@ -204,7 +205,11 @@ sign over the cup) uses the size of `GuiService:GetInsetArea(Enum.ScreenInsets.N
 `Shared/Mastery` knows the bold line of every hole (`solver.bold` in the hole file, otherwise one below par), counts the stamps in a profile (`stamps`) and knows which holes
 somebody has finished before (`known`).
 
-Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
+**What Roblox does not hand out.** Uploads that are still being checked, or were refused, are invisible to everybody but the owner. `Preload` notices them and calls
+`library:withdraw`; from then on `library:has` says no, and the plain parts stand in as if the piece had never been imported. `library.edition` goes up each time, and everything that
+keeps finished things (`PropCache`, toys, figures, balls) has it in its key. A hole or the clubhouse that was built too early is built again once, in place, with the same simulation.
+
+Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits until `Preload.basics` is through, `Art.get(true)` does not),
 `World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).
 
 ## The life of a shot
