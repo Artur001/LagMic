@@ -4,6 +4,7 @@
 	{ time, peer, kind, name, count, position, emitter }:
 		kind "Emit"     a burst of count particles
 		kind "Enabled"  a steady emitter was switched on or appeared (count: its Rate)
+	Roblox may lose a burst of an emitter that came into the world in the same frame. Here it is always lost, with a warning.
 	Beams, trails, fire, smoke and sparkles only keep their properties.
 ]]
 
@@ -34,8 +35,16 @@ return function(engine)
 		end
 	end
 
+	local entered = setmetatable({}, { __mode = "k" }) -- when an emitter came into the world
 	engine.methods("ParticleEmitter", {
 		Emit = function(peer, self, count)
+			if not peer.isServer and entered[engine.raw(self)] == session.now then
+				engine.warn(
+					peer,
+					`rosim: {self:GetFullName()} came into the world just now, its burst is lost`
+				)
+				return
+			end
 			record(peer, self, "Emit", count)
 			if peer.isServer then
 				OnClients.all(self, function(client, copy)
@@ -61,6 +70,7 @@ return function(engine)
 		end,
 	})
 	engine.onEnterGame("ParticleEmitter", function(peer, self)
+		entered[engine.raw(self)] = session.now
 		if self.Enabled and self.Rate > 0 then
 			record(peer, self, "Enabled", self.Rate)
 		end

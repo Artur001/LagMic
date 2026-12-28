@@ -229,8 +229,8 @@ All of it is in `Shared/Rules` (pure functions), `Shared/Config` (`Time`) and `S
 - **Places:** whoever was there for fewer than half of the holes stands behind the others; whoever was there for none has no place.
 - **Coins and wins** go by the place on the podium, never by the sum of strokes.
 - **The host's choice** in a room waits for the next vote if everybody has voted before the host picked something.
-- **Robots:** what they can do changes only between matches. In our model a child with some help comes first in about every sixth match against two gentle ones
-  and in about every third to second one against two clumsy ones.
+- **Robots:** what they can do changes only between matches. In our model a child with some help comes first in 12 to 26 % of the matches against two gentle ones,
+  depending on the course, and in 50 to 72 % against two clumsy ones.
 - **World boards:** nothing from a match with lots of help. A best round is a whole course in one match (Classic or Party) with every hit that was made, also
   those before a restart.
 

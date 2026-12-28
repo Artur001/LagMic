@@ -54,8 +54,8 @@ local POLITE = 12
 local GENTLE_PATIENCE = 2.5
 -- Below these levels somebody plays their first match, is new here, or has not met the really good ones yet.
 local FIRST, NEW, PRACTISED = 2, 3, 5
--- With two left hands. In our model (tests/ages_players.luau) a child with some help comes first in about every second match
--- against two of these, and in every sixth against the gentle ones.
+-- With two left hands. In our model (tests/ages_players.luau) a child with some help comes first in 50 to 72 % of the matches
+-- against two of these, depending on the course, and in 12 to 26 % against the gentle ones.
 local CLUMSY: Personalities.Skill = { effort = 0, aimError = 7, powerError = 0.26, timingError = 0.5 }
 
 local random = Random.new()

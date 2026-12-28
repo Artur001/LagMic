@@ -51,6 +51,20 @@ needed), the names of the menu pages (each has an icon) and the names of things 
 The clock never turns red, never blinks and never jumps. Three over par or more is "You made it!", not a number with a name. Out
 of strokes or out of time is "Good try!". Strokes over par are bronze, not red. Private rooms can be "Relaxed" or have no clock.
 
+## A good evening for everybody
+
+- **Waiting is playing.** Good players are done after ten seconds, a small child needs a minute, and nobody should hurry the child. So whoever
+  has finished may play the hole again with a ball of their own until the others are in: "Play on for fun". Nothing of it counts, and nobody
+  else sees it. On the score card the green arrow says "seen enough"; when all have pressed it, the next hole comes at once.
+- **Something to tell.** At the podium every person gets one title for something they really did, the winner and the last one: "Longest putt:
+  38 studs", "Splash champion", "Never gives up". `src/shared/Titles.luau` has them all and the rule that shares them out.
+- **Robots let people win.** Whoever plays alone meets two robots. In the first match of all and after two lost ones they have two left hands: then a
+  child with a little help comes first in 50 to 72 % of the matches, depending on the course. Against the gentle ones, who come for beginners, for
+  people with lots of help and after a lost match, it is 12 to 26 %. The good ones wait until somebody has reached level 5.
+- **Party is on the side of the last one.** Three strokes behind the best, one only finds things that help, first of all the magnet; and the
+  last one gets a second item on every hole. The last hole counts double.
+- **Once more!** One of the three cards at the vote is always the same course again.
+
 ## Something to master
 
 - **Medals** for whole courses.

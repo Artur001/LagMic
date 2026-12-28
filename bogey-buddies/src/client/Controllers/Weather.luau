@@ -176,8 +176,9 @@ local function followCamera(camera: Camera)
 		end
 		current = rig
 		if rig then
-			rig.part.CFrame = CFrame.new(0, -5000, 0) -- so that the air counts as empty
+			rig.part.CFrame = CFrame.new(0, 5000, 0) -- so that the air counts as empty
 			rig.part.Parent = folder
+			return -- filled at the next look: the engine may lose particles of an emitter it has not seen yet
 		end
 	end
 	if not rig then
