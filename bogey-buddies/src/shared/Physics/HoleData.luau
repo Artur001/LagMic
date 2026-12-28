@@ -23,7 +23,7 @@ export type ColliderData = {
 export type MoverData = {
 	kind: number, -- HoleData.MOVE_*
 	pivot: Vector3,
-	axis: Vector3, -- unit rotation axis, or the full travel offset for slides
+	axis: Vector3, -- unit rotation axis, or the full travel offset for slides and flows
 	period: number, -- seconds for a full cycle, negative = other direction
 	amount: number, -- swing angle in radians
 	phase: number, -- 0..1
@@ -85,6 +85,7 @@ local HoleData = {
 	MOVE_SPIN = 1,
 	MOVE_SWING = 2,
 	MOVE_SLIDE = 3,
+	MOVE_FLOW = 4,
 
 	ZONE_WATER = 1,
 	ZONE_WIND = 2,
@@ -103,6 +104,7 @@ HoleData.moverKinds = {
 	Spin = HoleData.MOVE_SPIN,
 	Swing = HoleData.MOVE_SWING,
 	Slide = HoleData.MOVE_SLIDE,
+	Flow = HoleData.MOVE_FLOW,
 } :: { [string]: number }
 
 HoleData.zoneKinds = {

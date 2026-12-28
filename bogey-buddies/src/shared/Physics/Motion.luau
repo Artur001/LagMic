@@ -10,6 +10,7 @@ local HoleData = require(script.Parent.HoleData)
 
 local SPIN = HoleData.MOVE_SPIN
 local SWING = HoleData.MOVE_SWING
+local FLOW = HoleData.MOVE_FLOW
 local TAU = 2 * math.pi
 local ZERO = Vector3.zero
 
@@ -27,6 +28,9 @@ function Motion.sample(m: HoleData.MoverData, time: number): (Vector3, number, V
 	elseif m.kind == SWING then
 		local angle = cycle * TAU
 		return ZERO, m.amount * math.sin(angle), ZERO, m.axis * (m.amount * math.cos(angle) * TAU * rate)
+	elseif m.kind == FLOW then
+		-- Steady travel, then back to the start at once: belts, and trains that vanish in a tunnel.
+		return m.axis * cycle, 0, m.axis * rate, ZERO
 	end
 
 	-- Slide: wait, glide to the far end, wait, glide back.

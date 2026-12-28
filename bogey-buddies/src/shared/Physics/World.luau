@@ -138,6 +138,12 @@ local function makeCollider(c: HoleData.ColliderData, pivot: Vector3?): Collider
 	}
 end
 
+-- Slides and flows only shift, spins and swings only turn.
+local function travels(mover: Mover): boolean
+	local kind = mover.data.kind
+	return kind == HoleData.MOVE_SLIDE or kind == HoleData.MOVE_FLOW
+end
+
 -- Lists `item` in every cell its box (grown by MARGIN) touches.
 local function addToGrid<T>(
 	grid: { [number]: { T } },
@@ -250,7 +256,7 @@ function World.new(data: HoleData.HoleData): World
 		end
 	end
 	for _, mover in movers do
-		if mover.data.kind == HoleData.MOVE_SLIDE then
+		if travels(mover) then
 			mover.sweepCenter += mover.data.axis * 0.5
 			mover.sweepRadius += vector.magnitude(mover.data.axis) * 0.5
 		end
@@ -311,7 +317,7 @@ function World.pose(mover: Mover, tick: number)
 	mover.linear = linear
 	mover.angular = angular
 
-	if mover.data.kind == HoleData.MOVE_SLIDE then
+	if travels(mover) then
 		for _, c in mover.colliders do
 			c.pos = pivot + c.restPos
 		end

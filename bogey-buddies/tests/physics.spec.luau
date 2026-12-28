@@ -437,6 +437,24 @@ test("a ball rides a sliding platform and may be hit while riding", function()
 	near(ball.pos.X, 0, 1.5, "carried back")
 end)
 
+test("a belt of blocks pushes the ball along and starts over", function()
+	local world = World.new(hole({
+		colliders = {
+			floor(),
+			solid({ pos = v3(-4, 0.75, 0), size = v3(1, 1.5, 4), surface = "Wood", mover = 1 }),
+		},
+		movers = {
+			{ kind = "Flow", pivot = v3(-4, 0.75, 0), axis = v3(12, 0, 0), period = 2 },
+		},
+	}))
+	local ball = BallSim.newBall(START)
+	run(world, ball, RATE)
+	check(ball.pos.X > 3, `was not pushed: {ball.pos}`)
+	near(world.movers[1].linear.X, 6, 1e-3, "speed of the block")
+	World.pose(world.movers[1], RATE * 2 + 1)
+	check(world.movers[1].pivot.X < -3.9, "back at the start")
+end)
+
 test("water sends the ball back to where it was hit from", function()
 	local world = World.new(hole({
 		colliders = { floor() },

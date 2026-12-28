@@ -1,0 +1,242 @@
+"""A hole being built: collects collision, scenery and settings, and writes the hole file.
+
+This class only knows the file format (docs/CONTENT_FORMAT.md). Lanes, rails, land and gadgets are built on top of it in
+the other modules.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from . import frames
+from .parts import PaintTable, part_row
+from .props import get_prop
+
+ASSETS = Path(__file__).resolve().parents[2] / "assets"
+
+MOVER_KINDS = ("Spin", "Swing", "Slide", "Flow")
+SOLID_SHAPES = ("Box", "Wedge", "Cylinder", "Ball")
+ZONE_KINDS = ("Water", "Wind", "Portal", "PortalExit", "Cannon", "Magnet", "Gravity", "Out")
+
+
+def mover_record(kind, pivot, axis, period, amount=0.0, phase=0.0, dwell=0.0):
+    if kind not in MOVER_KINDS:
+        raise ValueError(f"unknown mover {kind!r}")
+    axis = np.asarray(axis, float)
+    if kind in ("Spin", "Swing"):
+        axis = axis / np.linalg.norm(axis)
+    record = {"kind": kind, "pivot": frames.rounded(pivot), "axis": frames.rounded(axis), "period": round(period, 3)}
+    for key, value in (("amount", amount), ("phase", phase), ("dwell", dwell)):
+        if value:
+            record[key] = round(float(value), 4)
+    return record
+
+
+class Hole:
+    def __init__(self, id, name, par, hint=None):
+        course, _, index = id.rpartition("_")
+        self.id, self.course, self.index = id, course, int(index)
+        self.name, self.par, self.hint = name, par, hint
+        self.gravity = 1.0
+        self.tee, self.look = (0.0, 0.0, 0.0), (0.0, 0.0, -1.0)
+        self.cup, self.cup_up = None, (0.0, 1.0, 0.0)
+        self.path = []
+        self.gallery = None
+        self.flyover = []
+        self.terrain = None
+        self.kill_depth = 25.0  # how far below everything solid a ball is given up
+        self.meshes = []  # all meshes of this hole, for the art files
+
+        self._vertices, self._triangles, self._surfaces = [], [], []
+        self._solids, self._movers, self._zones = [], [], []
+        self._paints = PaintTable()
+        self._decor, self._pieces, self._props = [], [], []
+        self._lights, self._effects, self._sounds = [], [], []
+
+    # What the ball can touch ------------------------------------------------------------------------------------------
+
+    def triangles(self, vertices, faces, surface):
+        """Adds floor or wall triangles; corners counter-clockwise seen from the side the ball is on."""
+        if surface not in self._surfaces:
+            self._surfaces.append(surface)
+        offset = len(self._vertices)
+        self._vertices.extend(np.asarray(vertices, float).reshape(-1, 3))
+        number = self._surfaces.index(surface) + 1
+        self._triangles.extend((*(np.asarray(face) + offset), number) for face in faces)
+
+    def solid(self, shape, surface, frame, size, power=1.0, mover=0):
+        """Adds a primitive. Needed for everything that moves or pushes; its front (-Z) is the direction of the push."""
+        if shape not in SOLID_SHAPES:
+            raise ValueError(f"unknown solid {shape!r}")
+        m = frames.to_matrix(frame)
+        self._solids.append(
+            {
+                "shape": shape,
+                "surface": surface,
+                "pos": frames.rounded(m[:3, 3]),
+                "right": [round(float(v), 5) for v in m[:3, 0]],
+                "up": [round(float(v), 5) for v in m[:3, 1]],
+                "half": frames.rounded(np.asarray(size, float) / 2),
+                **({"power": round(power, 3)} if power != 1 else {}),
+                **({"mover": mover} if mover else {}),
+            }
+        )
+
+    def mover(self, kind, pivot, axis, period, amount=0.0, phase=0.0, dwell=0.0):
+        """Adds a motion obstacles can ride on and returns its number."""
+        self._movers.append(mover_record(kind, pivot, axis, period, amount, phase, dwell))
+        return len(self._movers)
+
+    def zone(self, kind, frame, size, power=1.0, link=0):
+        """Adds an invisible zone and returns its number. Portals and cannons are joined with link()."""
+        if kind not in ZONE_KINDS:
+            raise ValueError(f"unknown zone {kind!r}")
+        m = frames.to_matrix(frame)
+        self._zones.append(
+            {
+                "kind": kind,
+                "pos": frames.rounded(m[:3, 3]),
+                "right": [round(float(v), 5) for v in m[:3, 0]],
+                "up": [round(float(v), 5) for v in m[:3, 1]],
+                "half": frames.rounded(np.asarray(size, float) / 2),
+                "power": round(power, 3),
+                **({"link": link} if link else {}),
+            }
+        )
+        return len(self._zones)
+
+    def link(self, zone, target):
+        self._zones[zone - 1]["link"] = target
+
+    # What it looks like -----------------------------------------------------------------------------------------------
+
+    def decor(self, kind, pivot, axis, period, amount=0.0, phase=0.0, dwell=0.0):
+        """A motion for scenery only; returns its number."""
+        self._decor.append(mover_record(kind, pivot, axis, period, amount, phase, dwell))
+        return len(self._decor)
+
+    def piece(self, name, mesh=None, parts=(), look=None, color=None, at=None, mover=0, decor=0):
+        """One thing in its mesh version, its part version, or both."""
+        record = {"name": name, "look": look or mesh.look}
+        if mesh is not None:
+            mesh.name, mesh.file = f"{self.id}_{name}", self.course
+            self.meshes.append(mesh)
+            record["mesh"] = mesh.name
+        if color:
+            record["color"] = color.lstrip("#").upper()
+        if at is not None:
+            record["at"] = frames.rounded(at)
+        self._ride(record, mover, decor)
+        record["parts"] = [part_row(part, self._paints) for part in parts]
+        self._pieces.append(record)
+
+    def place(self, prop, at, scale=1.0, mover=0, decor=0, tint=None, solid=True, detail=False):
+        """Puts a prop into the scene. With solid=True the ball collides with whatever the prop declares solid."""
+        frame = tuple(at) + (0.0,) * (6 - len(at))
+        record = {"prop": prop, "at": frames.rounded(frame)}
+        if scale != 1:
+            record["scale"] = round(scale, 3)
+        self._ride(record, mover, decor)
+        if tint:
+            record["tint"] = tint.lstrip("#").upper()
+        if detail:
+            record["detail"] = True
+        self._props.append(record)
+        if solid:
+            base = frames.to_matrix(frame)
+            for s in get_prop(prop).solids:
+                m = frames.to_matrix(s["frame"])
+                m[:3, 3] *= scale
+                size = np.asarray(s["size"], float) * scale
+                self.solid(s["shape"], s["surface"], frames.to_frame(base @ m), size, s.get("power", 1.0), mover)
+
+    def light(self, at, color="FFD9A0", range=16, brightness=1.0, mover=0, decor=0):
+        record = {"at": frames.rounded(at), "color": color.lstrip("#").upper(), "range": range, "brightness": brightness}
+        self._lights.append(self._ride(record, mover, decor))
+
+    def effect(self, name, at, scale=1.0, color=None, mover=0, decor=0):
+        record = {"at": frames.rounded(tuple(at) + (0.0,) * (6 - len(at))), "effect": name}
+        if scale != 1:
+            record["scale"] = round(scale, 3)
+        if color:
+            record["color"] = color.lstrip("#").upper()
+        self._effects.append(self._ride(record, mover, decor))
+
+    def sound(self, name, at, range=40, mover=0, decor=0):
+        self._sounds.append(self._ride({"at": frames.rounded(at), "sound": name, "range": range}, mover, decor))
+
+    @staticmethod
+    def _ride(record, mover, decor):
+        if mover:
+            record["mover"] = mover
+        if decor:
+            record["decor"] = decor
+        return record
+
+    # Output -----------------------------------------------------------------------------------------------------------
+
+    def _physics(self):
+        numbers, verts = {}, []
+        lookup = []
+        for vertex in self._vertices:
+            key = tuple(frames.rounded(vertex))
+            if key not in numbers:
+                numbers[key] = len(numbers) + 1
+                verts.extend(key)
+            lookup.append(numbers[key])
+        tris = []
+        for a, b, c, surface in self._triangles:
+            corners = (lookup[a], lookup[b], lookup[c])
+            if len(set(corners)) == 3:
+                tris.extend((*corners, surface))
+
+        points = [np.array(verts, float).reshape(-1, 3)]
+        for s in self._solids:
+            reach = float(np.linalg.norm(s["half"]))
+            points.append(np.array([np.subtract(s["pos"], reach), np.add(s["pos"], reach)]))
+        points = np.concatenate(points)
+        low, high = points.min(axis=0), points.max(axis=0)
+        return {
+            **({"gravity": self.gravity} if self.gravity != 1 else {}),
+            "tee": frames.rounded(self.tee),
+            "look": frames.rounded(self.look),
+            "cup": frames.rounded(self.cup),
+            "cupUp": frames.rounded(self.cup_up),
+            "killY": round(float(low[1]) - self.kill_depth, 1),
+            "boundsMin": frames.rounded(low - [80, self.kill_depth + 30, 80]),
+            "boundsMax": frames.rounded(high + [80, 160, 80]),
+            "verts": verts,
+            "tris": tris,
+            "surfaces": self._surfaces,
+            "solids": self._solids,
+            "movers": self._movers,
+            "zones": self._zones,
+        }
+
+    def to_dict(self):
+        doc = {"format": 1, "id": self.id, "course": self.course, "index": self.index, "name": self.name, "par": self.par}
+        if self.hint:
+            doc["hint"] = self.hint
+        doc["physics"] = self._physics()
+        if self.terrain:
+            doc["terrain"] = self.terrain
+        doc["path"] = [frames.rounded(p) for p in self.path]
+        doc["gallery"] = frames.rounded(self.gallery)
+        doc["flyover"] = [frames.rounded(view) for view in self.flyover]
+        doc["art"] = {
+            "paints": self._paints.rows,
+            "movers": self._decor,
+            "pieces": self._pieces,
+            "props": self._props,
+            "lights": self._lights,
+            "effects": self._effects,
+            "sounds": self._sounds,
+        }
+        return doc
+
+    def write(self, folder=ASSETS / "holes"):
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{self.id}.json"
+        path.write_text(json.dumps(self.to_dict(), separators=(",", ":")) + "\n")
+        return path

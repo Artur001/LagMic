@@ -81,10 +81,11 @@ axis is `right`, a wedge has its tall side at the back (+Z) and its slope facing
 solids for anything that moves, and for surfaces that push: `Bumper`, `Trampoline`, `Boost`, `Conveyor` act along the
 solid's front (−Z) with `power`. Triangles cannot do that.
 
-**Movers** follow a fixed function of time, see `Motion.luau`. `Spin`: `axis`, `period` seconds per turn, negative turns the
-other way. `Swing`: `axis`, `amount` in radians to each side. `Slide`: `axis` is the whole travel vector. `phase` 0 to 1
-shifts the start, `dwell` is the share of a cycle spent waiting at the ends. A solid or piece that belongs to a mover is
-described in its rest position.
+**Movers** follow a fixed function of time, see `Motion.luau`. `Spin`: `axis`, `period` seconds per turn, negative turns the other
+way. `Swing`: `axis`, `amount` in radians to each side. `Slide`: there and back, `axis` is the whole travel vector. `Flow`:
+steady travel along `axis`, then back to the start at once (belts, trains that vanish in a tunnel). `phase` 0 to 1 shifts the
+start, `dwell` is the share of a cycle a slide waits at the ends. A solid or piece that belongs to a mover is described
+in its rest position.
 
 **Zones** are boxes: `Water`, `Out`, `Wind` (pushes along the front, `power` studs/s²), `Portal` (to the zone `link`, leaves along
 that zone's front), `PortalExit`, `Cannon` (fires along its own front with speed `power`, or from the exit `link`), `Magnet`,
