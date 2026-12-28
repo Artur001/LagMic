@@ -4,7 +4,6 @@
 
 local BallSim = shared("Physics/BallSim")
 local Caddie = shared("Bot/Caddie")
-local FineGrid = require(script.Parent.FineGrid)
 local HoleData = shared("Physics/HoleData")
 local PhysicsConfig = shared("Physics/PhysicsConfig")
 local World = shared("Physics/World")
@@ -21,8 +20,6 @@ function Hole.new(file)
 	local data = HoleData.parse(clean)
 	local world = World.new(data)
 	local caddie = Caddie.new(world, clean, SPOT)
-	FineGrid.add(world)
-	FineGrid.add(caddie.still)
 	return {
 		file = clean,
 		id = file.id or "hole",

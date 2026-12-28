@@ -191,8 +191,11 @@ class Track(Walk):
             pieces = max(1, math.ceil(math.degrees(abs(bend)) * length / turn - 0.01))
             marks.extend(start + length * np.arange(pieces + 1) / pieces)
         marks = np.unique(np.round(np.clip(marks, 0, self.length), 4))
-        return marks[np.concatenate([[True], np.diff(marks) > 0.05])] if marks[-1] - marks[-2] > 0.05 else np.append(
-            marks[:-2][np.concatenate([[True], np.diff(marks[:-2]) > 0.05])], marks[-1])
+        return (
+            marks[np.concatenate([[True], np.diff(marks) > 0.05])]
+            if marks[-1] - marks[-2] > 0.05
+            else np.append(marks[:-2][np.concatenate([[True], np.diff(marks[:-2]) > 0.05])], marks[-1])
+        )
 
     def _extra_marks(self):
         return ()
@@ -220,7 +223,8 @@ class Track(Walk):
                 continue
             column = forms.lathe(
                 [(0.95, 0), (0.95, 0.35), (0.5, 0.6), (0.45, tall - 0.8), (0.85, tall - 0.3), (0.85, tall + 0.15)],
-                bevel=0.09, segments=14,
+                bevel=0.09,
+                segments=14,
             )
             mesh = rails.tinted(column, color, dark=0.2)
             mesh.vertices = mesh.vertices + [x, y, z]
@@ -458,7 +462,7 @@ class Bridge(Track):
         st = self.stations(marks)
         floor = self._floor(marks)
         _solid_sheet(hole, st.points(floor), st.up[:, None], self.surface)
-        below = (floor * [1, 0] + np.array([[-1.0, -self.thickness], [1.0, -self.thickness]]))
+        below = floor * [1, 0] + np.array([[-1.0, -self.thickness], [1.0, -self.thickness]])
         some = _every_second(len(st))
         _solid_sheet(hole, st[some].points(below[some]), -st.up[some][:, None], "Wall")
         runs = self._rails(st, floor)
@@ -479,7 +483,9 @@ class Bridge(Track):
             height = height + 0.5 * np.clip(tilt / 15, 0, 1) + self.outer * self._outside(st.at, sign)
             ends = tuple("flat" if joined else "round" for joined in self.joined)
             pegs = (not self.joined[0], self.first or not self.joined[1])
-            run = rails.Run(points[:, k], st.right * sign * bend[:, None], self._rail_up(st), height, None, False, ends, pegs)
+            run = rails.Run(
+                points[:, k], st.right * sign * bend[:, None], self._rail_up(st), height, None, False, ends, pegs
+            )
             rails.build(self.hole, run, self.rail_style)
             runs.append(run)
         return runs
@@ -499,13 +505,21 @@ class Bridge(Track):
         for st, tone in _bands(self):
             half = self._halves(st.at)
             section = np.stack([np.column_stack([half * t, np.zeros(len(st))]) for t in (-1, 0, 1)], axis=1)
-            uvs = np.stack([section[..., 0], np.broadcast_to(st.at[:, None] + self.offset, section.shape[:2])], -1) / studs
+            uvs = (
+                np.stack([section[..., 0], np.broadcast_to(st.at[:, None] + self.offset, section.shape[:2])], -1)
+                / studs
+            )
             hole.scenery("track_felt", _sheet("turf", st.points(section), st.up[:, None], uvs), color=felt[tone])
         st = self.stations(self._marks())
         half = self._halves(st.at)
         for sign in (-1, 1) if self.rail_style else ():
-            section = np.stack([np.column_stack([sign * (half - inset), np.full(len(st), 0.018)])
-                                for inset in (0, SHADOW * 0.35, SHADOW)], axis=1)
+            section = np.stack(
+                [
+                    np.column_stack([sign * (half - inset), np.full(len(st), 0.018)])
+                    for inset in (0, SHADOW * 0.35, SHADOW)
+                ],
+                axis=1,
+            )
             fade = np.broadcast_to([0, 0.35, 1.0], section.shape[:2])
             uvs = np.stack([np.zeros_like(fade), fade], -1)
             hole.scenery("track_shade", _sheet("shade", st.points(section), st.up[:, None], uvs))
@@ -513,8 +527,15 @@ class Bridge(Track):
         start = (np.arange(count) + 0.22) * self.length / count
         a, b = (self.stations(s) for s in (start, start + 0.53 * self.length / count))
         for sign in (-1, 1):
-            ends = np.stack([s.points(np.stack([np.column_stack([sign * (self._halves(s.at) - SEAM), np.zeros(count)])], 1))
-                             [:, 0] for s in (a, b)], axis=1)
+            ends = np.stack(
+                [
+                    s.points(np.stack([np.column_stack([sign * (self._halves(s.at) - SEAM), np.zeros(count)])], 1))[
+                        :, 0
+                    ]
+                    for s in (a, b)
+                ],
+                axis=1,
+            )
             hole.scenery("track_seam", stitch_bars(ends, a.up, self.kind.thread))
 
     def _body(self, runs):
@@ -527,10 +548,18 @@ class Bridge(Track):
             w = half + reach
             # Only a ledge beside the rails lies high; below the felt the body keeps its distance.
             deep, edge = -0.5, w - (0.6 if self.rail_style else 0.1)
-            points, normals = rails.profile_points((
-                (-w, top, 0.1), (-edge, top, 0), (-edge, deep, 0), (edge, deep, 0), (edge, top, 0), (w, top, 0.1),
-                (w - 0.1, low, 0.4), (-w + 0.1, low, 0.4),
-            ))
+            points, normals = rails.profile_points(
+                (
+                    (-w, top, 0.1),
+                    (-edge, top, 0),
+                    (-edge, deep, 0),
+                    (edge, deep, 0),
+                    (edge, top, 0),
+                    (w, top, 0.1),
+                    (w - 0.1, low, 0.4),
+                    (-w + 0.1, low, 0.4),
+                )
+            )
             sections.append(np.vstack([points, points[:1]]))
         normals = np.vstack([normals, normals[:1]])
         sections = np.array(sections)
@@ -549,7 +578,9 @@ class Bridge(Track):
         studs = look_info(look)[0]
         mesh = Mesh(look, points, faces, np.tile(normal, (len(points), 1)), section / studs if studs else None)
         if not studs:
-            mesh.colors = np.column_stack([np.tile(shade(self.colors.shell, 0), (len(points), 1)), np.ones(len(points))])
+            mesh.colors = np.column_stack(
+                [np.tile(shade(self.colors.shell, 0), (len(points), 1)), np.ones(len(points))]
+            )
         self.hole.scenery("track_body", mesh, color=tint)
 
     def _parts(self):
@@ -625,6 +656,37 @@ class Jump(Bridge):
         self.degrees, self.speed = degrees, speed
         return self
 
+    def build(self):
+        self._check_flight()
+        super().build()
+
+    def _check_flight(self):
+        """Refuses a landing deck whose near rail stands in the way of a ball that leaves with the usual speed."""
+        lip = self.stations(np.array([self.length]))
+        angle = math.radians(self.degrees)
+        t = np.linspace(0, 2, 400)[:, None]
+        way = lip.middle[0] + lip.up[0] * BALL + t * lip.ahead[0] * self.speed
+        way[:, 1] = lip.middle[0][1] + BALL * math.cos(angle) + self.speed * math.sin(angle) * t[:, 0]
+        way[:, 1] -= GRAVITY * self.hole.gravity * t[:, 0] ** 2 / 2
+        for deck in self.hole.decks:
+            inside = shapely.contains_xy(deck.finished.shape, way[:, [0, 2]])
+            enters = np.flatnonzero(inside[1:] & ~inside[:-1]) + 1
+            if not len(enters) or not deck.rails:
+                continue
+            x, y, z = way[enters[0]]
+            here = shapely.Point(x, z).buffer(0.3)
+            if any(here.intersects(shape) for shape in deck.openings):
+                continue
+            tall = next(
+                (h for shape, h in reversed(deck.heights) if here.intersects(shape)), rails.STYLES[deck.rails].height
+            )
+            floor = float(deck.height([(x, z)])[0])
+            if floor - 3 < y - BALL < floor + tall + 0.15:
+                raise ValueError(
+                    f"the near rail of {deck.name} at ({x:.0f}, {z:.0f}) stands in the way of the jump: leave it out with "
+                    f"deck.open(outline.circle({x:.0f}, {z:.0f}, 3)), begin the deck nearer to lands(), or jump steeper"
+                )
+
     def lands(self, y=None, speed=None):
         """Where the ball touches down on a floor at height `y` (default: the height the ramp starts at) when it leaves
         the ramp with `speed` (default: the speed the jump is made for). A frame that looks along the flight."""
@@ -691,7 +753,14 @@ class Pipe(Track):
         marks += [self.length - s for s in steps if s < self.length] if self.joined[1] else []
         for start, length, bend, *_ in self.route.pieces if self.crest else ():
             if abs(bend) > 1e-6:
-                marks += [start - 4, start - 2.7, start - 1.3, start + length + 1.3, start + length + 2.7, start + length + 4]
+                marks += [
+                    start - 4,
+                    start - 2.7,
+                    start - 1.3,
+                    start + length + 1.3,
+                    start + length + 2.7,
+                    start + length + 4,
+                ]
         return marks
 
     def depth(self, distance):
@@ -729,8 +798,10 @@ class Pipe(Track):
         hole.scenery("track_shell", _lit(shell))
         for i, way in ((0, -1), (-1, 1)):
             rim = np.stack([st.points(section)[i], st.points(outside)[i]])
-            hole.scenery("track_shell", _sheet("painted", rim, np.tile(st.ahead[i] * way, (2, len(section[0]), 1)),
-                                               color=self.colors.shell))
+            hole.scenery(
+                "track_shell",
+                _sheet("painted", rim, np.tile(st.ahead[i] * way, (2, len(section[0]), 1)), color=self.colors.shell),
+            )
         self._rims(st, section, outside)
 
     def _rims(self, st, section, outside):
@@ -762,7 +833,9 @@ class Pipe(Track):
         st = self.stations(marks)
         section = self.section(marks)
         section = section[:, _every_second(section.shape[1])]
-        tones = [Paint(c, "Grass" if self.felt else colors.material) for c in (self.kind.felt if self.felt else colors.tones)]
+        tones = [
+            Paint(c, "Grass" if self.felt else colors.material) for c in (self.kind.felt if self.felt else colors.tones)
+        ]
         bands = np.floor(((marks[:-1] + marks[1:]) / 2 + self.offset) / STRIPE).astype(int) % 2
         hole.scenery("track_felt", parts=_facet_parts(st, section, lambda k, i: tones[bands[i]], 0.16))
         paint = Paint(colors.shell, colors.material)
@@ -780,8 +853,10 @@ def _every_second(count):
 
 
 def _wrapped(section):
-    """A coarser cross-section around `section`: every second point, moved out until it hides the ones between."""
-    keep = _every_second(section.shape[1])
+    """A coarser cross-section around `section`: every second point, moved out until it hides the ones between. The
+    curl at the ends is too round for that and keeps all of its points."""
+    count = section.shape[1]
+    keep = np.unique([0, *range(1, count - 1, 2), count - 2, count - 1])
     corners, n = section[:, keep], _inward(section)[:, keep]
     away = np.zeros(corners.shape[:2])
     for i, (a, b) in enumerate(zip(keep, keep[1:])):
@@ -790,7 +865,7 @@ def _wrapped(section):
         for k in range(a + 1, b):
             sag = np.maximum(np.einsum("ij,ij->i", section[:, k] - corners[:, i], out), 0)
             away[:, i : i + 2] = np.maximum(away[:, i : i + 2], sag[:, None])
-    away = away / 0.9 + 0.04
+    away = away / 0.9 + 0.16  # the felt is as thick as that
     away[:, [0, -1]] = np.minimum(away[:, [0, -1]], 0.3)
     return corners - n * away[..., None]
 
@@ -893,8 +968,12 @@ class Tube(Pipe):
         for st, tone in _bands(self):
             section = self.section(st.at)
             normals = _inward(section)
-            hole.scenery("track_lane", _sheet(
-                "painted", st.points(section[:, painted]), st.turned(normals[:, painted]), color=colors.tones[tone]))
+            hole.scenery(
+                "track_lane",
+                _sheet(
+                    "painted", st.points(section[:, painted]), st.turned(normals[:, painted]), color=colors.tones[tone]
+                ),
+            )
         st = self.stations(self._marks())
         section = self.section(st.at)
         normals = _inward(section)
@@ -903,8 +982,12 @@ class Tube(Pipe):
         hole.scenery("track_shell", _lit(shell))
         glass = section - normals * 0.12
         for half in (self._angles() <= -self.solid + 0.5, self._angles() >= self.solid - 0.5):
-            hole.scenery("track_glass", _sheet(
-                "glass", st.points(glass[:, half]), -st.turned(normals[:, half]), color=colors.glass, alpha=0.35))
+            hole.scenery(
+                "track_glass",
+                _sheet(
+                    "glass", st.points(glass[:, half]), -st.turned(normals[:, half]), color=colors.glass, alpha=0.35
+                ),
+            )
         middle = section - normals * PLATE / 2
         edges = np.flatnonzero(painted)[[0, -1]]
         for k in edges:
@@ -1006,14 +1089,21 @@ class Loop(Bridge):
         for st, tone in _bands(self):
             half = self.width / 2
             section = np.array([(-half, 0.0), (0.0, 0.0), (half, 0.0)])
-            self.hole.scenery("track_lane", _sheet(
-                "painted", st.points(section), st.up[:, None], color=self.colors.tones[tone]))
+            self.hole.scenery(
+                "track_lane", _sheet("painted", st.points(section), st.up[:, None], color=self.colors.tones[tone])
+            )
 
     def _body(self, runs):
         """A painted band behind the loop."""
         reach = self.width / 2 + rails.WIDTH + 0.15
         points, normals = rails.profile_points(
-            ((-reach, -0.1, 0.1), (reach, -0.1, 0.1), (reach - 0.05, -self.thickness, 0.25), (-reach + 0.05, -self.thickness, 0.25)))
+            (
+                (-reach, -0.1, 0.1),
+                (reach, -0.1, 0.1),
+                (reach - 0.05, -self.thickness, 0.25),
+                (-reach + 0.05, -self.thickness, 0.25),
+            )
+        )
         points, normals = np.vstack([points, points[:1]]), np.vstack([normals, normals[:1]])
         st = self.stations(self._marks())
         grid = st.points(points)
@@ -1033,7 +1123,7 @@ class Loop(Bridge):
         body = _facet_parts(st, wide, lambda k, i: shell, 0.2, loose=-1)
         self.hole.scenery("track_body", parts=body)
         floor = np.array([(-self.width / 2 - 0.5, 0.0), (self.width / 2 + 0.5, 0.0)])
-        self.hole.scenery("track_lane", parts=_facet_parts(st, floor, lambda k, i: tones[i % 2], 0.18))
+        self.hole.scenery("track_lane", parts=_facet_parts(st, floor, lambda k, i: tones[i % 2], 0.18, loose=-1))
 
     def speed_needed(self):
         """The speed a ball needs at the foot of the loop to get round, with friction and a little to spare."""
@@ -1065,7 +1155,9 @@ def bridge(hole, start, width=None, heading=None, rail_height=None, rails=True, 
 def helix(hole, start, turns=1.5, radius=9.0, drop=8.0, side="left", bank=8.0, width=None, heading=None):
     """A spiral lane. `drop` studs down in all (negative climbs); each full turn needs 4.5 studs of height."""
     if abs(drop) / turns < 4.4 and turns > 1:
-        raise ValueError(f"the turns of a helix lie on top of each other: give it at least {4.5 * turns:.0f} studs of drop")
+        raise ValueError(
+            f"the turns of a helix lie on top of each other: give it at least {4.5 * turns:.0f} studs of drop"
+        )
     track = Bridge(hole, start, _width(start, width, 6.0), 1.5, heading)
     track.outer = 1.3 if drop > 0 else 0.6  # a fast ball lifts off where the floor falls away
     return track.turn(360 * turns * (1 if side == "left" else -1), radius, -drop, bank)

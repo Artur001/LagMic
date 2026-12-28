@@ -107,13 +107,14 @@ local Items = {
 		target = "World",
 		helpful = false,
 		seconds = 25,
-		colour = "8CE05A",
+		colour = "FF86CB",
 		props = {
 			{
 				prop = "goo_puddle",
 				look = "A flat puddle of thick jelly, 3 studs wide and 0.18 high in the middle, origin on the floor below"
 					.. " its middle: five uneven round lobes, a fat soft rim, two half bubbles on top and one small drop lying"
-					.. " beside it. Glossy lime green, darker towards the middle, light along the rim. Friendly, not disgusting.",
+					.. " beside it. Glossy bubblegum pink (it has to stand out on green, teal and indigo lanes), berry"
+					.. " towards the middle, light along the rim. Friendly, not disgusting.",
 			},
 		},
 	},

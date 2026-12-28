@@ -256,7 +256,6 @@ function Shot.scene(client: any, seconds: number?): any
 	scene.looks = {}
 	scene.lights = {}
 	scene.effects = describeMood(client)
-	scene.lighting.ClockTime = client.game:GetService("Lighting").ClockTime
 	scene.time = client.session.now
 	for _, item in client.workspace:GetDescendants() do
 		if item:IsA("Beam") and item.Enabled and item.Attachment0 and item.Attachment1 then

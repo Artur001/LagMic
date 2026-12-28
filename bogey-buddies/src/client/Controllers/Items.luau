@@ -43,7 +43,7 @@ local BOX_CHIPS = colours({ "FFCA3A", "2E8296", "C8446C", "F4EBD9" })
 local ICE_CHIPS = colours({ "BFE6FF", "F4F8FF", "8CCBEF" })
 local SHAPE_CHIPS = colours({ "8CE05A", "FFD629", "FF8A5C", "C8A0FF" })
 local BUBBLE_CHIPS = colours({ "D7F3FF", "F8F8F8" })
-local GOO_CHIPS = colours({ "8CE05A", "6DBE3F", "C9F58F" })
+local GOO_CHIPS = colours({ "FF86CB", "E0559F", "FFD3EC" })
 
 -- What is special about a ball, as a sum.
 local FROZEN, SWAPPED, BUBBLED = 1, 2, 4

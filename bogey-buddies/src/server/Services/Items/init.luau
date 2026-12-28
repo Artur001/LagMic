@@ -21,6 +21,7 @@ local Loans = require(script.Loans)
 local Match = require(script.Parent.Match)
 local PhysicsConfig = require(Shared.Physics.PhysicsConfig)
 local Racers = require(script.Parent.Racers)
+local Rescue = require(script.Rescue)
 local Spots = require(script.Spots)
 
 type Racer = Racers.Racer
@@ -52,6 +53,7 @@ local before: { [Racer]: Vector3 } = {} -- where the balls were at the last look
 local peace: { [Racer]: number } = {} -- until this clock nobody plays a prank on them
 local trails: { [Racer]: Trail } = {}
 local swaps: { [Racer]: boolean } = {} -- get another shape as soon as they lie still
+local bubbles: { [Racer]: number } = {} -- the clock at which they got a bubble
 local gusts: { Gust } = {}
 
 local function now(): number
@@ -180,6 +182,7 @@ local USES: { [string]: Use } = {
 			return "Your ball already has a bubble"
 		end
 		Loans.lend(racer, "bubble", 1, 0, false)
+		bubbles[racer] = now()
 		return nil
 	end,
 
@@ -310,13 +313,14 @@ local function swapShape(racer: Racer, ball: BallSim.Ball, clock: number)
 end
 
 local function forget(racer: Racer)
-	before[racer], trails[racer], swaps[racer], peace[racer], lastUse[racer] = nil, nil, nil, nil, nil
+	before[racer], trails[racer], swaps[racer], bubbles[racer] = nil, nil, nil, nil
+	peace[racer], lastUse[racer] = nil, nil
 end
 
 local function watch(racer: Racer, serial: number, clock: number)
 	local ball = Balls.of(racer)
 	if racer.status ~= "Playing" or not ball then
-		trails[racer], swaps[racer], before[racer] = nil, nil, nil
+		trails[racer], swaps[racer], before[racer], bubbles[racer] = nil, nil, nil, nil
 		return
 	end
 	if given[racer] ~= serial then
@@ -346,6 +350,10 @@ local function watch(racer: Racer, serial: number, clock: number)
 	if swaps[racer] then
 		swapShape(racer, ball, clock)
 	end
+	if bubbles[racer] and clock > bubbles[racer] and ball.bubble == 0 then
+		bubbles[racer] = nil
+		Rescue.start(racer, ball, Content.hole((Balls.hole :: Balls.Hole).id).path)
+	end
 end
 
 local function step(clock: number)
@@ -365,13 +373,15 @@ local function step(clock: number)
 	end
 	Field.step(clock)
 	Loans.step(clock)
+	Rescue.step()
 end
 
 local function openHole(hole: Balls.Hole)
 	Loans.clear()
+	Rescue.clear()
 	Field.clear(hole.serial)
 	table.clear(gusts)
-	for _, list in { before, trails, swaps, peace, lastUse } :: { any } do
+	for _, list in { before, trails, swaps, bubbles, peace, lastUse } :: { any } do
 		table.clear(list)
 	end
 	local path = Content.hole(hole.id).path

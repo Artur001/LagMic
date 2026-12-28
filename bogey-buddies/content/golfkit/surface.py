@@ -19,10 +19,13 @@ from .parts import BLOCK, WEDGE, Part
 # Points closer together than this are one point.
 WELD = 0.004
 # Where a triangle is compared with the height function: weights of its corners.
-_PROBES = np.array(
-    [[4, 4, 4], [6, 6, 0], [0, 6, 6], [6, 0, 6], [8, 2, 2], [2, 8, 2], [2, 2, 8], [9, 3, 0], [3, 9, 0]]
-    + [[0, 9, 3], [0, 3, 9], [9, 0, 3], [3, 0, 9]]
-) / 12.0
+_PROBES = (
+    np.array(
+        [[4, 4, 4], [6, 6, 0], [0, 6, 6], [6, 0, 6], [8, 2, 2], [2, 8, 2], [2, 2, 8], [9, 3, 0], [3, 9, 0]]
+        + [[0, 9, 3], [0, 3, 9], [9, 0, 3], [3, 0, 9]]
+    )
+    / 12.0
+)
 
 
 def rounded(points):

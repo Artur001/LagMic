@@ -417,6 +417,7 @@ local function podium(): Card
 		set(`Card{i}Mode`, card.mode)
 	end
 	set("Winner", 0)
+	set("NextHoleId", "") -- a match that was cut short still names a hole that will not be played
 	set("Voting", Match.house.voting)
 	for _, racer in Racers.list do
 		racer.vote = 0

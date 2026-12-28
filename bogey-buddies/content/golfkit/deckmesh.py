@@ -244,7 +244,9 @@ def _felt(plan):
         if not mine.any():
             continue
         flat = _tiled(chart, floor.points, faces[mine])
-        light = np.floor((chart(centres[mine])[:, 1] + 1e-6) / STRIPE) % 2 == 1 if deck.stripes else np.zeros(mine.sum())
+        light = (
+            np.floor((chart(centres[mine])[:, 1] + 1e-6) / STRIPE) % 2 == 1 if deck.stripes else np.zeros(mine.sum())
+        )
         for tone, color in enumerate(deck.felt):
             pick = light == tone
             if pick.any():
@@ -288,9 +290,7 @@ def _lips(plan):
             foot = np.column_stack([ring[order, 0], heights[order], ring[order, 1]])
             out = np.column_stack([away[:, 0], np.zeros(len(away)), away[:, 1]])
             steps = [(0.0, 0.0, 0.15), (0.05, -0.03, 0.8), (0.06, -0.12, 1.0), (0.04, -0.25, 1.0)]
-            mesh = _sweep("turf", foot, out, [(x, y) for x, y, _ in steps], normals=[
-                (n, 1.2 - n) for _, _, n in steps
-            ])
+            mesh = _sweep("turf", foot, out, [(x, y) for x, y, _ in steps], normals=[(n, 1.2 - n) for _, _, n in steps])
             deck.hole.scenery(f"{deck.name}_felt", mesh, color=deck.felt[0])
 
 
@@ -465,9 +465,11 @@ def _edge_height(plan):
         outside = ~shapely.contains_xy(shape, points)
         nearest = points.copy()
         if outside.any():
-            at = shapely.line_interpolate_point(rim, shapely.line_locate_point(rim, spots[outside])) \
-                if rim.geom_type == "LineString" else shapely.get_point(
-                    shapely.shortest_line(spots[outside], rim), 1)
+            at = (
+                shapely.line_interpolate_point(rim, shapely.line_locate_point(rim, spots[outside]))
+                if rim.geom_type == "LineString"
+                else shapely.get_point(shapely.shortest_line(spots[outside], rim), 1)
+            )
             nearest[outside] = shapely.get_coordinates(at)
         return deck.height(nearest)
 
@@ -577,7 +579,12 @@ def _pipes(plan):
             foot = np.array([x, top, z]) + out * radius
             parts.append(
                 surface.beam_part(
-                    foot - side * half, foot + side * half, out, (0, 1, 0), (0, wall), (-drop, -0.05),
+                    foot - side * half,
+                    foot + side * half,
+                    out,
+                    (0, 1, 0),
+                    (0, wall),
+                    (-drop, -0.05),
                     Paint(rails.hex_of(shade(color, 0.05)), "SmoothPlastic"),
                 )
             )

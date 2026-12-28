@@ -233,7 +233,9 @@ class Deck:
         self.areas.append(lane)
         if isinstance(start, Tip) and start.owner is not self:
             start.owner.join(start, width)
-            self.joints.append(Joint(start[0], start[2], start[1], start.outward + 180, min(width, start.width), first=False))
+            self.joints.append(
+                Joint(start[0], start[2], start[1], start.outward + 180, min(width, start.width), first=False)
+            )
         return lane
 
     def path(self, points, width=8.0, radius=8.0, ends="straight"):
@@ -322,8 +324,10 @@ class Deck:
         def lift(p):
             return rise * smooth((p - origin) @ forward / over)
 
-        lines = [LineString([origin + forward * over * t - right * 60, origin + forward * over * t + right * 60])
-                 for t in np.linspace(0, 1, 7)]
+        lines = [
+            LineString([origin + forward * over * t - right * 60, origin + forward * over * t + right * 60])
+            for t in np.linspace(0, 1, 7)
+        ]
         self._feature(Feature(lift, None, lines=lines))
 
     def waves(self, shape, heading, length, height):
@@ -371,9 +375,7 @@ class Deck:
         if surface == "Rough":
             tint = paint = self.rough
         depth = sunk if depth is None else depth
-        self.patches.append(
-            Patch(shape, surface, look or usual, color or tint, depth, rim, (color or paint, material))
-        )
+        self.patches.append(Patch(shape, surface, look or usual, color or tint, depth, rim, (color or paint, material)))
         return shape
 
     def open(self, shape):
@@ -393,13 +395,16 @@ class Deck:
     def funnel(self, x, z, radius, depth, hole=1.5, drop=6.0):
         """A coin funnel: a round bowl with a hole in the middle. The ball falls through a pipe of `drop` studs; build
         something below it to land on."""
+
         def lift(p):
             r = np.hypot(p[:, 0] - x, p[:, 1] - z)
             return -depth * np.clip((radius - r) / (radius - hole), 0, 1) ** 2
 
         a = np.radians(np.arange(0, 360, 12))
         seeds = [(x + r * np.cos(t), z + r * np.sin(t)) for r in np.linspace(hole + 0.7, radius, 7) for t in a]
-        coarse = _rings(x, z, (hole + 0.02, hole + 0.3 * (radius - hole), hole + 0.62 * (radius - hole), radius * 0.99), 10)
+        coarse = _rings(
+            x, z, (hole + 0.02, hole + 0.3 * (radius - hole), hole + 0.62 * (radius - hole), radius * 0.99), 10
+        )
         self._feature(Feature(lift, outline.circle(x, z, radius), seeds=np.array(seeds), coarse=coarse))
         mouth = outline.circle(x, z, hole)
         self.cuts.append(mouth)
@@ -423,6 +428,7 @@ class Deck:
         rises by 0.4, so that near misses roll back."""
         self._still_open()
         if dish:
+
             def lift(p):
                 return dish * (smooth((np.hypot(p[:, 0] - x, p[:, 1] - z) - CUP_FLAT) / 4.0) - 1.0)
 
@@ -509,9 +515,9 @@ def _bell(t):
 def _rings(x, z, radii, count=8):
     """Corner points on circles, all at the same angles, so that the pieces between two circles are flat."""
     a = 2 * math.pi * np.arange(count) / count
-    return np.concatenate([
-        np.column_stack([x + r * np.cos(a), z + r * np.sin(a)]) if r else np.array([[x, z]]) for r in radii
-    ])
+    return np.concatenate(
+        [np.column_stack([x + r * np.cos(a), z + r * np.sin(a)]) if r else np.array([[x, z]]) for r in radii]
+    )
 
 
 def spot(at, heading=None):

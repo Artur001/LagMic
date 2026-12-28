@@ -46,15 +46,19 @@ class Floor:
         strips = [plan.shape]
         for run in runs:
             foot, reach = run.table[:, [0, 2]], run.table[:, [3, 5]] * run.table[:, 10:11] * HIDDEN
-            quads = [Polygon([foot[i], foot[i + 1], foot[i + 1] + reach[i + 1], foot[i] + reach[i]])
-                     for i in range(len(foot) - 1)]
+            quads = [
+                Polygon([foot[i], foot[i + 1], foot[i + 1] + reach[i + 1], foot[i] + reach[i]])
+                for i in range(len(foot) - 1)
+            ]
             strips += [q if q.is_valid else q.buffer(0) for q in quads]
         room = shapely.unary_union([s for s in strips if s.area > 1e-9], grid_size=1e-4)
         room = outline.polygons(outline.grow(outline.grow(room, 0.02), -0.01))[0]
         pipes = [mouth.centroid for mouth, _ in plan.deck.pipes]
         # Small islands are covered by their rails completely.
-        self.room = Polygon(room.exterior, [r for r in room.interiors
-                                            if Polygon(r).area > 1.6 or any(Polygon(r).contains(p) for p in pipes)])
+        self.room = Polygon(
+            room.exterior,
+            [r for r in room.interiors if Polygon(r).area > 1.6 or any(Polygon(r).contains(p) for p in pipes)],
+        )
         self.edge = _simple_edge(plan).intersection(self.room).union(self.need.intersection(self.room))
         shapely.prepare(self.room)
 
@@ -171,8 +175,10 @@ def _tiles(deck, floor, chart_of, height):
 
 def _slab_between(chart, first, last):
     """Everything between two stripe lines of a green."""
-    corners = [(chart.right * side * 80 + chart.forward * (along - chart.phase)) + chart.origin
-               for along, side in ((first - LAP, -1), (first - LAP, 1), (last + LAP, 1), (last + LAP, -1))]
+    corners = [
+        (chart.right * side * 80 + chart.forward * (along - chart.phase)) + chart.origin
+        for along, side in ((first - LAP, -1), (first - LAP, 1), (last + LAP, 1), (last + LAP, -1))
+    ]
     return Polygon(corners)
 
 
@@ -180,8 +186,11 @@ def _lane_tiles(lane, deck, floor, chart, later, before, height):
     """The stripes of a lane; where it bends up or down a stripe is cut into shorter pieces."""
     route = lane.route
     start = math.floor(chart.phase / STRIPE) * STRIPE - chart.phase
-    marks = np.arange(start, route.length + STRIPE, STRIPE) if deck.stripes else np.linspace(
-        0, route.length, max(2, round(route.length / STRIPE) + 1))
+    marks = (
+        np.arange(start, route.length + STRIPE, STRIPE)
+        if deck.stripes
+        else np.linspace(0, route.length, max(2, round(route.length / STRIPE) + 1))
+    )
     tiles, own = [], []
     for k in range(len(marks) - 1):
         a, b = max(marks[k], 0.0), min(marks[k + 1], route.length)
@@ -353,8 +362,11 @@ def _fit(need, room, heading, only_blocks=False):
                     if best is not None and cost >= best[0]:
                         continue
                     for wide in (0.3, 0.04, 0.022):
-                        corners = [(line[0] * level + line[1] + wide * sign, level)
-                                   for level in (low, high) for line, sign in ((left, -1), (side, 1))]
+                        corners = [
+                            (line[0] * level + line[1] + wide * sign, level)
+                            for level in (low, high)
+                            for line, sign in ((left, -1), (side, 1))
+                        ]
                         if corners[1][0] < corners[0][0] or corners[3][0] < corners[2][0]:
                             continue
                         solid = [u * a + v * b for a, b in corners]

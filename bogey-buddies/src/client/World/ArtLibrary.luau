@@ -304,10 +304,11 @@ function ArtLibrary.image(self: ArtLibrary, name: string): string?
 	return if carrier then pictureOf(carrier) else nil
 end
 
--- One icon of the icon sheet: use the three values as Image, ImageRectOffset and ImageRectSize.
-function ArtLibrary.icon(self: ArtLibrary, name: string): Icon?
+-- One icon of the icon sheet: use the three values as Image, ImageRectOffset and ImageRectSize. The white sheet is for
+-- tinting, the coloured one for places where a picture has to explain itself.
+function ArtLibrary.icon(self: ArtLibrary, name: string, colored: boolean?): Icon?
 	local cell = self.icons[name]
-	local image = if cell then self:image("icons") else nil
+	local image = if cell then self:image(if colored then "icons_color" else "icons") else nil
 	if not image then
 		return nil
 	end

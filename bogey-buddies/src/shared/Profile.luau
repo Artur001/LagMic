@@ -43,7 +43,7 @@ export type Profile = {
 		friendMatches: number, -- together with at least one friend
 	},
 	best: { [string]: { strokes: number, medal: string } }, -- by course, complete rounds only
-	missions: { day: number, list: { Mission } },
+	missions: { day: number, list: { Mission }, played: boolean }, -- played: finished a match on that day
 	visits: number,
 	lastDay: number, -- days since 1970, for the daily gift
 	streak: number,
@@ -73,7 +73,7 @@ function Profile.new(): Profile
 		},
 		stats = { matches = 0, wins = 0, holes = 0, strokes = 0, aces = 0, friendMatches = 0 },
 		best = {},
-		missions = { day = 0, list = {} },
+		missions = { day = 0, list = {}, played = false },
 		visits = 0,
 		lastDay = 0,
 		streak = 0,

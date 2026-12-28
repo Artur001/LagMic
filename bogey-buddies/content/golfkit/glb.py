@@ -149,7 +149,7 @@ def _add_carriers(glb, index):
         index["looks"][look] = {"file": "core", "mesh": name}
         x += 5
     x = _SHELF_START
-    for path in sorted((ASSETS / "images").glob("*.png")):
+    for path in sorted(p for p in (ASSETS / "images").glob("*.*") if p.suffix in (".png", ".jpg")):
         name = f"image_{path.stem}"
         glb.mesh(name, _tile(), (x, 2, -30), glb.textured(name, {"color": path}))
         index["images"][path.stem] = {"file": "core", "mesh": name}

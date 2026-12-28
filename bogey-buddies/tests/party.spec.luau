@@ -219,30 +219,32 @@ test("magnet, bubble and goo: end by themselves", function()
 	game:finish()
 end)
 
-test("a bubble brings a drowning ball back", function()
-	local game, ana, ben = party({ seed = 11, hole = 8 }, 2)
+test("a bubble brings a lost ball back to the lane", function()
+	local game, ana, ben = party({ seed = 11 }, 2)
 	firstHits(game)
 	check(use(game, ana, "bubble"), "bubble")
-	for _, person in { ana, ben } do
-		game:service("Balls")
-			.act(
-				racerOf(game, person),
-				"Place",
-				{ pos = Vector3.new(if person == ana then 2.4 else 3.8, 0.51, -41) }
-			)
-	end
+	local Balls = game:service("Balls")
 	local lost = { [ana] = false, [ben] = false }
-	settle(game)
-	check(ana:shoot(FORWARD, 0.2) and ben:shoot(FORWARD, 0.2), "cannot shoot")
-	for _ = 1, 60 do
+	for person in lost do
+		-- beside the lane, on its way down
+		Balls.act(
+			racerOf(game, person),
+			"Place",
+			{ pos = Vector3.new(9, 1, if person == ana then -20 else -26) }
+		)
+		Balls.act(racerOf(game, person), "Push", { yaw = 49152, power = 6 })
+	end
+	for _ = 1, 90 do
 		game:run(1 / 30)
 		for person in lost do
 			lost[person] = lost[person] or serverBall(game, person).state == 2
 		end
 	end
-	check(lost[ben], "this test needs a ball that splashes")
+	check(lost[ben], "this test needs a ball that gets lost")
 	check(not lost[ana], "the bubble did not help")
 	settle(game)
+	local pos = serverBall(game, ana).pos
+	check(math.abs(pos.X) < 5 and pos.Y > 0.3, `it came back to {pos}`)
 	checkUsual(game, ana)
 	agree(game)
 	game:finish()

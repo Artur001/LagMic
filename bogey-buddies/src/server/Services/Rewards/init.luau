@@ -359,7 +359,7 @@ local function rewardMatch(racer: Racer, player: Player, place: number, people: 
 			stats.matches += 1
 			stats.wins += if won then 1 else 0
 			stats.friendMatches += if withFriend then 1 else 0
-			local day: any = profile.missions
+			local day = profile.missions
 			if not day.played then
 				day.played = true
 				table.insert(reasons, { text = "First match today", coins = FIRST_MATCH })

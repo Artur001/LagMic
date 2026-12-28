@@ -5,7 +5,7 @@
 
 local Toy = require(script.Parent.Toy)
 
-local RAYS, OUTER, INNER = 10, 4.8, 1.45
+local RAYS, OUTER, INNER = 12, 5, 1.65
 local LINE, GAP = 3, 1.5
 local MOST = RAYS + 4 * LINE
 local TURN = 2 * math.pi / RAYS
@@ -59,7 +59,7 @@ function Magnet.update(
 	if strength > 0 then
 		local pace = if calm then 0.35 else 0.9
 		for i = 1, RAYS do
-			local share = (time * pace + (i % 2) * 0.5) % 1
+			local share = (time * pace + (i % 3) / 3) % 1
 			local distance = OUTER + (INNER - OUTER) * share
 			local frame = cup * CFrame.Angles(0, i * TURN, 0) * CFrame.new(0, 0.07, distance)
 			draw(frame, swell(share) * strength)

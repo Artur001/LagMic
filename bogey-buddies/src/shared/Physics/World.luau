@@ -5,8 +5,9 @@
 	Collision world for one hole, built from HoleData.
 
 	Faces (the triangle mesh) and static solids go into flat grids, cells on the X/Z plane, so a
-	query touches only the few pieces near the ball. Moving solids are posed on demand for the
-	tick being simulated.
+	query touches only the few pieces near the ball. Rounded rails still put a hundred triangles
+	into one cell; where that happens the cell is split into small ones the first time a ball gets
+	there. Moving solids are posed on demand for the tick being simulated.
 ]]
 
 local HoleData = require(script.Parent.HoleData)
@@ -90,6 +91,7 @@ export type World = {
 	data: HoleData.HoleData,
 	gravity: number,
 	faces: { [number]: { Face } },
+	fineFaces: { [number]: { Face } }, -- filled while balls roll around
 	grid: { [number]: { Collider } },
 	movers: { Mover },
 	zones: { Zone },
@@ -104,6 +106,12 @@ local FACE_CELL = 2
 local INV_FACE_CELL = 1 / FACE_CELL
 local OFFSET = 512
 local STRIDE = 1024
+-- Cells with more faces than this are split.
+local CROWDED = 12
+local FINE_CELL = 0.25
+local INV_FINE_CELL = 1 / FINE_CELL
+local FINE_OFFSET = 4096
+local FINE_STRIDE = 8192
 -- How far outside a piece its grid entries reach: ball radius plus slack. No ball may be bigger.
 local MARGIN = 1.1
 
@@ -224,6 +232,43 @@ local function buildFaces(data: HoleData.HoleData): { [number]: { Face } }
 	return faces
 end
 
+-- Is there a line on the ground, along one side of the triangle, that keeps it away from the small cell around x, z?
+local function apart(from: Vector3, to: Vector3, third: Vector3, x: number, z: number): boolean
+	local nx, nz = from.Z - to.Z, to.X - from.X
+	local length = math.sqrt(nx * nx + nz * nz)
+	if length < 1e-4 then
+		return false
+	end
+	nx /= length
+	nz /= length
+	local middle = nx * (x - from.X) + nz * (z - from.Z)
+	local other = nx * (third.X - from.X) + nz * (third.Z - from.Z)
+	local wide = FINE_CELL * 0.5 * (math.abs(nx) + math.abs(nz)) + MARGIN
+	return middle - wide > math.max(other, 0) or middle + wide < math.min(other, 0)
+end
+
+-- The faces a ball in the small cell around x, z may touch. They stay in order: of two faces that
+-- are equally close the first one counts, everywhere and always.
+local function sift(crowd: { Face }, x: number, z: number): { Face }
+	local list = {}
+	local far = FINE_CELL * 0.5 + MARGIN
+	for _, face in crowd do
+		local a, b, c = face.a, face.b, face.c
+		if
+			math.min(a.X, b.X, c.X) <= x + far
+			and math.max(a.X, b.X, c.X) >= x - far
+			and math.min(a.Z, b.Z, c.Z) <= z + far
+			and math.max(a.Z, b.Z, c.Z) >= z - far
+			and not apart(a, b, c, x, z)
+			and not apart(b, c, a, x, z)
+			and not apart(c, a, b, x, z)
+		then
+			table.insert(list, face)
+		end
+	end
+	return list
+end
+
 function World.new(data: HoleData.HoleData): World
 	local grid: { [number]: { Collider } } = {}
 
@@ -285,6 +330,7 @@ function World.new(data: HoleData.HoleData): World
 		data = data,
 		gravity = PhysicsConfig.GRAVITY * data.gravity,
 		faces = buildFaces(data),
+		fineFaces = {},
 		grid = grid,
 		movers = movers,
 		zones = zones,
@@ -301,7 +347,20 @@ end
 
 -- Triangles that may touch a ball centred here (nil when there are none).
 function World.nearbyFaces(world: World, x: number, z: number): { Face }?
-	return world.faces[(math.floor(x * INV_FACE_CELL) + OFFSET) * STRIDE + (math.floor(z * INV_FACE_CELL) + OFFSET)]
+	local crowd = world.faces[(math.floor(x * INV_FACE_CELL) + OFFSET) * STRIDE + (math.floor(
+		z * INV_FACE_CELL
+	) + OFFSET)]
+	if not crowd or #crowd <= CROWDED then
+		return crowd
+	end
+	local column, row = math.floor(x * INV_FINE_CELL), math.floor(z * INV_FINE_CELL)
+	local key = (column + FINE_OFFSET) * FINE_STRIDE + (row + FINE_OFFSET)
+	local list = world.fineFaces[key]
+	if not list then
+		list = sift(crowd, (column + 0.5) * FINE_CELL, (row + 0.5) * FINE_CELL)
+		world.fineFaces[key] = list
+	end
+	return list
 end
 
 -- Moves a mover's solids to where they are at the end of the given tick.

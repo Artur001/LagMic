@@ -22,7 +22,7 @@ export type Thing = {
 	phase: number,
 }
 
-local BOX_HEIGHT, BOB = 1.5, 0.22
+local BOX_HEIGHT, BOB = 1.35, 0.2
 local BOX_REACH = 1.7
 local GROW, SHRINK = 0.4, 0.14 -- seconds
 local TRUST = 1.3

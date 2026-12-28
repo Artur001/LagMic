@@ -10,11 +10,15 @@ export function emptyWorld() {
 	return { parts: [], meshes: [], lights: [], glows: [], terrain: null, course: null, missing: [] };
 }
 
-function multiplyColors(a, b) {
-	if (!b || b === WHITE) return a;
-	if (!a || a === WHITE) return b;
-	const channel = (i) => Math.round((parseInt(a.slice(i, i + 2), 16) * parseInt(b.slice(i, i + 2), 16)) / 255);
-	return [0, 2, 4].map((i) => channel(i).toString(16).padStart(2, "0")).join("").toUpperCase();
+const channels = (color) => [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
+const brightness = (color) => channels(color).reduce((sum, value, i) => sum + value * [0.3, 0.6, 0.1][i], 0) / 255;
+
+// A tint takes the place of the piece's usual colour, as in the game (PieceBuilder.luau). Lighter and darker parts stay so.
+function repainted(color, usual, tint) {
+	if (!tint) return color;
+	const shade = Math.min(brightness(color) / Math.max(brightness(usual), 0.05), 1.3);
+	const hex = (value) => Math.min(Math.round(value * shade), 255).toString(16).padStart(2, "0");
+	return channels(tint).map(hex).join("").toUpperCase();
 }
 
 // Where things that may ride on movers are: `mover` counts in the hole's physics movers, `decor` in the file's own list.
@@ -61,7 +65,7 @@ export class WorldBuilder {
 				file: this.content.artFile(piece.mesh),
 				at,
 				look: piece.look,
-				color: multiplyColors(piece.color ?? WHITE, recolor),
+				color: recolor ?? piece.color ?? WHITE,
 			});
 			return;
 		}
@@ -74,7 +78,7 @@ export class WorldBuilder {
 				shape,
 				at: withoutScale(rotated, scale),
 				size: [sx * scale, sy * scale, sz * scale],
-				color: multiplyColors(color, recolor),
+				color: repainted(color, piece.color ?? WHITE, recolor),
 				material: material ?? "SmoothPlastic",
 				transparency: transparency ?? 0,
 				reflectance: reflectance ?? 0,
@@ -167,7 +171,7 @@ export class WorldBuilder {
 
 // A piece of land in its sculpted version: a mesh without stand-in parts, named land_* by the course kit.
 export function isLand(piece) {
-	return Boolean(piece.mesh) && !(piece.parts ?? []).length && /^(land|island|cover|ground|soil|base|line)/.test(piece.name);
+	return Boolean(piece.mesh) && !(piece.parts ?? []).length && /^land/.test(piece.name);
 }
 
 function withoutScale(matrix, scale) {

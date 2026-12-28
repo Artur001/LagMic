@@ -96,11 +96,12 @@ function Content.courses(): { Course }
 	return list
 end
 
--- Holes float far away from each other: the next one is built while the current one is still played.
+-- Holes float far away from each other: the next one is built while the current one is still played, and must not be
+-- seen as an island at the horizon. The numbers stay multiples of 4, the size of a terrain cell.
 function Content.origin(slot: number): Vector3
-	return Vector3.new(slot * 2000, 100, 0)
+	return Vector3.new(slot * 6000, 100, 0)
 end
 
-Content.CLUBHOUSE_ORIGIN = Vector3.new(0, 100, 3000)
+Content.CLUBHOUSE_ORIGIN = Vector3.new(0, 100, 8000)
 
 return Content

@@ -49,7 +49,7 @@ local function lengthOf(path: { { number } }): number
 end
 
 -- The floor below a place where a ball can lie, nil when it is no good.
-local function floorAt(world: World.World, place: Vector3): Vector3?
+function Spots.floorAt(world: World.World, place: Vector3): Vector3?
 	for _, mover in world.movers do
 		if (place - mover.sweepCenter).Magnitude < mover.sweepRadius + 1.5 then
 			return nil
@@ -92,7 +92,7 @@ function Spots.find(world: World.World, path: { { number } }, random: () -> numb
 		if (place - tee).Magnitude < FROM_TEE or (place - cup).Magnitude < FROM_CUP then
 			return false
 		end
-		local floor = floorAt(world, place)
+		local floor = Spots.floorAt(world, place)
 		if floor then
 			table.insert(spots, floor)
 		end

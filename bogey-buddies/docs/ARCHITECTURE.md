@@ -101,7 +101,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Buy` | catalog key → nil | Data |
 | `Equip` | kind, id or `""` → nil | Data |
 | `ClaimMission` | mission number → coins | Rewards |
-| `Board` | board name → `{ rows = { { userId, name, value, place } }, me = { value, place }? }` | Boards |
+| `Board` | name, course? → `{ rows = { { userId, name, value, place } }, me = { value, place? }?, course? }`. Names: `Wins`, `Aces`, `Coins`, `WinsWeek`, `AcesWeek`, `CoinsWeek`, `Friends` (best rounds of friends on a course). `me.place` is missing below place 50 | Boards |
 | `CreateRoom` | nil → nil (then teleports) | Rooms |
 | `JoinRoom` | code → nil (then teleports) | Rooms |
 | `JoinFriend` | userId → nil (then teleports) | Friends |
@@ -111,7 +111,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | Notify | Payload |
 |---|---|
 | `Profile` | the player's saved data as a client may see it (type `Profile` in `Shared/Profile`), after loading and after every change |
-| `Reward` | `{ coins, reasons = { { text, coins } }, level?, medal?, unlocked? }` |
+| `Reward` | `{ coins, reasons = { { text, coins } }, level?, medal?, unlocked? }`, `unlocked` is a list of catalog keys |
 | `React` | `{ id, kind }` |
 | `Item` | `{ item, by, target?, pos? }` |
 | `Toast` | `{ text, icon?, tone = "good" | "bad" | "info" }` |
@@ -124,9 +124,9 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Channel` | incoming calls | see above |
 | `Balls` | the simulation of the current hole | `hole`, `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
 | `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)`, `voteCast(racer)` |
-| `Data` | saved progress, shop | `get(player)`, `loaded(player, profile)` signal, `change(player, function(profile) end)`, `earn(player, coins)` |
+| `Data` | saved progress, shop | `get(player)`, `isLoaded(player)`, `saves()` (false: nothing is kept today), `change(player, function(profile) end)` (may run twice, so it must only change the profile), `earn(player, coins)`; signal `loaded(player, profile)` |
 | `Rewards` | coins, medals, missions | – |
-| `Boards` | leaderboards | – |
+| `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |
 | `Friends` | who knows whom, joining friends | `friendsHere(player)` |
 | `Rooms` | private rooms and their host | – |
 | `Bots` | practice opponents | – |
@@ -144,12 +144,12 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Settings` | the player's settings | `get(name)`, `set(name, value)`, `watch(name, callback)` |
 | `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`, `canShoot()`, `shoot(direction, power 0..1)` → whether the ball was hit, `aim(direction, power)` shows the others where we aim (call it every frame, power 0 ends it); signals `opened(hole)`, `closed(hole)`, `shot(power, hole)`: the own ball was hit just now, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
 | `Balls` | balls, trails, hats, names | `position(id)`, `velocity(id)`, `preview(kind, id)` for the shop |
-| `Camera` | where we look | `yaw`, `mode`, `watching`, `shake(strength)`, `next(±1)` watches somebody else, `show(function(t) return cframe, fov end, seconds)`; signal `changed` |
-| `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it) |
+| `Camera` | where we look | `yaw`, `mode` (`Fly`, `Play`, `Watch`, `Free`, `Cup`, `Avatar`, `Show`), `watching`, `hidden` (the own ball is behind something), `direction()`, `project(point)`, `ballOnScreen()`, `shake(strength)`, `next(±1)` watches somebody else, `free()` free look on and off, `play()` back to the own ball, `show(function(t) return cframe, fov end, seconds)`, `endShow()`; signal `changed(mode, watching)` |
+| `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it); signals `notch(step)` 0 to 10 while pulling, `cancelled` |
 | `Sounds`, `Music` | what we hear | `Sounds.play(name, options)` |
 | `Effects` | particles, flashes, celebrations | `Effects.play(name, position, options)` |
 | `Weather` | the air of a course: pollen, snow, fireflies, effect markers of the scenery | – |
-| `Hud`, `Podium`, `Menu` … | the screen | see `UI/Kit` |
+| `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.toggle()`; the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
 | `Clubhouse` | the podium scene and walking around | – |
 
 Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),

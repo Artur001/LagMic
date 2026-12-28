@@ -25,7 +25,7 @@ export type Template = {
 type Saved = {
 	day: number,
 	list: { Profile.Mission },
-	played: boolean?, -- finished a match on this day
+	played: boolean, -- finished a match on this day
 }
 
 local COINS: { [Kind]: number } = { easy = 40, skill = 70, adventure = 100 }
@@ -198,7 +198,7 @@ function Missions.refresh(profile: Profile.Profile, day: number): number
 	for _, template in Missions.ofDay(day) do
 		table.insert(list, { id = template.id, goal = template.goal, progress = 0, claimed = false })
 	end
-	profile.missions = { day = day, list = list, played = false } :: any
+	profile.missions = { day = day, list = list, played = false }
 	return owed
 end
 

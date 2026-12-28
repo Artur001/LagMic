@@ -12,6 +12,7 @@ local FORWARD = Vector3.new(0, 0, -1)
 
 local function start(options)
 	local game = Game.launch(options)
+	game:service("Match").house.bots = false -- each test brings the balls it needs
 	local ana = game:join("Ana", { userId = 101 })
 	check(
 		game:runUntil(function()

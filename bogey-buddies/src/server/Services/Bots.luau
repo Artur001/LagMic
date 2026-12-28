@@ -52,6 +52,7 @@ local bots: { Bot } = {}
 local nextArrival = 0
 local turn = 0
 local budget = BUDGET
+local rested: Personalities.Personality? = nil -- the one who left last
 
 local function roll(): number
 	return random:NextNumber()
@@ -89,7 +90,7 @@ local function choosePersonality(): Personalities.Personality
 	local limit = strongest()
 	local fresh = {}
 	for _, personality in Personalities.list do
-		local taken = personality.skill.effort > limit
+		local taken = personality.skill.effort > limit or personality == rested
 		for _, bot in bots do
 			-- Two of the same strength would make a dull match.
 			taken = taken or bot.personality == personality or bot.personality.skill == personality.skill
@@ -179,8 +180,8 @@ local function playItem(bot: Bot, ball: BallSim.Ball, hole: Balls.Hole)
 		good = true
 	end
 	if good then
-		bot.itemTime = time + 3 + 6 * roll()
-		if roll() < 0.5 then
+		bot.itemTime = time + 2 + 3 * roll()
+		if roll() < 0.7 then
 			Items.use(bot.racer, HoleSim.packYaw(way))
 		end
 	end
@@ -191,7 +192,7 @@ local function brainOf(bot: Bot, hole: Balls.Hole): BotBrain.BotBrain
 	if not brain or bot.serial ~= hole.serial then
 		brain = BotBrain.new(hole.world, Content.hole(hole.id) :: any, bot.personality, roll)
 		bot.brain, bot.serial = brain, hole.serial
-		bot.itemTime = os.clock() + 4 + 8 * roll()
+		bot.itemTime = os.clock() + 2 + 5 * roll()
 	end
 	return brain :: BotBrain.BotBrain
 end
@@ -231,7 +232,7 @@ local function onFinished(racer: Racer, number: number, score: Rules.HoleScore)
 				react(bot, "confetti", 0.7)
 			end
 		elseif racer.player and score.outcome == "Holed" and score.strokes <= par then
-			react(bot, "clap", if score.strokes == 1 then 1 else 0.5)
+			react(bot, "clap", if score.strokes == 1 then 1 else 0.35)
 		end
 	end
 end
@@ -265,6 +266,10 @@ function Bots.init()
 	Match.matchStarted:connect(function()
 		if Bots.wanted() == 0 then
 			sendAway()
+		elseif bots[1] then
+			-- A new face for the new match.
+			rested = bots[1].personality
+			Racers.remove(bots[1].racer)
 		end
 	end)
 	Match.finished:connect(onFinished)

@@ -83,7 +83,7 @@ export class Content {
 	}
 
 	image(name) {
-		const file = path.join(this.folder, "images", `${name}.png`);
-		return fs.existsSync(file) ? file : null;
+		const files = ["png", "jpg"].map((ending) => path.join(this.folder, "images", `${name}.${ending}`));
+		return files.find((file) => fs.existsSync(file)) ?? null;
 	}
 }

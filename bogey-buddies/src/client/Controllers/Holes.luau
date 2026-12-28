@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Art = require(script.Parent.Parent.Art)
+local BallSim = require(Shared.Physics.BallSim)
 local Codec = require(Shared.Netcode.Codec)
 local Content = require(Shared.Content)
 local Frame = require(script.Parent.Parent.Frame)
@@ -58,6 +59,8 @@ local Holes = {
 local BUDGET_NOW, BUDGET_PAUSE, BUDGET_AHEAD = 12, 6, 2
 -- Other players see where somebody aims, a few times per second.
 local AIM_INTERVAL = 0.125
+-- The flag is lifted when a ball is this close to the cup.
+local FLAG_SHY = 6
 
 local prepared: Prepared? = nil
 local lastRequest = 0
@@ -135,6 +138,17 @@ local function lookAhead()
 	end
 end
 
+-- The flag makes room for a ball that comes close to the cup.
+local function ballAtCup(hole: Hole): boolean
+	for _, track in hole.sim.tracks do
+		local ball = track.ball
+		if ball and ball.state ~= BallSim.SUNK and (track.pos - hole.data.cupPos).Magnitude < FLAG_SHY then
+			return true
+		end
+	end
+	return false
+end
+
 -- Whether the own ball may be hit right now.
 function Holes.canShoot(): boolean
 	local hole = Holes.current
@@ -176,6 +190,9 @@ function Holes.start()
 	Theme.configure(Art.get(), Quality.level == 1)
 	Quality.changed:connect(function(level: number)
 		Theme.configure(Art.get(), level == 1)
+		if Holes.current then
+			Holes.current.built.options.weak = level == 1
+		end
 	end)
 
 	Remotes.Ball.OnClientEvent:Connect(function(data: buffer)
@@ -213,6 +230,7 @@ function Holes.start()
 	Frame.on("World", function()
 		local hole = Holes.current
 		if hole then
+			hole.built:setFlagLift(if ballAtCup(hole) then 1 else 0)
 			hole.built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
 			for id in hole.sim.tracks do
 				ball = id

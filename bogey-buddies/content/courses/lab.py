@@ -1,7 +1,7 @@
 """Ten holes that use every part of golfkit's decks, rails and tracks. For testing the kit: they are built into build/lab/.
 
-    /opt/art/venv/bin/python build.py lab          builds and checks them
-    rosim tools/solve.luau build/lab/holes/lab_1.json --quick     plays one with the real physics (from the project root)
+/opt/art/venv/bin/python build.py lab          builds and checks them
+rosim tools/solve.luau build/lab/holes/lab_1.json --quick     plays one with the real physics (from the project root)
 """
 
 from golfkit import outline, track

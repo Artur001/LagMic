@@ -448,12 +448,12 @@ return function(engine, Instances, Parts, Terrain, Space)
 				fov = camera.FieldOfView,
 				viewport = { camera.ViewportSize.X, camera.ViewportSize.Y },
 			}
-			local lighting = engine.raw(engine.service(client, "Lighting"))
+			local service: any = engine.service(client, "Lighting")
+			local lighting = engine.raw(service)
 			scene.lighting = plain(lighting.props, {
 				"Ambient",
 				"OutdoorAmbient",
 				"Brightness",
-				"ClockTime",
 				"GeographicLatitude",
 				"ExposureCompensation",
 				"ColorShift_Top",
@@ -464,6 +464,7 @@ return function(engine, Instances, Parts, Terrain, Space)
 				"FogStart",
 				"FogEnd",
 			})
+			scene.lighting.ClockTime = service.ClockTime
 			scene.effects = {}
 			for _, child in lighting.children do
 				local names = {}

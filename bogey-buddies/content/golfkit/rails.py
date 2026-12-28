@@ -240,7 +240,8 @@ def _beam_mesh(run, layer, a, b, seed):
     points, normals = profile_points(layer.outline)
     open_start = run.closed or a > 1e-6 or run.ends[0] != "round"
     open_stop = run.closed or b < run.length - 1e-6 or run.ends[1] != "round"
-    a, b = a + (layer.gap if open_start else 0), b - (layer.gap if open_stop else 0)
+    gap = min(layer.gap, (b - a) / 5)  # short beams keep most of their length
+    a, b = a + (gap if open_start else 0), b - (gap if open_stop else 0)
     bevel = min(0.05, (b - a) / 4)
     marks = [a, a + bevel, b - bevel, b]
     if layer.soft:
@@ -565,7 +566,9 @@ def _moved(mesh, x=0.0, y=0.0, z=0.0, rx=0.0, ry=0.0, rz=0.0):
 
 def _rod(radius, low, high, color, material="SmoothPlastic", x=0.0, z=0.0):
     """An upright cylinder part."""
-    return Part(CYLINDER, (x, (low + high) / 2, z, 0, 0, 90), (high - low, radius * 2, radius * 2), Paint(color, material))
+    return Part(
+        CYLINDER, (x, (low + high) / 2, z, 0, 0, 90), (high - low, radius * 2, radius * 2), Paint(color, material)
+    )
 
 
 def _orb(radius, x, y, z, color, material="SmoothPlastic"):
@@ -630,7 +633,15 @@ def tin_clamp():
 
 def beam_outline(x0, x1, y0, y1, radius, foot=0.06):
     """A rectangle with round upper edges; the extra corners give its shading a place to change near the floor."""
-    return ((x0, y0, 0), (x1, y0, 0), (x1, y1 - 0.75, 0), (x1, y1, radius), (x0, y1, radius), (x0, 0.45, 0), (x0, foot, 0))
+    return (
+        (x0, y0, 0),
+        (x1, y0, 0),
+        (x1, y1 - 0.75, 0),
+        (x1, y1, radius),
+        (x0, y1, radius),
+        (x0, 0.45, 0),
+        (x0, foot, 0),
+    )
 
 
 STYLES = {
@@ -675,8 +686,15 @@ STYLES = {
     "neon_tin": RailStyle(
         layers=(
             Layer(beam_outline(0, WIDTH, -SINK, TOP - 0.05, 0.16), "metal", "C9D2F0"),
-            Layer(tuple((0.5 + 0.15 * math.cos(a), TOP + 0.15 * math.sin(a), 0.12) for a in np.radians(range(0, 360, 60))),
-                  "neon", "22E3FF", vary=0, gap=0.0),
+            Layer(
+                tuple(
+                    (0.5 + 0.15 * math.cos(a), TOP + 0.15 * math.sin(a), 0.12) for a in np.radians(range(0, 360, 60))
+                ),
+                "neon",
+                "22E3FF",
+                vary=0,
+                gap=0.0,
+            ),
         ),
         blocks=((0, WIDTH, -SINK, TOP - 0.05, "C9D2F0", "Metal"), (0.35, 0.65, TOP - 0.1, TOP + 0.1, "22E3FF", "Neon")),
         ornament=tin_clamp,

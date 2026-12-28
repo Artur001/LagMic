@@ -46,9 +46,9 @@ end
 
 local function goo(): ArtTypes.Art
 	return art({
-		{ "8CE05A", "SmoothPlastic", 0.08, 0.06 },
-		{ "6DBE3F", "SmoothPlastic", 0, 0.06 },
-		{ "C9F58F", "SmoothPlastic", 0.15, 0.1 },
+		{ "FF86CB", "SmoothPlastic", 0, 0.05 },
+		{ "E0559F", "SmoothPlastic", 0, 0.05 },
+		{ "FFD3EC", "SmoothPlastic", 0.1, 0.1 },
 	}, {
 		{ "S", 0, 0, 0, 0, 0, 0, 2.3, 0.3, 2.1, 1 },
 		{ "S", 0.95, 0, 0.35, 0, 20, 0, 1.25, 0.24, 1.05, 1 },
@@ -81,8 +81,8 @@ end
 -- One dash of a ray that runs into the cup.
 local function ray(): ArtTypes.Art
 	return art({ { "FF5D5D", "SmoothPlastic" }, { "F8F8F8", "SmoothPlastic" } }, {
-		{ "B", 0, 0, 0.14, 0, 0, 0, 0.24, 0.09, 0.62, 1 },
-		{ "B", 0, 0, -0.32, 0, 0, 0, 0.24, 0.09, 0.3, 2 },
+		{ "B", 0, 0, 0.18, 0, 0, 0, 0.36, 0.12, 0.84, 1 },
+		{ "B", 0, 0, -0.43, 0, 0, 0, 0.36, 0.12, 0.38, 2 },
 	})
 end
 
