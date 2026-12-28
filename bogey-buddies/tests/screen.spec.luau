@@ -471,6 +471,14 @@ test("podium on a phone: the winners alone, then the cards beside them", functio
 		end
 	end
 	check(find(desk, "Podium", "Vote"), "a large screen has room for the cards at once")
+	for index = 1, 3 do
+		local same = desk:state(`Card{index}Course`) == desk:state("Course")
+			and desk:state(`Card{index}Mode`) == desk:state("Mode")
+		local marked = desk.client.player.PlayerGui.Podium
+			:FindFirstChild(`Card{index}`, true)
+			:FindFirstChild("Again", true)
+		equal(marked ~= nil, same, `the sign for "the same again" on card {index}`)
+	end
 	for _, moment in { 6, 14 } do
 		game:run(if moment == 6 then 2.8 else 8)
 		for _, person in people do

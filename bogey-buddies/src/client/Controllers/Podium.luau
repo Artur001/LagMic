@@ -528,6 +528,17 @@ local function newCard(index: number, parent: Instance, head: GuiObject): Card
 		size = 14,
 		props = { Name = "Mode", Position = UDim2.fromOffset(8, PICTURE + 31), Parent = front },
 	})
+	if courseId == State.get("Course") and mode.id == State.get("Mode") then
+		local again = Kit.icon("restart", { size = 24, colour = Kit.theme.ink, cut = Kit.theme.paper }, {
+			Name = "Again",
+			Position = UDim2.fromOffset(6, 6),
+			ZIndex = 6,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Kit.theme.paper,
+			Parent = front,
+		})
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = again.gui })
+	end
 	local check = Kit.icon("check", { size = 22, colour = Kit.theme.white, cut = Kit.theme.good }, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -8, 0, 8),

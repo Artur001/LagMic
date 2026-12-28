@@ -278,15 +278,19 @@ function Surface.badge(words: string, props: make.Props?): TextLabel
 	return badge
 end
 
--- "x2": counts double. `letters`: how large.
+-- "x2": counts double. `letters`: how large. It sticks to the corner of a number, so it does not grow with the player's text size.
 function Surface.double(letters: number, props: make.Props?): TextLabel
 	local sign = Surface.badge("x2", {
 		Name = "Double",
-		TextSize = letters,
+		TextScaled = true,
 		TextColor3 = Theme.gold,
 		BackgroundColor3 = Theme.ink,
-		Size = UDim2.fromOffset(letters + 6, letters + 6),
+		Size = UDim2.fromOffset(letters + 10, letters + 6),
+		AutomaticSize = Enum.AutomaticSize.None,
 	})
+	make("UITextSizeConstraint", { MaxTextSize = letters, Parent = sign })
+	local inside = sign:FindFirstChildOfClass("UIPadding") :: UIPadding
+	inside.PaddingLeft, inside.PaddingRight = UDim.new(0, 2), UDim.new(0, 2)
 	for name, value in props or {} do
 		(sign :: any)[name] = value
 	end
