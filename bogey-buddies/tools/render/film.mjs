@@ -249,18 +249,26 @@ async function cutFilm(cuts, jobs, options) {
 	await mixSound(cuts, sound);
 	const film = options.draft ? inWork("draft.mp4") : path.join(projectRoot, "promo/trailer.mp4");
 	fs.mkdirSync(path.dirname(film), { recursive: true });
-	await ffmpeg(
+	const picture = [
 		"-f", "concat", "-safe", 0, "-i", list, "-i", sound,
 		"-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:v", "libx264", "-crf", options.draft ? 20 : 18, "-maxrate", "5.2M", "-bufsize", "8M", "-preset", options.draft ? "fast" : "slow", "-profile:v", "high", "-g", 60,
-		"-c:a", "aac", "-b:a", "192k", "-ar", 48000, "-movflags", "+faststart", "-shortest", film,
-	);
+		"-c:v", "libx264", "-maxrate", "4.5M", "-bufsize", "9M", "-profile:v", "high", "-g", 120,
+	];
+	const file = ["-c:a", "aac", "-b:a", "160k", "-ar", 48000, "-movflags", "+faststart", "-shortest", film];
+	if (options.draft) {
+		await ffmpeg(...picture, "-crf", 20, "-preset", "fast", ...file);
+	} else {
+		// Two runs, so that the film stays below 10 MB: that is what chats let everybody send to friends.
+		const rate = ["-b:v", "2380k", "-preset", "slower", "-passlogfile", inWork("passes")];
+		await ffmpeg(...picture, ...rate, "-pass", 1, "-an", "-f", "null", "/dev/null");
+		await ffmpeg(...picture, ...rate, "-pass", 2, ...file);
+	}
 	const gif = options.draft ? inWork("draft.gif") : path.join(projectRoot, "docs/pictures/play.gif");
 	fs.mkdirSync(path.dirname(gif), { recursive: true });
 	const from = cuts.find((cut) => cut.id === GIF.from).start;
-	await ffmpeg("-ss", from, "-t", GIF.seconds, "-i", film, "-filter_complex",
+	await ffmpeg("-f", "concat", "-safe", 0, "-ss", from, "-t", GIF.seconds, "-i", list, "-filter_complex",
 		`fps=${GIF.fps},scale=480:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=${GIF.colors}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, gif);
-	for (const file of [film, gif]) console.log(`${path.relative(projectRoot, file)}  ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
+	for (const made of [film, gif]) console.log(`${path.relative(projectRoot, made)}  ${(fs.statSync(made).size / 1e6).toFixed(1)} MB`);
 }
 
 // One large picture out of the film.
