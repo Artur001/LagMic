@@ -5,15 +5,30 @@
 ]]
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 
 local Walking = {}
 
 local allowed = true
 
--- The switch of the player scripts that run on the Input Action System (Workspace.PlayerScriptsUseInputActionSystem).
-local function controls(): any
-	local ok, module = pcall(require :: any, "@rbx/PlayerModule")
-	return if ok and type(module) == "table" then (module :: any).ControlModule else nil
+-- The player scripts that run on the Input Action System (Workspace.PlayerScriptsUseInputActionSystem) have a switch,
+-- the older ones have functions. If Roblox changes them once more, avatars can walk during play, nothing worse.
+local function switch(allow: boolean)
+	local ok = pcall(function()
+		(require :: any)("@rbx/PlayerModule").ControlModule.Enabled = allow
+	end)
+	if ok then
+		return
+	end
+	pcall(function()
+		local scripts = (Players.LocalPlayer :: Player):FindFirstChild("PlayerScripts") :: Instance
+		local controls = (require :: any)(scripts:FindFirstChild("PlayerModule")):GetControls()
+		if allow then
+			controls:Enable()
+		else
+			controls:Disable()
+		end
+	end)
 end
 
 function Walking.allow(allow: boolean)
@@ -22,10 +37,7 @@ function Walking.allow(allow: boolean)
 	end
 	allowed = allow
 	GuiService.TouchControlsEnabled = allow
-	local module = controls()
-	if module then
-		module.Enabled = allow
-	end
+	switch(allow)
 end
 
 return Walking

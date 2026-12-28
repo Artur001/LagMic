@@ -326,7 +326,8 @@ test("a player who wants a lot of help gets a cup that pulls, on both sides", fu
 	ana:controller("State").act("Settings", { help = "big" })
 	game:run(0.5)
 	ben:act(function(env)
-		local record = env.game:GetService("ReplicatedStorage").Match.Racers:FindFirstChild(tostring(racer.id))
+		local record =
+			env.game:GetService("ReplicatedStorage").Match.Racers:FindFirstChild(tostring(racer.id))
 		equal(record:GetAttribute("Help"), "big", "everybody can see it")
 	end)
 	equal(ana:ball().cupPull, 0, "not in the middle of a hole")
