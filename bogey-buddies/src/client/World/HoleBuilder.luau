@@ -429,8 +429,9 @@ function BuiltHole.setFlagLift(self: BuiltHole, amount: number)
 	end
 end
 
--- Removes the hole; also stops building it if that is still going on.
-function BuiltHole.destroy(self: BuiltHole)
+-- Removes the hole; also stops building it if that is still going on. keepsLand: another build of the same hole has written
+-- its land and water into the same place, so they stay.
+function BuiltHole.destroy(self: BuiltHole, keepsLand: boolean?)
 	if self._destroyed then
 		return
 	end
@@ -446,7 +447,7 @@ function BuiltHole.destroy(self: BuiltHole)
 		floor:Destroy()
 	end
 	local land = self._land
-	if land then
+	if land and not keepsLand then
 		land:clear()
 	end
 	self:_wake()

@@ -22,6 +22,7 @@ type Entry = {
 
 export type Toy = {
 	key: string,
+	edition: number, -- of the art library it was made with
 	model: Model,
 	entries: { Entry },
 	width: number, -- the scale it has now
@@ -37,6 +38,7 @@ folder.Name = "Items"
 
 local templates: { [string]: Template } = {}
 local spare: { [string]: { Toy } } = {}
+local edition = 0
 
 -- What has to move in this frame. The same two tables all the time.
 local parts: { BasePart } = {}
@@ -81,12 +83,23 @@ local function build(name: string, key: string, tint: Color3?): Toy
 		})
 		part.Parent = model
 	end
-	return { key = key, model = model, entries = entries, width = 1, height = 1 }
+	return { key = key, edition = edition, model = model, entries = entries, width = 1, height = 1 }
 end
 
 -- A toy, somewhere out of sight until Toy.place is called.
 function Toy.take(name: string, tint: Color3?): Toy
-	local key = `{Art.get().edition} {name} {if tint then tint:ToHex() else ""}`
+	local present = Art.get().edition
+	if edition ~= present then
+		edition = present
+		table.clear(templates)
+		for _, toys in spare do
+			for _, toy in toys do
+				toy.model:Destroy()
+			end
+		end
+		table.clear(spare)
+	end
+	local key = `{name} {if tint then tint:ToHex() else ""}`
 	local kept = spare[key]
 	local toy = if kept then table.remove(kept) else nil
 	local new: Toy = toy or build(name, key, tint)
@@ -97,6 +110,10 @@ end
 
 -- The toy is not needed any more.
 function Toy.give(toy: Toy)
+	if toy.edition ~= edition then
+		toy.model:Destroy()
+		return
+	end
 	toy.model.Parent = nil
 	local kept = spare[toy.key]
 	if not kept then

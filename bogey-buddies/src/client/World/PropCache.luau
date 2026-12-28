@@ -27,7 +27,9 @@ function PropCache.groupName(number: number): string
 	return `Mover{number}`
 end
 
-local caches: { [ArtLibrary.ArtLibrary]: { [string]: Template } } = setmetatable({}, { __mode = "k" }) :: any
+-- A library in which something changed since then needs new templates.
+type Cache = { edition: number, templates: { [string]: Template } }
+local caches: { [ArtLibrary.ArtLibrary]: Cache } = setmetatable({}, { __mode = "k" }) :: any
 
 local function build(library: ArtLibrary.ArtLibrary, name: string, tint: string?): Template
 	local art: ArtTypes.Art = Content.prop(name)
@@ -58,15 +60,15 @@ end
 -- The template of a prop in a certain tint ("RRGGBB"). Never change it, copy its model.
 function PropCache.get(library: ArtLibrary.ArtLibrary, name: string, tint: string?): Template
 	local cache = caches[library]
-	if not cache then
-		cache = {}
+	if not cache or cache.edition ~= library.edition then
+		cache = { edition = library.edition, templates = {} }
 		caches[library] = cache
 	end
-	local key = `{library.edition} {name} {tint or ""}`
-	local template = cache[key]
+	local key = `{name} {tint or ""}`
+	local template = cache.templates[key]
 	if not template then
 		template = build(library, name, tint)
-		cache[key] = template
+		cache.templates[key] = template
 	end
 	return template
 end

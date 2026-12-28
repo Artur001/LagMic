@@ -812,6 +812,9 @@ function Camera.start()
 	seat = if Device.vr then Seat.new() else nil
 	size = picture()
 	Holes.opened:connect(begin)
+	Holes.rebuilt:connect(function(hole)
+		scenery = SeeThrough.new(hole.built)
+	end)
 	Holes.shot:connect(function()
 		turned, wantedYaw = false, nil
 	end)

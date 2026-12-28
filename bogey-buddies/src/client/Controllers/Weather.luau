@@ -253,6 +253,7 @@ function Weather.start()
 		undress = Weather.dress(hole.built)
 	end
 	Holes.opened:connect(open)
+	Holes.rebuilt:connect(open)
 	Holes.closed:connect(function()
 		if undress then
 			undress()

@@ -93,9 +93,9 @@ local function fetch(file: Content.Hole, first: HoleBuilder.BuiltHole, progress:
 	second:wait()
 	if Clubhouse.built == first and not Clubhouse.open then
 		Clubhouse.built = second
-		first:destroy()
+		first:destroy(true)
 	else
-		second:destroy()
+		second:destroy(Clubhouse.built == first)
 	end
 end
 

@@ -27,6 +27,7 @@ local WHITE = Color3.new(1, 1, 1)
 local PLAIN: ArtTypes.Look = { material = "SmoothPlastic" }
 local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
 local PAINT_TOLERANCE = 0.05
+local SURFACE_PATIENCE = 3 -- seconds to wait for materials that Studio left out
 
 -- Colours of the looks whose picture brings its own, for the time without it.
 local PLAIN_COLORS = {
@@ -65,6 +66,13 @@ export type Icon = { image: string, offset: Vector2, size: Vector2 }
 
 type Mesh = { source: MeshPart, shape: ImportFit.Shape }
 
+-- What Roblox did not hand out, for another try.
+type Held = {
+	meshes: { [string]: Mesh },
+	carriers: { [string]: MeshPart },
+	surfaces: { [string]: SurfaceAppearance },
+}
+
 type Data = {
 	index: Index,
 	looks: { [string]: ArtTypes.Look },
@@ -76,7 +84,8 @@ type Data = {
 	carriers: { [string]: MeshPart },
 	surfaces: { [string]: SurfaceAppearance }, -- by look
 	sample: { part: MeshPart, paint: Color3 }?, -- something whose painted colour is known
-	edition: number, -- goes up when something was taken out; whoever keeps copies has to make them again
+	held: Held,
+	edition: number, -- goes up when something was taken out or came back; whoever keeps copies has to make them again
 }
 
 local ArtLibrary = {}
@@ -161,6 +170,7 @@ function ArtLibrary.new(
 			carriers = {},
 			surfaces = {},
 			sample = nil,
+			held = { meshes = {}, carriers = {}, surfaces = {} },
 			edition = 0,
 		} :: Data,
 		ArtLibrary
@@ -169,15 +179,30 @@ function ArtLibrary.new(
 	for _, import in if art then art:GetChildren() else {} do
 		self:_read(import)
 	end
+	local coming, deadline = 0, os.clock() + SURFACE_PATIENCE
 	for look, carrier in index.looks do
 		local part = self.carriers[carrier.mesh]
-		local surface = if part then surfaceOf(part) else nil
-		if surface then
-			if SOFT_LOOKS[look] then
-				surface.AlphaMode = Enum.AlphaMode.Transparency
-			end
-			self.surfaces[look] = surface
+		if part then
+			coming += 1
+			task.spawn(function()
+				local surface = surfaceOf(part)
+				if surface then
+					if SOFT_LOOKS[look] then
+						surface.AlphaMode = Enum.AlphaMode.Transparency
+					end
+					-- Its picture may have been refused while we waited.
+					local place: Data | Held = if self.carriers[carrier.mesh] then self else self.held
+					place.surfaces[look] = surface
+					if os.clock() > deadline then
+						self.edition += 1
+					end
+				end
+				coming -= 1
+			end)
 		end
+	end
+	while coming > 0 and os.clock() < deadline do
+		task.wait()
 	end
 	return self
 end
@@ -262,30 +287,67 @@ function ArtLibrary._fit(self: ArtLibrary, file: string, found: { [string]: Vect
 	return ImportFit.fromProbes(expected, { o = o, x = x, y = y, z = z })
 end
 
+-- Moves everything whose file is one of these from one place to another. Returns how many meshes and pictures it was.
+local function move(
+	index: Index,
+	from: Data | Held,
+	to: Data | Held,
+	isOne: (content: string) -> boolean
+): (number, number)
+	local meshes, pictures = 0, 0
+	for name, mesh in from.meshes do
+		if isOne(mesh.source.MeshId) then
+			from.meshes[name], to.meshes[name] = nil, mesh
+			meshes += 1
+		end
+	end
+	for name, carrier in from.carriers do
+		local picture = pictureOf(carrier)
+		if picture and isOne(picture) then
+			from.carriers[name], to.carriers[name] = nil, carrier
+			pictures += 1
+		end
+	end
+	for look, entry in index.looks do
+		if to.carriers[entry.mesh] and from.surfaces[look] then
+			from.surfaces[look], to.surfaces[look] = nil, from.surfaces[look]
+		end
+	end
+	return meshes, pictures
+end
+
 --[[
 	Roblox does not hand out every file: some are still being checked, some were refused, some may not be used in this
 	game. Whatever needs one of these is shown in the simple way from now on. isRefused gets the id of a mesh or picture.
 ]]
 function ArtLibrary.withdraw(self: ArtLibrary, isRefused: (content: string) -> boolean)
-	local meshes, pictures = 0, 0
-	for name, mesh in self.meshes do
-		if isRefused(mesh.source.MeshId) then
-			self.meshes[name] = nil
-			meshes += 1
-		end
-	end
-	for name, carrier in self.carriers do
-		local picture = pictureOf(carrier)
-		if picture and isRefused(picture) then
-			self.carriers[name] = nil
-			pictures += 1
-		end
-	end
+	local meshes, pictures = move(self.index, self, self.held, isRefused)
 	if meshes + pictures > 0 then
 		self.edition += 1
 		warn(
 			`Art: Roblox does not show {meshes} meshes and {pictures} pictures (yet). Are they still being checked?`
 		)
+	end
+end
+
+-- What was taken out, to ask for it once more: some files are approved in the middle of an evening.
+function ArtLibrary.withheld(self: ArtLibrary): ({ MeshPart }, { string })
+	local meshes, pictures = {}, {}
+	for _, mesh in self.held.meshes do
+		table.insert(meshes, mesh.source)
+	end
+	for _, carrier in self.held.carriers do
+		table.insert(pictures, pictureOf(carrier) :: string)
+	end
+	return meshes, pictures
+end
+
+-- Puts back what can be had after all. It is seen from the next hole on.
+function ArtLibrary.giveBack(self: ArtLibrary, isThere: (content: string) -> boolean)
+	local meshes, pictures = move(self.index, self.held, self, isThere)
+	if meshes + pictures > 0 then
+		self.edition += 1
+		print(`Art: {meshes} meshes and {pictures} pictures have arrived after all`)
 	end
 end
 
@@ -307,6 +369,13 @@ end
 -- Whether a mesh can be used.
 function ArtLibrary.has(self: ArtLibrary, name: string): boolean
 	return self.meshes[name] ~= nil
+end
+
+-- The picture of a material, nil when it has none or it was not imported.
+function ArtLibrary.lookPicture(self: ArtLibrary, look: string): string?
+	local entry = self.index.looks[look]
+	local carrier = if entry then self.carriers[entry.mesh] else nil
+	return if carrier then pictureOf(carrier) else nil
 end
 
 -- Whether a material looks as it should: it needs no picture, or its picture was imported.

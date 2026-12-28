@@ -56,6 +56,7 @@ local Holes = {
 	opened = Signal.new(), -- (hole): can be played, the scenery may still be growing
 	shot = Signal.new(), -- (power, hole): the own ball was hit just now
 	closed = Signal.new(), -- (hole)
+	rebuilt = Signal.new(), -- (hole): the same hole goes on, but everything in hole.built is new
 	happened = Signal.new(), -- (ball id, event, hole): bounces, splashes, the cup ... when they are seen
 	current = nil :: Hole?,
 	practice = nil :: Hole?,
@@ -98,9 +99,15 @@ local function prepare(id: string, slot: number, budget: number): Prepared
 	}
 end
 
+-- Moves what turns and swings on a hole that is being played.
+local function moveAlong(hole: Hole, built: HoleBuilder.BuiltHole)
+	built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
+end
+
 --[[
 	Fetches what a hole needs. Roblox does not hand out every mesh (see Preload), and nobody can play on ground that is not
-	there: then the hole is built a second time, without them. That may even be while it is played.
+	there: then the hole is built a second time, without them. That may even be while it is played; ball, camera and aim
+	do not notice.
 ]]
 local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
 	local library, first = Art.get(true), loaded.built
@@ -120,19 +127,28 @@ local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
 		return
 	end
 	local second = build(loaded.doc, loaded.slot, first.options.budgetMs)
-	second:wait()
+	while not second.done and not first:isGone() do
+		task.wait()
+		hole = Holes.current
+		if hole and hole.built == first then
+			moveAlong(hole, second) -- both stand in the same place for a moment
+		end
+	end
 	if first:isGone() then
-		second:destroy() -- the others have gone on
+		second:destroy() -- the others have gone on, and soon this place is needed for another hole
 		return
 	end
 	loaded.built = second
 	hole = Holes.current
 	if hole and hole.built == first then
-		Holes.closed:fire(hole)
 		hole.built = second
-		Holes.opened:fire(hole)
+		if Holes.practice then
+			Holes.practice.built = second
+		end
+		moveAlong(hole, second)
+		Holes.rebuilt:fire(hole)
 	end
-	first:destroy()
+	first:destroy(true)
 end
 
 local function open(serial: number)
@@ -349,7 +365,7 @@ function Holes.start()
 			local practice = Holes.practice
 			local close = ballAtCup(hole) or (practice ~= nil and ballAtCup(practice))
 			hole.built:setFlagLift(if close then 1 else 0)
-			hole.built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
+			moveAlong(hole, hole.built)
 			for id in hole.sim.tracks do
 				ball, on = id, hole
 				SimClient.drain(hole.sim, id, pass)
@@ -364,6 +380,12 @@ function Holes.start()
 	State.watch("HoleSerial", function(serial)
 		if serial then
 			open(serial)
+		end
+	end)
+	-- Between two matches there is time to ask for what Roblox did not hand out so far.
+	State.watch("Phase", function(phase)
+		if phase == "Podium" then
+			Preload.again(Art.get(true))
 		end
 	end)
 	while true do

@@ -163,6 +163,8 @@ local function shows(person, files)
 					content = item.Image
 				elseif item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
 					content = item.Texture
+				elseif item:IsA("SurfaceAppearance") then
+					content = item.ColorMapContent.Uri
 				end
 				if content and files[content] then
 					table.insert(found, item:GetFullName())
@@ -310,6 +312,176 @@ test("the ground comes back when the answer arrives after the game has begun", f
 	game:run(1)
 	equal(ana:mine("Strokes"), 1)
 	equal(camera(ana), "Play")
+end)
+
+local function library(person)
+	return person:act(function(env)
+		return env.require(person.client.player.PlayerScripts.Client.Art).get(true)
+	end)
+end
+
+-- Whether the land and water of something built are really in the world: then writing them once more changes nothing.
+local function checkLand(person, built, what)
+	local function cells()
+		return person.client:exec(function(env)
+			return env.workspace.Terrain:CountCells()
+		end)
+	end
+	local before = cells()
+	person.client:exec(function()
+		built._land:write(function() end)
+	end)
+	check(before > 0, `{what}: there is no land and no water at all`)
+	equal(cells(), before, `{what}: voxels`)
+end
+
+test("land and water stay when something is built again", function()
+	local place = realPlace()
+	for course, refused in { clover = "clover_1_land", cove = "cove_1_rail" } do
+		local _, list = files({ refused })
+		local game = Game.launch({ seed = SEED, place = place, badAssets = list })
+		game:service("Match").chosen = { course = course, mode = "Classic" }
+		local ana = game:join("Ana")
+		arrive(game, ana, 30)
+		game:run(0.5)
+		equal(ana:hole().id, `{course}_1`)
+		check(library(ana).edition > 0, `{course}: nothing was refused`)
+		checkLand(ana, ana:hole().built, course)
+	end
+
+	local _, list = files({ "clubhouse_land" })
+	local game = Game.launch({ seed = SEED, place = place, badAssets = list })
+	game:service("Match").house.holes = 1
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	check(
+		game:runUntil(function()
+			ana:putt()
+			return game:state("Phase") == "Podium"
+		end, 120),
+		"the match ends"
+	)
+	game:run(3)
+	local Clubhouse = ana:controller("Clubhouse")
+	check(Clubhouse.open, "nobody sees the clubhouse")
+	checkLand(ana, Clubhouse.built, "clubhouse")
+end)
+
+test("whoever plays does not notice that the hole is built again", function()
+	local _, list = files({ "clover_1_rail" })
+	local game = Game.launch({ seed = SEED, place = realPlace(), badAssets = list, assetLatency = 3 })
+	local ana, ben = game:join("Ana"), nil
+	arrive(game, ana, 30)
+	ben = game:join("Ben", { viewport = { 1280, 720 } })
+	arrive(game, ben, 40)
+	local Camera, Controls, Holes =
+		ana:controller("Camera"), ana:controller("Controls"), ana:controller("Holes")
+	local first = ana:hole().built
+	check(
+		game:runUntil(function()
+			return ana:canShoot() and Camera.mode == "Play"
+		end, 20),
+		"Ana cannot play"
+	)
+	check(ana:hole().built == first, "it was built again before anybody could play")
+	-- Looks another way and holds the ball back.
+	ana:act(function()
+		Camera.yaw = 2
+	end)
+	game:run(1)
+	ana.client:mouseMove(640, 300)
+	ana.client:mouseDown()
+	for step = 1, 10 do
+		ana.client:mouseMove(640, 300 + step * 9)
+		game:run(1 / 60)
+	end
+	check(Controls.aiming, "Ana does not aim")
+	-- Ben has finished and plays for fun.
+	local bensFirst = ben:hole().built
+	ben:act(function()
+		ben:controller("Holes").practise(ben:hole().data.tee + Vector3.new(0, 0.5, 0))
+	end)
+	local eye, jump = nil, 0
+	local power = Controls.power
+	check(
+		game:runUntil(function()
+			local now = ana.client:exec(function(env)
+				return env.workspace.CurrentCamera.CFrame.Position
+			end)
+			jump = math.max(jump, if eye then (now - eye).Magnitude else 0)
+			eye = now
+			return ana:hole().built ~= first and ben:hole().built ~= bensFirst
+		end, 60),
+		"the hole was never built again"
+	)
+	game:run(0.5)
+	check(jump < 0.5, `the camera jumped {jump} studs`)
+	check(math.abs(Camera.yaw - 2) < 0.05, `it looks another way: {Camera.yaw}`)
+	check(Controls.aiming, "the pull was dropped")
+	check(math.abs(Controls.power - power) < 0.01, "the pull changed")
+	equal(ana:mine("Strokes"), 0, "strokes")
+	local practice = ben:controller("Holes").practice
+	check(practice, "the practice ball is gone")
+	check(practice.built == ben:hole().built, "the practice ball lies on the hole that is gone")
+	ana.client:mouseUp()
+	game:run(1)
+	equal(ana:mine("Strokes"), 1, "strokes after letting go")
+	check(Holes.current.built.done, "the hole is not finished")
+end)
+
+test("pictures of materials that are refused are not used either", function()
+	local index = load("sim/lib/shot.luau").artIndex()
+	local set, list = {}, {}
+	for name in index.looks do
+		set[`bogey://look/{name}`] = true
+		table.insert(list, `bogey://look/{name}`)
+	end
+	local game = Game.launch({ seed = SEED, place = realPlace(), badAssets = list })
+	local ana = game:join("Ana")
+	arrive(game, ana, 30)
+	game:run(1)
+	check(not library(ana):hasLook("turf") and not library(ana):hasLook("shade"), "nobody noticed")
+	nothingMissing(ana, set, "first hole")
+end)
+
+test("one bad moment costs nobody the art, and what is approved later comes back", function()
+	local place = realPlace()
+	local _, list = files({ "clover_1_", "ball_classic", "icons" })
+	local options = { seed = SEED, place = place, badAssets = list }
+	local game = Game.launch(options)
+	local ana = game:join("Ana")
+	local function refusedOnce()
+		return ana.client.player ~= nil
+			and ana.client:exec(function(env)
+				local provider = env.game:GetService("ContentProvider")
+				return provider:GetAssetFetchStatus(list[1]).Name == "Failure"
+			end)
+	end
+	check(game:runUntil(refusedOnce, 20), "nothing was refused")
+	game.session.options.badAssets = {}
+	arrive(game, ana, 30)
+	game:run(3)
+	equal(library(ana).edition, 0, "something was taken out")
+
+	game = Game.launch({ seed = SEED, place = place, badAssets = list })
+	game:service("Match").house.holes = 1
+	ana = game:join("Ana")
+	arrive(game, ana, 30)
+	game:run(1)
+	local art = library(ana)
+	check(not art:has("clover_1_deck1_felt") and art:image("icons") == nil, "nothing was taken out")
+	game.session.options.badAssets = {}
+	check(
+		game:runUntil(function()
+			ana:putt()
+			return game:state("Phase") == "Podium"
+		end, 120),
+		"the match ends"
+	)
+	game:run(8)
+	check(art:has("clover_1_deck1_felt") and art:image("icons") ~= nil, "it did not come back")
+	equal(next(art.held.meshes), nil, "meshes that are still held back")
+	equal(next(art.held.carriers), nil, "pictures that are still held back")
 end)
 
 test("a slow connection waits a while and not longer", function()

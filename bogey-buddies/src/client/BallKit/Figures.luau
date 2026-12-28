@@ -45,6 +45,7 @@ local ONE = Vector3.one
 local Figures = {}
 
 local templates: { [string]: Template } = {}
+local edition = 0 -- of the art library they were made with
 
 local function artOf(name: string): ArtTypes.Art
 	if Content.hasProp(name) then
@@ -63,7 +64,11 @@ end
 
 local function template(name: string, tint: Color3?): Template
 	local library = Art.get()
-	local key = `{library.edition} {name} {if tint then tint:ToHex() else ""}`
+	if edition ~= library.edition then
+		edition = library.edition
+		table.clear(templates)
+	end
+	local key = `{name} {if tint then tint:ToHex() else ""}`
 	local found = templates[key]
 	if found then
 		return found
