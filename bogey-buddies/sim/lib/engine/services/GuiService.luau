@@ -32,11 +32,13 @@ return function(engine)
 		local viewport = peer.options.viewport
 		if viewport then
 			local height = viewport[2]
-			local size = if peer.options.tenFoot
-				then "Large"
-				elseif height < HEIGHT_SMALL then "Small"
-				elseif height > HEIGHT_LARGE then "Large"
-				else "Medium"
+			-- "Most tablet/mobile/handheld devices" are small, says the documentation, whatever their resolution.
+			local size = peer.options.displaySize
+				or if peer.options.tenFoot
+					then "Large"
+					elseif height < HEIGHT_SMALL or peer.options.input == "Touch" then "Small"
+					elseif height > HEIGHT_LARGE then "Large"
+					else "Medium"
 			local service = engine.service(peer, "GuiService")
 			engine.setInternal(service, "ViewportDisplaySize", engine.Enum.DisplaySize[size])
 		end

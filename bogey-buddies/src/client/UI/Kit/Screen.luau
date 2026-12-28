@@ -41,18 +41,23 @@ local TEXT_FACTORS: { [Enum.PreferredTextSize]: number } = {
 	[Enum.PreferredTextSize.Largest] = 1.12,
 }
 
+-- The things at the top and at the bottom need this width, in units. Only almost square views come close to it: a headset, a
+-- phone that unfolds.
+local NARROWEST = 640
+
 local function choose(viewport: Vector2): number
 	local side = math.min(viewport.X, viewport.Y)
-	local factor
+	local height, smallest, largest
 	if Device.screen == "TV" then
-		factor = math.clamp(side / 570, 1.25, 4) -- a third larger than on a desk: it is on the other side of the room
+		height, smallest, largest = 570, 1.25, 4 -- a third larger than on a desk: it is on the other side of the room
 	elseif Device.screen == "Headset" then
-		factor = math.clamp(side / 430, 1.7, 5) -- the layout of a phone, in large
+		height, smallest, largest = 430, 1.7, 5 -- the layout of a phone, in large
 	elseif GuiService.ViewportDisplaySize == Enum.DisplaySize.Small then
-		factor = math.clamp(side / 392, 1, 1.5) -- phone and tablet; never smaller, fingers are not either
+		height, smallest, largest = 392, 1, 1.5 -- phone and tablet; never smaller, fingers are not either
 	else
-		factor = math.clamp(side / 768, 0.9, 2.4)
+		height, smallest, largest = 768, 0.9, 2.4
 	end
+	local factor = math.clamp(math.min(side / height, viewport.X / NARROWEST), smallest, largest)
 	return factor * (TEXT_FACTORS[GuiService.PreferredTextSize] or 1)
 end
 

@@ -45,6 +45,7 @@ local GOO_COUNT, GOO_GAP, GOO_FROM_TEE = 5, 4.5, 4
 local GOO_GRIP, GOO_SECONDS = 2.2, 0.5
 local GUST_PUSH, GUST_TIMES, GUST_PAUSE = 3.2, 3, 0.35 * RATE
 local SPARE_PAUSE = 5 * RATE
+local FAR = 3 -- strokes behind the best: from there on the last one only finds what helps
 
 type Trail = { left: number, last: Vector3, moved: boolean, strokes: number }
 type Gust = { by: Racer, yaw: number, ends: number, blown: { [Racer]: { count: number, next: number } } }
@@ -92,12 +93,25 @@ local function isLast(racer: Racer): boolean
 	return place > 1
 end
 
+local function isFar(racer: Racer): boolean
+	local best = math.huge
+	for _, other in Racers.list do
+		if (other.record:GetAttribute("Place") :: number? or 0) > 0 then
+			best = math.min(best, other.record:GetAttribute("ToPar") :: number? or 0)
+		end
+	end
+	return isLast(racer) and (racer.record:GetAttribute("ToPar") :: number? or 0) - best >= FAR
+end
+
 local function gift(racer: Racer): string
-	local others = #Racers.list > 1
+	local others, far = #Racers.list > 1, isFar(racer)
+	if far and lastGift[racer] ~= "magnet" then
+		return "magnet"
+	end
 	local ids, weights, total = {}, {}, 0
 	for _, id in ItemList.ORDER do
 		local item = ItemList.get(id) :: ItemList.Item
-		if id ~= lastGift[racer] and (item.helpful or others) then
+		if id ~= lastGift[racer] and (item.helpful or others and not far) then
 			local weight = if item.helpful then 1 + 2 * behind(racer) else 1.1
 			table.insert(ids, id)
 			table.insert(weights, weight)

@@ -10,6 +10,7 @@ local test, check, equal = T.test, T.check, T.equal
 
 local FORWARD = Vector3.new(0, 0, -1)
 local FROZEN = 5
+local HELPFUL = { spring = true, ice = true, magnet = true, bubble = true }
 local NAMES = { "Ana", "Ben", "Cem", "Dia", "Eli", "Fay", "Gus", "Hal", "Ida", "Jo", "Kim", "Lou" }
 
 -- A game in Party mode without bots, unless they are asked for. It starts on hole `hole` of the course, by default a
@@ -510,15 +511,18 @@ end)
 test("whoever loses alone against robots gets gentle ones", function()
 	local game, ana = party({ seed = 22, bots = true, mode = "Classic", holes = 1 }, 1)
 	-- Somebody who has played for a while meets good ones, too.
+	local Bots = game:service("Bots")
+	equal(Bots.strongest(), -1, "the first match of all is an easy one")
 	racerOf(game, ana).record:SetAttribute("Level", 12)
 	local strongest = 0
-	for match = 1, 2 do
+	for match = 1, 3 do
+		equal(Bots.strongest(), ({ 2, 0, -1 })[match], `match {match}`)
 		waitForRobots(game, 2, 15)
 		for name, effort in robots(game) do
 			strongest = math.max(strongest, effort)
 			check(match == 1 or effort == 0, `{name} comes after a lost match`)
 		end
-		if match == 1 then
+		if match < 3 then
 			ana:controller("State").act("Skip") -- costs the maximum
 			game:run(0.5)
 			if ana:mine("Status") ~= "Skipped" then
@@ -526,7 +530,7 @@ test("whoever loses alone against robots gets gentle ones", function()
 			end
 			check(game:reach("Podium", 60), "no podium")
 			check((ana:mine("Place") or 0) > 1, "Ana should have lost")
-			check(game:reach("Play", 40), "no second match")
+			check(game:reach("Play", 40), "no further match")
 			racerOf(game, ana).record:SetAttribute("Level", 12)
 			game:run(1)
 		end
@@ -563,6 +567,8 @@ end)
 
 test("whoever is last gets a second item, the others do not", function()
 	local game, ana, ben = party({ seed = 24, hole = 7 }, 2)
+	local first = ben:mine("Item")
+	racerOf(game, ben).record:SetAttribute("Item", "") -- as if he had used it
 	-- Ana finishes, Ben gives up on this hole: he plays past the limit.
 	for _ = 1, 200 do
 		if game:state("HoleNumber") == 2 and game:state("Phase") == "Play" then
@@ -577,12 +583,15 @@ test("whoever is last gets a second item, the others do not", function()
 	equal(game:state("HoleNumber"), 2, "hole")
 	game:run(1)
 	equal(ben:mine("Place"), 2, "Ben is last")
+	if first ~= "magnet" then
+		equal(ben:mine("Item"), "magnet", "far behind he finds what helps most")
+	end
 	for _, person in { ana, ben } do
 		check(person:mine("Item") ~= "", `{person.name} starts with an item`)
 		check(use(game, person, "magnet"), `{person.name} cannot use it`)
 	end
 	game:run(7)
-	check(ben:mine("Item") ~= "", "Ben gets another one")
+	check(HELPFUL[ben:mine("Item")], `Ben gets another one that helps, not "{ben:mine("Item")}"`)
 	equal(ana:mine("Item"), "", "Ana does not")
 	check(use(game, ben, "magnet"), "the second one works as well")
 	game:run(7)

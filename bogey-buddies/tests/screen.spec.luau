@@ -110,7 +110,8 @@ end
 -- them in full, so what it says about those does not count.
 local function layoutIsFine(person, moment)
 	for _, problem in person.client:checkLayout() do
-		local meant = string.find(problem.path, "Scores.Root.Sheet.Outside", 1, true) -- the space around the card
+		-- The space around the card, where a tap closes it.
+		local meant = string.find(`{problem.path} {problem.message}`, "Scores.Root.Sheet.Outside", 1, true)
 		local hand = string.find(problem.path, "Aim.Root.Guide.", 1, true) -- reaches in from below, like a real one
 		local cutName = problem.kind == "overlap" and string.find(problem.message, "the ", 1, true)
 		check(meant or hand or cutName, `{moment}, {person.name}: {problem.kind}: {problem.message}`)
@@ -229,6 +230,32 @@ test("a hole from the card to the result, on every kind of device", function()
 	check(game:reach("Play", 1.5), "no next hole")
 	game:run(0.5)
 	check(not find(ana, "Scores", "ScoreCard"), "the score card stays open")
+	game:finish()
+end)
+
+test("almost square views: a phone that unfolds, and a headset", function()
+	local game = Game.launch({ seed = 31 })
+	local fold = game:join("Fold", { input = "Touch", viewport = { 884, 748 } })
+	local goggles = game:join("Goggles", { input = "Gamepad", viewport = { 1280, 1280 }, vr = true })
+	local window = game:join("Window", { viewport = { 800, 760 } })
+	check(game:reach("Play", 10), "no game")
+	game:run(5)
+	for _, person in game.people do
+		check(find(person, "HudTop", "Clock"), `{person.name} sees no clock`)
+		layoutIsFine(person, "a hole")
+		person:controller("Scores").show()
+	end
+	game:run(0.6)
+	for _, person in game.people do
+		layoutIsFine(person, "the score card")
+		person:controller("Scores").hide()
+	end
+	openPodium(game, true)
+	game:run(8)
+	for _, person in game.people do
+		layoutIsFine(person, "the podium")
+	end
+	local _ = fold, goggles, window
 	game:finish()
 end)
 

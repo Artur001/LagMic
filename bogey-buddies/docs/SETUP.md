@@ -8,7 +8,7 @@ You need a PC or Mac, [Roblox Studio](https://create.roblox.com/) (free) and you
 | 2 | put it online, only for you | 10 minutes |
 | 3 | bring in the real models, textures and pictures | about 20 minutes, once |
 | 4 | play with up to 10 friends | 5 minutes |
-| 5, 6, 7 | own sounds and music, more players, other languages | when you like |
+| 5, 6, 7, 8 | own sounds and music, more players, other languages, badges | when you like |
 
 **In a hurry?** Steps 0, 1, 2 and 4 are enough to play today. The game then shows a simpler version of everything, built from
 ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
@@ -155,6 +155,28 @@ Roblox can translate everything the game says. In the [Creator Dashboard](https:
 3. **Settings**: turn on **Capture text from experience UI while users play** and **Use Translated Content**.
 
 Roblox collects the texts while people play, so the translations appear after a few days, not at once.
+
+## 8. Badges for the profile (optional, free)
+
+Whoever plays a whole course gets a cloth patch for it, and one more for a match with a friend. In the game they are there already. If you make
+badges for them, they also appear on the Roblox profile, where friends see them. Whoever earned a patch before gets the badge at the next visit.
+
+1. [Creator Dashboard](https://create.roblox.com/dashboard/creations) > move the mouse over your game > **⋯ > Create Badge**. Upload the picture,
+   copy name and description, leave **Badge is Enabled** on, **Create Badge**. Five are free per day. Make the sixth **on the next day**, otherwise
+   it costs 100 Robux.
+
+   | Picture (in `assets/images`) | Name | Description | In `Config` |
+   |---|---|---|---|
+   | `emblem_clover.png` | Clover Hills | Play all nine holes of Clover Hills in one match. | `clover` |
+   | `emblem_frost.png` | Frosty Hollow | Play all nine holes of Frosty Hollow in one match. | `frost` |
+   | `emblem_cove.png` | Cannonball Cove | Play all nine holes of Cannonball Cove in one match. | `cove` |
+   | `emblem_manor.png` | Midnight Manor | Play all nine holes of Midnight Manor in one match. | `manor` |
+   | `emblem_nebula.png` | Neon Nebula | Play all nine holes of Neon Nebula in one match. | `nebula` |
+   | `emblem_clubhouse.png` | Good company | Finish a match together with a friend. | `friends` |
+
+2. Your game > **Engagement > Badges**: **⋯ > Copy Asset ID** at each badge. In Studio open `ReplicatedStorage > Shared > Config`, find `BADGES`
+   and put the numbers in place of the zeros, for example `clover = 1234567890,`.
+3. **File > Publish** again. Badges are only given in the published game, not in Studio.
 
 ## Good to know
 

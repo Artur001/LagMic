@@ -33,6 +33,7 @@ type Racer = Racers.Racer
 type Bot = {
 	racer: Racer,
 	personality: Personalities.Personality,
+	clumsy: boolean, -- plays worse than it could, for this match
 	brain: BotBrain.BotBrain?,
 	serial: number, -- the hole the brain is for
 	itemTime: number, -- when it thinks about its party item again
@@ -51,8 +52,11 @@ local REACT_PAUSE = 14
 -- They wait this long for the first hit of a person, and then a gentle bot takes this much more time for every shot.
 local POLITE = 12
 local GENTLE_PATIENCE = 2.5
--- Below this level somebody is new here.
-local NEW, PRACTISED = 3, 5
+-- Below these levels somebody plays their first match, is new here, or has not met the really good ones yet.
+local FIRST, NEW, PRACTISED = 2, 3, 5
+-- With two left hands. In our model (tests/ages_players.luau) a child with some help comes first in about every second match
+-- against two of these, and in every sixth against the gentle ones.
+local CLUMSY: Personalities.Skill = { effort = 0, aimError = 7, powerError = 0.26, timingError = 0.5 }
 
 local random = Random.new()
 local bots: { Bot } = {}
@@ -60,7 +64,7 @@ local nextArrival = 0
 local turn = 0
 local budget = BUDGET
 local rested: Personalities.Personality? = nil -- the one who left last
-local lostAlone: { [number]: boolean } = {} -- by user id: came in behind a bot in the last match, without other people
+local lost: { [number]: number } = {} -- by user id: matches alone behind a bot. A win takes one away.
 local begun = false -- a person has hit on this hole
 
 local function roll(): number
@@ -83,25 +87,30 @@ end
 
 --[[
 	The strongest kind of golfer who may come (Skill.effort). Everybody should win now and then: whoever is new, wants a lot
-	of help or has just lost against bots gets the two gentle kinds, and the really good ones only come for people who have
-	been here for a while. With several people the one who needs it most decides.
+	of help or has just lost against bots gets the gentle kinds, and the really good ones only come for people who have been
+	here for a while. In the first match of all, and after two lost ones, even those are clumsy (-1). With several people the
+	one who needs it most decides.
 ]]
-local function strongest(): number
+function Bots.strongest(): number
 	local limit = 2
 	for _, racer in Racers.list do
 		if racer.player then
 			local level = racer.record:GetAttribute("Level") :: number? or 1
-			local gentle = level < NEW
-				or racer.record:GetAttribute("Help") == "big"
-				or lostAlone[racer.userId] == true
-			limit = math.min(limit, if gentle then 0 elseif level < PRACTISED then 1 else 2)
+			local losses = lost[racer.userId] or 0
+			local gentle = level < NEW or losses > 0 or racer.record:GetAttribute("Help") == "big"
+			local mine = if level < FIRST or losses > 1
+				then -1
+				elseif gentle then 0
+				elseif level < PRACTISED then 1
+				else 2
+			limit = math.min(limit, mine)
 		end
 	end
 	return limit
 end
 
 local function choosePersonality(): Personalities.Personality
-	local limit = strongest()
+	local limit = math.max(Bots.strongest(), 0)
 	local fresh = {}
 	for _, personality in Personalities.list do
 		local taken = personality.skill.effort > limit or personality == rested
@@ -137,6 +146,7 @@ local function arrive()
 	table.insert(bots, {
 		racer = racer,
 		personality = personality,
+		clumsy = Bots.strongest() < 0,
 		brain = nil,
 		serial = 0,
 		itemTime = 0,
@@ -210,6 +220,7 @@ local function brainOf(bot: Bot, hole: Balls.Hole): BotBrain.BotBrain
 		if personality.skill.effort == 0 then
 			personality = table.clone(personality)
 			personality.patience += GENTLE_PATIENCE
+			personality.skill = if bot.clumsy then CLUMSY else personality.skill
 		end
 		brain = BotBrain.new(hole.world, Content.hole(hole.id) :: any, personality, roll)
 		bot.brain, bot.serial = brain, hole.serial
@@ -297,7 +308,8 @@ function Bots.init()
 		if Racers.people() == 1 then
 			for _, result in results do
 				if result.racer.player and #bots > 0 then
-					lostAlone[result.racer.userId] = if result.place > 1 then true else nil
+					local id = result.racer.userId
+					lost[id] = math.clamp((lost[id] or 0) + (if result.place > 1 then 1 else -1), 0, 2)
 				end
 			end
 		end
@@ -308,9 +320,10 @@ function Bots.init()
 			-- A new face for the new match, and nobody who has become too strong.
 			rested = bots[1].personality
 			Racers.remove(bots[1].racer)
-			local limit = strongest()
+			local limit = Bots.strongest()
 			for _, bot in table.clone(bots) do
-				if bot.personality.skill.effort > limit then
+				bot.clumsy = limit < 0
+				if bot.personality.skill.effort > math.max(limit, 0) then
 					Racers.remove(bot.racer)
 				end
 			end

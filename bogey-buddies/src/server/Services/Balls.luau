@@ -98,11 +98,9 @@ function Balls.teeSpot(hole: Hole): Vector3
 	return hole.data.tee + Vector3.new(0, PhysicsConfig.BALL_RADIUS + 0.01, 0)
 end
 
--- How much the cup helps on this hole. Party items go back to it, and whoever was helped once does not go into the world
--- lists with this match.
+-- How much the cup helps on this hole. Party items go back to it.
 local function decidePull(racer: Racer)
 	racer.pull = if racer.record:GetAttribute("Help") == "big" then Config.BIG_HELP_PULL else 0
-	racer.helped = racer.helped or racer.pull > 0
 	local ball = Balls.of(racer)
 	if ball and ball.cupPull ~= racer.pull then
 		Balls.act(racer, "Set", { field = "cupPull", value = racer.pull })
@@ -200,6 +198,10 @@ end
 
 function Balls.init()
 	-- The saved settings of a player arrive a moment after the first ball: whoever has not hit it yet still gets the help.
+	-- Whoever hit the ball with this help once, does not go into the world lists with this match.
+	Balls.struck:connect(function(racer: Racer)
+		racer.helped = racer.helped or racer.pull > 0
+	end)
 	Racers.added:connect(function(racer: Racer)
 		racer.record:GetAttributeChangedSignal("Help"):Connect(function()
 			if racer.status == "Playing" and racer.strokes == 0 then

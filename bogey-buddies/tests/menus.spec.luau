@@ -15,6 +15,9 @@ local SCREENS = {
 	tablet = { viewport = { 1194, 834 }, input = "Touch" },
 	desk = { viewport = { 1366, 768 }, input = "MouseAndKeyboard" },
 	tv = { viewport = { 1920, 1080 }, input = "Gamepad" },
+	-- Almost square: a phone that unfolds, a headset.
+	fold = { viewport = { 884, 748 }, input = "Touch" },
+	goggles = { viewport = { 1280, 1280 }, input = "Gamepad", vr = true },
 }
 local PAGES = { "Friends", "Room", "Shop", "Progress", "Settings", "Help" }
 local FRIENDS = { 501, 502, 503 }
@@ -141,7 +144,7 @@ local function richer(person)
 	person.game:run(0.5)
 end
 
-for _, device in { "phone", "small", "tablet", "desk", "tv" } do
+for _, device in { "phone", "small", "tablet", "desk", "tv", "fold", "goggles" } do
 	test(`every page fits: {device}`, function()
 		local game = start()
 		local options = table.clone(SCREENS[device])
@@ -226,9 +229,7 @@ test("opening, closing, and the game behind it", function()
 	local game = start()
 	local ana = Kit.join(game, "Ana", SCREENS.phone)
 	local ben = Kit.join(game, "Ben", SCREENS.desk)
-	game:runUntil(function()
-		return ana:canShoot() and ben:canShoot()
-	end, 10)
+	check(game:reach("Play", 10), "no game")
 	check(not isOpen(ana), "the menu opens by itself")
 	ana.client:tap(need(ana, "Menu", "HudTop"))
 	game:run(0.5)

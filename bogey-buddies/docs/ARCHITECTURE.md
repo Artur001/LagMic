@@ -63,7 +63,8 @@ goes away by itself, whatever is broken behind it. Later holes and the clubhouse
 | `HoleId`, `NextHoleId` | for example `clover_3`; `NextHoleId` is `""` after the last hole until the vote is decided, then it is the first hole of the next course |
 | `HoleSerial` | goes up with every hole this server plays; set last, so it is the signal that all the others are new |
 | `HoleEpoch`, `Slot`, `Collisions`, `StrokeLimit` | tick 0; which of the two building sites (`Content.origin(slot)`); balls bump; strokes allowed |
-| `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards |
+| `GoesOn` | on the score card between two holes: everybody has seen enough, the next hole comes at once |
+| `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards. The first two show courses that were not among the last two, the third the same course and mode once more |
 | `Voting`, `Winner` | podium: vote or host's choice; winning card, 0 while open |
 | `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers. The code may follow a moment after the host |
 | `HouseHoles`, `HouseClock`, `HouseStrokes`, `HouseBumps`, `HouseBots`, `HouseVoting`, `HouseFriends` | private rooms only, what the host has set: 3, 9 or 18 holes; clock 0 (off), 1 or 2 times the usual; `"mode"` or 6 to 20 strokes; `"mode"`, true or false for collisions; bots (they come however many people there are); vote instead of host's choice; friends of players may come in without the code |
@@ -114,6 +115,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Reset` | put my ball back to where I hit it from | Match |
 | `Restart`, `Skip` | only when alone | Match |
 | `Vote` | card 1..3 | Match |
+| `GoOn` | "I have seen the score card". When everybody who is awake has said so, the card goes after `Time.GO_ON` | Match |
 | `React` | kind: `confetti`, `horn`, `clap`, `wave`, `dance`, `aww`. Four in a row, then one every four seconds | Gallery |
 | `UseItem` | yaw (0..65535) | Items |
 | `Settings` | table of changed settings | Data |
@@ -157,7 +159,7 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |
 | `Friends` | who knows whom, joining friends | `friendsHere(player)`, `friendsOf(player)`, `together(a, b)`, `order(racers)` puts friends next to each other; signal `changed` |
 | `Rooms` | private rooms and their host. Whoever the host sends away is moved to an open game; who does not go is disconnected after 20 s and cannot come back to this room | `isPrivate()` |
-| `Bots` | practice opponents for somebody who is alone, and in rooms that switch them on (`Match.house.bots`). They let a person begin (up to 12 s), and beginners, people with lots of help and whoever just lost to them get gentle ones | `wanted()` |
+| `Bots` | practice opponents for somebody who is alone, and in rooms that switch them on (`Match.house.bots`). They let a person begin (up to 12 s). Beginners, people with lots of help and whoever just lost to them get gentle ones, the first match of all and two losses in a row bring clumsy ones | `wanted()`, `strongest()` |
 | `Items` | party items and item boxes; whoever is last gets a second one a while after the first | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)`; signal `used(racer, id)` |
 | `Echo` | answers so that clients can tell how good their connection is | – |
 | `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | `load(player)`; signal `reacted(racer, kind)` |
@@ -221,8 +223,14 @@ All of it is in `Shared/Rules` (pure functions), `Shared/Config` (`Time`) and `S
 - **Time is up:** strokes so far (at least par) + 2. Only who never hit the ball gets the most. A ball that still rolls may finish (5 s), and a shot that was made
   in time may arrive 0.6 s late.
 - **Late, left, or cut by the host:** par + 1, or strokes so far + 1 if that is more, so leaving a hole never pays. Coming back gives the old card, strokes and
-  clock back.
+  clock back; whoever had no strokes left is finished at once.
+- **Help** counts as it is when somebody hits the ball for the first time on a hole. The saved setting arrives a moment after the player and still counts for the
+  first hole.
 - **Places:** whoever was there for fewer than half of the holes stands behind the others; whoever was there for none has no place.
+- **Coins and wins** go by the place on the podium, never by the sum of strokes.
+- **The host's choice** in a room waits for the next vote if everybody has voted before the host picked something.
+- **Robots:** what they can do changes only between matches. In our model a child with some help comes first in about every sixth match against two gentle ones
+  and in about every third to second one against two clumsy ones.
 - **World boards:** nothing from a match with lots of help. A best round is a whole course in one match (Classic or Party) with every hit that was made, also
   those before a restart.
 
