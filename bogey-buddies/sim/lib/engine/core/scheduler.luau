@@ -7,7 +7,8 @@
 
 return function(engine)
 	local Scheduler = {}
-	local create, resume, running, status = coroutine.create, coroutine.resume, coroutine.running, coroutine.status
+	local create, resume, running, status =
+		coroutine.create, coroutine.resume, coroutine.running, coroutine.status
 
 	-- How often events may trigger each other within one resumption point (Roblox: 10), and task.defer (Roblox: 80).
 	local EVENT_DEPTH, DEFER_DEPTH = 10, 80
@@ -19,7 +20,9 @@ return function(engine)
 
 	-- Records an uncaught error. The simulation goes on, as it does in Roblox.
 	function Scheduler.report(peer, thread, message)
-		local text = if type(message) == "string" then message else `(error object is a {typeof(message)} value)`
+		local text = if type(message) == "string"
+			then message
+			else `(error object is a {typeof(message)} value)`
 		local trace = if thread then debug.traceback(thread) else ""
 		session:recordError(peer, text, (string.gsub(trace, "%[engine%][^\n]*\n?", "")))
 		session:armDeadline()
@@ -42,7 +45,9 @@ return function(engine)
 		elseif type(value) == "thread" then
 			return value
 		end
-		engine.fail(`invalid argument #1 to '{functionName}' (function or thread expected, got {typeof(value)})`)
+		engine.fail(
+			`invalid argument #1 to '{functionName}' (function or thread expected, got {typeof(value)})`
+		)
 	end
 
 	-- ------------------------------------------------------------ deferred queue
@@ -253,7 +258,13 @@ return function(engine)
 		return {
 			wait = function(duration)
 				local started = session.now
-				sleep(peer, "legacyTimers", math.max(seconds(duration, "wait"), LEGACY_STEP), running(), owner)
+				sleep(
+					peer,
+					"legacyTimers",
+					math.max(seconds(duration, "wait"), LEGACY_STEP),
+					running(),
+					owner
+				)
 				coroutine.yield()
 				return session.now - started, session.now
 			end,

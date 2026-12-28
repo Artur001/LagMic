@@ -21,6 +21,7 @@ local FOUNDATION = 8 -- studs of ground below the lowest land when the map has n
 local ROWS_PER_STEP = 8
 local SEA_REACH = 480 -- studs of real water around the map; a flat plane continues from there
 local SEA_DEPTH = 12
+local SEA_STRIP = 128 -- studs of it that are written at once
 local AIR = Enum.Material.Air
 
 type Data = {
@@ -207,8 +208,14 @@ function TerrainBuilder.write(self: TerrainBuilder, step: () -> ())
 		step()
 	end
 	for _, box in self:_seaBoxes() do
-		workspace.Terrain:FillBlock(CFrame.new(box.center), box.size, Enum.Material.Water)
-		step()
+		local near = box.center.Z - box.size.Z / 2
+		for from = 0, box.size.Z - 1, SEA_STRIP do
+			local length = math.min(SEA_STRIP, box.size.Z - from)
+			local center = Vector3.new(box.center.X, box.center.Y, near + from + length / 2)
+			local size = Vector3.new(box.size.X, box.size.Y, length)
+			workspace.Terrain:FillBlock(CFrame.new(center), size, Enum.Material.Water)
+			step()
+		end
 	end
 end
 

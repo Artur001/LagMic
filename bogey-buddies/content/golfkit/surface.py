@@ -6,6 +6,7 @@ describe the same surface.
 
 import math
 
+import mapbox_earcut
 import numpy as np
 import shapely
 import triangle
@@ -211,6 +212,7 @@ def _creases(points, y, faces):
 # Plain parts ----------------------------------------------------------------------------------------------------------
 
 THINNEST = 0.05  # Roblox parts cannot be thinner
+SEAL = 0.012  # parts of one plate overlap by this much, so that no light shines through
 
 
 def _basis(right, up, back, centre):
@@ -223,20 +225,29 @@ def _unit(v):
     return v / max(np.linalg.norm(v), 1e-12)
 
 
-def _right_triangle(corner, along, across, depth, paint):
-    """A wedge whose flat side is the triangle with its right angle at `corner`; the solid lies below it."""
+UP = np.array([0.0, 1.0, 0.0])
+
+
+def _right_triangle(corner, along, across, depth, paint, front=UP):
+    """A wedge whose flat side is the triangle with its right angle at `corner`; the solid lies behind it, seen from
+    the side `front` points to."""
     leg_a, leg_b = along - corner, across - corner
     a, b = np.linalg.norm(leg_a), np.linalg.norm(leg_b)
     if a < THINNEST or b < THINNEST:
         return []
     back, up = -leg_a / a, leg_b / b
+    # The two short sides grow a little, the long one stays where it is.
+    grown_a, grown_b = a * (1 + SEAL / b) + SEAL, b * (1 + SEAL / a) + SEAL
+    corner = corner + (back - up) * SEAL
+    a, b = grown_a, grown_b
+    along, across = corner - back * a, corner + up * b
     right = np.cross(up, back)
-    down = -right if right[1] > 0 else right
+    down = -right if right @ front > 0 else right
     centre = (along + across) / 2 + down * depth / 2
     return [Part(WEDGE, _basis(right, up, back, centre), (depth, b, a), paint)]
 
 
-def triangle_parts(a, b, c, depth, paint):
+def triangle_parts(a, b, c, depth, paint, front=UP):
     """One or two wedges whose upper sides are exactly the triangle a, b, c."""
     corners = [np.asarray(p, float) for p in (a, b, c)]
     sides = [np.linalg.norm(corners[(i + 1) % 3] - corners[(i + 2) % 3]) for i in range(3)]
@@ -246,7 +257,7 @@ def triangle_parts(a, b, c, depth, paint):
     foot = q + along * np.dot(p - q, along)
     if np.linalg.norm(p - foot) < THINNEST:
         return []
-    return _right_triangle(foot, q, p, depth, paint) + _right_triangle(foot, r, p, depth, paint)
+    return _right_triangle(foot, q, p, depth, paint, front) + _right_triangle(foot, r, p, depth, paint, front)
 
 
 def trapezoid_parts(a0, a1, b0, b1, depth, paint):
@@ -278,11 +289,12 @@ def trapezoid_parts(a0, a1, b0, b1, depth, paint):
     if high - low >= THINNEST:
         centre = spot((low + high) / 2, 0.5) - normal * depth / 2
         back = np.cross(u, normal)
-        parts.append(Part(BLOCK, _basis(u, normal, back, centre), (high - low, depth, tall), paint))
+        size = (high - low + 2 * SEAL, depth, tall + 2 * SEAL)
+        parts.append(Part(BLOCK, _basis(u, normal, back, centre), size, paint))
     for edge, pick in ((low, 0), (high, 1)):
         for side in (0, 1):
             tip = ends[side][pick]
-            if abs(tip - edge) > 0.01:
+            if abs(tip - edge) > 0.03:
                 parts += _right_triangle(spot(edge, side), spot(tip, side), spot(edge, 1 - side), depth, paint)
     return parts
 
@@ -292,13 +304,17 @@ def plate_parts(shape, heading, plane, depth, paint):
     points = np.array(shape.exterior.coords)[:-1]
     c, s = math.cos(heading), math.sin(heading)
     turn = np.array([[c, -s], [s, c]])  # across, along (negative) <- x, z
-    best = None
-    for swap in (False, True):
-        axes = turn[::-1] if swap else turn
-        parts = _slabs(shape, points, axes, plane, depth, paint)
-        if parts is not None and (best is None or len(parts) < len(best)):
-            best = parts
-    return best or []
+    ways = [_ears(points, plane, depth, paint)]
+    if len(points) > 3:
+        ways += [_slabs(shape, points, axes, plane, depth, paint) for axes in (turn, turn[::-1])]
+    return min((parts for parts in ways if parts), key=len, default=[])
+
+
+def _ears(points, plane, depth, paint):
+    """Two wedges for each triangle of the polygon."""
+    solid = np.column_stack([points[:, 0], plane(points), points[:, 1]])
+    corners = mapbox_earcut.triangulate_float64(points, np.array([len(points)])).reshape(-1, 3)
+    return [part for ear in corners for part in triangle_parts(*solid[ear], depth, paint)]
 
 
 def _slabs(shape, points, axes, plane, depth, paint):

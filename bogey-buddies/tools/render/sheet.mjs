@@ -8,7 +8,7 @@ import { parseArguments, parseSize, UsageError } from "./lib/cli.mjs";
 import { Content } from "./lib/content.mjs";
 import { buildJob } from "./lib/jobs.mjs";
 import * as M from "./lib/matrix.mjs";
-import { addStudioFloor, propView, STUDIO_LIGHT } from "./lib/shelf.mjs";
+import { addStudioFloor, boundsOfWorld, propView, STUDIO_LIGHT } from "./lib/shelf.mjs";
 import { Studio } from "./lib/studio.mjs";
 import { WorldBuilder } from "./lib/world.mjs";
 
@@ -64,12 +64,13 @@ async function main() {
 		const prop = content.prop(name);
 		for (const version of ["mesh", "parts"]) {
 			const builder = new WorldBuilder(content, { version, time: options.time ?? 0 });
-			addStudioFloor(builder.world);
 			builder.propDocument(prop, M.IDENTITY, {});
+			const bounds = boundsOfWorld(content, builder.world);
 			const built = version === "parts" || builder.world.meshes.length > 0;
 			const size = prop.size.map((v) => Math.round(v * 10) / 10).join(" x ");
 			const label = version === "mesh" ? `${name}  ${built ? `${countTriangles(content, prop)} tris` : "(no mesh yet)"}` : `${size}  ${countParts(prop)} parts`;
-			const [view] = propView(options.view ?? "front", prop, width / height);
+			const [view] = propView(options.view ?? "front", bounds, width / height);
+			addStudioFloor(builder.world, bounds);
 			stages.push({ world: builder.world, views: [{ ...view, width, height, label }] });
 		}
 	}

@@ -11,7 +11,7 @@ uniform vec4 hazeParams; // density, offset, glare, haze
 uniform vec4 cloudParams; // cover, density, enabled, stars
 uniform vec3 cloudColor;
 uniform vec4 bodies; // cosine of the sun's and moon's radius, brightness of both
-uniform samplerCube skyImage;
+uniform sampler2DArray skyImage; // the six pictures of the Sky object: front, left, back, right, up, down
 uniform float skyImageOn;
 
 float hash13(vec3 p) {
@@ -74,14 +74,34 @@ vec3 withClouds(vec3 color, vec3 d) {
 	return mix(color, cloudColor * sunny * relief, cover);
 }
 
+// The engine's order: whoever looks along -Z sees the front and, turning right, left, back and right. The bottom edge of the
+// upper picture and the top edge of the lower one touch the left picture (+X).
+vec3 skyPicture(vec3 d, float blur) {
+	vec3 a = abs(d);
+	vec3 at; // right, down and forward as seen in the picture
+	float face;
+	if (a.y > max(a.x, a.z)) {
+		face = d.y > 0.0 ? 4.0 : 5.0;
+		at = vec3(d.z, d.y > 0.0 ? d.x : -d.x, a.y);
+	} else if (a.z > a.x) {
+		face = d.z < 0.0 ? 0.0 : 2.0;
+		at = vec3(d.z < 0.0 ? d.x : -d.x, -d.y, a.z);
+	} else {
+		face = d.x > 0.0 ? 1.0 : 3.0;
+		at = vec3(d.x > 0.0 ? d.z : -d.z, -d.y, a.x);
+	}
+	vec3 texel = textureLod(skyImage, vec3(at.xy / at.z * 0.5 + 0.5, face), blur).rgb;
+	return pow(texel, vec3(2.2));
+}
+
 vec3 skyColor(vec3 d) {
-	vec3 color = skyImageOn > 0.5 ? textureLod(skyImage, vec3(d.x, d.y, d.z), 0.0).rgb : skyGradient(d);
+	vec3 color = skyImageOn > 0.5 ? skyPicture(d, 0.0) : skyGradient(d);
 	return mix(withClouds(color, d), hazeTint(d), hazeCover(d));
 }
 
 // The colour things fade into: the sky behind them, without the cost of clouds.
 vec3 skyBehind(vec3 d) {
-	vec3 color = skyImageOn > 0.5 ? textureLod(skyImage, d, 5.0).rgb : skyGradient(d);
+	vec3 color = skyImageOn > 0.5 ? skyPicture(d, 5.0) : skyGradient(d);
 	return mix(color, hazeTint(d), hazeCover(d));
 }
 
@@ -124,6 +144,7 @@ uniform sampler2D occlusionMap;
 uniform sampler2D geometryMap;
 uniform vec4 lampPosition[${LIGHTS}];
 uniform vec4 lampColor[${LIGHTS}];
+uniform vec4 lampAim[${LIGHTS}]; // direction, cosine of the cone's edge (-2 = shines everywhere)
 uniform int lampCount;
 
 vec3 irradiance(vec3 n) {
@@ -216,6 +237,7 @@ vec3 lit(Surface s, vec3 position) {
 		if (reach <= 0.0) continue;
 		d /= max(distance, 0.001);
 		vec3 lamp = lampColor[i].rgb * pow(reach, 1.35);
+		if (lampAim[i].w > -1.5) lamp *= smoothstep(lampAim[i].w - 0.06, lampAim[i].w + 0.06, dot(-d, lampAim[i].xyz));
 		diffuse += lamp * max(dot(s.normal, d) * 0.9 + 0.1, 0.0) * occlusion;
 		shine += lamp * max(dot(s.normal, d), 0.0) * highlight(s.normal, v, d, s.rough) * f0;
 	}
@@ -735,3 +757,44 @@ void main() {
 `;
 
 export const MAX_LAMPS = LIGHTS;
+
+export const DIM_FRAGMENT = /* glsl */ `${SCREEN}
+uniform float amount;
+void main() {
+	outColor = vec4(0.0, 0.0, 0.0, amount);
+}
+`;
+
+// Particles and beams: flat pictures, positions already face the camera. mode: 0 the picture, 1 plain, 2 a soft round dot.
+export const SHEET_VERTEX = /* glsl */ `
+uniform mat4 projectionMatrix;
+uniform mat4 viewMatrix;
+in vec3 position;
+in vec2 uv;
+in vec4 color;
+out vec3 vPosition;
+out vec2 vUv;
+out vec4 vColor;
+void main() {
+	vPosition = position;
+	vUv = uv;
+	vColor = color;
+	gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const SHEET_FRAGMENT = /* glsl */ `precision highp float;
+in vec3 vPosition;
+in vec2 vUv;
+in vec4 vColor;
+out vec4 outColor;
+uniform sampler2D picture;
+uniform float mode;
+uniform float emission; // 1: adds to what is behind, 0: covers it
+void main() {
+	vec4 texel = mode < 0.5 ? texture(picture, vUv) : vec4(1.0);
+	if (mode > 1.5) texel.a = pow(clamp(1.0 - length(vUv * 2.0 - 1.0), 0.0, 1.0), 1.6);
+	float alpha = texel.a * vColor.a;
+	outColor = vec4(texel.rgb * vColor.rgb * alpha, alpha * (1.0 - emission));
+}
+`;

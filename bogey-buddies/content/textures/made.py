@@ -290,7 +290,12 @@ def rock(t):
     tones = np.array([rgb(c) for c in ("B5A08B", "C4B29C", "A18D7A", "BBA58E", "AC9782", "C9B8A4", "A8947F")])
     color = tones[layer]
     ridge = np.clip((sharp - t.blur(sharp, 0.16)) / 0.09, -1, 1)
-    light = 1 + 0.05 * rng.uniform(-1, 1, facet.max() + 1)[facet] + 0.12 * np.clip(ridge, 0, 1) + 0.16 * np.clip(ridge, -1, 0)
+    light = (
+        1
+        + 0.05 * rng.uniform(-1, 1, facet.max() + 1)[facet]
+        + 0.12 * np.clip(ridge, 0, 1)
+        + 0.16 * np.clip(ridge, -1, 0)
+    )
     light = light + 0.025 * t.noise(1.4, 174, octaves=3) + 0.16 * (height - 0.45)
     color = np.stack([t.blur(color[..., i], 0.03) for i in range(3)], axis=-1) * light[..., None]
     return Surface(height, color, 0.9)

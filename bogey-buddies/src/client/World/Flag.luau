@@ -25,7 +25,7 @@ Flag.__index = Flag
 
 export type Flag = typeof(setmetatable({} :: Data, Flag))
 
--- model: a copy of the prop "flag", standing in the cup. base: the frame of the cup.
+-- model: a copy of the prop "flag", standing in the cup; what waves has "cloth" in its name. base: the frame of the cup.
 function Flag.new(model: Model, base: CFrame): Flag
 	local parts, frames, reaches = {}, {}, {}
 	for _, part in model:GetDescendants() do
@@ -34,7 +34,7 @@ function Flag.new(model: Model, base: CFrame): Flag
 			table.insert(parts, part)
 			table.insert(frames, frame)
 			local fromPole = Vector3.new(frame.X, 0, frame.Z).Magnitude
-			table.insert(reaches, if string.find(part.Name, "^cloth") then fromPole else 0)
+			table.insert(reaches, if string.find(part.Name, "cloth") then fromPole else 0)
 		end
 	end
 	return setmetatable(

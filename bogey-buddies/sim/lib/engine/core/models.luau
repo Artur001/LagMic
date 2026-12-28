@@ -182,7 +182,10 @@ return function(engine, Instances, parts)
 				if rawget(item.props, "WorldPivot") then
 					setWorldPivot(item, fromPivot(item.props.WorldPivot))
 				end
-			elseif ancestors.FileMesh and not (item.className == "SpecialMesh" and item.props.MeshType.Name ~= "FileMesh") then
+			elseif
+				ancestors.FileMesh
+				and not (item.className == "SpecialMesh" and item.props.MeshType.Name ~= "FileMesh")
+			then
 				engine.setInternal(item.instance, "Scale", item.props.Scale * factor)
 				engine.setInternal(item.instance, "Offset", item.props.Offset * factor)
 			elseif ancestors.Light then

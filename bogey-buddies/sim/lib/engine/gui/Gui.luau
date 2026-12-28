@@ -1,5 +1,5 @@
 --!strict
--- Interface and input of the clients. The parts build on each other, so they are loaded in this order; see README.md.
+-- Interface and input of the clients. The parts build on each other, so they are loaded in this order. For tests: sim/README.md.
 
 return function(engine)
 	local function part(name: string, ...)
@@ -21,4 +21,5 @@ return function(engine)
 		Bindings = part("bindings", Devices, Pointer),
 		Mouse = part("mouse", Screens, Devices),
 	})
+	part("hands", Screens, Elements, Devices, Pointer, part("checks", Screens, Elements, Pointer))
 end

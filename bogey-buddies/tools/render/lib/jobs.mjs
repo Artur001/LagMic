@@ -3,6 +3,9 @@
 
 import { MATERIALS, PLAIN, prepareMaterials } from "./materials.mjs";
 
+// The pictures of a Sky object in the order in which web/shaders.js reads them.
+export const SKY_SIDES = ["SkyboxFt", "SkyboxLf", "SkyboxBk", "SkyboxRt", "SkyboxUp", "SkyboxDn"];
+
 // Roblox's own defaults (Terrain.MaterialColors).
 export const TERRAIN_COLORS = {
 	Grass: "6A7F3F", Slate: "3F7F6B", Concrete: "7F663F", Brick: "8A563E", Sand: "8F7E5F", WoodPlanks: "8B6D4F", Rock: "666C6F",
@@ -39,7 +42,12 @@ export function buildJob(content, stages, { lighting, terrainColors, ...rest }) 
 	return { stages, lighting, looks, finishes: finishesOf(used), terrainColors: { ...TERRAIN_COLORS, ...terrainColors }, ...rest };
 }
 
+// "material:Fabric:0.00:0.00" stands for a mesh in a built-in material, as the running game may show one.
 function describeLook(content, name) {
+	if (name?.startsWith("material:")) {
+		const [, finish, transparency, reflectance] = name.split(":");
+		return { maps: null, finish, soft: false, transparency: Number(transparency), reflectance: Number(reflectance) };
+	}
 	const look = content.looks[name] ?? {};
 	return {
 		maps: look.texture ? content.texture(look.texture) : null,

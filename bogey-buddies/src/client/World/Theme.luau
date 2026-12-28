@@ -186,11 +186,19 @@ local function paintLand(colors: { [string]: string })
 	end
 end
 
+-- From evening to morning the sun would race back over the whole sky, so such a change happens at once.
+local function canGlide(target: any, property: string, value: any): boolean
+	if property == "ClockTime" then
+		return math.abs(target.ClockTime - value) < 10
+	end
+	local kind = typeof(value)
+	return kind == "number" or kind == "Color3" or kind == "Vector3"
+end
+
 local function show(target: Instance, values: { [string]: any }, instant: boolean?)
 	local glides = {}
 	for property, value in values do
-		local kind = typeof(value)
-		if not instant and (kind == "number" or kind == "Color3" or kind == "Vector3") then
+		if not instant and canGlide(target, property, value) then
 			glides[property] = value
 		else
 			(target :: any)[property] = value

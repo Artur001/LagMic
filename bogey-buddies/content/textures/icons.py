@@ -284,7 +284,10 @@ def bag(p):
 @icon
 def trail(p):
     for x, y, reach, color in ((-2, 34, 34, GOLD), (2, 6, 58, ORANGE), (30, -2, 42, RED)):
-        p.add(curve((x, y), (x - reach * 0.38, y - reach * 0.33), (x - reach * 0.76, y - reach * 0.66), width=(15, 4)), color)
+        p.add(
+            curve((x, y), (x - reach * 0.38, y - reach * 0.33), (x - reach * 0.76, y - reach * 0.66), width=(15, 4)),
+            color,
+        )
     p.add(disc(20, 19, 24), WHITE)
     p.cut(dimples(24, 20, 19, rings=((7, 0.6, 0.13),)), DIMPLE)
 

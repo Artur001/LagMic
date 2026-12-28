@@ -1,4 +1,5 @@
-// Draws the interface that client:dumpGui() describes, looking like the Roblox client would show it.
+// Draws the interface that client:dumpGui() describes, looking like the Roblox client would show it. shot.mjs uses it to put
+// the interface over a picture of the 3D world.
 //
 //   node tools/render/gui.mjs dump.json out.png [options]
 //     --backdrop file.png   picture of the 3D world to put behind the interface
@@ -11,12 +12,14 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { fontFaceCss, hasFace } from "./gui_fonts.mjs";
 import { drawAvatar, drawKnownImage, drawPlaceholder } from "./gui_images.mjs";
 import { cssGradient, isPlain, svgGradient } from "./gui_paint.mjs";
 
 const HUGE = 1e9;
+const IMAGES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../assets/images");
 
 function parseArguments(list) {
 	const options = { files: [], topbar: true };
@@ -238,6 +241,16 @@ function pngSize(file) {
 	return { width: header.readUInt32BE(0), height: header.readUInt32BE(4) };
 }
 
+// Pictures of our art files (Shot.placeWithArt gives them these addresses) or of the --images map.
+function pictureOf(source) {
+	const own = /^bogey:\/\/image\/(\w+)$/.exec(source)?.[1];
+	if (own && !imageFiles.has(source)) {
+		const file = path.join(IMAGES, `${own}.png`);
+		imageFiles.set(source, fs.existsSync(file) ? { url: pngUrl(file), ...pngSize(file) } : null);
+	}
+	return imageFiles.get(source);
+}
+
 const isWhite = (color) => color.toLowerCase() === "#ffffff";
 
 // ImageColor3 multiplies the picture.
@@ -319,7 +332,7 @@ function drawPicture(item, image, picture) {
 
 function drawImage(item) {
 	const { image } = item;
-	const picture = imageFiles.get(image.source);
+	const picture = pictureOf(image.source);
 	let content;
 	let tinted = true;
 	if (picture) {
@@ -571,27 +584,40 @@ async function buildPage(dump, options) {
 	</style><body>${backdrop}${dump.layers.map(drawLayer).join("\n")}${options.topbar && dump.topbar ? drawTopbar(dump.topbar) : ""}</body>`;
 }
 
-const options = parseArguments(process.argv.slice(2));
-const [input, output] = options.files;
-if (!input || !output) {
-	console.error("usage: node tools/render/gui.mjs dump.json out.png [--backdrop file.png] [--images map.json] [--scale 2] [--no-topbar]");
-	process.exit(2);
-}
-if (options.images) {
-	loadImages(options.images);
-}
-const dump = JSON.parse(fs.readFileSync(input, "utf8"));
-const page = await buildPage(dump, options);
-const { chromium } = createRequire(import.meta.url)("playwright");
-const browser = await chromium.launch();
-try {
+// Phones have two pixels or more per point.
+export const usualScale = ({ width, height }) => (Math.min(width, height) < 500 ? 2 : 1);
+
+// Returns the picture as a PNG buffer. options: { backdrop: file, images: map file, scale, topbar }, all optional.
+export async function drawGui(browser, dump, options = {}) {
+	if (options.images) loadImages(options.images);
 	const { width, height } = dump.viewport;
-	const scale = Number(options.scale ?? (Math.min(width, height) < 500 ? 2 : 1));
+	const scale = Number(options.scale ?? usualScale(dump.viewport));
+	const page = await buildPage(dump, { topbar: true, ...options });
 	const tab = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
-	await tab.setContent(page);
-	await tab.evaluate(() => document.fonts.ready);
-	await tab.screenshot({ path: output });
-	console.log(`${output}: ${width * scale} x ${height * scale}`);
-} finally {
-	await browser.close();
+	try {
+		await tab.setContent(page);
+		await tab.evaluate(() => document.fonts.ready);
+		return await tab.screenshot();
+	} finally {
+		await tab.close();
+	}
 }
+
+async function main() {
+	const options = parseArguments(process.argv.slice(2));
+	const [input, output] = options.files;
+	if (!input || !output) {
+		console.error("usage: node tools/render/gui.mjs dump.json out.png [--backdrop file.png] [--images map.json] [--scale 2] [--no-topbar]");
+		process.exit(2);
+	}
+	const { chromium } = createRequire(import.meta.url)("playwright");
+	const browser = await chromium.launch();
+	try {
+		fs.writeFileSync(output, await drawGui(browser, JSON.parse(fs.readFileSync(input, "utf8")), options));
+		console.log(output);
+	} finally {
+		await browser.close();
+	}
+}
+
+if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) await main();

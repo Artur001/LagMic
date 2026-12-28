@@ -66,6 +66,7 @@ type Data = {
 	_joints: { [string]: Rig.Joint },
 	_cloth: Flag.Flag?,
 	_land: TerrainBuilder.TerrainBuilder?,
+	_seaFloor: Part?, -- until the hole is shown for the first time
 	_lights: number,
 }
 
@@ -128,9 +129,14 @@ function BuiltHole._joint(self: BuiltHole, mover: number?, decor: number?): Rig.
 	return joint
 end
 
-function BuiltHole._piece(self: BuiltHole, piece: ArtTypes.Piece, paints: { PieceBuilder.Paint })
+function BuiltHole._piece(
+	self: BuiltHole,
+	piece: ArtTypes.Piece,
+	asMesh: boolean,
+	paints: { PieceBuilder.Paint }
+)
 	local joint = self:_joint(piece.mover, piece.decor)
-	PieceBuilder.build(piece, paints, self.origin, nil, self.library, function(part)
+	PieceBuilder.build(piece, asMesh, paints, self.origin, nil, self.library, function(part)
 		part.Parent = self._batch
 		if joint then
 			Rig.attach(joint, part)
@@ -273,20 +279,6 @@ end
 
 -- Land ----------------------------------------------------------------------------------------------------------------
 
--- Sculpted land replaces the terrain only as a whole: half of each would show double ground.
-function BuiltHole._hasSculptedLand(self: BuiltHole): boolean
-	local any = false
-	for _, piece in self.hole.art.pieces or {} do
-		if PieceBuilder.isLand(piece) then
-			if not PieceBuilder.usesMesh(piece, self.library) then
-				return false
-			end
-			any = true
-		end
-	end
-	return any
-end
-
 function BuiltHole._terrain(self: BuiltHole, sculpted: boolean)
 	local terrain: ArtTypes.Terrain? = self.hole.terrain
 	if not terrain then
@@ -294,10 +286,7 @@ function BuiltHole._terrain(self: BuiltHole, sculpted: boolean)
 	end
 	local land = TerrainBuilder.new(terrain, self.origin, sculpted)
 	self._land = land
-	local floor = land:seaFloor(Theme.waterColor(self.options.course))
-	if floor then
-		floor.Parent = self._batch
-	end
+	self._seaFloor = land:seaFloor(Theme.waterColor(self.options.course))
 	land:write(function()
 		self:_step()
 	end)
@@ -321,13 +310,14 @@ function BuiltHole._build(self: BuiltHole)
 	self:_startSlice()
 	local art: ArtTypes.Art = self.hole.art
 	local paints = PieceBuilder.paints(art.paints)
-	local sculpted = self:_hasSculptedLand()
-	for _, piece in art.pieces or {} do
-		if sculpted or not self.hole.terrain or not PieceBuilder.isLand(piece) then
-			self:_try(piece.name, function()
-				self:_piece(piece, paints)
-			end)
-		end
+	local pieces = art.pieces or {}
+	local sculpted = PieceBuilder.sculpted(pieces, self.library)
+	local sculptedLand = false
+	for _, piece in pieces do
+		sculptedLand = sculptedLand or (sculpted[piece] and PieceBuilder.isLand(piece))
+		self:_try(piece.name, function()
+			self:_piece(piece, sculpted[piece], paints)
+		end)
 	end
 	self:_try("the cup", function()
 		self:_furniture()
@@ -345,7 +335,7 @@ function BuiltHole._build(self: BuiltHole)
 		end
 	end
 	self:_try("the land", function()
-		self:_terrain(sculpted)
+		self:_terrain(sculptedLand)
 	end)
 	self:_showBatch()
 end
@@ -417,6 +407,13 @@ function BuiltHole.update(self: BuiltHole, time: number)
 	if cloth then
 		cloth:update(time)
 	end
+	-- The bottom of the sea reaches to the horizon, so it would show up under the hole that is played while this one
+	-- is still being prepared. Nobody updates a hole before it is its turn.
+	local floor = self._seaFloor
+	if floor then
+		floor.Parent = self.model
+		self._seaFloor = nil
+	end
 end
 
 -- Raises the flag when a ball is near: 0 leaves it in the cup, 1 takes it out of the way. It glides there by itself.
@@ -439,6 +436,10 @@ function BuiltHole.destroy(self: BuiltHole)
 	end
 	self.model:Destroy()
 	self._batch:Destroy()
+	local floor = self._seaFloor
+	if floor then
+		floor:Destroy()
+	end
 	local land = self._land
 	if land then
 		land:clear()

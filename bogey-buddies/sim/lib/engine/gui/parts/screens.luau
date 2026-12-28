@@ -192,11 +192,15 @@ return function(engine)
 		end
 		local face = FACES[props.Face.Name]
 		local normal, right, down =
-			frame:VectorToWorldSpace(face[1]), frame:VectorToWorldSpace(face[2]), frame:VectorToWorldSpace(face[3])
+			frame:VectorToWorldSpace(face[1]),
+			frame:VectorToWorldSpace(face[2]),
+			frame:VectorToWorldSpace(face[3])
 		local studsWide, studsHigh = 2 * math.abs(face[2]:Dot(half)), 2 * math.abs(face[3]:Dot(half))
 		local center = frame.Position + normal * (math.abs(face[1]:Dot(half)) + props.ZOffset)
 		local toCamera = cameraFrame.Position - center
-		if toCamera:Dot(normal) <= 0 or (props.MaxDistance > 0 and toCamera.Magnitude > props.MaxDistance) then
+		if
+			toCamera:Dot(normal) <= 0 or (props.MaxDistance > 0 and toCamera.Magnitude > props.MaxDistance)
+		then
 			return nil
 		end
 		local width, height = props.CanvasSize.X, props.CanvasSize.Y

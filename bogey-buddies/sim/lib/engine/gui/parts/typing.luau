@@ -63,7 +63,11 @@ return function(engine, Screens, Devices, Pointer)
 		local cursor = math.clamp(props.CursorPosition, 1, #props.Text + 1)
 		local start = if props.SelectionStart > 0 then props.SelectionStart else cursor
 		local first, last = math.min(cursor, start), math.max(cursor, start)
-		setInternal(box.instance, "Text", string.sub(props.Text, 1, first - 1) .. text .. string.sub(props.Text, last))
+		setInternal(
+			box.instance,
+			"Text",
+			string.sub(props.Text, 1, first - 1) .. text .. string.sub(props.Text, last)
+		)
 		setInternal(box.instance, "CursorPosition", first + #text)
 		setInternal(box.instance, "SelectionStart", -1)
 	end

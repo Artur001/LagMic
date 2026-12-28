@@ -4,7 +4,7 @@
 	Balls and cylinders are exact; wedges, meshes and everything else count as their boxes. Collision groups are ignored.
 ]]
 
-return function(engine, Instances, Parts, Terrain)
+return function(engine, Instances, Parts, Terrain, Space)
 	local RAW = "\0raw"
 	local fail = engine.fail
 	local datatypes = engine.datatypes
@@ -20,6 +20,14 @@ return function(engine, Instances, Parts, Terrain)
 			visitor(child)
 			visit(child, visitor)
 		end
+	end
+
+	local function visitParts(root, visitor)
+		visit(root, function(raw)
+			if isPart(raw) and raw.className ~= "Terrain" then
+				visitor(raw)
+			end
+		end)
 	end
 
 	-- ------------------------------------------------------------ filters
@@ -175,14 +183,20 @@ return function(engine, Instances, Parts, Terrain)
 		end
 		local accepts = filterOf(params)
 		local best, bestNormal, bestPart = math.huge, nil, nil
-		visit(self[RAW], function(raw)
-			if isPart(raw) and raw.className ~= "Terrain" and accepts(raw) then
+		local function try(raw): number
+			if accepts(raw) then
 				local at, normal = rayPart(raw, origin, direction, radius)
 				if at and at < best then
 					best, bestNormal, bestPart = at, normal, raw
 				end
 			end
-		end)
+			return best
+		end
+		if self[RAW].className == "Workspace" then
+			Space.along(self[RAW].peer, origin, direction, radius, try)
+		else
+			visitParts(self[RAW], try)
+		end
 		local material = bestPart and bestPart.props.Material
 		local terrain = self[RAW].peer.services.Workspace and engine.raw(self.Terrain)
 		if terrain and accepts(terrain) then
@@ -242,21 +256,21 @@ return function(engine, Instances, Parts, Terrain)
 		return vector.magnitude(point - vector.clamp(point, -half, half)) <= radius
 	end
 
-	local function overlapping(self, params, touches)
+	-- Parts inside the box around `center` (`half`: half its size) for which touches(raw) holds.
+	local function overlapping(self, params, center, half, touches)
 		local accepts = filterOf(params)
 		local limit = if params and params.MaxParts > 0 then params.MaxParts else math.huge
 		local found = {}
-		visit(self[RAW], function(raw)
-			if
-				#found < limit
-				and isPart(raw)
-				and raw.className ~= "Terrain"
-				and accepts(raw)
-				and touches(raw)
-			then
+		local function try(raw)
+			if #found < limit and accepts(raw) and touches(raw) then
 				table.insert(found, raw.instance)
 			end
-		end)
+		end
+		if self[RAW].className == "Workspace" then
+			Space.near(self[RAW].peer, center - half, center + half, try)
+		else
+			visitParts(self[RAW], try)
+		end
 		return found
 	end
 
@@ -283,17 +297,19 @@ return function(engine, Instances, Parts, Terrain)
 			return cast(self, origin, direction, params, radius)
 		end,
 		GetPartBoundsInBox = function(_, self, cframe, size, params)
-			return overlapping(self, params, touchesBox(cframe, size / 2))
+			local around = vector.one * (vector.magnitude(size) / 2)
+			return overlapping(self, params, cframe.Position, around, touchesBox(cframe, size / 2))
 		end,
 		GetPartBoundsInRadius = function(_, self, position, radius, params)
-			return overlapping(self, params, function(raw)
+			return overlapping(self, params, position, vector.one * radius, function(raw)
 				return ballTouchesBox(position, radius, raw.props.CFrame, raw.props.Size / 2)
 			end)
 		end,
 		GetPartsInPart = function(_, self, part, params)
 			local own = part[RAW]
 			local touches = touchesBox(own.props.CFrame, own.props.Size / 2)
-			return overlapping(self, params, function(raw)
+			local around = vector.one * (vector.magnitude(own.props.Size) / 2)
+			return overlapping(self, params, own.props.CFrame.Position, around, function(raw)
 				return raw ~= own and touches(raw)
 			end)
 		end,
@@ -335,7 +351,7 @@ return function(engine, Instances, Parts, Terrain)
 		elseif raw.className == "CornerWedgePart" then
 			shape = "CornerWedge"
 		elseif raw.className == "MeshPart" then
-			mesh = raw.props.Name
+			mesh = raw.name
 		elseif props.Shape then
 			shape = props.Shape.Name
 		end
@@ -350,7 +366,7 @@ return function(engine, Instances, Parts, Terrain)
 			end
 		end
 		return {
-			name = props.Name,
+			name = raw.name,
 			shape = shape,
 			mesh = mesh,
 			cframe = { cframe:GetComponents() },
@@ -415,15 +431,15 @@ return function(engine, Instances, Parts, Terrain)
 					table.insert(scene.lights, light)
 				elseif raw.className == "ParticleEmitter" and props.Enabled and raw.parent then
 					table.insert(scene.emitters, {
-						name = props.Name,
+						name = raw.name,
 						texture = props.Texture,
 						rate = props.Rate,
 						at = numbers(placeOf(raw.parent).Position),
 					})
 				elseif (raw.className == "Trail" or raw.className == "Beam") and props.Enabled then
-					table.insert(scene.trails, { class = raw.className, name = props.Name })
+					table.insert(scene.trails, { class = raw.className, name = raw.name })
 				elseif raw.className == "BillboardGui" and props.Enabled then
-					table.insert(scene.gui, props.Name)
+					table.insert(scene.gui, raw.name)
 				end
 			end)
 			local camera = client.workspace.CurrentCamera

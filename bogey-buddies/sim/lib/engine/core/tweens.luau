@@ -62,7 +62,8 @@ return function(engine, Instances)
 			if t <= 0 or t >= 1 then
 				return t
 			end
-			return -(2 ^ (10 * (t - 1))) * math.sin((t - 1 - ELASTIC_PERIOD / 4) * 2 * math.pi / ELASTIC_PERIOD)
+			return -(2 ^ (10 * (t - 1)))
+				* math.sin((t - 1 - ELASTIC_PERIOD / 4) * 2 * math.pi / ELASTIC_PERIOD)
 		end,
 		Bounce = function(t)
 			return 1 - bounceOut(1 - t)
@@ -240,14 +241,18 @@ return function(engine, Instances)
 		local current = target.instance[name]
 		local interpolate = INTERPOLATE[typeof(current)]
 		if not interpolate then
-			fail(`TweenService:Create property named '{name}' on object '{target.name}' is not a data type that can be tweened`)
+			fail(
+				`TweenService:Create property named '{name}' on object '{target.name}' is not a data type that can be tweened`
+			)
 		elseif member.readOnly or member.writeCapability then
 			fail(`TweenService:Create property named '{name}' on object '{target.name}' cannot be written`)
 		end
 		local converted, ok = member.convert(value)
 		if not ok or typeof(converted) ~= typeof(current) then
 			fail(
-				`TweenService:Create property named '{name}' cannot be tweened due to type mismatch (property is a '{typeof(current)}', but given type is '{typeof(value)}')`
+				`TweenService:Create property named '{name}' cannot be tweened due to type mismatch (property is a '{typeof(
+					current
+				)}', but given type is '{typeof(value)}')`
 			)
 		end
 		return { name = name, member = member, value = converted, interpolate = interpolate }
@@ -322,7 +327,11 @@ return function(engine, Instances)
 		Cancel = function(_, self)
 			local tween = self[RAW]
 			local state = tween.props.PlaybackState
-			if state == PlaybackState.Playing or state == PlaybackState.Delayed or state == PlaybackState.Paused then
+			if
+				state == PlaybackState.Playing
+				or state == PlaybackState.Delayed
+				or state == PlaybackState.Paused
+			then
 				finish(tween, PlaybackState.Cancelled)
 			end
 		end,

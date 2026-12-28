@@ -1,0 +1,91 @@
+{
+	"format": 1,
+	"id": "frost",
+	"holes": [
+		"frost_1",
+		"frost_2",
+		"frost_3",
+		"frost_4",
+		"frost_5",
+		"frost_6",
+		"frost_7",
+		"frost_8",
+		"frost_9"
+	],
+	"music": "music_frost",
+	"cover": "cover_frost",
+	"name": "Frosty Hollow",
+	"tagline": "Breakfast time in a snow globe",
+	"difficulty": 2,
+	"ambience": "snow",
+	"air": "snow",
+	"flag": "E8465A",
+	"accent": "E8465A",
+	"titleFont": "FredokaOne",
+	"lighting": {
+		"Lighting": {
+			"ClockTime": 8.6,
+			"GeographicLatitude": 24,
+			"Brightness": 2.3,
+			"ExposureCompensation": -0.12,
+			"Ambient": "4F5F80",
+			"OutdoorAmbient": "6A80A6",
+			"ColorShift_Top": "1C0E00",
+			"ColorShift_Bottom": "000A1C",
+			"EnvironmentDiffuseScale": 1,
+			"EnvironmentSpecularScale": 0.8,
+			"ShadowSoftness": 0.35
+		},
+		"Atmosphere": {
+			"Density": 0.28,
+			"Offset": 0.1,
+			"Color": "CFE4FA",
+			"Decay": "F6C6AC",
+			"Glare": 0.4,
+			"Haze": 1.1
+		},
+		"Clouds": {
+			"Cover": 0.66,
+			"Density": 0.5,
+			"Color": "F2F0FF"
+		},
+		"Bloom": {
+			"Intensity": 0.55,
+			"Size": 26,
+			"Threshold": 1.8
+		},
+		"ColorCorrection": {
+			"Brightness": 0,
+			"Contrast": 0.1,
+			"Saturation": 0.1,
+			"TintColor": "F2F7FF"
+		},
+		"SunRays": {
+			"Intensity": 0.05,
+			"Spread": 0.4
+		},
+		"Sky": {
+			"SunAngularSize": 16
+		},
+		"Terrain": {
+			"WaterColor": "2A6E92",
+			"WaterTransparency": 0.25,
+			"WaterReflectance": 0.9,
+			"WaterWaveSize": 0.03,
+			"WaterWaveSpeed": 4
+		},
+		"Workspace": {
+			"GlobalWind": [
+				12,
+				0,
+				4
+			]
+		}
+	},
+	"terrainColors": {
+		"Snow": "EAF2FF",
+		"Glacier": "A9DDF5",
+		"Rock": "7C86A6",
+		"Ground": "8C5F41"
+	}
+}

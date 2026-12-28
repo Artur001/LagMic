@@ -93,7 +93,10 @@ return function(engine, Instances)
 		local width, height = viewportOf(raw.peer)
 		local relative = raw.props.CFrame:PointToObjectSpace(point)
 		local depth = -relative.z
-		local scale = height / 2 / math.tan(math.rad(raw.props.FieldOfView) / 2) / (if depth == 0 then 1e-6 else depth)
+		local scale = height
+			/ 2
+			/ math.tan(math.rad(raw.props.FieldOfView) / 2)
+			/ (if depth == 0 then 1e-6 else depth)
 		local x, y = width / 2 + relative.x * scale, height / 2 - relative.y * scale
 		return x, y, depth, depth > 0 and x >= 0 and x <= width and y >= 0 and y <= height
 	end
@@ -101,11 +104,8 @@ return function(engine, Instances)
 	local function rayThrough(raw, x, y, depth)
 		local width, height = viewportOf(raw.peer)
 		local tangent = math.tan(math.rad(raw.props.FieldOfView) / 2)
-		local direction = vector.create(
-			(x / width * 2 - 1) * tangent * width / height,
-			(1 - y / height * 2) * tangent,
-			-1
-		)
+		local direction =
+			vector.create((x / width * 2 - 1) * tangent * width / height, (1 - y / height * 2) * tangent, -1)
 		local cframe = raw.props.CFrame
 		local unit = cframe:VectorToWorldSpace(vector.normalize(direction))
 		return Ray.new(cframe.Position + unit * depth, unit)

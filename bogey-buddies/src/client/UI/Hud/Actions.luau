@@ -1,0 +1,259 @@
+--!strict
+--[[
+	The buttons under the thumb: put the ball back, look around, react, use the party item; and, for
+	somebody who plays alone, restart and skip. For left-handed players everything changes sides.
+]]
+
+local Kit = require(script.Parent.Parent.Kit)
+
+local make = Kit.make
+
+local BUTTON, GAP = 56, 10
+local EDGE, BOTTOM = 12, 20
+local ITEM = 78
+local REACTION = 50
+local REACTIONS = { "confetti", "horn", "clap", "wave", "dance", "aww" }
+local ITEM_NEWS_SECONDS = 4
+
+export type Item = { name: string, icon: string, text: string }
+
+export type Shown = {
+	putBack: boolean,
+	canPutBack: boolean,
+	look: boolean,
+	looking: boolean, -- the free camera is on
+	react: boolean,
+	alone: boolean, -- restart and skip
+}
+
+export type Actions = {
+	show: (shown: Shown) -> (),
+	mirror: (left: boolean) -> (),
+	setItem: (item: Item?) -> (),
+	itemUsed: () -> (), -- the button gives way
+	toggleReactions: (open: boolean?) -> (),
+	reactions: { string },
+}
+
+local Actions = {}
+
+function Actions.new(
+	parent: Instance,
+	on: {
+		putBack: () -> (),
+		look: () -> (),
+		react: (kind: string) -> (),
+		restart: () -> (),
+		skip: () -> (),
+		useItem: () -> (),
+	}
+): Actions
+	local onLeft = false
+	local open = false
+	local item: Item? = nil
+
+	local function big(name: string, icon: string, tip: string, onClick: () -> ()): Kit.Button
+		local button = Kit.button({
+			icon = icon,
+			round = true,
+			onClick = onClick,
+			props = { Name = name, Size = UDim2.fromOffset(BUTTON, BUTTON + 2), Parent = parent },
+		})
+		Kit.tooltip(button.gui, tip)
+		return button
+	end
+	local putBack = big("PutBack", "reset", "Put the ball back (hold R)", on.putBack)
+	local look = big("Look", "camera", "Look around (F)", on.look)
+	local toggleReactions: (boolean?) -> ()
+	local react = big("React", "emote", "Cheer (G)", function()
+		toggleReactions()
+	end)
+
+	-- The party item ---------------------------------------------------------------
+	local use = Kit.button({
+		icon = "mystery",
+		round = true,
+		kind = "main",
+		onClick = on.useItem,
+		props = {
+			Name = "UseItem",
+			Size = UDim2.fromOffset(ITEM, ITEM + 3),
+			Visible = false,
+			Parent = parent,
+		},
+	})
+	Kit.tooltip(use.gui, "Use it (E)")
+	local news = Kit.panel({
+		stitched = false,
+		padding = 0,
+		props = {
+			Name = "ItemNews",
+			Size = UDim2.fromOffset(196, 58),
+			Visible = false,
+			Active = false,
+			Parent = parent,
+		},
+	}).gui
+	local newsTitle = Kit.text("title", "", {
+		TextSize = 16,
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -24, 0, 19),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 2,
+		Parent = news,
+	})
+	local newsText = Kit.text("body", "", {
+		TextSize = 13,
+		TextColor3 = Kit.theme.muted,
+		Position = UDim2.fromOffset(12, 25),
+		Size = UDim2.new(1, -24, 0, 28),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 2,
+		Parent = news,
+	})
+
+	-- Reactions ------------------------------------------------------------------
+	local tray = Kit.panel({
+		stitched = false,
+		padding = 0,
+		props = {
+			Name = "Reactions",
+			Size = UDim2.fromOffset(#REACTIONS * (REACTION + 6) + 14, REACTION + 18),
+			Visible = false,
+			ZIndex = 5,
+			Parent = parent,
+		},
+	}).gui
+	for index, kind in REACTIONS do
+		Kit.button({
+			icon = kind,
+			round = true,
+			sound = "",
+			onClick = function()
+				toggleReactions(false)
+				on.react(kind)
+			end,
+			props = {
+				Name = kind,
+				Position = UDim2.fromOffset(10 + (index - 1) * (REACTION + 6), 8),
+				Size = UDim2.fromOffset(REACTION, REACTION + 2),
+				ZIndex = 2,
+				Parent = tray,
+			},
+		})
+	end
+	local leaveTray: (() -> ())? = nil
+	function toggleReactions(wanted: boolean?)
+		local new = if wanted == nil then not open else wanted
+		if new == open then
+			return
+		end
+		open = new
+		-- They take the place of the party item for that moment.
+		use.gui.Visible = item ~= nil and not open
+		news.Visible = false
+		if open then
+			Kit.sound("ui_open")
+			Kit.appear(tray, 0.25)
+			if Kit.focus.usesGamepad() then
+				leaveTray = Kit.focus.enter(tray, function()
+					toggleReactions(false)
+				end)
+			end
+		else
+			tray.Visible = false
+			if leaveTray then
+				leaveTray()
+				leaveTray = nil
+			end
+		end
+	end
+
+	-- Alone ----------------------------------------------------------------------
+	local solo = make("Frame", {
+		Name = "Alone",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(0, 46),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Visible = false,
+		Parent = parent,
+	}, {
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, GAP),
+		}),
+		Kit.button({ text = "Restart", icon = "flag", size = "small", onClick = on.restart }).gui,
+		Kit.button({ text = "Skip", icon = "skip", size = "small", onClick = on.skip }).gui,
+	})
+
+	-- Places -----------------------------------------------------------------------
+	local function at(gui: GuiObject, x: number, y: number)
+		-- x and y: distance from the lower corner of the hand's side
+		local side = if onLeft then 0 else 1
+		gui.AnchorPoint = Vector2.new(side, 1)
+		gui.Position = UDim2.new(side, if onLeft then EDGE + x else -EDGE - x, 1, -BOTTOM - y)
+	end
+	local function arrange()
+		local x = 0
+		for _, button in { putBack, look, react } do
+			at(button.gui, x, 0)
+			if button.gui.Visible then
+				x += BUTTON + GAP
+			end
+		end
+		at(tray, 0, BUTTON + GAP + 4)
+		at(use.gui, 0, BUTTON + GAP + 4)
+		at(news, ITEM + GAP, BUTTON + GAP + 14)
+		solo.AnchorPoint = Vector2.new(if onLeft then 1 else 0, 1)
+		solo.Position = UDim2.new(if onLeft then 1 else 0, if onLeft then -EDGE else EDGE, 1, -BOTTOM)
+	end
+	arrange()
+
+	return {
+		reactions = REACTIONS,
+		show = function(shown)
+			putBack.gui.Visible = shown.putBack
+			putBack.setEnabled(shown.canPutBack)
+			look.gui.Visible = shown.look
+			look.setKind(if shown.looking then "main" else "plain")
+			react.gui.Visible = shown.react
+			solo.Visible = shown.alone
+			if not shown.react then
+				toggleReactions(false)
+			end
+			arrange()
+		end,
+		mirror = function(left: boolean)
+			onLeft = left
+			arrange()
+		end,
+		setItem = function(new: Item?)
+			item = new
+			use.gui.Visible = new ~= nil and not open
+			news.Visible = false
+			if new then
+				use.setIcon(if Kit.hasIcon(new.icon) then new.icon else "mystery")
+				newsTitle.Text = new.name
+				newsText.Text = new.text
+				if not open then
+					Kit.appear(use.gui)
+					Kit.appear(news)
+				end
+				task.delay(ITEM_NEWS_SECONDS, function()
+					if item == new then
+						news.Visible = false
+					end
+				end)
+			end
+		end,
+		itemUsed = function()
+			news.Visible = false
+			Kit.pop(use.gui, 0.8)
+		end,
+		toggleReactions = toggleReactions,
+	}
+end
+
+return Actions

@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 from golfkit.props import prop
-from golfkit.shading import BRASS, CREAM, INK, LEAF, RED, SKY, SUN, WOOD
+from golfkit.shading import BRASS, CREAM, INK, LEAF, RED, SKY, SUN
 from golfkit.shapes import block, chevron, rod, rounded, star, wedge
 
 BUNTING = (RED, SUN, SKY, LEAF, CREAM)
@@ -50,7 +50,7 @@ def flag(p):
     p.sheet(cloth, 0.13, warp=wind, cell=0.3, tint=True, color="FF5A5F", piece="cloth", parts=strips)
     star_shape = [(x + middle - 0.1, y + (low + high) / 2) for x, y in star(0.56).exterior.coords]
     # Its centre has to stay as far from the pole as the middle of the cloth, or it would flutter differently.
-    p.sheet(star_shape, 0.24, warp=wind, cell=0.3, color="FFFDF6", piece="cloth_star", parts=[rod(0.42, 0.44, (middle, (low + high) / 2, 0.08), (90, 0, 0))])  # fmt: skip
+    p.sheet(star_shape, 0.24, warp=wind, cell=0.3, color="FFFDF6", piece="cloth_star", parts=[rod(0.42, 0.56, (middle, (low + high) / 2, 0.02), (90, 0, 0))])  # fmt: skip
 
 
 @prop("tee_marker")

@@ -1,0 +1,247 @@
+--!strict
+--[[
+	Chunky buttons that sink in when they are pressed. While `onClick` waits for something (a request to
+	the server), the button shows a spinner and cannot be pressed again.
+]]
+
+local UserInputService = game:GetService("UserInputService")
+
+local Icon = require(script.Parent.Icon)
+local Motion = require(script.Parent.Motion)
+local Theme = require(script.Parent.Theme)
+local make = require(script.Parent.Make)
+local newSpinner = require(script.Parent.Spinner)
+local playSound = require(script.Parent.Sound)
+local text = require(script.Parent.Text)
+
+export type Kind = "main" | "plain" | "good" | "bad"
+export type Size = "large" | "normal" | "small"
+
+export type Options = {
+	text: string?,
+	icon: string?,
+	kind: Kind?, -- "plain" by default
+	size: Size?, -- "normal" by default
+	round: boolean?, -- a circle, for a single icon
+	sound: string?, -- "ui_click" by default, "" for none
+	onClick: (() -> ())?,
+	props: make.Props?, -- for the button itself. With a Size it does not follow its text.
+}
+
+export type Button = {
+	gui: TextButton,
+	icon: Icon.Icon?,
+	setText: (text: string) -> (),
+	setIcon: (name: string) -> (),
+	setKind: (kind: Kind) -> (),
+	setEnabled: (enabled: boolean) -> (),
+	setBusy: (busy: boolean) -> (),
+}
+
+local HEIGHTS: { [Size]: number } = { large = 58, normal = 48, small = 44 }
+local LETTERS: { [Size]: number } = { large = 23, normal = 18, small = 16 }
+local PADDING: { [Size]: number } = { large = 24, normal = 18, small = 14 }
+local DEPTH = 5 -- how high a button stands above the paper
+local PRESSED = 3
+
+type Paint = { face: Color3, edge: Color3, on: Color3 }
+
+local function paintOf(kind: Kind): Paint
+	if kind == "main" then
+		local accent = Theme.accent
+		return { face = accent.base, edge = accent.dark, on = accent.on }
+	elseif kind == "good" then
+		return { face = Theme.good, edge = Theme.darker(Theme.good, 0.45), on = Theme.white }
+	elseif kind == "bad" then
+		return { face = Theme.bad, edge = Theme.darker(Theme.bad, 0.45), on = Theme.white }
+	end
+	return { face = Theme.white, edge = Theme.edge, on = Theme.ink }
+end
+
+local FADED: Paint = { face = Theme.shade, edge = Theme.thread, on = Theme.muted }
+
+local function new(options: Options): Button
+	local size: Size = options.size or "normal"
+	local props: make.Props = options.props or {}
+	local height: number = if props.Size then (props.Size :: UDim2).Y.Offset else HEIGHTS[size]
+	local follows = not props.Size and not options.round -- as wide as the text
+	local radius = if options.round then UDim.new(0.5, 0) else UDim.new(0, math.min(16, height * 0.32))
+	local kind: Kind = options.kind or "plain"
+	local enabled, busy = true, false
+	local down, hovered = false, false
+
+	local label = text("title", options.text or "", {
+		TextSize = LETTERS[size],
+		Visible = options.text ~= nil,
+		LayoutOrder = 2,
+	})
+	local symbol = options.icon
+		and Icon.new(options.icon, {
+			size = if options.text then LETTERS[size] + 4 else math.round(height * 0.5),
+		}, { LayoutOrder = 1 })
+	local spinner: Frame? = nil
+
+	local face = make("Frame", {
+		Name = "Face",
+		Size = if follows then UDim2.new(0, 0, 1, -DEPTH) else UDim2.new(1, 0, 1, -DEPTH),
+		AutomaticSize = if follows then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+		ZIndex = 2,
+	}, {
+		make("UICorner", { CornerRadius = radius }),
+		-- Light from above; also what makes a flat colour look like painted wood.
+		make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 228, 236)),
+		}),
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+		}),
+		follows and make("UIPadding", {
+			PaddingLeft = UDim.new(0, PADDING[size]),
+			PaddingRight = UDim.new(0, PADDING[size]),
+		}),
+		label,
+		symbol and symbol.gui,
+	})
+	local rim = make("UIStroke", { Color = Theme.white, Transparency = 0.55, Thickness = 1.5, Parent = face })
+	rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	local edge = make("Frame", { Name = "Edge", Size = UDim2.fromScale(1, 1) }, {
+		make("UICorner", { CornerRadius = radius }),
+	})
+	local gui: TextButton = make("TextButton", {
+		Name = "Button",
+		Size = if options.round then UDim2.fromOffset(height, height) else UDim2.fromOffset(0, height),
+		AutomaticSize = if follows then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+	}, { edge, face })
+	for name, value in props do
+		(gui :: any)[name] = value
+	end
+
+	local function show()
+		local paint = if enabled then paintOf(kind) else FADED
+		face.BackgroundColor3 = if hovered
+				and enabled
+				and not busy
+			then paint.face:Lerp(Theme.white, 0.25)
+			else paint.face
+		edge.BackgroundColor3 = paint.edge
+		label.TextColor3 = paint.on
+		if symbol then
+			symbol.colour(paint.on, paint.face)
+		end
+	end
+
+	local function setDown(value: boolean)
+		if value ~= down then
+			down = value
+			Motion.tween(face, if down then 0.05 else 0.16, {
+				Position = UDim2.fromOffset(0, if down then PRESSED else 0),
+			}, if down then Enum.EasingStyle.Quad else Enum.EasingStyle.Back)
+		end
+	end
+
+	local button: Button
+	local function setBusy(value: boolean)
+		if busy == value then
+			return
+		end
+		busy = value
+		label.TextTransparency = if busy then 0.65 else 0
+		if busy then
+			local paint = if enabled then paintOf(kind) else FADED
+			spinner = newSpinner(math.round(height * 0.5), paint.on, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.45),
+				ZIndex = 3,
+				Parent = gui,
+			})
+		elseif spinner then
+			spinner:Destroy()
+			spinner = nil
+		end
+		show()
+	end
+
+	button = {
+		gui = gui,
+		icon = symbol or nil,
+		setText = function(words: string)
+			label.Text = words
+			label.Visible = words ~= ""
+		end,
+		setIcon = function(name: string)
+			if symbol then
+				symbol.set(name)
+			end
+		end,
+		setKind = function(newKind: Kind)
+			if newKind ~= kind then
+				kind = newKind
+				show()
+			end
+		end,
+		setEnabled = function(value: boolean)
+			if value ~= enabled then
+				enabled = value
+				gui.Selectable = value
+				show()
+			end
+		end,
+		setBusy = setBusy,
+	}
+
+	gui.MouseEnter:Connect(function()
+		if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and enabled then
+			hovered = true
+			playSound("ui_hover")
+			show()
+		end
+	end)
+	gui.MouseLeave:Connect(function()
+		setDown(false)
+		if hovered then
+			hovered = false
+			show()
+		end
+	end)
+	gui.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			setDown(enabled and not busy)
+		end
+	end)
+	gui.InputEnded:Connect(function()
+		setDown(false)
+	end)
+	gui.Activated:Connect(function()
+		if busy or not enabled then
+			return
+		end
+		if options.sound ~= "" then
+			playSound(options.sound or "ui_click")
+		end
+		if options.onClick then
+			local finished = false
+			task.spawn(function()
+				local ok, problem = xpcall(options.onClick :: any, debug.traceback)
+				finished = true
+				setBusy(false)
+				if not ok then
+					warn(problem)
+				end
+			end)
+			if not finished then
+				setBusy(true)
+			end
+		end
+	end)
+	Theme.follow(gui, show)
+	return button
+end
+
+return new

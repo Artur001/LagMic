@@ -1,0 +1,93 @@
+{
+	"format": 1,
+	"id": "nebula",
+	"holes": [
+		"nebula_1",
+		"nebula_2",
+		"nebula_3",
+		"nebula_4",
+		"nebula_5",
+		"nebula_6",
+		"nebula_7",
+		"nebula_8",
+		"nebula_9"
+	],
+	"music": "music_nebula",
+	"cover": "cover_nebula",
+	"name": "Neon Nebula",
+	"tagline": "Tin toys after lights out",
+	"difficulty": 5,
+	"ambience": "nebula",
+	"air": "stardust",
+	"flag": "FF4FD8",
+	"accent": "22E3FF",
+	"titleFont": "Michroma",
+	"lighting": {
+		"Lighting": {
+			"ClockTime": 0,
+			"GeographicLatitude": -18,
+			"Brightness": 2.2,
+			"ExposureCompensation": 0.7,
+			"Ambient": "8480AC",
+			"OutdoorAmbient": "908CB8",
+			"ColorShift_Top": "1A0A30",
+			"ColorShift_Bottom": "001A24",
+			"EnvironmentDiffuseScale": 0.3,
+			"EnvironmentSpecularScale": 1,
+			"ShadowSoftness": 0.15
+		},
+		"Atmosphere": {
+			"Density": 0,
+			"Offset": 0,
+			"Color": "3C286E",
+			"Decay": "140E32",
+			"Glare": 0,
+			"Haze": 0
+		},
+		"Clouds": {
+			"Enabled": false,
+			"Cover": 0,
+			"Density": 0
+		},
+		"Bloom": {
+			"Intensity": 1.1,
+			"Size": 34,
+			"Threshold": 1.05
+		},
+		"ColorCorrection": {
+			"Brightness": 0,
+			"Contrast": 0.1,
+			"Saturation": 0.06,
+			"TintColor": "F4F0FF"
+		},
+		"SunRays": {
+			"Intensity": 0,
+			"Spread": 0
+		},
+		"Sky": {
+			"StarCount": 5000,
+			"SunAngularSize": 0,
+			"MoonAngularSize": 0
+		},
+		"Terrain": {
+			"WaterColor": "7828A0",
+			"WaterTransparency": 0.2,
+			"WaterReflectance": 0.9,
+			"WaterWaveSize": 0.05,
+			"WaterWaveSpeed": 6
+		},
+		"Workspace": {
+			"GlobalWind": [
+				0,
+				0,
+				0
+			]
+		}
+	},
+	"terrainColors": {
+		"Slate": "9C92D6",
+		"Rock": "453C80",
+		"Sand": "7A6CBC",
+		"Basalt": "2C3168"
+	}
+}

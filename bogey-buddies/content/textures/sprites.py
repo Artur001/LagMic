@@ -3,7 +3,7 @@
 import numpy as np
 from scipy import ndimage
 
-from .fields import mix, smoothstep
+from .fields import smoothstep
 from .ink import (
     BOARD, Picture, arc, around, box, curve, disc, ellipse, line, mask, move, paint_white, polygon, scale, shrink_picture,
     smooth, soften, star, turn,
@@ -85,7 +85,16 @@ def ring_(n):
 def puff(n):
     """A cloud of cotton wool, shaded softly from below."""
     x, y = board(n)
-    lobes = ((0, -3, 27), (-22, -8, 19), (22, -9, 18), (-13, 15, 20), (13, 16, 18), (-3, -20, 18), (26, 7, 13), (-28, 7, 12))
+    lobes = (
+        (0, -3, 27),
+        (-22, -8, 19),
+        (22, -9, 18),
+        (-13, 15, 20),
+        (13, 16, 18),
+        (-3, -20, 18),
+        (26, 7, 13),
+        (-28, 7, 12),
+    )
     bulge = [np.sqrt(np.clip(r * r - (x - cx) ** 2 - (y - cy) ** 2, 0, None)) for cx, cy, r in lobes]
     height = ndimage.gaussian_filter(np.max(bulge, axis=0), n * 0.034)
     slope = np.gradient(height, axis=0) * (n / BOARD)
@@ -104,7 +113,11 @@ def confetti(p):
 
 @cutout("sprite_flake")
 def flake(p):
-    arm = line((0, 0), (0, 42), width=5.5) | line((-13, 36), (0, 23), (13, 36), width=5) | line((-9, 21), (0, 12), (9, 21), width=4.5)
+    arm = (
+        line((0, 0), (0, 42), width=5.5)
+        | line((-13, 36), (0, 23), (13, 36), width=5)
+        | line((-9, 21), (0, 12), (9, 21), width=4.5)
+    )
     p.add(around(arm, 6) | disc(0, 0, 8), "")
 
 
@@ -146,14 +159,28 @@ def heart(p):
 
 @cutout("sprite_note")
 def note(p):
-    flag = polygon(*smooth([(8, 45), (14, 31), (30, 20), (30, -2)]), *smooth([(30, -2), (24, 11), (12, 14), (8, 14)])[1:], corner=2)
+    flag = polygon(
+        *smooth([(8, 45), (14, 31), (30, 20), (30, -2)]), *smooth([(30, -2), (24, 11), (12, 14), (8, 14)])[1:], corner=2
+    )
     p.add(soften(ellipse(-9, -30, 20, 15, 20) | line((8, 41), (8, -27), width=9) | flag, 1.5), "")
 
 
 @cutout("sprite_flame")
 def flame(p):
     """Two tones: the tint colours the outside, the heart stays brighter."""
-    outside = [(6, 48), (17, 27), (31, 9), (30, -19), (14, -42), (-10, -44), (-29, -26), (-29, -1), (-17, 13), (-12, 29), (-1, 24)]
+    outside = [
+        (6, 48),
+        (17, 27),
+        (31, 9),
+        (30, -19),
+        (14, -42),
+        (-10, -44),
+        (-29, -26),
+        (-29, -1),
+        (-17, 13),
+        (-12, 29),
+        (-1, 24),
+    ]
     inside = [(2, 14), (13, -4), (15, -22), (5, -36), (-9, -35), (-16, -20), (-9, -6)]
     p.add(soften(polygon(*smooth(outside + outside[:1])), 2), "", 0.76)
     p.mark(soften(polygon(*smooth(inside + inside[:1])), 2), "", 1.0)
@@ -179,7 +206,10 @@ def bubble(n):
 
 @cutout("sprite_feather")
 def feather(p):
-    left, right = smooth([(6, 47), (-14, 32), (-21, 6), (-14, -18), (-3, -30)]), smooth([(6, 47), (18, 28), (16, 0), (8, -20), (-3, -30)])
+    left, right = (
+        smooth([(6, 47), (-14, 32), (-21, 6), (-14, -18), (-3, -30)]),
+        smooth([(6, 47), (18, 28), (16, 0), (8, -20), (-3, -30)]),
+    )
     vane = polygon(*left, *right[::-1], corner=1)
     for x, y, dx, dy in ((-24, 4, 17, 9), (-19, -14, 14, 10), (23, 10, -15, 9), (18, -10, -14, 10)):
         vane -= polygon((x, y + 3.2), (x + dx, y + dy), (x, y - 3.2))

@@ -25,6 +25,24 @@ local WHITE = Color3.new(1, 1, 1)
 local PLAIN: ArtTypes.Look = { material = "SmoothPlastic" }
 local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
 
+-- Colours of the looks whose picture brings its own, for the time without it.
+local PLAIN_COLORS = {
+	timber = "B27C48",
+	bark = "7A5638",
+	hay = "E3BE62",
+	stone = "B9B4AA",
+	cobble = "A7A199",
+	brick = "B5654A",
+	rock = "8C8480",
+	dirt = "8A6242",
+	moon = "9A9AB0",
+	sand = "F2D49B",
+	snow = "F4F8FF",
+	ice = "A9DDF5",
+	lava = "FF7A2E",
+	water = "3FA7C4",
+}
+
 -- Pictures that fade out softly. Roblox blends them smoothly only when the part itself is at least 0.02 transparent.
 local SOFT_LOOKS = { shade = true, blob = true }
 local SOFT_TRANSPARENCY = 0.03
@@ -76,10 +94,17 @@ local function knownName(name: string, known: { [string]: any }): string?
 	return nil
 end
 
--- A part is named after its node, but the name may have ended up on the Model around it.
-local function nameOf(part: MeshPart, known: { [string]: any }): string?
-	local parent = part.Parent
-	return knownName(part.Name, known) or if parent then knownName(parent.Name, known) else nil
+-- Studio makes a Model for every mesh and puts a MeshPart into it, and either of them may carry the name.
+local function nameOf(part: MeshPart, known: { [string]: any }, import: Instance): string?
+	local instance: Instance? = part
+	while instance and instance ~= import do
+		local name = knownName(instance.Name, known)
+		if name then
+			return name
+		end
+		instance = instance.Parent
+	end
+	return nil
 end
 
 local function pictureOf(part: MeshPart): string?
@@ -152,19 +177,19 @@ end
 
 -- Takes stock of one imported file.
 function ArtLibrary._read(self: ArtLibrary, import: Instance)
-	local found: { [string]: MeshPart } = {}
+	local found: { { name: string, part: MeshPart } } = {}
 	local probes: { [string]: Vector3 } = {}
 	local file: string? = nil
 	for _, part in import:GetDescendants() do
 		if not part:IsA("MeshPart") then
 			continue
 		end
-		local name = nameOf(part, self.files)
+		local name = nameOf(part, self.files, import)
 		if name then
-			found[name] = part
+			table.insert(found, { name = name, part = part })
 			file = self.files[name]
 		else
-			local probe = nameOf(part, PROBES)
+			local probe = nameOf(part, PROBES, import)
 			if probe then
 				probes[PROBES[probe]] = part.Position
 			end
@@ -176,7 +201,8 @@ function ArtLibrary._read(self: ArtLibrary, import: Instance)
 	self.imported[file] = true
 
 	local fit = self:_fit(file, probes)
-	for name, part in found do
+	for _, candidate in found do
+		local name, part = candidate.name, candidate.part
 		local entry = self.index.meshes[name]
 		if not entry then
 			self.carriers[name] = part
@@ -193,7 +219,8 @@ function ArtLibrary._read(self: ArtLibrary, import: Instance)
 			)
 			else nil
 		if shape then
-			-- Several copies of a file may be around, perhaps an old one: any mesh that fits will do.
+			-- Several copies of a file may be around, perhaps an old one, and "rock_7" from an old one may look like
+			-- "rock" with a number behind it: any mesh that fits will do.
 			self.meshes[name] = { source = part, shape = shape }
 			self.misfits[name] = nil
 			part:ClearAllChildren()
@@ -230,7 +257,7 @@ end
 -- Whether a material looks as it should: it needs no picture, or its picture was imported.
 function ArtLibrary.hasLook(self: ArtLibrary, look: string): boolean
 	local entry = self.looks[look] or PLAIN
-	return entry.texture == nil or self.surfaces[look] ~= nil
+	return (entry.texture == nil and not SOFT_LOOKS[look]) or self.surfaces[look] ~= nil
 end
 
 -- A copy of a mesh, ready to be parented. cframe is the frame of the mesh's own origin.
@@ -253,7 +280,8 @@ function ArtLibrary.clone(
 
 	local lookName = look or "painted"
 	local entry = self.looks[lookName] or PLAIN
-	part.Color = if entry.texture then plainColor or tint or WHITE else tint or WHITE
+	local plain = plainColor or tint or Values.color(PLAIN_COLORS[lookName])
+	part.Color = if entry.texture then plain else tint or WHITE
 	part.Material = (Enum.Material :: any)[entry.material]
 	part.Transparency = entry.transparency or 0
 	part.Reflectance = entry.reflectance or 0

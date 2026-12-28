@@ -1,0 +1,1 @@
+{"format":1,"name":"cup","size":[2.84,1.835,2.84],"paints":[["FBF8F1","SmoothPlastic"],["1D1A26","SmoothPlastic"]],"movers":[],"pieces":[{"name":"body","look":"painted","mesh":"cup_body","parts":[["C",0,-0.17,0,0,0,90,0.4,2.84,2.84,1],["C",0,-0.155,0,0,0,90,0.4,2.3,2.3,2]]}],"lights":[],"effects":[],"sounds":[]}

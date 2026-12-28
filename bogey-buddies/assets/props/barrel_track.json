@@ -1,0 +1,1 @@
+{"format":1,"name":"barrel_track","size":[6.8,0.14,2],"paints":[["8A5B36","Wood"]],"movers":[],"pieces":[{"name":"body","look":"painted","mesh":"barrel_track_body","parts":[["B",0,-0.025,0.85,0,0,0,6.8,0.12,0.3,1],["B",0,-0.025,-0.85,0,180,0,6.8,0.12,0.3,1]]}],"lights":[],"effects":[],"sounds":[]}

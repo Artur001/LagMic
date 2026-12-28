@@ -21,6 +21,7 @@ from .surface import beam_part
 
 TOP = 100.0
 WIDTH = 1.0  # every rail takes this much room beside the lane
+SOLID = 2.0  # islands up to this radius are filled by their rail completely
 SINK = 0.25  # how far beams reach below the floor, so that no light shines through
 DROP = 1.2  # how far the collision's outer face reaches below the floor
 LEAN = 0.13  # the collision's top rises outwards by this much: a ball that lands there rolls back into the lane
@@ -63,7 +64,7 @@ class Run:
     out    direction away from the lane, (n, 3), a little longer than 1 in bends so that the rail keeps its width
     up     which way the rail stands, (n, 3)
     height above the floor, (n,)
-    room   how wide it may be, (n,): two rails that stand back to back share the space
+    room   how wide it is, (n,): two rails that stand back to back share the space, a small island is all rail
     ends   "round" or "flat" at the start and the end; flat ends touch another rail
     pegs   whether flat ends get an ornament
     """
@@ -76,7 +77,7 @@ class Run:
             np.broadcast_to(np.asarray(out, float), (count, 3)),
             np.broadcast_to(np.asarray(up, float), (count, 3)),
             np.broadcast_to(np.asarray(height, float), count)[:, None],
-            np.minimum(np.full(count, WIDTH) if room is None else room, WIDTH)[:, None],
+            np.full(count, WIDTH)[:, None] if room is None else np.asarray(room, float)[:, None],
         ]
         table = np.concatenate(columns, axis=1)
         self.table = np.vstack([table, table[:1]]) if closed else table
@@ -151,7 +152,7 @@ def collide(hole, run, surface="Wall"):
         hole.triangles(*strip(first, second, towards), surface)
 
     # Where two rails fill a gap completely nothing can hit their outer faces.
-    exposed = room[:, 0] > WIDTH - 0.02
+    exposed = np.abs(room[:, 0] - WIDTH) < 0.02
     start = 0
     for stop in range(1, len(at) + 1):
         if stop == len(at) or not (exposed[stop - 1] and exposed[stop]):
@@ -247,7 +248,7 @@ def _beam_mesh(run, layer, a, b, seed):
         for t in (0.12, 0.35, 0.65, 1.0):
             marks += [a + reach * t, b - reach * t]
     if layer.wave:
-        marks.extend(np.linspace(a, b, max(2, round((b - a) / 0.9)) + 1))
+        marks.extend(np.linspace(a, b, max(2, round((b - a) / 1.3)) + 1))
     marks.extend(run.end_marks())
     laps = np.concatenate([run.at, run.at + run.length]) if run.closed else run.at
     marks.extend(laps)
@@ -299,13 +300,12 @@ def _beam_mesh(run, layer, a, b, seed):
     cap = mapbox_earcut.triangulate_float64(points, np.array([around])).reshape(-1, 3)
     ways = foot[-1] - foot[-2], foot[0] - foot[1]
     for start, way in (((count - 1) * around, ways[0]), (0, ways[1])):
-        if not layer.soft or True:
-            offset = len(vertices)
-            vertices = np.vstack([vertices, vertices[start : start + around]])
-            directions = np.vstack([directions, np.tile(way / np.linalg.norm(way), (around, 1))])
-            uvs = np.vstack([uvs, points / (tile or 1) % 100])
-            level = np.concatenate([level, level[start : start + around]])
-            faces = np.vstack([faces, cap + offset])
+        offset = len(vertices)
+        vertices = np.vstack([vertices, vertices[start : start + around]])
+        directions = np.vstack([directions, np.tile(way / np.linalg.norm(way), (around, 1))])
+        uvs = np.vstack([uvs, points / (tile or 1) % 100])
+        level = np.concatenate([level, level[start : start + around]])
+        faces = np.vstack([faces, cap + offset])
 
     mesh = Mesh(layer.look, vertices, faces, directions, uvs if tile else None)
     _face_outwards(mesh)
@@ -371,11 +371,16 @@ def build(hole, run, style):
 
 
 def _ornaments(hole, run, look, joints):
+    island = _middle_of_island(run)
+    if island is not None:
+        m = np.eye(4)
+        m[:3, 3] = island[0] + [0, run.table[:, 9].mean(), 0]
+        _add_ornament(hole, look, m, 1.0)
+        return
     if run.closed:
         spots = [j % run.length for j in joints]
     else:
         spots = [j for j in joints if (j > 0.01 or run.pegs[0]) and (j < run.length - 0.01 or run.pegs[1])]
-    ornament = _ornament(look.ornament)
     rows = run.sample(np.array(spots))
     for at, row in zip(spots, rows):
         foot, out, up, height, room = row[:3], row[3:6], row[6:9], row[9], row[10]
@@ -392,10 +397,14 @@ def _ornaments(hole, run, look, joints):
             back, above = -back, -above
         m[:3, 0], m[:3, 1], m[:3, 2] = side, above, back
         m[:3, 3] = foot + out * room / 2 + up * height
-        squeeze = np.diag([room / WIDTH, 1, 1, 1])
-        for mesh, color in ornament.meshes:
-            hole.scenery("rail", mesh.transformed(m @ squeeze), color=color)
-        hole.scenery("rail", parts=[_placed(part, m, room / WIDTH) for part in ornament.parts])
+        _add_ornament(hole, look, m, min(room, WIDTH) / WIDTH)
+
+
+def _add_ornament(hole, look, matrix, squeeze):
+    ornament = _ornament(look.ornament)
+    for mesh, color in ornament.meshes:
+        hole.scenery("rail", mesh.transformed(matrix @ np.diag([squeeze, 1, 1, 1])), color=color)
+    hole.scenery("rail", parts=[_placed(part, matrix, squeeze) for part in ornament.parts])
 
 
 def _placed(part, matrix, squeeze):
@@ -404,7 +413,7 @@ def _placed(part, matrix, squeeze):
     return Part(part.shape, frames.to_frame(matrix @ local), part.size, part.paint)
 
 
-def coarse(run, turn=16.0, sag=0.1):
+def coarse(run, turn=22.0, sag=0.12):
     """Numbers of the corners the part version keeps: fewer, so that bends do not cost hundreds of parts."""
     return thin_out(run.table[:, :3], turn, sag, run.table[:, 9])
 
@@ -426,7 +435,7 @@ def thin_out(points, turn, sag, heights=None, keep=()):
             off = inner - np.outer(inner @ along / length**2, along)
             first, last = points[start + 1] - points[start], points[stop] - points[stop - 1]
             cos = first @ last / (np.linalg.norm(first) * np.linalg.norm(last))
-            level = heights is None or np.ptp(heights[start : stop + 1]) < 0.15
+            level = heights is None or _straight(points, heights, start, stop)
             bends = math.degrees(math.acos(np.clip(cos, -1, 1)))
             if np.linalg.norm(off, axis=1).max() > sag or bends > turn or not level:
                 break
@@ -436,14 +445,24 @@ def thin_out(points, turn, sag, heights=None, keep=()):
     return chosen
 
 
+def _straight(points, heights, start, stop):
+    """Whether the height changes evenly between two points."""
+    at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(points[start : stop + 1], axis=0), axis=1))])
+    even = np.interp(at, at[[0, -1]], heights[[start, stop]])
+    return np.abs(heights[start : stop + 1] - even).max() < 0.05
+
+
 def _parts(hole, run, look):
-    picked = coarse(run)
-    table = run.table[picked]
+    if run.closed and _stump(hole, run, look):
+        return
+    table = run.table[coarse(run)]
     count = len(table)
     parts = []
     for k in range(count - 1):
         a, b = table[k], table[k + 1]
-        along = b[:3] - a[:3]
+        # The blocks hang from the rail's upper edge, so that their tops meet where the height changes.
+        top_a, top_b = a[:3] + a[6:9] * a[9], b[:3] + b[6:9] * b[9]
+        along = top_b - top_a
         length = np.linalg.norm(along)
         if length < 0.05:
             continue
@@ -454,14 +473,45 @@ def _parts(hole, run, look):
         room, height = min(a[10], b[10]), max(a[9], b[9])
         longer = []
         for other, sign in ((table[k - 1] if k or run.closed else None, -1), (_after(table, k, run.closed), 1)):
-            longer.append(_overlap(other, a if sign < 0 else b, along * sign, out, up, room, height))
+            here = a if sign < 0 else b
+            beyond = None if other is None else other[:3] + other[6:9] * other[9]
+            longer.append(_overlap(beyond, here[:3] + here[6:9] * here[9], along * sign, out, up, room, height))
         lift = 0.012 * (k % 2)  # neighbours overlap a little; tops at the same height would flicker
         for x0, x1, y0, y1, color, material in look.blocks:
-            tall = tuple(height + y - TOP if y > TOP / 2 else y for y in (y0, y1))
+            tall = tuple(y - TOP if y > TOP / 2 else y - height for y in (y0, y1))
             across = (x0 * room / WIDTH, x1 * room / WIDTH)
             paint = Paint(color, material)
-            parts.append(beam_part(a[:3], b[:3], out, up, across, (tall[0], tall[1] + lift), paint, *longer))
+            parts.append(beam_part(top_a, top_b, out, up, across, (tall[0], tall[1] + lift), paint, *longer))
     hole.scenery("rail", parts=parts)
+
+
+def _middle_of_island(run):
+    """Centre, radius and lowest foot of a rail that is a small round island; None for all other rails."""
+    if not run.closed:
+        return None
+    foot = run.foot[:-1]
+    middle = foot.mean(axis=0)
+    away = np.linalg.norm((foot - middle)[:, [0, 2]], axis=1)
+    if away.max() > SOLID or np.ptp(away) > 0.15 or run.table[0, 3:6] @ (middle - foot[0]) < 0:
+        return None
+    return middle, away.mean(), foot[:, 1].min() - middle[1]
+
+
+def _stump(hole, run, look):
+    """The parts of a small round island: one cylinder for each block of the rail. Returns whether it is one."""
+    island = _middle_of_island(run)
+    if island is None:
+        return False
+    middle, radius, foot = island
+    height = run.table[:, 9].mean()
+    parts = []
+    for x0, _, y0, y1, color, material in look.blocks:
+        low, high = (height + y - TOP if y > TOP / 2 else y + foot for y in (y0, y1))
+        size = 2 * (radius - min(x0, 0.0))
+        frame = (middle[0], middle[1] + (low + high) / 2, middle[2], 0, 0, 90)
+        parts.append(Part(CYLINDER, frame, (high - low, size, size), Paint(color, material)))
+    hole.scenery("rail", parts=parts)
+    return True
 
 
 def _after(table, k, closed):
@@ -474,14 +524,14 @@ def _overlap(beyond, corner, along, out, up, room, height):
     """How much longer a block has to be so that no gap opens towards its neighbour."""
     if beyond is None:
         return 0.0
-    ahead = beyond[:3] - corner[:3]
+    ahead = beyond - corner
     size = np.linalg.norm(ahead)
     if size < 1e-6:
         return 0.0
     ahead /= size
     longer = 0.0
-    for side, reach in ((out, room), (up, height)):
-        bend = -(ahead @ side)  # the neighbour turns towards the lane: the far side of the corner opens
+    # The far side of a corner opens when the neighbour turns towards the lane, the foot when it turns upwards.
+    for bend, reach in ((-(ahead @ out), room), (ahead @ up, height + SINK)):
         if bend > 0.01:
             longer = max(longer, reach * math.tan(min(math.asin(min(bend, 1.0)), 1.2) / 2))
     return longer
@@ -528,9 +578,9 @@ def red_peg():
 
 
 def log_post():
-    trunk = forms.lathe([(0.47, -1.35), (0.47, 0.28)], bevel=0.1, segments=16)
-    cap = forms.lathe([(0.3, 0.2), (0.53, 0.24), (0.5, 0.44), (0.26, 0.6)], bevel=0.14, segments=16)
-    button = _moved(forms.lathe([(0.2, 0), (0.2, 0.1)], bevel=0.05, segments=14), -0.46, -0.3, 0, rz=90)
+    trunk = forms.lathe([(0.47, -1.35), (0.47, 0.28)], bevel=0.1, segments=12)
+    cap = forms.lathe([(0.3, 0.2), (0.53, 0.24), (0.5, 0.44), (0.26, 0.6)], bevel=0.14, segments=12)
+    button = _moved(forms.lathe([(0.2, 0), (0.2, 0.1)], bevel=0.05, segments=10), -0.46, -0.3, 0, rz=90)
     return Ornament(
         [
             (tinted(trunk, "A8713F", dark=0.16), None),

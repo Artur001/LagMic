@@ -354,7 +354,10 @@ return function(engine, Devices, Pointer)
 					local code = props[property]
 					if string.sub(code.Name, 1, 5) == "Touch" then
 						device = PreferredInput.Touch
-					elseif code.Value >= KeyCode.ButtonX.Value and code.Value <= KeyCode.Thumbstick2Right.Value then
+					elseif
+						code.Value >= KeyCode.ButtonX.Value
+						and code.Value <= KeyCode.Thumbstick2Right.Value
+					then
 						device = PreferredInput.Gamepad
 					elseif code ~= KeyCode.None then
 						device = PreferredInput.KeyboardAndMouse
@@ -419,7 +422,9 @@ return function(engine, Devices, Pointer)
 	local function checkState(action, state)
 		local expected = TYPE_NAMES[action.props.Type]
 		if typeof(state) ~= expected then
-			engine.fail(`Fire expects a {expected} for an action of type {action.props.Type.Name}, got {typeof(state)}`)
+			engine.fail(
+				`Fire expects a {expected} for an action of type {action.props.Type.Name}, got {typeof(state)}`
+			)
 		end
 	end
 

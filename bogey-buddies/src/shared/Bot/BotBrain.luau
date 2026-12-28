@@ -80,6 +80,8 @@ local REACTION = 12
 -- How much better a shot has to leave the ball, in strokes, before a bot leaves a raft with it.
 local WORTH_LEAVING = 0.3
 local RIDE_PATIENCE = 8 * RATE
+-- A thorough search may keep everybody waiting this much longer than planned; then the best idea so far has to do.
+local OVERTIME = 2.5 * RATE
 -- A stroke that gains less than this many studs has gone wrong.
 local NO_GAIN = 3
 -- Nobody knows exactly where a ball goes after a bank: each of the first two adds this share to the aim error.
@@ -239,6 +241,9 @@ local function byThought(self: BotBrain, pause: () -> (), wait: () -> ()): Plan
 	local note = Caddie.note(caddie, self.ball, self.now)
 	local thought = self.thought :: Thought.Thought
 	while not Caddie.study(caddie, note, skill.effort, thought.deadline) do
+		if note.effort > 0 and self.now > (self.hitTick or self.now) + OVERTIME then
+			break
+		end
 		wait()
 	end
 

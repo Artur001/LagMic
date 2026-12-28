@@ -143,7 +143,10 @@ return function(engine, Instances, options)
 	-- Repeats an engine action (terrain edits) on every client: handler(client's copy, ...).
 	function Replication.action(raw, handler, ...)
 		if raw.scope and not raw.queued then
-			table.insert(queue, { kind = "action", scope = raw.scope, raw = raw, handler = handler, arguments = { ... } })
+			table.insert(
+				queue,
+				{ kind = "action", scope = raw.scope, raw = raw, handler = handler, arguments = { ... } }
+			)
 		end
 	end
 
@@ -431,7 +434,10 @@ return function(engine, Instances, options)
 					visible = {}
 					for _, message in messages do
 						local scope = message.scope
-						if (scope == nil or scope == EVERYONE or scope == client) and message.except ~= client then
+						if
+							(scope == nil or scope == EVERYONE or scope == client)
+							and message.except ~= client
+						then
 							table.insert(visible, message)
 						end
 					end

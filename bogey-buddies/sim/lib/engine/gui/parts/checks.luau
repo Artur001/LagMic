@@ -14,7 +14,7 @@ return function(engine, Screens, Elements, Pointer)
 	local rawOf = engine.raw
 	local Checks = {}
 
-	local SMALLEST_TARGET = 36 -- pixels a finger needs
+	local SMALLEST_TARGET = 44 -- pixels a finger needs
 	local SMALLEST_TEXT = 9 -- pixels; below that nobody can read it
 	local OPAQUE = 0.5 -- BackgroundTransparency up to which a background hides what is behind it
 	local GRID = 5 -- a tappable element is probed at GRID x GRID points
@@ -158,8 +158,8 @@ return function(engine, Screens, Elements, Pointer)
 		if text.prepared.problem then
 			look.add("markup", node, `the rich text of {content} is broken: {text.prepared.problem}`)
 		end
-		for _, line in Layout.fontsOf(node) do
-			look.add("font", node, `the font {line} is unknown, the platform would show its default font`)
+		for _, family in text.prepared.unknownFonts do
+			look.add("font", node, `the font "{family}" is unknown, the platform would show its default font`)
 		end
 		if props.TextTruncate == Enum.TextTruncate.None and not text.fits then
 			local room = `{math.round(box.contentWidth)} x {math.round(box.contentHeight)}`
@@ -180,7 +180,12 @@ return function(engine, Screens, Elements, Pointer)
 			return
 		end
 		if isImportant and clipper then
-			local lost = math.max(left.left - rect.left, left.top - rect.top, rect.right - left.right, rect.bottom - left.bottom)
+			local lost = math.max(
+				left.left - rect.left,
+				left.top - rect.top,
+				rect.right - left.right,
+				rect.bottom - left.bottom
+			)
 			if lost > 1 then
 				look.add("clipped", node, `{Elements.path(clipper)} cuts off {math.round(lost)} px of it`)
 				return
@@ -200,7 +205,11 @@ return function(engine, Screens, Elements, Pointer)
 		if beyond(look.screen) > 1 then
 			look.add("offscreen", node, `{math.round(beyond(look.screen))} px of it are outside the screen`)
 		elseif isImportant and beyond(look.safe) > 1 then
-			look.add("offscreen", node, `{math.round(beyond(look.safe))} px of it are behind the cutout of the screen`)
+			look.add(
+				"offscreen",
+				node,
+				`{math.round(beyond(look.safe))} px of it are behind the cutout of the screen`
+			)
 		end
 	end
 
@@ -283,7 +292,8 @@ return function(engine, Screens, Elements, Pointer)
 		end
 		visit(node)
 		if loser then
-			local message = `{Elements.path(loser)} ends {math.round(lost)} px beyond its canvas and cannot be reached`
+			local message =
+				`{Elements.path(loser)} ends {math.round(lost)} px beyond its canvas and cannot be reached`
 			look.add("scroll", node, message)
 		end
 	end
@@ -297,7 +307,8 @@ return function(engine, Screens, Elements, Pointer)
 		if box.rotation ~= 0 then
 			rect = rectOf(node)
 		end
-		local clip = { left = box.clipLeft, top = box.clipTop, right = box.clipRight, bottom = box.clipBottom }
+		local clip =
+			{ left = box.clipLeft, top = box.clipTop, right = box.clipRight, bottom = box.clipBottom }
 		return intersect(rect, clip)
 	end
 
@@ -308,7 +319,8 @@ return function(engine, Screens, Elements, Pointer)
 				local below = texts[lower]
 				local shared = intersect(above.rect, below.rect)
 				-- Lines of text may touch, and the same text twice is a hand made shadow.
-				local isTouching = shared.right - shared.left > 3 and shared.bottom - shared.top > above.size * 0.3
+				local isTouching = shared.right - shared.left > 3
+					and shared.bottom - shared.top > above.size * 0.3
 				if isTouching and above.content ~= below.content then
 					local isHidden = false
 					for _, solid in solids do
@@ -376,7 +388,8 @@ return function(engine, Screens, Elements, Pointer)
 		for _, button in { bar.menu or false, bar.pill or false } do
 			if button then
 				local left, top = button.x + screen.left, bar.y + screen.top
-				local rect = { left = left, top = top, right = left + button.width, bottom = top + bar.height }
+				local rect =
+					{ left = left, top = top, right = left + button.width, bottom = top + bar.height }
 				table.insert(look.taken, rect)
 			end
 		end

@@ -154,11 +154,11 @@ def bake(mesh, surroundings, finest, tolerance=0.06):
     """Adds baked shadows to a painted mesh and removes what is buried inside other solids.
 
     Edges are cut in half where a shadow bends more between two corners than a straight blend could show: the worst
-    ones first, never into pieces shorter than `finest`, and only until the mesh has grown by about half.
+    ones first, never into pieces shorter than `finest`, and only until the mesh has grown by a quarter.
     """
     enclosed, around, buried = surroundings.look(mesh.vertices, mesh.normals)
     mesh = _only(mesh, ~_buried_faces(mesh, buried, surroundings), keep_corners=True)
-    room = 200 + len(mesh.faces) // 2
+    room = max(300, len(mesh.faces) // 4)
     fresh = 0  # corners from this number on are new, only edges that touch them need another look
     while room > 0:
         pairs, numbers = _edges(mesh)

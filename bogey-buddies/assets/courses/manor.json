@@ -1,0 +1,92 @@
+{
+	"format": 1,
+	"id": "manor",
+	"holes": [
+		"manor_1",
+		"manor_2",
+		"manor_3",
+		"manor_4",
+		"manor_5",
+		"manor_6",
+		"manor_7",
+		"manor_8",
+		"manor_9"
+	],
+	"music": "music_manor",
+	"cover": "cover_manor",
+	"name": "Midnight Manor",
+	"tagline": "The ghosts are more afraid than you",
+	"difficulty": 4,
+	"ambience": "manor",
+	"air": "fireflies",
+	"flag": "FF8B3D",
+	"accent": "9FFFD0",
+	"titleFont": "Creepster",
+	"lighting": {
+		"Lighting": {
+			"ClockTime": 0.6,
+			"GeographicLatitude": 28,
+			"Brightness": 2.8,
+			"ExposureCompensation": 0.75,
+			"Ambient": "7A72A6",
+			"OutdoorAmbient": "948CC4",
+			"ColorShift_Top": "101C38",
+			"EnvironmentDiffuseScale": 0.6,
+			"EnvironmentSpecularScale": 0.5,
+			"ShadowSoftness": 0.35
+		},
+		"Atmosphere": {
+			"Density": 0.36,
+			"Offset": 0,
+			"Color": "8A7FC8",
+			"Decay": "4A3F86",
+			"Glare": 0,
+			"Haze": 1.9
+		},
+		"Clouds": {
+			"Cover": 0.5,
+			"Density": 0.4,
+			"Color": "5A5488"
+		},
+		"Bloom": {
+			"Intensity": 0.95,
+			"Size": 30,
+			"Threshold": 1.15
+		},
+		"ColorCorrection": {
+			"Brightness": 0.01,
+			"Contrast": 0.12,
+			"Saturation": 0.06,
+			"TintColor": "E2DEFF"
+		},
+		"SunRays": {
+			"Intensity": 0,
+			"Spread": 0
+		},
+		"Sky": {
+			"StarCount": 1500,
+			"SunAngularSize": 0,
+			"MoonAngularSize": 22
+		},
+		"Terrain": {
+			"WaterColor": "2F6B5A",
+			"WaterTransparency": 0.15,
+			"WaterReflectance": 0.6,
+			"WaterWaveSize": 0.02,
+			"WaterWaveSpeed": 3
+		},
+		"Workspace": {
+			"GlobalWind": [
+				3,
+				0,
+				2
+			]
+		}
+	},
+	"terrainColors": {
+		"LeafyGrass": "4F8268",
+		"Grass": "4F7D5C",
+		"Ground": "7F78AC",
+		"Rock": "4A4078"
+	}
+}

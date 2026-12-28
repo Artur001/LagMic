@@ -195,12 +195,18 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- Small helpers
 
-local function paddingOf(parts: Parts, width: number, height: number, scale: number): (number, number, number, number)
+local function paddingOf(
+	parts: Parts,
+	width: number,
+	height: number,
+	scale: number
+): (number, number, number, number)
 	if not parts.padding then
 		return 0, 0, 0, 0
 	end
 	local props = parts.padding.props
-	local left, right, top, bottom = props.PaddingLeft, props.PaddingRight, props.PaddingTop, props.PaddingBottom
+	local left, right, top, bottom =
+		props.PaddingLeft, props.PaddingRight, props.PaddingTop, props.PaddingBottom
 	return left.Scale * width + left.Offset * scale,
 		right.Scale * width + right.Offset * scale,
 		top.Scale * height + top.Offset * scale,
@@ -316,7 +322,8 @@ local function flexLine(line: { ListItem }, free: number, scale: number, horizon
 		local used = 0
 		for _, item in active do
 			local ratio = if growing then item.grow else item.shrink * item.main
-			local minWidth, maxWidth, minHeight, maxHeight = limitsOf(partsOf(item.node), scale * scaleOf(item.node))
+			local minWidth, maxWidth, minHeight, maxHeight =
+				limitsOf(partsOf(item.node), scale * scaleOf(item.node))
 			local low = if horizontal then minWidth else minHeight
 			local high = if horizontal then maxWidth else maxHeight
 			local wanted = item.main + shared * ratio / total
@@ -383,7 +390,10 @@ local function placeList(
 			{ node = node, main = 0, cross = 0, grow = grow, shrink = shrink, lineAlignment = lineAlignment }
 		measureItem(item)
 		local line = lines[#lines]
-		if not line or (props.Wraps and not autoMain and lineLength + gap + item.main > mainLimit + TOLERANCE) then
+		if
+			not line
+			or (props.Wraps and not autoMain and lineLength + gap + item.main > mainLimit + TOLERANCE)
+		then
 			table.insert(lines, { item })
 			lineLength = item.main
 		else
@@ -555,7 +565,8 @@ local function placeGrid(
 			top = lineHeight - top - cellHeight
 		end
 		local ownScale = scaleOf(node)
-		local width, height = measure(node, innerWidth, innerHeight, scale, cellWidth * ownScale, cellHeight * ownScale)
+		local width, height =
+			measure(node, innerWidth, innerHeight, scale, cellWidth * ownScale, cellHeight * ownScale)
 		-- A constraint can make an element smaller than its cell.
 		result.x[index] = (if autoX then 0 else innerWidth - lineWidth) * factorX
 			+ left
@@ -583,7 +594,8 @@ local function placePages(
 	local props = layout.props
 	local nodes = sortedItems(parts)
 	local horizontal = props.FillDirection.Value == FILL_HORIZONTAL
-	local gap = props.Padding.Scale * (if horizontal then innerWidth else innerHeight) + props.Padding.Offset * scale
+	local gap = props.Padding.Scale * (if horizontal then innerWidth else innerHeight)
+		+ props.Padding.Offset * scale
 	local factorX = ALIGNMENT_FACTOR[props.HorizontalAlignment.Value]
 	local factorY = ALIGNMENT_FACTOR[props.VerticalAlignment.Value]
 	local result: Placement = { x = {}, y = {}, width = {}, height = {} }
@@ -639,16 +651,26 @@ end
 -- Sizes
 
 -- Where the right and bottom edges of freely placed children end up, relative to the content corner.
-local function freeExtent(items: { Node }, innerWidth: number, innerHeight: number, scale: number): (number, number)
+local function freeExtent(
+	items: { Node },
+	innerWidth: number,
+	innerHeight: number,
+	scale: number
+): (number, number)
 	local right, bottom = 0, 0
 	for _, item in items do
 		local props = item.props
 		if props.Visible then
 			local width, height = measure(item, innerWidth, innerHeight, scale)
 			local position, anchor = props.Position, props.AnchorPoint
-			right = math.max(right, position.X.Scale * innerWidth + position.X.Offset * scale + (1 - anchor.X) * width)
-			bottom =
-				math.max(bottom, position.Y.Scale * innerHeight + position.Y.Offset * scale + (1 - anchor.Y) * height)
+			right = math.max(
+				right,
+				position.X.Scale * innerWidth + position.X.Offset * scale + (1 - anchor.X) * width
+			)
+			bottom = math.max(
+				bottom,
+				position.Y.Scale * innerHeight + position.Y.Offset * scale + (1 - anchor.Y) * height
+			)
 		end
 	end
 	return right, bottom
@@ -829,7 +851,8 @@ local function scrollOf(
 	local windowWidth, windowHeight = width, height
 	local showsVertical, showsHorizontal = false, false
 	for _ = 1, 2 do
-		windowWidth = width - (if verticalInset == 2 or (verticalInset == 1 and showsVertical) then thickness else 0)
+		windowWidth = width
+			- (if verticalInset == 2 or (verticalInset == 1 and showsVertical) then thickness else 0)
 		windowHeight = height
 			- (if horizontalInset == 2 or (horizontalInset == 1 and showsHorizontal) then thickness else 0)
 		if automatic ~= 0 then
@@ -964,7 +987,9 @@ function arrangeChildren(node: Node, parts: Parts, box: Box)
 	local innerWidth, innerHeight = box.contentWidth, box.contentHeight
 	local clipLeft, clipTop, clipRight, clipBottom = box.clipLeft, box.clipTop, box.clipRight, box.clipBottom
 	-- A rotated container cannot clip, except a CanvasGroup (its own drawing takes care of that).
-	local clips = node.className == "ScrollingFrame" or node.className == "CanvasGroup" or node.props.ClipsDescendants
+	local clips = node.className == "ScrollingFrame"
+		or node.className == "CanvasGroup"
+		or node.props.ClipsDescendants
 	if clips and box.rotation == 0 then
 		local scroll = box.scroll
 		local clipX, clipY = if scroll then scroll.windowX else box.x, box.y
@@ -981,7 +1006,14 @@ function arrangeChildren(node: Node, parts: Parts, box: Box)
 	end
 	local centerX, centerY = box.x + box.width / 2, box.y + box.height / 2
 
-	local function place(child: Node, left: number, top: number, width: number, height: number, ownRotation: number)
+	local function place(
+		child: Node,
+		left: number,
+		top: number,
+		width: number,
+		height: number,
+		ownRotation: number
+	)
 		local childX, childY = box.contentX + left, box.contentY + top
 		if rotation ~= 0 then
 			-- Children turn around the middle of the parent together with it.
@@ -1024,7 +1056,14 @@ function arrangeChildren(node: Node, parts: Parts, box: Box)
 			placeByLayout(parts, innerWidth, innerHeight, scale, false, false)
 		-- Layouts take over position and rotation of what they place.
 		for index, child in sortedItems(parts) do
-			place(child, placement.x[index], placement.y[index], placement.width[index], placement.height[index], 0)
+			place(
+				child,
+				placement.x[index],
+				placement.y[index],
+				placement.width[index],
+				placement.height[index],
+				0
+			)
 		end
 		for _, child in parts.items do
 			if not child.props.Visible then
@@ -1062,11 +1101,11 @@ function Layout.invalidate(node: Node)
 	local current = node
 	while current do
 		if isInterface(current.className) then
+			current.parts = nil
 			if current.clean == false and current ~= node then
 				return -- everything further up is marked already
 			end
 			current.clean = false
-			current.parts = nil
 			current.measured = nil
 			current.textLayout = nil
 			current.order = nil -- drawing order, kept by whoever paints

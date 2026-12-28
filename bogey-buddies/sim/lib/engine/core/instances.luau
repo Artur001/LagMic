@@ -120,7 +120,8 @@ return function(engine, api, types, signals)
 	engine.onEnterWorld = registerHook("onEnterWorld") -- became a descendant of Workspace
 	engine.onLeaveWorld = registerHook("onLeaveWorld")
 
-	local HOOKS = { "onCreate", "onChanged", "onDestroy", "onEnterGame", "onLeaveGame", "onEnterWorld", "onLeaveWorld" }
+	local HOOKS =
+		{ "onCreate", "onChanged", "onDestroy", "onEnterGame", "onLeaveGame", "onEnterWorld", "onLeaveWorld" }
 
 	-- ------------------------------------------------------------ classes
 
@@ -192,7 +193,10 @@ return function(engine, api, types, signals)
 				writeCapability = writeCapability,
 				readCapability = readCapability,
 				replicated = string.find(flags, "n", 1, true) == nil
-					or (REPLICATED_ANYWAY[className] ~= nil and table.find(REPLICATED_ANYWAY[className], name) ~= nil),
+					or (
+						REPLICATED_ANYWAY[className] ~= nil
+						and table.find(REPLICATED_ANYWAY[className], name) ~= nil
+					),
 				alias = info[5],
 			}
 		elseif kind == "method" then
@@ -205,7 +209,13 @@ return function(engine, api, types, signals)
 				alias = info[5],
 			}
 		end
-		return { kind = kind, name = name, owner = className, capability = if info[2] ~= "" then info[2] else nil, alias = info[3] }
+		return {
+			kind = kind,
+			name = name,
+			owner = className,
+			capability = if info[2] ~= "" then info[2] else nil,
+			alias = info[3],
+		}
 	end
 
 	local function extended(list, more)
@@ -306,8 +316,10 @@ return function(engine, api, types, signals)
 			end
 		end
 		for _, hook in HOOKS do
-			class[hook] =
-				extended(if parent then parent[hook] else nil, if behaviour then behaviour.hooks[hook] else nil)
+			class[hook] = extended(
+				if parent then parent[hook] else nil,
+				if behaviour then behaviour.hooks[hook] else nil
+			)
 		end
 		class.changedPassesValue = class.ancestors.ValueBase == true
 		class.propsMeta = { __index = class.defaults }
@@ -543,7 +555,9 @@ return function(engine, api, types, signals)
 			local kind = member.kind
 			if kind == "property" then
 				if member.readCapability then
-					fail(`The current thread cannot access '{key}' (lacking capability {member.readCapability})`)
+					fail(
+						`The current thread cannot access '{key}' (lacking capability {member.readCapability})`
+					)
 				end
 				if member.get then
 					return member.get(raw.peer, raw.instance)
@@ -589,7 +603,9 @@ return function(engine, api, types, signals)
 				view[key] = signal
 				return signal
 			end
-			fail(`{key} is a callback member of {raw.className}; you can only set the callback value, get is not available`)
+			fail(
+				`{key} is a callback member of {raw.className}; you can only set the callback value, get is not available`
+			)
 		end
 		if type(key) == "string" then
 			local child = findChild(raw, key)
@@ -631,7 +647,9 @@ return function(engine, api, types, signals)
 		local converted, ok = member.convert(value)
 		if not ok then
 			fail(
-				`Unable to assign property {member.name}. {types.describe(member.type)} expected, got {types.describeValue(value)}`
+				`Unable to assign property {member.name}. {types.describe(member.type)} expected, got {types.describeValue(
+					value
+				)}`
 			)
 		end
 		return converted
@@ -647,7 +665,9 @@ return function(engine, api, types, signals)
 			if member.kind == "callback" then
 				return assignCallback(raw, member, value)
 			end
-			fail(`{key} is {if member.kind == "event" then "an event" else "a function"} of {raw.className} and cannot be assigned to`)
+			fail(
+				`{key} is {if member.kind == "event" then "an event" else "a function"} of {raw.className} and cannot be assigned to`
+			)
 		end
 		if member.readOnly then
 			fail(`Unable to assign property {key}. Property is read only`)
@@ -793,7 +813,9 @@ return function(engine, api, types, signals)
 		local newName = if parent then parent.name else "NULL"
 		if raw.destroyed or raw.parentLocked then
 			local current = if raw.parent then raw.parent.name else "NULL"
-			fail(`The Parent property of {raw.name} is locked, current parent: {current}, new parent {newName}`)
+			fail(
+				`The Parent property of {raw.name} is locked, current parent: {current}, new parent {newName}`
+			)
 		end
 		if parent then
 			if parent.peer ~= raw.peer then
@@ -805,7 +827,9 @@ return function(engine, api, types, signals)
 			local ancestor = parent.parent
 			while ancestor do
 				if ancestor == raw then
-					fail(`Attempt to set parent of {raw.name} to {newName} would result in circular reference`)
+					fail(
+						`Attempt to set parent of {raw.name} to {newName} would result in circular reference`
+					)
 				end
 				ancestor = ancestor.parent
 			end
@@ -921,6 +945,21 @@ return function(engine, api, types, signals)
 
 	-- ------------------------------------------------------------ for scripts
 
+	-- Objects that scripts create are called like their class, with these exceptions.
+	local USUAL_NAMES = {
+		BindableEvent = "Event",
+		BindableFunction = "Function",
+		BlockMesh = "Mesh",
+		SpecialMesh = "Mesh",
+		TrussPart = "Truss",
+		WedgePart = "Wedge",
+	}
+	for _, kind in
+		{ "Bool", "BrickColor", "CFrame", "Color3", "Int", "Number", "Object", "Ray", "String", "Vector3" }
+	do
+		USUAL_NAMES[kind .. "Value"] = "Value"
+	end
+
 	-- Instance.new(className, parent)
 	function Instances.scriptNew(peer, className, parent)
 		if type(className) ~= "string" then
@@ -934,6 +973,11 @@ return function(engine, api, types, signals)
 			fail(`invalid argument #2 to 'new' (Instance expected, got {typeof(parent)})`)
 		end
 		local raw = Instances.create(peer, className)
+		local name = USUAL_NAMES[className]
+		if name then
+			raw.name = name
+			raw.view.Name = name
+		end
 		if parent then
 			writeParent(raw, parent[RAW])
 		end

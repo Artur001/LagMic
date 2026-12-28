@@ -66,7 +66,13 @@ return function(engine, Elements, Devices, Pointer, Typing)
 				while node and not told[node] do
 					told[node] = true
 					if engine.isA(node.instance, "GuiBase2d") then
-						engine.fire(node.instance, "SelectionChanged", node.instance == selected, before, selected)
+						engine.fire(
+							node.instance,
+							"SelectionChanged",
+							node.instance == selected,
+							before,
+							selected
+						)
 					end
 					node = node.parent
 				end
@@ -80,7 +86,9 @@ return function(engine, Elements, Devices, Pointer, Typing)
 	local function isInReach(node): boolean
 		local current = node
 		while current and current.className ~= "PlayerGui" do
-			if (current == node or current.className == "ScrollingFrame") and Elements.visiblePart(current) then
+			if
+				(current == node or current.className == "ScrollingFrame") and Elements.visiblePart(current)
+			then
 				return true
 			end
 			current = current.parent
@@ -164,7 +172,8 @@ return function(engine, Elements, Devices, Pointer, Typing)
 		while frame and frame.className ~= "PlayerGui" do
 			if frame.className == "ScrollingFrame" and Elements.boxOf(node) and frame.box then
 				local box, window = node.box, frame.box
-				local right, bottom = window.x + window.scroll.windowWidth, window.y + window.scroll.windowHeight
+				local right, bottom =
+					window.x + window.scroll.windowWidth, window.y + window.scroll.windowHeight
 				local x = math.max(0, box.x + box.width - right) + math.min(0, box.x - window.x)
 				local y = math.max(0, box.y + box.height - bottom) + math.min(0, box.y - window.y)
 				if x ~= 0 or y ~= 0 then

@@ -121,15 +121,19 @@ class Relief:
             for loop in (piece.exterior, *piece.interiors):
                 self.seam(LineString(loop.coords) if inside is None else loop.intersection(inside), **thread)
 
-    def rope(self, radius, width, color, level, strands=132):
-        """The thick thread border of a stitched badge."""
+    def rope(self, radius, width, color, level, strands=132, stripe=None):
+        """The thick thread border of a stitched badge, with a second colour wound in if `stripe` is given."""
         away, angle = np.hypot(self.x, self.y), np.arctan2(self.y, self.x)
         across = (away - radius) / (width / 2)
         cover = smoothstep(1 + 1 / (self.unit * width), 1 - 1 / (self.unit * width), np.abs(across))
         groove = np.abs(np.sin(strands / 2 * angle + 0.9 * across)) ** 0.7
         body = np.sqrt(np.clip(1 - across**2, 0, 1))
         self.height = np.where(cover > 0.5, level + width * (0.5 * body + 0.09 * groove), self.height)
-        self.color = mix(self.color, rgb(color) * (0.8 + 0.2 * groove)[..., None], cover[..., None])
+        thread = rgb(color)
+        if stripe:
+            wound = np.sin(strands / 12 * angle + 0.15 * across)
+            thread = np.where((wound > 0)[..., None], thread, rgb(stripe))
+        self.color = mix(self.color, thread * (0.8 + 0.2 * groove)[..., None], cover[..., None])
         self.gloss = mix(self.gloss, 0.16, cover)
         self.alpha = np.maximum(self.alpha, cover)
 

@@ -164,7 +164,9 @@ function Paint.contains(node: Node, x: number, y: number): boolean
 		return true
 	end
 	local isLeft, isTop = localX < box.width / 2, localY < box.height / 2
-	local radius = if isTop then (if isLeft then radii[1] else radii[2]) else (if isLeft then radii[4] else radii[3])
+	local radius = if isTop
+		then (if isLeft then radii[1] else radii[2])
+		else (if isLeft then radii[4] else radii[3])
 	local insideX = radius - (if isLeft then localX else box.width - localX)
 	local insideY = radius - (if isTop then localY else box.height - localY)
 	return insideX <= 0 or insideY <= 0 or insideX * insideX + insideY * insideY <= radius * radius
@@ -312,7 +314,10 @@ local function describeStrokeMarkup(stroke: any): any
 		color = hexOfMarkup(stroke.color or { 0, 0, 0 }),
 		transparency = stroke.transparency or 0,
 		thickness = stroke.thickness or 1,
-		join = if stroke.joins == "miter" then "Miter" elseif stroke.joins == "bevel" then "Bevel" else "Round",
+		join = if stroke.joins == "miter"
+			then "Miter"
+			elseif stroke.joins == "bevel" then "Bevel"
+			else "Round",
 	}
 end
 
@@ -482,7 +487,11 @@ local function describe(entry: Entry, shiftX: number, shiftY: number): any
 	local borders, glyphStrokes = strokesOf(node, box, textSize)
 	local background = props.BackgroundColor3
 	local hasPicture = className == "ImageButton" and props.ImageContent.Uri
-	if props.AutoButtonColor and not hasPicture and (state == GUI_STATE_HOVER or state == GUI_STATE_PRESS) then
+	if
+		props.AutoButtonColor
+		and not hasPicture
+		and (state == GUI_STATE_HOVER or state == GUI_STATE_PRESS)
+	then
 		background = darker(background)
 	end
 	local corners = cornersOf(node, box)

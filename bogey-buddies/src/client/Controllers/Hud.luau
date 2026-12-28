@@ -1,0 +1,368 @@
+--!strict
+--[[
+	What is on the screen while a hole is played. The parts are in UI/Hud; this file decides what they
+	show. Nothing here ever covers the ball: big things stay at the top, buttons in the lower corners,
+	and everything fades while the player aims.
+]]
+
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local UI = script.Parent.Parent.UI
+local Actions = require(UI.Hud.Actions)
+local Announcer = require(UI.Hud.Announcer)
+local Camera = require(script.Parent.Camera)
+local Feed = require(UI.Hud.Feed)
+local Frame = require(script.Parent.Parent.Frame)
+local HoleSim = require(ReplicatedStorage.Shared.Netcode.HoleSim)
+local Holes = require(script.Parent.Holes)
+local Kit = require(UI.Kit)
+local Racer = require(UI.Racer)
+local Ranking = require(UI.Hud.Ranking)
+local Rules = require(ReplicatedStorage.Shared.Rules)
+local Settings = require(script.Parent.Settings)
+local State = require(script.Parent.State)
+local Strip = require(UI.Hud.Strip)
+local Toasts = require(script.Parent.Toasts)
+local Watching = require(UI.Hud.Watching)
+local others = require(UI.Others)
+
+local Hud = {}
+
+local ORDER = 10
+local AIMING = 0.35 -- how much of the screen's furniture is left while the player aims
+local INTRO_WINDOW = 8 -- seconds after the start of a hole in which it is still introduced
+local REACT_PAUSE = 1
+
+local screen: Kit.Screen
+local strip: Strip.Strip
+local ranking: Ranking.Ranking
+local actions: Actions.Actions
+local feed: Feed.Feed
+local watching: Watching.Watching
+local announcer: Announcer.Announcer
+
+local stale = true -- something changed that the screen shows
+local lastStatus: string? = nil
+local lastReaction = 0
+
+-- What the player does ---------------------------------------------------------
+
+local function openMenu()
+	local menu = others("Menu")
+	if menu then
+		menu.toggle()
+	end
+end
+
+local function openScores()
+	local scores = others("Scores")
+	if scores then
+		scores.toggle()
+	end
+end
+
+local function react(kind: string)
+	local time = os.clock()
+	if time - lastReaction > REACT_PAUSE then
+		lastReaction = time
+		State.act("React", kind)
+	end
+end
+
+local function useItem()
+	if State.mine("Status") == "Playing" and (State.mine("Item") or "") ~= "" then
+		actions.itemUsed()
+		State.act("UseItem", HoleSim.packYaw(Camera.direction()))
+	end
+end
+
+local function onKey(key: Enum.KeyCode)
+	local phase = State.get("Phase")
+	if key == Enum.KeyCode.M or key == Enum.KeyCode.DPadDown then
+		openMenu()
+	elseif phase == "Play" or phase == "HoleResult" then
+		if key == Enum.KeyCode.G or key == Enum.KeyCode.DPadUp then
+			actions.toggleReactions()
+		elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonR2 then
+			useItem()
+		elseif key.Value >= Enum.KeyCode.One.Value then
+			local kind = actions.reactions[key.Value - Enum.KeyCode.One.Value + 1]
+			if kind then
+				react(kind)
+			end
+		end
+	end
+end
+
+-- What the screen shows ----------------------------------------------------------
+
+local function refresh()
+	local phase = State.get("Phase")
+	local me = State.me()
+	local status = me and me:GetAttribute("Status")
+	local onHole = Holes.current ~= nil and (phase == "Play" or phase == "HoleResult")
+	screen.gui.Enabled = onHole
+	strip.pill.Visible = onHole
+	if not onHole then
+		return
+	end
+	local playing = phase == "Play" and status == "Playing"
+	local strokes: number = if me then (me:GetAttribute("Strokes") :: number?) or 0 else 0
+	strip.setStrokes(if status == "Waiting" then nil else strokes)
+
+	local several = #State.records() > 1
+	ranking.gui.Visible = several and phase == "Play"
+	if several then
+		ranking.update()
+	end
+
+	local solo = playing and State.alone()
+	-- On a phone the score card needs the place of the buttons.
+	local scores = others("Scores")
+	actions.show({
+		putBack = playing,
+		canPutBack = strokes > 0,
+		look = phase == "Play",
+		looking = Camera.mode == "Free",
+		react = not (Kit.display.isCompact() and scores ~= nil and scores.isShown()),
+		alone = solo,
+	})
+	local seen = if not playing
+			and phase == "Play"
+			and Camera.mode == "Watch"
+			and Camera.watching
+		then State.record(Camera.watching)
+		else nil
+	local active = 0
+	for _, record in State.records() do
+		active += if record:GetAttribute("Status") == "Playing" then 1 else 0
+	end
+	watching.show(seen, active > 1, phase == "Play" and status == "Waiting")
+	-- The feed shares its corner with "restart" and "skip".
+	feed.lift(if solo then 56 else 0)
+end
+
+local function introduce(hole: Holes.Hole)
+	local number = State.get("HoleNumber") or 1
+	strip.setHole(number, hole.doc.name, hole.doc.par)
+	Kit.setAccent(Color3.fromHex(hole.course.accent))
+	if State.get("Phase") == "Play" and State.now() - hole.epoch < INTRO_WINDOW then
+		announcer.intro(number, hole.doc.name, hole.doc.par, hole.doc.hint)
+	end
+end
+
+local ENDINGS: { [string]: { string } } = {
+	Limit = { "Good try!", "No strokes left. The next hole is yours!" },
+	TimeUp = { "Time is up!", "The next hole is a new chance." },
+	Skipped = { "Skipped", "On to the next hole!" },
+}
+
+local function plural(strokes: number): string
+	return if strokes == 1 then "1 stroke" else `{strokes} strokes`
+end
+
+-- The own round on this hole is over: the server says so.
+local function showResult(record: State.Record, status: string)
+	local hole = Holes.current
+	if not hole then
+		return
+	elseif status ~= "Holed" then
+		local ending = ENDINGS[status]
+		announcer.result({ title = ending[1], text = ending[2], mood = "fine" })
+		return
+	end
+	local par = hole.doc.par
+	local strokes = record:GetAttribute("Strokes") :: number? or 1
+	local mode = Racer.mode()
+	local text = `{plural(strokes)} · Par {par}`
+	if mode.scoring == "Time" then
+		local score = Rules.unpackCard(record:GetAttribute("Card") :: string? or "")[State.get("HoleNumber")]
+		if score then
+			text = `{Rules.format(mode, score.score)} seconds · {plural(strokes)}`
+		end
+	end
+	announcer.result({
+		title = `{Rules.strokeName(strokes, par)}!`,
+		text = text,
+		mood = if strokes == 1
+			then "ace"
+			elseif strokes < par then "great"
+			elseif strokes == par then "good"
+			else "fine",
+	})
+end
+
+local function tellOthers(record: State.Record, status: string)
+	local hole = Holes.current
+	if not hole or State.get("Phase") ~= "Play" then
+		return
+	elseif status == "Holed" then
+		local strokes = record:GetAttribute("Strokes") :: number? or 1
+		feed.add(record, Rules.strokeName(strokes, hole.doc.par), if strokes == 1 then "star" else nil)
+	elseif status == "Limit" then
+		feed.add(record, "No strokes left")
+	end
+end
+
+local function onRacerChanged(record: State.Record, attribute: string)
+	stale = true
+	local mine = Racer.isMe(record)
+	if attribute == "Status" then
+		local status = record:GetAttribute("Status") :: string? or ""
+		local over = status ~= "Playing" and status ~= "Waiting"
+		if mine then
+			if over and lastStatus == "Playing" then
+				showResult(record, status)
+			end
+			lastStatus = status
+		elseif over then
+			tellOthers(record, status)
+		end
+	elseif attribute == "Item" and mine then
+		local id = record:GetAttribute("Item") :: string? or ""
+		local list = ReplicatedStorage.Shared:FindFirstChild("Items")
+		local items: any = if list then (require :: any)(list) else {}
+		local item = items[id]
+		actions.setItem(item and { name = item.name, icon = item.icon, text = item.text })
+	end
+end
+
+local function onReward(payload: any)
+	local phase = State.get("Phase")
+	if phase ~= "Play" and phase ~= "HoleResult" then
+		return -- the podium shows these
+	end
+	local coins = payload.coins or 0
+	if coins > 0 and not announcer.coins(coins) then
+		-- The ribbon may come a moment after the coins.
+		task.wait(0.3)
+		if not announcer.coins(coins) then
+			Toasts.show(`+{coins} coins`, "coin", "good")
+		end
+	end
+	if payload.level then
+		Toasts.show(`You are level {payload.level} now!`, "star", "good")
+	end
+end
+
+local function everyFrame()
+	local controls = others("Controls")
+	local aiming = controls ~= nil and controls.aiming == true
+	if aiming ~= Hud.calm then
+		Hud.calm = aiming
+		if aiming then
+			announcer.hideIntro()
+			actions.toggleReactions(false)
+		end
+		Kit.fade(screen.root, if aiming then AIMING else 1)
+		Kit.fade(strip.pill, if aiming then AIMING else 1)
+		Kit.fade(strip.menu.gui, if aiming then AIMING else 1)
+	end
+	local left = if State.get("Phase") == "Play" then State.timeLeft() else nil
+	strip.setClock(if left then math.ceil(left) else nil)
+	if stale then
+		stale = false
+		refresh()
+	end
+end
+
+-- Roblox's own player list would open together with the score card.
+local function hideRobloxParts()
+	for _, part in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health } do
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, part, false)
+	end
+end
+
+Hud.calm = false -- the player aims, everything is faded
+
+-- The card of a hole or the ribbon with a result is on the screen.
+function Hud.announcing(): boolean
+	return announcer ~= nil and announcer.busy()
+end
+
+function Hud.start()
+	hideRobloxParts()
+	-- The View button opens the score card instead of selecting something on the screen.
+	GuiService.AutoSelectGuiEnabled = false
+
+	screen = Kit.screen("Hud", ORDER)
+	screen.gui.Enabled = false
+	strip = Strip.new(openMenu)
+	strip.pill.Visible = false
+	ranking = Ranking.new(screen.root, openScores)
+	feed = Feed.new(screen.root)
+	watching = Watching.new(screen.root, function(step: number)
+		Camera.next(step)
+	end)
+	announcer = Announcer.new(Kit.screen("HudNews", ORDER + 2).root)
+	actions = Actions.new(screen.root, {
+		putBack = function()
+			State.act("Reset")
+		end,
+		look = function()
+			Camera.free()
+		end,
+		react = react,
+		restart = function()
+			State.act("Restart")
+		end,
+		skip = function()
+			State.act("Skip")
+		end,
+		useItem = useItem,
+	})
+
+	local function touch()
+		stale = true
+	end
+	State.racerAdded:connect(touch)
+	State.racerRemoved:connect(touch)
+	State.racerChanged:connect(onRacerChanged)
+	Camera.changed:connect(touch)
+	local scores = others("Scores")
+	if scores then
+		scores.changed:connect(touch)
+	end
+	for _, name in { "Mode", "HoleNumber", "HoleCount" } do
+		State.watch(name, touch)
+	end
+	State.watch("Phase", function(phase)
+		stale = true
+		if phase == "Podium" then
+			announcer.clear()
+			feed.clear()
+		end
+	end)
+	State.told:connect(function(name: string, payload: any)
+		if name == "Reward" and type(payload) == "table" then
+			onReward(payload)
+		end
+	end)
+	Holes.opened:connect(function(hole)
+		stale = true
+		introduce(hole)
+	end)
+	if Holes.current then
+		introduce(Holes.current)
+	end
+	local me = State.me()
+	if me then
+		lastStatus = me:GetAttribute("Status") :: string?
+		onRacerChanged(me, "Item")
+	end
+	Settings.watch("leftHanded", function(left)
+		actions.mirror(left == true)
+		feed.mirror(left == true)
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed then
+			onKey(input.KeyCode)
+		end
+	end)
+	Frame.on("Overlay", everyFrame)
+end
+
+return Hud

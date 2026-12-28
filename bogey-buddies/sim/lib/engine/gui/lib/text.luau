@@ -29,6 +29,7 @@ type Word = {
 export type Prepared = {
 	content: string, -- the text without tags
 	problem: string?, -- what is wrong with the markup
+	unknownFonts: { string }, -- families that do not exist
 	words: { Word },
 }
 export type Settings = {
@@ -88,7 +89,12 @@ local function breaksAnywhere(code: number): boolean
 	return (code >= 0x2E80 and code <= 0xD7FF) or (code >= 0xF900 and code <= 0xFAFF) or code >= 0x1F000
 end
 
-local function resolveStyle(baseFamily: string, baseWeight: number, baseItalic: boolean, markup: Overrides): Style
+local function resolveStyle(
+	baseFamily: string,
+	baseWeight: number,
+	baseItalic: boolean,
+	markup: Overrides
+): Style
 	local family, weight, italic = baseFamily, baseWeight, baseItalic
 	if markup.face then
 		local faceFamily, faceWeight, faceItalic = Fonts.fromEnumName(markup.face)
@@ -217,12 +223,18 @@ function Text.prepare(text: string, rich: boolean, family: string, weight: numbe
 	end
 	local usedRuns = runs or { { text = text, style = {} } }
 	local parts = {}
+	local unknownFonts = {}
 	for index, run in usedRuns do
 		parts[index] = run.text
+		local face = resolveStyle(family, weight, italic, run.style).face
+		if not face.known and not table.find(unknownFonts, face.wanted) then
+			table.insert(unknownFonts, face.wanted)
+		end
 	end
 	prepared = {
 		content = table.concat(parts),
 		problem = problem,
+		unknownFonts = unknownFonts,
 		words = buildWords(usedRuns, family, weight, italic),
 	}
 	if cacheCount > 4000 then
@@ -235,7 +247,8 @@ end
 
 -- Walks through the words and calls the optional collectors; both measuring and drawing use it so they always agree.
 local function flow(prepared: Prepared, settings: Settings, lines: { Line }?): (number, number, boolean)
-	local size, zoom, lineHeight, limit = settings.size, settings.zoom, settings.lineHeight, settings.wrapWidth
+	local size, zoom, lineHeight, limit =
+		settings.size, settings.zoom, settings.lineHeight, settings.wrapWidth
 	local widest, bottom, splitWord = 0, 0, false
 	local width, tallest, isEmpty = 0, 0, true
 	local startedByWrap = false
@@ -398,7 +411,9 @@ local function shorten(line: Line, room: number, settings: Settings, wholeWords:
 		local lastSpace = string.match(last.text, "^.*() ")
 		if lastSpace then
 			local tail = string.sub(last.text, lastSpace)
-			local width = Fonts.width(last.style.face, tail) * last.style.sizeFactor * pieceSize(last, settings)
+			local width = Fonts.width(last.style.face, tail)
+				* last.style.sizeFactor
+				* pieceSize(last, settings)
 			last.text = string.sub(last.text, 1, lastSpace - 1)
 			last.width -= width
 			line.width -= width

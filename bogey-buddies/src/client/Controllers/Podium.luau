@@ -1,0 +1,840 @@
+--!strict
+--[[
+	The end of a match on one screen: who won, what the player got for it, and the vote for the next
+	course. Behind it the winners stand on the podium. Nobody has to press anything; the next match
+	starts by itself.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local UI = script.Parent.Parent.UI
+local Content = require(ReplicatedStorage.Shared.Content)
+local CoursePicture = require(UI.CoursePicture)
+local Frame = require(script.Parent.Parent.Frame)
+local Kit = require(UI.Kit)
+local Modes = require(ReplicatedStorage.Shared.Modes)
+local Racer = require(UI.Racer)
+local Rules = require(ReplicatedStorage.Shared.Rules)
+local Scores = require(script.Parent.Scores)
+local State = require(script.Parent.State)
+local Toasts = require(script.Parent.Toasts)
+
+local make = Kit.make
+
+local Podium = {}
+
+local ORDER = 18 -- below the score card, which can be opened on top of it
+local LEVEL_LATER = 1.2 -- the bar grows when the coins are counted
+local WINNERS_FIRST = 1.6 -- seconds in which only the podium is to be seen
+local RESULT_WIDTH, RESULT_HEIGHT = 252, 306
+local CARD_WIDTH, CARD_GAP = 146, 10
+local PICTURE, CARD_HEIGHT = 74, 142
+local EDGE, BOTTOM = 12, 20
+local FINGER = 46
+local VOTE_WIDTH = 3 * CARD_WIDTH + 2 * CARD_GAP
+local NEEDED_WIDTH = RESULT_WIDTH + VOTE_WIDTH + 14
+local MOST_REASONS = 4 -- lines about where the coins come from
+local FACES = 6 -- small avatars on a vote card
+
+type Card = {
+	index: number,
+	gui: TextButton,
+	inner: Frame, -- everything that turns over
+	front: Frame,
+	outline: UIStroke,
+	check: Kit.Icon,
+	faces: { any },
+	more: TextLabel,
+	course: string,
+	mode: string,
+}
+type Reward = {
+	coins: number,
+	reasons: { { text: string, coins: number } },
+	medal: string?,
+}
+-- Everything that exists while the podium is on the screen.
+type Show = {
+	screen: Kit.Screen,
+	sheet: Frame,
+	scale: UIScale,
+	title: Frame,
+	cards: { Card },
+	heading: TextLabel,
+	clock: TextLabel,
+	vote: Frame,
+	result: Frame,
+	scoreCard: Kit.Button,
+	lines: Frame,
+	coins: Kit.Price,
+	medal: Kit.Chip,
+	level: TextLabel,
+	bar: Kit.Progress,
+	walk: Kit.Button?, -- touch only: clears the way for the thumbs
+	walking: boolean,
+	oldHole: string, -- what NextHoleId was at first: after a match that was cut short, a hole of that match
+	shownXp: number?, -- what the level bar shows
+	arrived: boolean, -- the panels are on the screen
+	decided: boolean,
+	leave: (() -> ())?, -- ends the selection of a gamepad
+}
+
+local show: Show? = nil
+local xp: number? = nil -- from the saved profile
+local reward: Reward? = nil -- of the match that just ended
+
+-- The own result -----------------------------------------------------------------
+
+local ORDINALS = { "1st", "2nd", "3rd" }
+local function ordinal(place: number): string
+	return ORDINALS[place] or `{place}th`
+end
+
+-- Lets the bar grow from what it shows to what the player has now.
+local function showLevel(current: Show)
+	local after = xp
+	if not after or not current.arrived then
+		return -- the panel is not on the screen yet, or nothing is known
+	end
+	local before = current.shownXp or after
+	current.shownXp = after
+	current.bar.gui.Visible = true
+	local oldLevel, oldPart, oldNeed = Rules.level(before)
+	local level, part, need = Rules.level(after)
+	current.level.Text = `Level {oldLevel}`
+	current.bar.set(oldPart / oldNeed, true)
+	if level > oldLevel then
+		current.bar.set(1)
+		task.wait(0.7)
+		if show ~= current then
+			return
+		end
+		current.level.Text = `Level {level}`
+		Kit.pop(current.level, 1.4)
+		Kit.sound("level_up")
+		current.bar.set(0, true)
+	end
+	current.bar.set(part / need)
+end
+
+local function showReward(current: Show)
+	local got = reward
+	if not got then
+		return
+	end
+	for _, child in current.lines:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	local reasons = table.clone(got.reasons)
+	if #reasons > MOST_REASONS then
+		local rest = 0
+		for index = MOST_REASONS, #reasons do
+			rest += reasons[index].coins
+		end
+		reasons = table.move(reasons, 1, MOST_REASONS - 1, 1, {})
+		table.insert(reasons, { text = "And some more", coins = rest })
+	end
+	for index, reason in reasons do
+		make("Frame", {
+			LayoutOrder = index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 18),
+			Parent = current.lines,
+		}, {
+			Kit.text("body", reason.text, {
+				TextSize = 14,
+				TextColor3 = Kit.theme.muted,
+				Size = UDim2.new(1, -46, 1, 0),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}),
+			Kit.text("strong", `+{reason.coins}`, {
+				TextSize = 14,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 44, 1, 0),
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}),
+		})
+	end
+	if got.medal then
+		current.medal.gui.Visible = true
+		current.medal.setIcon(`medal_{got.medal}`)
+		current.medal.setText(`{string.upper(string.sub(got.medal, 1, 1))}{string.sub(got.medal, 2)} medal`)
+	end
+	current.coins.gui.Visible = true
+	Kit.sound("coin")
+	Kit.count(current.coins.label, 0, got.coins, 1.2, function(value: number)
+		return `+{value}`
+	end)
+end
+
+local function newResult(parent: Instance): (Frame, any)
+	local me = State.me()
+	local place = me and me:GetAttribute("Place") :: number? or 0
+	local several = #State.records() > 1
+	local mode = Racer.mode()
+	local panel = Kit.panel({
+		padding = 14,
+		props = { Name = "MyResult", Size = UDim2.fromOffset(RESULT_WIDTH, RESULT_HEIGHT), Parent = parent },
+	})
+	local body = panel.body
+	Kit.text(
+		"title",
+		if place == 0 then "Welcome!" elseif several then `{ordinal(place)} place` else "Well played!",
+		{
+			Name = "Place",
+			TextSize = 25,
+			Parent = body,
+		}
+	)
+	local total = me and me:GetAttribute("Total") :: number? or 0
+	local summary = ""
+	if place > 0 and me then
+		summary = if mode.scoring == "Time"
+			then `{Rules.format(mode, total)} in total`
+			else `{total} strokes · {Racer.standing(me, mode)}`
+	end
+	Kit.text("strong", summary, {
+		Name = "Summary",
+		TextSize = 15,
+		TextColor3 = Kit.theme.muted,
+		Position = UDim2.fromOffset(0, 34),
+		Parent = body,
+	})
+	local card = Kit.button({
+		icon = "strokes",
+		round = true,
+		onClick = function()
+			Scores.toggle()
+		end,
+		props = {
+			Name = "ScoreCard",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 2, 0, -2),
+			Parent = body,
+		},
+	})
+	Kit.tooltip(card.gui, "Score card (hold Tab)")
+	local medal = Kit.chip({
+		text = "",
+		icon = "medal_gold",
+		props = { Name = "Medal", Position = UDim2.fromOffset(0, 58), Visible = false, Parent = body },
+	})
+	local lines = make("Frame", {
+		Name = "Reasons",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 92),
+		Size = UDim2.new(1, 0, 0, 80),
+		Parent = body,
+	}, { make("UIListLayout", { Padding = UDim.new(0, 2) }) })
+	local coins = Kit.price(
+		0,
+		{ Name = "Coins", Position = UDim2.fromOffset(0, 178), Visible = false, Parent = body },
+		28
+	)
+	local level = Kit.text("title", "", {
+		Name = "Level",
+		TextSize = 16,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -22),
+		Parent = body,
+	})
+	local bar = Kit.progress({
+		props = {
+			Name = "LevelBar",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 16),
+			Parent = body,
+		},
+	})
+	return panel.gui,
+		{ scoreCard = card, lines = lines, coins = coins, medal = medal, level = level, bar = bar }
+end
+
+-- The vote -------------------------------------------------------------------------
+
+local function isHost(): boolean
+	return State.get("HostId") == game:GetService("Players").LocalPlayer.UserId
+end
+
+local function choose(card: Card)
+	local current = show
+	if not current or current.decided then
+		return
+	elseif State.get("Voting") then
+		if State.mine("Vote") ~= card.index then
+			Kit.sound("vote")
+			State.act("Vote", card.index)
+		end
+		if current.leave then
+			-- The stick moves the avatar again.
+			current.leave()
+			current.leave = nil
+		end
+	elseif isHost() then
+		local ok, problem = State.request("Host", "Next", card.course, card.mode)
+		if not ok then
+			Toasts.show(
+				if type(problem) == "string" then problem else "That did not work, try again.",
+				nil,
+				"bad"
+			)
+		end
+	end
+end
+
+local function newCard(index: number, parent: Instance): Card
+	local courseId = State.get(`Card{index}Course`)
+	local mode = Modes[State.get(`Card{index}Mode`)] or Modes.Classic
+	local course = Content.course(courseId)
+	local gui: TextButton = make("TextButton", {
+		Name = `Card{index}`,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((index - 0.5) * CARD_WIDTH + (index - 1) * CARD_GAP, CARD_HEIGHT / 2),
+		Size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
+		ZIndex = 2,
+		Parent = parent,
+	})
+	local outline = make("UIStroke", {
+		Thickness = 5,
+		BorderStrokePosition = Enum.BorderStrokePosition.Outer,
+		Transparency = 1,
+	})
+	local front = make(
+		"Frame",
+		{ Name = "Front", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 }
+	)
+	local inner = Kit.panel({
+		stitched = false,
+		padding = 0,
+		props = {
+			Name = "Inner",
+			Active = false,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			Parent = gui,
+		},
+	}).gui
+	front.Parent = inner
+	outline.Parent = inner
+	Kit.follow(inner, function(accent)
+		outline.Color = accent.base
+	end)
+	CoursePicture(course, {
+		Size = UDim2.new(1, 0, 0, PICTURE),
+		Parent = front,
+	}, Kit.theme.round)
+	Kit.text("title", course.name, {
+		TextSize = 16,
+		Position = UDim2.fromOffset(10, PICTURE + 6),
+		Size = UDim2.new(1, -20, 0, 20),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = front,
+	})
+	Kit.chip({
+		text = mode.name,
+		icon = mode.icon,
+		size = 14,
+		props = { Name = "Mode", Position = UDim2.fromOffset(8, PICTURE + 31), Parent = front },
+	})
+	local check = Kit.icon("check", { size = 22, colour = Kit.theme.white, cut = Kit.theme.good }, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -8, 0, 8),
+		Visible = false,
+		ZIndex = 6,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Kit.theme.good,
+		Parent = inner,
+	})
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = check.gui })
+	local faces = {}
+	for i = 1, FACES do
+		faces[i] = Kit.avatar(nil, 20, {
+			Position = UDim2.fromOffset(6 + (i - 1) * 18, PICTURE - 24),
+			Visible = false,
+			ZIndex = 4 + i,
+			Parent = front,
+		})
+	end
+	local more = Kit.text("strong", "", {
+		Name = "More",
+		TextSize = 13,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Kit.theme.paper,
+		Position = UDim2.fromOffset(8 + FACES * 18, PICTURE - 24),
+		Size = UDim2.fromOffset(24, 20),
+		ZIndex = 12,
+		Visible = false,
+		Parent = front,
+	})
+	more.AutomaticSize = Enum.AutomaticSize.None
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = more })
+	local card: Card = {
+		index = index,
+		gui = gui,
+		inner = inner,
+		front = front,
+		outline = outline,
+		check = check,
+		faces = faces,
+		more = more,
+		course = courseId,
+		mode = mode.id,
+	}
+	gui.Activated:Connect(function()
+		choose(card)
+	end)
+	Kit.tooltip(gui, mode.tagline)
+	gui.MouseEnter:Connect(function()
+		if show and not show.decided then
+			Kit.spring(inner, { Position = UDim2.new(0.5, 0, 0.5, -5) }, 0.2)
+		end
+	end)
+	gui.MouseLeave:Connect(function()
+		Kit.spring(inner, { Position = UDim2.fromScale(0.5, 0.5) }, 0.2)
+	end)
+	return card
+end
+
+local function headingText(): string
+	if State.get("Voting") then
+		return "Vote for the next course!"
+	elseif isHost() then
+		return "Pick the next course!"
+	end
+	return "The host picks the next course"
+end
+
+local function showVotes(current: Show)
+	local mine = State.mine("Vote")
+	local list = State.records()
+	for index, card in current.cards do
+		card.outline.Transparency = if mine == index
+				or (current.decided and card.outline.Transparency == 0)
+			then 0
+			else 1
+		card.check.gui.Visible = mine == index
+		local count = 0
+		for _, record in list do
+			if record:GetAttribute("Vote") == index then
+				count += 1
+				local face = card.faces[count]
+				if face then
+					face.set(Racer.who(record))
+					if not face.gui.Visible then
+						Kit.appear(face.gui, 0.25)
+					end
+				end
+			end
+		end
+		for i = count + 1, FACES do
+			card.faces[i].gui.Visible = false
+		end
+		card.more.Visible = count > FACES
+		card.more.Text = `+{count - FACES}`
+	end
+end
+
+-- Which card is played next, as soon as that is clear.
+local function winner(current: Show): Card?
+	local won = State.get("Winner") or 0
+	if won > 0 then
+		return current.cards[won]
+	end
+	local nextHole = State.get("NextHoleId") or ""
+	if nextHole ~= "" then
+		local course = Content.hole(nextHole).course
+		for _, card in current.cards do
+			if card.course == course then
+				return card
+			end
+		end
+	end
+	return nil
+end
+
+-- The winning card turns over once and grows, the others step back.
+local function decide(current: Show)
+	local nextHole = State.get("NextHoleId") or ""
+	if current.decided or nextHole == "" or nextHole == current.oldHole then
+		return
+	end
+	current.decided = true
+	local won = winner(current)
+	local nextCourse = Content.course(Content.hole(nextHole).course)
+	current.heading.Text = `Next: {nextCourse.name}!`
+	Kit.pop(current.heading, 1.2)
+	Kit.sound("countdown_go")
+	for _, card in current.cards do
+		if card ~= won then
+			card.outline.Transparency = 1
+			card.check.gui.Visible = false
+			Kit.fade(card.gui, 0.45, 0.3)
+		end
+	end
+	if won then
+		won.gui.ZIndex = 5
+		won.outline.Transparency = 0
+		won.check.gui.Visible = false
+		if not Kit.calm() then
+			won.front.ClipsDescendants = true
+			Kit.tween(
+				won.inner,
+				0.16,
+				{ Size = UDim2.fromScale(0.02, 1) },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+			task.wait(0.17)
+			if show ~= current then
+				return
+			end
+			Kit.spring(won.inner, { Size = UDim2.fromScale(1, 1) }, 0.4)
+		end
+		local scale = make("UIScale", { Parent = won.gui })
+		Kit.spring(scale, { Scale = 1.1 }, 0.4)
+	end
+end
+
+-- Putting it together ------------------------------------------------------------------
+
+local function newTitle(parent: Instance): Frame
+	local best = Racer.sorted()[1]
+	local words = "What a round!"
+	if best and (best:GetAttribute("Place") or 0) == 1 then
+		-- Several people can share the first place.
+		local shared = 0
+		for _, record in State.records() do
+			shared += if record:GetAttribute("Place") == 1 then 1 else 0
+		end
+		words = if shared > 1
+			then "It is a draw!"
+			elseif Racer.isMe(best) and #State.records() > 1 then "You win!"
+			elseif #State.records() > 1 then `{Racer.name(best)} wins!`
+			else words
+	end
+	local label = Kit.text("title", words, {
+		TextSize = if #words > 20 then 22 else 28,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 3,
+	})
+	local gui = make("Frame", {
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(0, 52),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Parent = parent,
+	}, {
+		make("UICorner", { CornerRadius = UDim.new(0, Kit.theme.round) }),
+	})
+	local row = make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 2,
+		Parent = gui,
+	}, {
+		make("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 24) }),
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 10),
+		}),
+		Kit.icon("crown", { size = 28, colour = Kit.theme.ink, plain = true }).gui,
+		label,
+	})
+	row.Name = "Row"
+	Kit.stitch(gui, Kit.theme.darker(Kit.theme.gold, 0.3), 5)
+	gui.BackgroundColor3 = Kit.theme.gold
+	make("UIShadow", {
+		Color = Kit.theme.darker(Kit.theme.gold, 0.45),
+		Offset = UDim2.fromOffset(0, 5),
+		BlurRadius = UDim.new(0, 0),
+		Transparency = 0,
+		Parent = gui,
+	})
+	return gui
+end
+
+-- Everything lies on one sheet that gets as large as the screen allows: small phones have no room for
+-- the normal size, televisions have plenty.
+local function fit(current: Show)
+	local free = current.screen.root.AbsoluteSize / Kit.display.factor
+	if free.X < 1 then
+		return -- not on the screen yet
+	end
+	local top = Kit.display.top
+	local size = math.clamp(
+		math.min((free.X - 2 * EDGE) / NEEDED_WIDTH, (free.Y - top) / (RESULT_HEIGHT + BOTTOM + 4)),
+		0.5,
+		math.clamp(free.Y / 560, 1, 1.35)
+	)
+	current.scale.Scale = size
+	current.sheet.Size = UDim2.fromScale(1 / size, 1 / size)
+	-- Where the panel with the own result takes much of the width, the title goes beside it.
+	local width = free.X / size
+	local middle = if width < 1000 and not current.walking
+		then (EDGE + RESULT_WIDTH + width) / 2
+		else width / 2
+	Kit.spring(current.title, { Position = UDim2.fromOffset(middle, top / size - 2) }, 0.5)
+	-- What a finger has to hit does not get smaller.
+	local finger = math.max(FINGER / size, FINGER)
+	current.scoreCard.gui.Size = UDim2.fromOffset(finger, finger)
+	if current.walk then
+		current.walk.gui.Position = UDim2.fromOffset(middle, top / size + 56)
+		current.walk.gui.Size = UDim2.fromOffset(0, finger)
+	end
+end
+
+-- Where the two panels are: on the screen, or out of the way so that thumbs can walk around.
+local function arrange(current: Show)
+	local walking = current.walking
+	Kit.spring(
+		current.result,
+		{ Position = UDim2.new(0, if walking then -2 * RESULT_WIDTH else EDGE, 1, -BOTTOM) },
+		0.45
+	)
+	Kit.spring(current.vote, {
+		AnchorPoint = Vector2.new(if walking then 0.5 else 1, 1),
+		Position = if walking then UDim2.new(0.5, 0, 1, CARD_HEIGHT - 6) else UDim2.new(1, -EDGE, 1, -BOTTOM),
+	}, 0.45)
+	if current.walk then
+		current.walk.setText(if walking then "Vote" else "Walk around")
+	end
+	fit(current)
+end
+
+local function open()
+	local screen = Kit.screen("Podium", ORDER)
+	local scale = make("UIScale", {})
+	local sheet = make("Frame", {
+		Name = "Sheet",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Parent = screen.root,
+	}, { scale })
+	local title = newTitle(sheet)
+	title.Position = UDim2.new(0.5, 0, 0, -120)
+
+	local result, parts = newResult(sheet)
+	result.AnchorPoint = Vector2.new(0, 1)
+	result.Position = UDim2.new(0, -RESULT_WIDTH - 90, 1, -BOTTOM)
+
+	local vote = make("Frame", {
+		Name = "Vote",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -EDGE, 1, CARD_HEIGHT + 90),
+		Size = UDim2.fromOffset(VOTE_WIDTH, CARD_HEIGHT + 46),
+		Parent = sheet,
+	})
+	local plate = Kit.panel({
+		stitched = false,
+		padding = 0,
+		props = { Name = "Heading", Size = UDim2.new(1, 0, 0, 36), Parent = vote },
+	}).gui
+	local heading = Kit.text("title", headingText(), {
+		TextSize = 18,
+		Position = UDim2.fromOffset(16, 0),
+		Size = UDim2.new(1, -90, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 2,
+		Parent = plate,
+	})
+	local clock = Kit.text("clock", "", {
+		TextSize = 18,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 0),
+		Size = UDim2.new(0, 60, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 2,
+		Parent = plate,
+	})
+	local holder = make("Frame", {
+		Name = "Cards",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.fromOffset(VOTE_WIDTH, CARD_HEIGHT),
+		Parent = vote,
+	})
+	local cards = {}
+	for index = 1, 3 do
+		cards[index] = newCard(index, holder)
+	end
+
+	local current: Show = {
+		screen = screen,
+		sheet = sheet,
+		scale = scale,
+		title = title,
+		cards = cards,
+		heading = heading,
+		clock = clock,
+		vote = vote,
+		result = result,
+		scoreCard = parts.scoreCard,
+		lines = parts.lines,
+		coins = parts.coins,
+		medal = parts.medal,
+		level = parts.level,
+		bar = parts.bar,
+		walk = nil,
+		walking = false,
+		-- Somebody who joins after the vote sees the winner at once.
+		oldHole = if (State.get("Winner") or 0) > 0 then "" else State.get("NextHoleId") or "",
+		shownXp = xp,
+		arrived = false,
+		decided = false,
+		leave = nil,
+	}
+	show = current
+	parts.level.Text = if xp then `Level {(Rules.level(xp))}` else ""
+	parts.bar.gui.Visible = xp ~= nil
+	if xp then
+		local _, part, need = Rules.level(xp)
+		parts.bar.set(part / need, true)
+	end
+
+	fit(current)
+	screen.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fit(current)
+	end)
+	task.wait(WINNERS_FIRST)
+	if show ~= current then
+		return
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		local walk = Kit.button({
+			text = "Walk around",
+			size = "small",
+			onClick = function()
+				current.walking = not current.walking
+				arrange(current)
+			end,
+			props = {
+				Name = "Walk",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Parent = sheet,
+			},
+		})
+		current.walk = walk
+	end
+	arrange(current)
+	if Kit.focus.usesGamepad() then
+		current.leave = Kit.focus.enter(vote, function()
+			if current.leave then
+				current.leave()
+				current.leave = nil
+			end
+		end, cards[2].gui)
+	end
+	task.wait(0.4)
+	if show == current then
+		current.arrived = true
+		showReward(current)
+		showVotes(current)
+		decide(current)
+		task.wait(LEVEL_LATER)
+		if show == current then
+			showLevel(current)
+		end
+	end
+end
+
+local function close()
+	local current = show
+	show = nil
+	if current then
+		if current.leave then
+			current.leave()
+		end
+		current.screen.gui:Destroy()
+	end
+end
+
+function Podium.init()
+	State.told:connect(function(name: string, payload: any)
+		if type(payload) ~= "table" then
+			return
+		elseif name == "Profile" then
+			xp = payload.xp
+			if show then
+				showLevel(show)
+			end
+		elseif name == "Reward" and State.get("Phase") == "Podium" then
+			-- Usually one message; if there are more, they belong together.
+			local sum: Reward = reward or { coins = 0, reasons = {}, medal = nil }
+			sum.coins += payload.coins or 0
+			for _, reason in payload.reasons or {} do
+				table.insert(sum.reasons, reason)
+			end
+			sum.medal = payload.medal or sum.medal
+			reward = sum
+			if show and show.arrived then
+				showReward(show)
+			end
+		end
+	end)
+end
+
+function Podium.start()
+	State.watch("Phase", function(phase)
+		if phase == "Podium" then
+			close()
+			open()
+		else
+			close()
+			reward = nil
+		end
+	end)
+	State.racerChanged:connect(function(_, attribute: string)
+		if show and attribute == "Vote" then
+			showVotes(show)
+		end
+	end)
+	State.racerRemoved:connect(function()
+		if show then
+			showVotes(show)
+		end
+	end)
+	for _, name in { "Winner", "NextHoleId" } do
+		State.watch(name, function()
+			if show then
+				decide(show)
+			end
+		end)
+	end
+	Kit.display.changed:connect(function()
+		if show then
+			fit(show)
+		end
+	end)
+	State.watch("Voting", function()
+		if show and not show.decided then
+			show.heading.Text = headingText()
+		end
+	end)
+	local shownSeconds = -1
+	Frame.on("Overlay", function()
+		if show then
+			local seconds = math.ceil(State.timeLeft() or 0)
+			if seconds ~= shownSeconds then
+				shownSeconds = seconds
+				show.clock.Text = if show.decided then "" else `0:{string.format("%02d", seconds)}`
+				if seconds <= 5 and seconds > 0 and not show.decided then
+					Kit.pop(show.clock, 1.2)
+				end
+			end
+		end
+	end)
+end
+
+return Podium

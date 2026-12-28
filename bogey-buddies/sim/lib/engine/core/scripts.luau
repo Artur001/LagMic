@@ -175,12 +175,13 @@ return function(engine, Instances, scheduler)
 
 		-- Unseeded random numbers still have to repeat from run to run.
 		local mathLibrary = table.clone(math) :: any
-		mathLibrary.random, mathLibrary.randomseed =
-			host.seededMath(math.floor(engine.random() * 2 ^ 31))
+		mathLibrary.random, mathLibrary.randomseed = host.seededMath(math.floor(engine.random() * 2 ^ 31))
 		globals.math = table.freeze(mathLibrary)
 		globals.Random = table.freeze({
 			new = function(seed)
-				return datatypes.Random.new(if seed == nil then math.floor(engine.random() * 2 ^ 31) else seed)
+				return datatypes.Random.new(
+					if seed == nil then math.floor(engine.random() * 2 ^ 31) else seed
+				)
 			end,
 		})
 
@@ -234,7 +235,8 @@ return function(engine, Instances, scheduler)
 		local source = raw.props.Source
 		local env = environment(peer, raw, run)
 		host.markSafeEnv(env)
-		local native = string.find(source, "^%s*%-%-!native") ~= nil or string.find(source, "\n%-%-!native") ~= nil
+		local native = string.find(source, "^%s*%-%-!native") ~= nil
+			or string.find(source, "\n%-%-!native") ~= nil
 		local chunk, message = host.compile(source, `={fullName(raw)}`, env, {
 			native = native,
 			optimize = 2,
@@ -263,7 +265,9 @@ return function(engine, Instances, scheduler)
 		elseif prefix == "@game" then
 			current = peer.game[RAW]
 		else
-			fail(`error requiring module "{path}": require path must start with a valid prefix: ./, ../, or @`)
+			fail(
+				`error requiring module "{path}": require path must start with a valid prefix: ./, ../, or @`
+			)
 		end
 		for index = 2, #parts do
 			local part = parts[index]
@@ -315,7 +319,8 @@ return function(engine, Instances, scheduler)
 		local thread = coroutine.create(function()
 			local results = table.pack(chunk())
 			if results.n ~= 1 then
-				error(`{fullName(raw)}: Module code did not return exactly one value`, 0)
+				module.reason = "Module code did not return exactly one value"
+				error(`{fullName(raw)}: {module.reason}`, 0)
 			end
 			finish(module, "loaded", results[1])
 		end)
@@ -362,7 +367,7 @@ return function(engine, Instances, scheduler)
 			calling.requiring = nil
 		end
 		if module.state == "failed" then
-			fail("Requested module experienced an error while loading")
+			fail(module.reason or "Requested module experienced an error while loading")
 		end
 		return module.value
 	end

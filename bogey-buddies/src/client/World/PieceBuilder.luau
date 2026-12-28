@@ -69,9 +69,12 @@ local function repainted(color: Color3, usual: Color3, tint: Color3?): Color3
 	return Color3.new(math.min(tint.R * shade, 1), math.min(tint.G * shade, 1), math.min(tint.B * shade, 1))
 end
 
+-- Painted shadows must not throw any themselves. They exist as meshes only, see through at the edges.
+local PAINTED_SHADOWS = { shade = true, blob = true }
+
 -- Shadows of small, thin and see-through things cost as much as big ones, and nobody misses them.
-local function castsShadow(part: BasePart): boolean
-	if part.Transparency > 0.3 or part.Material == Enum.Material.Neon then
+local function castsShadow(part: BasePart, look: string): boolean
+	if PAINTED_SHADOWS[look] or part.Transparency > 0.3 or part.Material == Enum.Material.Neon then
 		return false
 	end
 	local size = part.Size
@@ -94,29 +97,59 @@ local function buildPart(row: { any }, paint: Paint, base: CFrame): Part
 	return part
 end
 
--- Sculpted ground. It has no parts, because Roblox terrain stands in for it.
-function PieceBuilder.isLand(piece: ArtTypes.Piece): boolean
+local function hasParts(piece: ArtTypes.Piece): boolean
 	local parts = piece.parts
-	return piece.mesh ~= nil
-		and (parts == nil or #parts == 0)
-		and piece.look ~= "shade"
-		and piece.look ~= "blob"
+	return parts ~= nil and #parts > 0
 end
 
--- Pieces that exist only as a mesh, such as land and soft shadows, are worth showing only with the right picture.
-function PieceBuilder.usesMesh(piece: ArtTypes.Piece, library: ArtLibrary.ArtLibrary): boolean
+-- Sculpted ground. It has no parts, because Roblox terrain stands in for it.
+function PieceBuilder.isLand(piece: ArtTypes.Piece): boolean
+	return string.find(piece.name, "^land") ~= nil and not hasParts(piece) and not PAINTED_SHADOWS[piece.look]
+end
+
+-- Without its picture a soft shadow would be a black plate, and terrain is better than land in a single colour.
+local function usesMesh(piece: ArtTypes.Piece, library: ArtLibrary.ArtLibrary): boolean
 	local mesh = piece.mesh
-	if not mesh or not library:has(mesh) then
-		return false
+	local needsPicture = PAINTED_SHADOWS[piece.look] or PieceBuilder.isLand(piece)
+	return mesh ~= nil and library:has(mesh) and (not needsPicture or library:hasLook(piece.look))
+end
+
+-- The course kit cuts big things into several meshes, "rail", "rail_2" and so on, and gives the parts that stand in for
+-- all of them to one. The pieces of a deck belong together in the same way: the parts of "deck1_felt" show its sand too.
+-- For land the terrain stands in, for shadows nothing.
+local function familyOf(piece: ArtTypes.Piece): string
+	local name = if PieceBuilder.isLand(piece)
+		then "land"
+		elseif PAINTED_SHADOWS[piece.look] then piece.name
+		else string.match(piece.name, "^deck%d+") or string.gsub(piece.name, "_%d+$", "")
+	return `{name} {piece.mover or 0} {piece.decor or 0}`
+end
+
+-- Which pieces can be shown as meshes. Things that belong together are shown one way or the other, never mixed.
+function PieceBuilder.sculpted(
+	pieces: { ArtTypes.Piece },
+	library: ArtLibrary.ArtLibrary
+): { [ArtTypes.Piece]: boolean }
+	local spoiled = {}
+	local standIn = {}
+	for _, piece in pieces do
+		local family = familyOf(piece)
+		standIn[family] = standIn[family] or hasParts(piece) or PieceBuilder.isLand(piece)
+		spoiled[family] = spoiled[family] or not usesMesh(piece, library)
 	end
-	local parts = piece.parts
-	return (parts ~= nil and #parts > 0) or library:hasLook(piece.look)
+	local sculpted = {}
+	for _, piece in pieces do
+		local family = familyOf(piece)
+		sculpted[piece] = usesMesh(piece, library) and not (spoiled[family] and standIn[family])
+	end
+	return sculpted
 end
 
 -- Makes the parts of a piece and hands each one to place(), which puts it somewhere and may take its time.
--- base is the frame of the hole or prop, tint the colour given by whoever placed the prop.
+-- asMesh comes from sculpted(), base is the frame of the hole or prop, tint the colour given by whoever placed the prop.
 function PieceBuilder.build(
 	piece: ArtTypes.Piece,
+	asMesh: boolean,
 	paints: { Paint },
 	base: CFrame,
 	tint: Color3?,
@@ -128,21 +161,24 @@ function PieceBuilder.build(
 	local recolor = if piece.tint then tint else nil
 	local rows: { { any } } = piece.parts or {}
 
-	local function finish(part: BasePart)
-		part.Name = piece.name
-		part.CastShadow = castsShadow(part)
+	-- A sculpted mesh is called what it is called in the art files, parts are called after their piece.
+	local function finish(part: BasePart, name: string)
+		part.Name = name
+		part.CastShadow = castsShadow(part, piece.look)
 		place(part)
 	end
-	if PieceBuilder.usesMesh(piece, library) then
+	if asMesh then
 		local first = rows[1]
 		local plain = if first then repainted(paints[first[11]].color, usual, recolor) else nil
-		finish(library:clone(piece.mesh :: string, at, 1, piece.look, recolor or usual, plain))
+		local mesh = piece.mesh :: string
+		local color = recolor or if piece.color then usual else nil
+		finish(library:clone(mesh, at, 1, piece.look, color, plain), mesh)
 		return
 	end
 	for _, row in rows do
 		local part = buildPart(row, paints[row[11]], at)
 		part.Color = repainted(part.Color, usual, recolor)
-		finish(part)
+		finish(part, piece.name)
 	end
 end
 

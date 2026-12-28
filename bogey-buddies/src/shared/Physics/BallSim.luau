@@ -322,8 +322,10 @@ local function probeFace(f: Face, p: Vector3, reach: number): (number, Vector3)
 		return FAR, UP
 	end
 
-	-- Beside the triangle: the nearest point lies on one of the edges the ball is beyond.
-	local best = reach * reach
+	-- Beside the triangle: the nearest point lies on one of the edges the ball is beyond. A ball on
+	-- the lip counts as standing on the face, so the search goes a little further than `reach`: otherwise it would lose its
+	-- footing for a moment, drop back, and hang there trembling without ever coming to rest.
+	local best = reach * reach / (FACE_COS * FACE_COS)
 	local offset = ZERO
 	if overAB > 0 then
 		local d = fromA - f.ab * clamp(dot(fromA, f.ab) * f.invAB, 0, 1)
@@ -354,6 +356,8 @@ local function probeFace(f: Face, p: Vector3, reach: number): (number, Vector3)
 	local dist = sqrt(best)
 	if height > dist * FACE_COS then
 		return height, normal
+	elseif dist > reach then
+		return FAR, UP
 	end
 	return dist, offset / dist
 end

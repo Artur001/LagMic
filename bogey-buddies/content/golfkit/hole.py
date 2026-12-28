@@ -1,10 +1,11 @@
 """A hole being built: collects collision, scenery and settings, and writes the hole file.
 
 The first half of this class knows the file format (docs/CONTENT_FORMAT.md), the second half is what course authors
-start from: hole.deck(), hole.tube(), hole.island(), hole.finish(). README.md in this folder explains those.
+start from: hole.deck(), hole.island(), hole.stand(), hole.scatter(). README.md in this folder explains those.
 """
 
 import json
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -60,8 +61,14 @@ class Hole:
         self._lights, self._effects, self._sounds = [], [], []
 
         self.decks = []
+        # Things that lead through the air (track.py). Each has `line`, the (n, 3) middle of its floor from tee to cup,
+        # `shape`, what it covers on the ground, and build(), which adds its collision and looks to the hole.
+        self.tracks = []
+        self.links = []  # jumps the path cannot see by itself: (from, to)
+        self.land = None
         self.tee_spot = self.cup_spot = None  # (deck, x, z, ...)
         self._groups = {}
+        self._laid = False
 
     # What the ball can touch ------------------------------------------------------------------------------------------
 
@@ -180,7 +187,12 @@ class Hole:
                 self.solid(s["shape"], s["surface"], frames.to_frame(base @ m), size, s.get("power", 1.0), mover)
 
     def light(self, at, color="FFD9A0", range=16, brightness=1.0, mover=0, decor=0):
-        record = {"at": frames.rounded(at), "color": color.lstrip("#").upper(), "range": range, "brightness": brightness}
+        record = {
+            "at": frames.rounded(at),
+            "color": color.lstrip("#").upper(),
+            "range": range,
+            "brightness": brightness,
+        }
         self._lights.append(self._ride(record, mover, decor))
 
     def effect(self, name, at, scale=1.0, color=None, mover=0, decor=0):
@@ -204,8 +216,19 @@ class Hole:
 
     # Building blocks --------------------------------------------------------------------------------------------------
 
-    def deck(self, y=0.0, rails=True, rail_height=None, surface="Turf", stripes=True, corner=2.0, blend=5.0,
-             thickness=1.6, world=None, **colors):
+    def deck(
+        self,
+        y=0.0,
+        rails=True,
+        rail_height=None,
+        surface="Turf",
+        stripes=True,
+        corner=2.0,
+        blend=5.0,
+        thickness=1.6,
+        world=None,
+        **colors,
+    ):
         """Starts a deck: a floor with rails for lanes and greens, `y` studs high unless its lanes say otherwise.
 
         rails      True for the rails of this world, the name of a style, or None for no rails at all
@@ -221,6 +244,85 @@ class Hole:
         deck = Deck(self, name, y, look, style, rail_height, surface, stripes, corner, blend, thickness)
         self.decks.append(deck)
         return deck
+
+    def connect(self, from_, to):
+        """Tells the path that the ball gets from one point (x, y, z) to another through the air. Portals, cannons and
+        drops from an open edge are found without this."""
+        self.links.append((tuple(from_[:3]), tuple(to[:3])))
+
+    # Land and scenery -------------------------------------------------------------------------------------------------
+
+    def island(self, style=None, margin=12.0, **options):
+        """Puts land under everything drawn so far; from here on lanes are fixed and scenery can be placed. See land.py
+        for the options (shape, ponds, hills, sea ...)."""
+        from .land import Land
+
+        self.lay_out()
+        self.land = Land(self, style or world_named(self.world).land, margin, **options)
+        return self.land
+
+    def ground(self, x, z):
+        """Height of the land at (x, z)."""
+        if self.land is None:
+            raise RuntimeError("call hole.island() before you ask for the height of the ground")
+        return self.land.height_at(x, z)
+
+    def stand(self, prop, x, z, turn=0.0, scale=1.0, up=0.0, **more):
+        """Puts a prop on the land. `turn` is its heading in degrees: 0 looks towards -Z, 90 towards -X. The rest is as
+        for place()."""
+        self.place(prop, (x, self.ground(x, z) + up, z, 0.0, turn, 0.0), scale, **more)
+
+    def scatter(self, props, count, **where):
+        """Strews props over the land, clear of lanes and of the player's view. See Land.scatter for all options."""
+        if self.land is None:
+            raise RuntimeError("call hole.island() before hole.scatter()")
+        return self.land.scatter(props, count, **where)
+
+    def prop_sizes(self):
+        """Every placed prop together with its size at scale 1."""
+        return [(record, get_prop(record["prop"]).size) for record in self._props]
+
+    # Finishing --------------------------------------------------------------------------------------------------------
+
+    def lay_out(self):
+        """Builds all decks and tracks, then finds the way to the cup and a place for the spectators."""
+        if self._laid:
+            return
+        from . import deckmesh, finish
+        from .deckplan import Plan
+
+        if self.tee_spot is None or self.cup_spot is None:
+            raise ValueError("a hole needs a tee and a cup: lane.tee() and lane.cup()")
+        for deck in self.decks:
+            if not deck.areas:
+                raise ValueError(f"{deck.name} is empty: draw a lane or a green on it, or remove it")
+            deck.finished = Plan(deck)
+        for deck in self.decks:
+            deck.finished.roof = any(_passes_below(other, deck) for other in self.decks if other is not deck)
+            deckmesh.build(deck.finished)
+        for track in self.tracks:
+            track.build()
+        deck, x, z, heading = self.tee_spot
+        self.tee = (x, float(deck.height([(x, z)])[0]), z)
+        self.look = (-math.sin(math.radians(heading)), 0.0, -math.cos(math.radians(heading)))
+        deck, x, z = self.cup_spot
+        self.cup = (x, float(deck.height([(x, z)])[0]), z)
+        self._laid = True
+        if not self.path:
+            self.path = finish.find_path(self)
+        self.gallery = tuple(self.gallery or finish.place_gallery(self))
+
+    def finish(self):
+        """Works out what the author did not say. build.py calls this after the hole's function."""
+        from . import finish
+
+        self.lay_out()
+        if self.land is not None:
+            self.land.build()
+        self.place("gallery", self.gallery[:6], solid=False)
+        self.gallery = (*self.gallery[:6], *finish.GALLERY)
+        if not self.flyover:
+            self.flyover = finish.plan_flyover(self)
 
     # Output -----------------------------------------------------------------------------------------------------------
 
@@ -264,7 +366,14 @@ class Hole:
 
     def to_dict(self):
         self._settle()
-        doc = {"format": 1, "id": self.id, "course": self.course, "index": self.index, "name": self.name, "par": self.par}
+        doc = {
+            "format": 1,
+            "id": self.id,
+            "course": self.course,
+            "index": self.index,
+            "name": self.name,
+            "par": self.par,
+        }
         if self.hint:
             doc["hint"] = self.hint
         doc["physics"] = self._physics()
@@ -289,6 +398,15 @@ class Hole:
         path = folder / f"{self.id}.json"
         path.write_text(json.dumps(self.to_dict(), separators=(",", ":")) + "\n")
         return path
+
+
+def _passes_below(low, high):
+    """Whether part of one deck lies under another one."""
+    shared = low.finished.shape.intersection(high.finished.shape)
+    if shared.area < 1:
+        return False
+    spot = [shared.representative_point().coords[0]]
+    return low.height(spot)[0] < high.height(spot)[0] - 1
 
 
 def _chunks(meshes):

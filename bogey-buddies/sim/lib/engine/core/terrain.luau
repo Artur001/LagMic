@@ -81,8 +81,11 @@ return function(engine, Instances)
 	local function newState()
 		local slots = {}
 		for index, entry in LAND do
-			slots[index + FIRST_LAND - 1] =
-				{ material = Material[entry[1]], variant = "", color = Color3.fromRGB(entry[2], entry[3], entry[4]) }
+			slots[index + FIRST_LAND - 1] = {
+				material = Material[entry[1]],
+				variant = "",
+				color = Color3.fromRGB(entry[2], entry[3], entry[4]),
+			}
 		end
 		return { calls = {}, slots = slots, version = 0 }
 	end
@@ -104,7 +107,8 @@ return function(engine, Instances)
 
 	local function covers(outer, inner)
 		local a, b, c, d = outer.low - inner.low, inner.high - outer.high, vector.zero, vector.one * EPSILON
-		return vector.max(a, c) == vector.min(vector.max(a, c), d) and vector.max(b, c) == vector.min(vector.max(b, c), d)
+		return vector.max(a, c) == vector.min(vector.max(a, c), d)
+			and vector.max(b, c) == vector.min(vector.max(b, c), d)
 	end
 
 	local function touches(a, b)
@@ -274,7 +278,8 @@ return function(engine, Instances)
 			else applyShape
 		local count, first = block.count, block.cell
 		local low = vector.max(vector.floor(call.low / CELL + vector.one * EPSILON), first)
-		local high = vector.min(vector.ceil(call.high / CELL - vector.one * EPSILON), first + count) - vector.one
+		local high = vector.min(vector.ceil(call.high / CELL - vector.one * EPSILON), first + count)
+			- vector.one
 		for z = low.z, high.z do
 			for y = low.y, high.y do
 				local row = count.x * ((y - first.y) + count.y * (z - first.z)) - first.x
@@ -303,11 +308,9 @@ return function(engine, Instances)
 		end
 		local size, center = region.Size, region.CFrame.Position
 		local low = (center - size / 2) / CELL
-		local cell, count = vector.create(
-			math.round(low.x),
-			math.round(low.y),
-			math.round(low.z)
-		), vector.create(math.round(size.x / CELL), math.round(size.y / CELL), math.round(size.z / CELL))
+		local cell, count =
+			vector.create(math.round(low.x), math.round(low.y), math.round(low.z)),
+			vector.create(math.round(size.x / CELL), math.round(size.y / CELL), math.round(size.z / CELL))
 		local off = vector.max(vector.abs(low - cell), vector.abs(size / CELL - count))
 		if math.max(off.x, off.y, off.z) > 1e-3 then
 			fail("Region has to be aligned to the grid (use Region3:ExpandToGrid)")
@@ -480,9 +483,13 @@ return function(engine, Instances)
 					return slot
 				end)
 			elseif name == "SolidOccupancy" or name == "LiquidOccupancy" then
-				out[name] = unpack3D(block, if name == "SolidOccupancy" then "solid" else "liquid", function(byte)
-					return byte / 255
-				end)
+				out[name] = unpack3D(
+					block,
+					if name == "SolidOccupancy" then "solid" else "liquid",
+					function(byte)
+						return byte / 255
+					end
+				)
 			else
 				unknownChannel(name)
 			end
@@ -630,7 +637,9 @@ return function(engine, Instances)
 			cache.blocks[key] = block
 		end
 		local index = (x - bx * BLOCK) + BLOCK * ((y - by * BLOCK) + BLOCK * (z - bz * BLOCK))
-		return buffer.readu8(block.slots, index), buffer.readu8(block.solid, index), buffer.readu8(block.liquid, index)
+		return buffer.readu8(block.slots, index),
+			buffer.readu8(block.solid, index),
+			buffer.readu8(block.liquid, index)
 	end
 
 	-- Where a ray enters a box: fraction of its length and the normal there; nil if it misses or starts inside.
@@ -746,9 +755,11 @@ return function(engine, Instances)
 				out.material, out.solid, out.liquid =
 					channelText(call.slots), channelText(call.solid), channelText(call.liquid)
 			elseif call.op == "replace" then
-				out.low, out.high, out.from, out.to = numbers(call.low), numbers(call.high), call.from, call.to
+				out.low, out.high, out.from, out.to =
+					numbers(call.low), numbers(call.high), call.from, call.to
 			else
-				out.cframe, out.size, out.material = { call.cframe:GetComponents() }, numbers(call.size), call.slot
+				out.cframe, out.size, out.material =
+					{ call.cframe:GetComponents() }, numbers(call.size), call.slot
 			end
 			calls[index] = out
 		end

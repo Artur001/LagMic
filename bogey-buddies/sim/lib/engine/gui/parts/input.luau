@@ -58,7 +58,8 @@ return function(engine, parts)
 		end
 		local position, delta = mousePosition(peer), vector.create(movedX, movedY, 0)
 		if not state.movement then
-			state.movement = Devices.newInput(peer, UserInputType.MouseMovement, NONE, Change, position, delta)
+			state.movement =
+				Devices.newInput(peer, UserInputType.MouseMovement, NONE, Change, position, delta)
 		end
 		Devices.updateInput(state.movement, Change, position, delta)
 		local processed = Pointer.hover(peer, state.movement)
@@ -132,7 +133,8 @@ return function(engine, parts)
 		for _ = 1, math.max(1, math.abs(notches)) do
 			local position = mousePosition(peer, direction)
 			if not state.wheel then
-				state.wheel = Devices.newInput(peer, UserInputType.MouseWheel, NONE, Change, position, vector.zero)
+				state.wheel =
+					Devices.newInput(peer, UserInputType.MouseWheel, NONE, Change, position, vector.zero)
 			end
 			Devices.updateInput(state.wheel, Change, position)
 			local processed = Pointer.wheel(peer, direction, state.wheel)

@@ -1,0 +1,58 @@
+{
+  "music_clubhouse": {
+    "duration": 90.5,
+    "bpm": 96,
+    "loopStart": 0.25,
+    "loopEnd": 90.25,
+    "barSeconds": 2.5,
+    "gain": 1.0
+  },
+  "music_clover": {
+    "duration": 85.833333,
+    "bpm": 112.5,
+    "loopStart": 0.25,
+    "loopEnd": 85.583333,
+    "barSeconds": 2.133333,
+    "gain": 1.0
+  },
+  "music_frost": {
+    "duration": 92.66,
+    "bpm": 104.167,
+    "loopStart": 0.25,
+    "loopEnd": 92.41,
+    "barSeconds": 2.304,
+    "gain": 1.0
+  },
+  "music_cove": {
+    "duration": 89.3,
+    "bpm": 108.108,
+    "loopStart": 0.25,
+    "loopEnd": 89.05,
+    "barSeconds": 1.11,
+    "gain": 1.0
+  },
+  "music_manor": {
+    "duration": 96.5,
+    "bpm": 120,
+    "loopStart": 0.25,
+    "loopEnd": 96.25,
+    "barSeconds": 2.0,
+    "gain": 1.0
+  },
+  "music_nebula": {
+    "duration": 91.433333,
+    "bpm": 116.129,
+    "loopStart": 0.25,
+    "loopEnd": 91.183333,
+    "barSeconds": 2.066667,
+    "gain": 1.0
+  },
+  "music_podium": {
+    "duration": 83.0,
+    "bpm": 128,
+    "loopStart": 0.25,
+    "loopEnd": 82.75,
+    "barSeconds": 1.875,
+    "gain": 1.0
+  }
+}

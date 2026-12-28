@@ -6,8 +6,10 @@ Studio may turn, move and scale what it imports. Four little cubes at known plac
 what happened, so nothing here has to know how Studio does it. The format is described in docs/CONTENT_FORMAT.md.
 """
 
+import fcntl
 import io
 import json
+import os
 import struct
 
 import numpy as np
@@ -27,20 +29,47 @@ _SHELF_START, _SHELF_WIDTH, _SHELF_GAP = 30.0, 320.0, 3.0
 
 
 def write_art(meshes, folder=ASSETS / "art"):
-    """Writes the art file of every world that has a mesh in the list; the others and their index entries stay."""
+    """Writes the art file of every world that has a mesh in the list; the others and their index entries stay.
+
+    An art file is written whole, so the list has to hold all meshes of its world. `core` always gets the materials and
+    pictures as well. Several builds may run at once: they take turns.
+    """
     folder.mkdir(parents=True, exist_ok=True)
-    index = _read_index(folder / "index.json")
     files = {}
     for mesh in meshes:
         files.setdefault(mesh.file, []).append(mesh)
-    for file, own in sorted(files.items()):
-        _forget(index, file)
-        data = _write_file(folder, file, own, index)
-        print(f"bogey_{file}.glb: {len(own)} meshes, {sum(len(m.faces) for m in own)} triangles, {data / 1e6:.1f} MB")
-    for section in ("files", "meshes", "looks", "images"):
-        index[section] = dict(sorted(index[section].items()))
-    (folder / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
+    # The folder itself is the lock, so nothing is left behind.
+    with _Turn(folder):
+        index = _read_index(folder / "index.json")
+        for file, own in sorted(files.items()):
+            _forget(index, file)
+            size = _write_file(folder, file, own, index)
+            print(f"bogey_{file}.glb: {len(own)} meshes, {sum(len(m.faces) for m in own)} triangles, {size / 1e6:.1f} MB")
+        for section in ("files", "meshes", "looks", "images"):
+            index[section] = dict(sorted(index[section].items()))
+        _replace(folder / "index.json", (json.dumps(index, separators=(",", ":")) + "\n").encode())
     return index
+
+
+class _Turn:
+    """Waits until no other build is writing art files."""
+
+    def __init__(self, folder):
+        self.folder = folder
+
+    def __enter__(self):
+        self.handle = os.open(self.folder, os.O_RDONLY)
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+
+    def __exit__(self, *_):
+        os.close(self.handle)
+
+
+def _replace(path, data):
+    """Writes a file in one go, so nobody ever reads half of it."""
+    fresh = path.with_name(path.name + ".new")
+    fresh.write_bytes(data)
+    fresh.replace(path)
 
 
 def _read_index(path):
@@ -85,7 +114,7 @@ def _write_file(folder, file, meshes, index):
     data = glb.to_bytes()
     if len(data) > LARGEST_FILE:
         raise ValueError(f"bogey_{file}.glb is {len(data) / 1e6:.1f} MB, Studio takes at most 20 MB")
-    (folder / f"bogey_{file}.glb").write_bytes(data)
+    _replace(folder / f"bogey_{file}.glb", data)
     return len(data)
 
 

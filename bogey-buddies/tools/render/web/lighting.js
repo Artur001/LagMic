@@ -6,19 +6,19 @@
 
 import { linear } from "./batch.js";
 
+// What a course gets for everything it does not mention: the same as USUAL in src/client/World/Theme.luau.
 const DEFAULTS = {
 	Lighting: {
-		Ambient: "464646", OutdoorAmbient: "464646", Brightness: 3, ClockTime: 14.5, GeographicLatitude: 0,
-		ColorShift_Top: "000000", ColorShift_Bottom: "000000", EnvironmentDiffuseScale: 1, EnvironmentSpecularScale: 1,
-		ExposureCompensation: 0, ShadowSoftness: 0.2, GlobalShadows: true,
+		Ambient: "464A52", OutdoorAmbient: "545C6A", Brightness: 3, ClockTime: 14.5, GeographicLatitude: 0,
+		ColorShift_Top: "140E00", ColorShift_Bottom: "000000", EnvironmentDiffuseScale: 1, EnvironmentSpecularScale: 0.6,
+		ExposureCompensation: 0.1, ShadowSoftness: 0.2, GlobalShadows: true,
 	},
-	Atmosphere: { Density: 0.3, Offset: 0.25, Color: "C7C7C7", Decay: "6A707D", Glare: 0, Haze: 0, StartDistance: 0 },
-	Clouds: { Enabled: false, Cover: 0.5, Density: 0.7, Color: "FFFFFF" },
-	Bloom: { Enabled: true, Intensity: 1, Size: 24, Threshold: 2 },
-	ColorCorrection: { Enabled: true, Brightness: 0, Contrast: 0, Saturation: 0, TintColor: "FFFFFF" },
-	SunRays: { Enabled: true, Intensity: 0.01, Spread: 0.1 },
-	Sky: { StarCount: 3000, SunAngularSize: 11, MoonAngularSize: 11, CelestialBodiesShown: true },
-	Terrain: { WaterColor: "0C545C", WaterReflectance: 1, WaterTransparency: 0.3, WaterWaveSize: 0.15 },
+	Atmosphere: { Density: 0.3, Offset: 0.25, Color: "C7D6E0", Decay: "6A849E", Glare: 0.2, Haze: 1 },
+	Clouds: { Enabled: true, Cover: 0.5, Density: 0.55, Color: "FFFFFF" },
+	Bloom: { Enabled: true, Intensity: 0.6, Size: 24, Threshold: 1.6 },
+	ColorCorrection: { Enabled: true, Brightness: 0.02, Contrast: 0.06, Saturation: 0.15, TintColor: "FFFCF4" },
+	Sky: { StarCount: 0, SunAngularSize: 14, MoonAngularSize: 0, CelestialBodiesShown: true },
+	Terrain: { WaterColor: "2684A8", WaterReflectance: 0.6, WaterTransparency: 0.5, WaterWaveSize: 0.1 },
 };
 
 const SUN_PER_BRIGHTNESS = 0.3;
@@ -28,7 +28,6 @@ const MOON_SHARE = 0.16; // moonlight compared to sunlight of the same Brightnes
 export function settings(lighting) {
 	const out = {};
 	for (const [group, defaults] of Object.entries(DEFAULTS)) out[group] = { ...defaults, ...(lighting?.[group] ?? {}) };
-	if (lighting && !lighting.Atmosphere) out.Atmosphere.Density = 0;
 	if (typeof out.Lighting.TimeOfDay === "string" && lighting.Lighting.ClockTime === undefined) {
 		const [h, m = 0, s = 0] = out.Lighting.TimeOfDay.split(":").map(Number);
 		out.Lighting.ClockTime = h + m / 60 + s / 3600;

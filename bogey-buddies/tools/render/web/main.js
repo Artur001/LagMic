@@ -1,6 +1,7 @@
 // The drawing page. Node sends a job, the page answers with a PNG.
 //
-// job = { stages: [{ world, views: [{ eye, target, fov, width, height, label?, up? }], overlay? }], columns?, lighting, looks, finishes, ... }
+// job = { stages: [{ world, views: [{ eye, target, fov, width, height, label?, up? }], overlay? }], columns?, lighting, looks,
+// finishes, terrainColors, skyPictures?, time }
 // Every stage is a scene of its own; all their views end up in one picture. `world` is described in lib/world.mjs.
 
 import * as THREE from "three";
@@ -10,7 +11,8 @@ import { Glb } from "./glb.js";
 import { resolve } from "./lighting.js";
 import { Renderer } from "./renderer.js";
 import * as GLSL from "./shaders.js";
-import { surface, voxelize } from "./terrain.js";
+import { sheetGeometry } from "./sheets.js";
+import { CELL, NONE, surface, voxelize } from "./terrain.js";
 
 const TEXTURE = 512;
 const renderer = new Renderer();
@@ -104,12 +106,12 @@ function addMesh(scene, geometry, material, { solid = true, shadow = true, order
 
 function addParts(scene, parts, finishes, box) {
 	const solid = new Batch();
-	const backdrop = new Batch();
+	const backdrop = new Batch(); // neither throws a shadow
 	const clear = [];
 	for (const part of parts) {
 		if (part.transparency >= 0.99) continue;
-		if (part.backdrop) backdrop.part(part, finishes[part.material]);
-		else if (part.transparency > 0.01 || part.material === "Glass") clear.push(part);
+		if (part.transparency > 0.01 || part.material === "Glass") clear.push(part);
+		else if (part.noShadow) backdrop.part(part, finishes[part.material] ?? finishes.SmoothPlastic);
 		else solid.part(part, finishes[part.material] ?? finishes.SmoothPlastic);
 	}
 	if (solid.vertices) {
@@ -146,28 +148,9 @@ async function addMeshes(scene, meshes, looks, finishes, box) {
 		const m = item.at;
 		const tint = linear(item.color ?? "FFFFFF");
 		const flip = m[3] * (m[7] * m[11] - m[8] * m[10]) - m[4] * (m[6] * m[11] - m[8] * m[9]) + m[5] * (m[6] * m[10] - m[7] * m[9]) < 0;
-		for (const p of primitives) {
-			const count = p.index ? p.index.length : p.position.count;
-			for (let k = 0; k < count; k++) {
-				const corner = flip ? k - (k % 3) + [0, 2, 1][k % 3] : k;
-				const i = p.index ? p.index[corner] : corner;
-				const [x, y, z] = [p.position.data[i * 3], p.position.data[i * 3 + 1], p.position.data[i * 3 + 2]];
-				const n = p.normal ? [p.normal.data[i * 3], p.normal.data[i * 3 + 1], p.normal.data[i * 3 + 2]] : [0, 1, 0];
-				const uv = p.uv ? [p.uv.data[i * 2], p.uv.data[i * 2 + 1]] : [0, 0];
-				let color = [...tint, 1 - (look.transparency ?? 0)];
-				if (p.color && !look.maps) {
-					const w = p.color.width;
-					color = [0, 1, 2].map((c) => p.color.data[i * w + c] * tint[c]).concat((w === 4 ? p.color.data[i * w + 3] : 1) * color[3]);
-				}
-				const turned = [m[3] * n[0] + m[4] * n[1] + m[5] * n[2], m[6] * n[0] + m[7] * n[1] + m[8] * n[2], m[9] * n[0] + m[10] * n[1] + m[11] * n[2]];
-				const length = Math.hypot(...turned) || 1;
-				batch.vertex(
-					[m[3] * x + m[4] * y + m[5] * z + m[0], m[6] * x + m[7] * y + m[8] * z + m[1], m[9] * x + m[10] * y + m[11] * z + m[2]],
-					turned.map((v) => v / length), uv, color,
-					[look.maps ? -1 : finish.layer, finish.rough, finish.metal, look.reflectance ?? 0], look.maps ? 0 : finish.glow,
-				);
-			}
-		}
+		const surface = [look.maps ? -1 : finish.layer, finish.rough, finish.metal, look.reflectance ?? 0];
+		const alpha = 1 - (look.transparency ?? 0);
+		for (const p of primitives) batch.mesh(p, m, flip, look.maps ? null : p.color, tint, alpha, surface, look.maps ? 0 : finish.glow);
 	}
 	for (const [name, batch] of groups) {
 		const look = looks[name] ?? {};
@@ -180,65 +163,111 @@ async function addMeshes(scene, meshes, looks, finishes, box) {
 	}
 }
 
-function addLand(scene, terrain, colors, finishes, box) {
-	const voxels = !terrain.onlyWater && voxelize(terrain);
-	if (voxels) {
-		const { vertices, triangles } = surface(voxels);
-		const fields = { position: [], normal: [], weight: [], layers: [], axes: [] };
-		const finishOf = vertices.map((v) => finishes[terrain.mats[v.layer - 1]] ?? finishes.Grass);
-		const axisOf = vertices.map((v) => {
-			const [x, y, z] = v.normal.map(Math.abs);
-			return y >= 0.62 ? 1 : x > z ? 0 : 2;
+// mats: material names, voxels count them from 1
+function addLand(scene, voxels, mats, colors, finishes, box) {
+	const { vertices, triangles } = surface(voxels);
+	if (!triangles.length) return;
+	const names = ["position", "normal", "weight", "layers", "axes"];
+	const fields = Object.fromEntries(names.map((name) => [name, new Float32Array(triangles.length * 9)]));
+	const finishOf = vertices.map((v) => finishes[mats[v.layer - 1]] ?? finishes.Grass);
+	const axisOf = vertices.map((v) => {
+		const [x, y, z] = v.normal.map(Math.abs);
+		return y >= 0.62 ? 1 : x > z ? 0 : 2;
+	});
+	triangles.forEach((corners, t) => {
+		corners.forEach((n, i) => {
+			const at = t * 9 + i * 3;
+			fields.position.set(vertices[n].position, at);
+			fields.normal.set(vertices[n].normal, at);
+			fields.weight[at + i] = 1;
+			fields.layers.set(corners.map((c) => finishOf[c].layer), at);
+			fields.axes.set(corners.map((c) => axisOf[c]), at);
 		});
-		for (const corners of triangles) {
-			corners.forEach((n, i) => {
-				fields.position.push(...vertices[n].position);
-				fields.normal.push(...vertices[n].normal);
-				fields.weight.push(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0);
-				fields.layers.push(...corners.map((c) => finishOf[c].layer));
-				fields.axes.push(...corners.map((c) => axisOf[c]));
-			});
-		}
-		const geometry = new THREE.BufferGeometry();
-		for (const [name, data] of Object.entries(fields)) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(data), 3));
-		const landColor = Array.from({ length: 24 }, () => new THREE.Vector3(1, 1, 1));
-		const landFinish = Array.from({ length: 24 }, () => new THREE.Vector4(0.1, 0, 0, 0));
-		for (const name of terrain.mats) {
-			const finish = finishes[name] ?? finishes.Grass;
-			landColor[finish.layer].fromArray(linear(colors[name] ?? "808080"));
-			landFinish[finish.layer].set(1 / finish.studs, finish.metal, finish.glow, 0);
-		}
-		const mesh = addMesh(scene, geometry, renderer.litMaterial(GLSL.LAND_VERTEX, GLSL.LAND_FRAGMENT, { landColor: { value: landColor }, landFinish: { value: landFinish } }));
-		mesh.geometry.computeBoundingBox();
-		box.union(mesh.geometry.boundingBox);
+	});
+	const geometry = new THREE.BufferGeometry();
+	for (const [name, data] of Object.entries(fields)) geometry.setAttribute(name, new THREE.BufferAttribute(data, 3));
+	const landColor = Array.from({ length: 24 }, () => new THREE.Vector3(1, 1, 1));
+	const landFinish = Array.from({ length: 24 }, () => new THREE.Vector4(0.1, 0, 0, 0));
+	for (const name of mats) {
+		const finish = finishes[name] ?? finishes.Grass;
+		landColor[finish.layer].fromArray(linear(colors[name] ?? "808080"));
+		landFinish[finish.layer].set(1 / finish.studs, finish.metal, finish.glow, 0);
 	}
+	const mesh = addMesh(scene, geometry, renderer.litMaterial(GLSL.LAND_VERTEX, GLSL.LAND_FRAGMENT, { landColor: { value: landColor }, landFinish: { value: landFinish } }));
+	mesh.geometry.computeBoundingBox();
+	box.union(mesh.geometry.boundingBox);
 }
 
-function addWater(scene, terrain, light, time) {
-	if (terrain.water === undefined || terrain.water === null) return;
-	const { x0, z0, nx, nz, water } = terrain;
-	const position = [];
-	const quad = (ax, az, bx, bz) => position.push(ax, water, az, ax, water, bz, bx, water, bz, ax, water, az, bx, water, bz, bx, water, az);
-	if (terrain.sea) {
-		quad(x0 - 3000, z0 - 3000, x0 + nx * 4 + 3000, z0 + nz * 4 + 3000);
-	} else {
-		for (let k = 0; k < nz; k++) {
-			for (let i = 0; i < nx; i++) {
-				const top = terrain.top[k * nx + i];
-				if (top !== -9999 && top / 10 < water) quad(x0 + i * 4 - 2, z0 + k * 4 - 2, x0 + i * 4 + 2, z0 + k * 4 + 2);
-			}
+// Water of a height map: the whole sea, or every column that has a low one beside it (ponds reach under their shore).
+function mapWater({ x0, z0, nx, nz, top, water, sea }) {
+	if (water === undefined || water === null) return [];
+	if (sea) return [[x0 - 3000, z0 - 3000, x0 + nx * CELL + 3000, z0 + nz * CELL + 3000, water]];
+	const low = (i, k) => {
+		const t = i >= 0 && k >= 0 && i < nx && k < nz ? top[k * nx + i] : NONE;
+		return t !== NONE && t / 10 < water;
+	};
+	const quads = [];
+	for (let k = 0; k < nz; k++) {
+		for (let i = 0; i < nx; i++) {
+			if (top[k * nx + i] === NONE) continue;
+			const wet = [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => low(i + a, k + b)));
+			if (wet) quads.push([x0 + i * CELL - 2, z0 + k * CELL - 2, x0 + i * CELL + 2, z0 + k * CELL + 2, water]);
 		}
 	}
-	if (!position.length) return;
+	return quads;
+}
+
+// quads: [x low, z low, x high, z high, height of the surface]
+function addWater(scene, quads, light, time) {
+	if (!quads.length) return;
+	const position = [];
+	for (const [ax, az, bx, bz, y] of quads) position.push(ax, y, az, ax, y, bz, bx, y, bz, ax, y, az, bx, y, bz, bx, y, az);
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(position), 3));
 	geometry.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(position.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-	const water3 = light.Terrain;
+	const look = light.Terrain;
 	const material = renderer.litMaterial(GLSL.PART_VERTEX, GLSL.WATER_FRAGMENT, {
-		waterColor: { value: new THREE.Vector3(...linear(water3.WaterColor)) },
-		waterParams: { value: new THREE.Vector4(water3.WaterTransparency, water3.WaterReflectance, water3.WaterWaveSize, time) },
+		waterColor: { value: new THREE.Vector3(...linear(look.WaterColor)) },
+		waterParams: { value: new THREE.Vector4(look.WaterTransparency, look.WaterReflectance, look.WaterWaveSize, time) },
 	}, { transparent: true, depthWrite: true, side: THREE.DoubleSide });
 	addMesh(scene, geometry, material, { solid: false, shadow: false, order: 2 });
+}
+
+// Particles, beams and trails, see lib/particles.mjs. Furthest first.
+async function addSheets(scene, sheets, light) {
+	const level = Math.min(1.1, light.sunColor[1] * 0.7 + light.outdoorAmbient[1] * 1.5);
+	await Promise.all(sheets.map(async (sheet, i) => {
+		const picture = sheet.file ? await loadTexture(sheet.file, THREE.SRGBColorSpace) : null;
+		const material = renderer.solidMaterial(GLSL.SHEET_VERTEX, GLSL.SHEET_FRAGMENT, {
+			picture: { value: picture }, mode: { value: picture ? 0 : sheet.soft ? 2 : 1 }, emission: { value: sheet.emission },
+		}, {
+			transparent: true, depthWrite: false, side: THREE.DoubleSide,
+			blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+		});
+		const brightness = sheet.brightness * (1 - sheet.influence) + level * sheet.influence;
+		addMesh(scene, sheetGeometry(sheet, brightness), material, { solid: false, shadow: false, order: 6 + i / sheets.length });
+	}));
+}
+
+// The six pictures of a Sky object in the order of the shader.
+async function loadSky(files) {
+	if (!files) return null;
+	return once(caches.texture, files.join(), async () => {
+		const bitmaps = await Promise.all(files.map(async (file) => createImageBitmap(await (await fetch(url(file))).blob())));
+		const size = bitmaps[0].width;
+		const pen = Object.assign(document.createElement("canvas"), { width: size, height: size }).getContext("2d", { willReadFrequently: true });
+		const data = new Uint8Array(size * size * 4 * 6);
+		bitmaps.forEach((bitmap, i) => {
+			pen.drawImage(bitmap, 0, 0, size, size);
+			data.set(pen.getImageData(0, 0, size, size).data, i * size * size * 4);
+		});
+		const texture = new THREE.DataArrayTexture(data, size, size, 6);
+		texture.minFilter = THREE.LinearMipmapLinearFilter;
+		texture.magFilter = THREE.LinearFilter;
+		texture.generateMipmaps = true;
+		texture.needsUpdate = true;
+		return texture;
+	});
 }
 
 const GLOW_STYLES = {
@@ -275,6 +304,8 @@ function addGlows(scene, glows) {
 function overlayScene(overlay) {
 	if (!overlay) return null;
 	const scene = new THREE.Scene();
+	const dim = renderer.dimmer(0.35); // so that the lines stand out
+	scene.add(dim);
 	const add = (data, Type, options) => {
 		if (!data?.length) return;
 		const position = new Float32Array((data.length / 7) * 3);
@@ -309,13 +340,23 @@ async function buildStage(stage, job, light) {
 	const box = new THREE.Box3();
 	addParts(scene, world.parts, job.finishes, box);
 	await addMeshes(scene, world.meshes, job.looks, job.finishes, box);
-	if (world.terrain) {
-		addLand(scene, world.terrain, job.terrainColors, job.finishes, box);
-		addWater(scene, world.terrain, light, job.time ?? 0);
+	const { terrain } = world;
+	if (terrain?.blocks) {
+		for (const block of terrain.blocks) addLand(scene, block, terrain.mats, job.terrainColors, job.finishes, box);
+		addWater(scene, terrain.quads, light, job.time ?? 0);
+	} else if (terrain) {
+		const voxels = !terrain.onlyWater && voxelize(terrain);
+		if (voxels) addLand(scene, voxels, terrain.mats, job.terrainColors, job.finishes, box);
+		addWater(scene, mapWater(terrain), light, job.time ?? 0);
 	}
 	addGlows(scene, world.glows);
-	if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(10, 10, 10));
-	return { scene, sphere: box.getBoundingSphere(new THREE.Sphere()) };
+	await addSheets(scene, world.sheets ?? [], light);
+	// Shadows stay sharp near the camera when there are other holes far away.
+	const { around } = world;
+	if (around) box.intersect(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...around.center), new THREE.Vector3().setScalar(around.reach * 2)));
+	if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(...(around?.center ?? [0, 0, 0])), new THREE.Vector3(10, 10, 10));
+	const sphere = box.getBoundingSphere(new THREE.Sphere());
+	return { scene, sphere };
 }
 
 window.draw = async (job) => {
@@ -341,11 +382,15 @@ window.draw = async (job) => {
 	let place = 0;
 	for (const stage of job.stages) {
 		const { scene, sphere } = await buildStage(stage, job, light);
-		renderer.setLight(light, stage.world.lights.map((lamp) => ({ ...lamp, color: linear(lamp.color) })), { fogStart: light.Atmosphere.StartDistance ?? 0 });
+		renderer.setLight(light, stage.world.lights.map((lamp) => ({ ...lamp, color: linear(lamp.color) })), {
+			fogStart: light.Atmosphere.StartDistance ?? 0, skyPictures: await loadSky(job.skyPictures),
+		});
+		console.log(`stage built after ${Math.round(performance.now() - start)} ms`);
 		renderer.drawShadows(scene, sphere);
 		const overlay = overlayScene(stage.overlay);
 		for (const view of stage.views) {
 			renderer.draw(scene, cameraFor(view), view.width, view.height, overlay);
+			console.log(`${view.label ?? "picture"} after ${Math.round(performance.now() - start)} ms`);
 			const x = (place % columns) * width;
 			const y = Math.floor(place / columns) * (height + band);
 			pen.drawImage(renderer.gl.domElement, x, y + band);

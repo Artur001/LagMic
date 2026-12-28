@@ -510,4 +510,404 @@ T.test("layout: folders are transparent, layouts ignore what is inside them", fu
 	expectBox(listed, 0, 0, 10, 10)
 end)
 
+----------------------------------------------------------------------------------------------------------------------
+-- A running client
+
+local Engine = load("sim/lib/engine/init.luau")
+
+-- Starts a client and builds an interface: tree("Frame", { Size = ... }, { children }). Returns client, session, named
+-- elements and a log of events ("Go.Activated").
+local function start(options, build)
+	local session = Engine.launch({ latency = 0 })
+	local client = session:addClient(options)
+	session:run(0.2)
+	local named, log = {}, {}
+	client:exec(function(env)
+		local function tree(className, props, children)
+			local object = env.Instance.new(className)
+			for name, value in props do
+				object[name] = value
+			end
+			for _, child in children or {} do
+				child.Parent = object
+			end
+			named[object.Name] = object
+			return object
+		end
+		local function watch(object, events)
+			for _, event in events do
+				object[event]:Connect(function()
+					table.insert(log, `{object.Name}.{event}`)
+				end)
+			end
+			return object
+		end
+		for _, layer in { build(env, tree, watch, log) } do
+			layer.Parent = client.player.PlayerGui
+		end
+	end)
+	session:run(0.1)
+	return client, session, named, log
+end
+
+local function clean(session)
+	for _, entry in session.errors do
+		error(`script error: {entry.message}`, 2)
+	end
+end
+
+local function kinds(client)
+	local list = {}
+	for _, problem in client:checkLayout() do
+		table.insert(list, `{problem.kind} {problem.object.Name}`)
+	end
+	table.sort(list)
+	return table.concat(list, ", ")
+end
+
+local function failure(fn, ...)
+	local ok, message = pcall(fn, ...)
+	T.check(not ok, "this should have failed")
+	return tostring(message)
+end
+
+local function expectFailure(pattern, fn, ...)
+	local message = failure(fn, ...)
+	T.check(string.find(message, pattern, 1, true), `expected "{pattern}" in "{message}"`)
+end
+
+local CLICK =
+	{ "InputBegan", "MouseButton1Down", "InputEnded", "MouseButton1Up", "MouseButton1Click", "Activated" }
+
+-- One button, in the middle of the screen.
+local function oneButton(env, tree, watch, log)
+	env.game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+		table.insert(log, `{input.UserInputType.Name} {processed}`)
+	end)
+	return tree("ScreenGui", { Name = "Hud" }, {
+		watch(
+			tree("TextButton", {
+				Name = "Go",
+				Text = "Go!",
+				Size = env.UDim2.fromOffset(120, 50),
+				Position = env.UDim2.fromScale(0.5, 0.5),
+			}),
+			CLICK
+		),
+	})
+end
+
+T.test("hands: a mouse click", function()
+	local client, session, _, log = start({ name = "Ana" }, oneButton)
+	client:tap("Go!")
+	local all = table.concat(log, " ")
+	-- the mouse enters first, which is an InputBegan of the button too
+	T.equal(
+		all,
+		"Go.InputBegan Go.InputBegan Go.MouseButton1Down MouseButton1 true Go.InputEnded Go.MouseButton1Up "
+			.. "Go.MouseButton1Click Go.Activated"
+	)
+	table.clear(log)
+	client:tapAt(5, 700)
+	T.equal(log[#log], "MouseButton1 false", "a click beside everything")
+	clean(session)
+end)
+
+T.test("hands: a finger, a gamepad", function()
+	local client, session, named, log =
+		start({ name = "Ana", input = "Touch", viewport = { 844, 390 } }, oneButton)
+	client:tap(named.Go)
+	T.check(table.find(log, "Go.Activated") and table.find(log, "Touch true"), "touched")
+	T.check(
+		string.find(failure(client.mouseMove, client, 5, 5), "has no mouse", 1, true),
+		"no mouse on a phone"
+	)
+	clean(session)
+
+	client, session, named, log = start({ name = "Bo", input = "Gamepad" }, oneButton)
+	client:tap("Go!")
+	T.check(table.find(log, "Go.Activated"), "A presses what is selected")
+	T.equal(client.game:GetService("GuiService").SelectedObject, named.Go, "selected")
+	named.Go.Selectable = false
+	expectFailure("not Selectable", client.tap, client, "Go!")
+	clean(session)
+end)
+
+T.test("hands: says why something cannot be tapped", function()
+	local client, session, named = start({ name = "Ana" }, function(env, tree)
+		local UDim2 = env.UDim2
+		return tree("ScreenGui", { Name = "Hud" }, {
+			tree("TextButton", { Name = "Under", Text = "Under", Size = UDim2.fromOffset(100, 50) }),
+			tree("Frame", { Name = "Cover", Size = UDim2.fromOffset(200, 60), ZIndex = 5 }),
+			tree("TextButton", {
+				Name = "Off",
+				Text = "Off",
+				Size = UDim2.fromOffset(9, 9),
+				Position = UDim2.fromScale(2, 0),
+			}),
+			tree("TextLabel", {
+				Name = "Label",
+				Text = "Just text",
+				Position = UDim2.fromOffset(300, 300),
+				Size = UDim2.fromOffset(90, 40),
+			}),
+			tree("ScrollingFrame", {
+				Name = "List",
+				Position = UDim2.fromOffset(600, 100),
+				Size = UDim2.fromOffset(200, 100),
+				CanvasSize = UDim2.fromOffset(0, 500),
+			}, {
+				tree("TextButton", {
+					Name = "Last",
+					Text = "Last",
+					Position = UDim2.fromOffset(0, 440),
+					Size = UDim2.fromOffset(150, 50),
+				}),
+			}),
+		})
+	end)
+	expectFailure("Hud.Cover covers it", client.tap, client, named.Under)
+	T.equal(client:findText("Under"), nil, "buried texts cannot be read")
+	expectFailure("outside the screen", client.tap, client, named.Off)
+	expectFailure("no button behind it", client.tap, client, "Just text")
+	expectFailure("no such text on the screen of Ana. There is: Just text", client.tap, client, "Nowhere")
+	expectFailure("scrollTo", client.tap, client, named.Last)
+	client:scrollTo(named.Last)
+	T.equal(named.List.CanvasPosition.Y, 390, "scrolled just far enough")
+	client:tap(named.Last)
+	named.Last.Interactable = false
+	expectFailure("not Interactable", client.tap, client, named.Last)
+	named.Hud.Enabled = false
+	expectFailure("Hud is not Enabled", client.tap, client, named.Last)
+	clean(session)
+end)
+
+T.test("hands: a text on a card with one big invisible button, a button on the map", function()
+	local client, session, _, log = start({ name = "Ana" }, function(env, tree, watch)
+		local UDim2 = env.UDim2
+		local part = env.Instance.new("Part")
+		part.Size, part.CFrame =
+			env.Vector3.new(16, 9, 1), env.CFrame.new(0, 0, -20) * env.CFrame.Angles(0, 0.5, 0)
+		part.Parent = env.workspace
+		env.workspace.CurrentCamera.CameraType = env.Enum.CameraType.Scriptable
+		env.workspace.CurrentCamera.CFrame = env.CFrame.new()
+		return tree("ScreenGui", { Name = "Hud" }, {
+			tree("Frame", { Name = "Card", Size = UDim2.fromOffset(200, 90) }, {
+				tree(
+					"TextLabel",
+					{ Name = "Title", Text = "Clover Hills", Size = UDim2.fromOffset(200, 30) }
+				),
+				watch(
+					tree("TextButton", {
+						Name = "Hit",
+						Text = "",
+						BackgroundTransparency = 1,
+						Size = UDim2.fromScale(1, 1),
+						ZIndex = 4,
+					}),
+					{ "Activated" }
+				),
+			}),
+		}),
+			tree("SurfaceGui", {
+				Name = "Board",
+				Adornee = part,
+				Face = env.Enum.NormalId.Back,
+				Active = true,
+				CanvasSize = env.Vector2.new(800, 450),
+			}, {
+				watch(
+					tree("TextButton", {
+						Name = "Map",
+						Text = "Open the map",
+						Position = UDim2.fromOffset(600, 300),
+						Size = UDim2.fromOffset(150, 100),
+					}),
+					{ "Activated" }
+				),
+			})
+	end)
+	client:tap("Clover Hills")
+	client:tap("Open the map")
+	T.equal(table.concat(log, " "), "Hit.Activated Map.Activated")
+	clean(session)
+end)
+
+T.test("hands: dragging scrolls with a finger and reports movement", function()
+	local moved = 0
+	local client, session, named, log = start(
+		{ name = "Ana", input = "Touch", viewport = { 844, 390 } },
+		function(env, tree, watch)
+			env.game:GetService("UserInputService").TouchMoved:Connect(function(input)
+				moved += input.Delta.Y
+			end)
+			local UDim2 = env.UDim2
+			return tree("ScreenGui", { Name = "Hud" }, {
+				tree("ScrollingFrame", {
+					Name = "List",
+					Size = UDim2.fromOffset(300, 200),
+					CanvasSize = UDim2.fromOffset(0, 900),
+				}, {
+					watch(
+						tree("TextButton", { Name = "Row", Size = UDim2.fromOffset(280, 180) }),
+						{ "Activated" }
+					),
+				}),
+			})
+		end
+	)
+	local before = session.now
+	client:drag(100, 200, 100, 80, 0.2)
+	T.near(session.now - before, 0.2, 0.02, "takes its time")
+	T.near(moved, -120, 0.01, "way of the finger")
+	T.near(named.List.CanvasPosition.Y, 120, 0.01, "the list follows")
+	T.equal(#log, 0, "a drag is no tap")
+	clean(session)
+end)
+
+T.test("typing: focus, text, Enter, keys that belong to the text box", function()
+	local entered, keys = nil, {}
+	local client, session, named = start({ name = "Ana" }, function(env, tree)
+		env.game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+			if input.KeyCode == env.Enum.KeyCode.R then
+				table.insert(keys, processed)
+			end
+		end)
+		local box = tree(
+			"TextBox",
+			{ Name = "Code", Text = "", PlaceholderText = "Room code", Size = env.UDim2.fromOffset(200, 50) }
+		)
+		box.FocusLost:Connect(function(enter)
+			entered = if enter then box.Text else "left"
+		end)
+		return tree("ScreenGui", { Name = "Hud" }, { box })
+	end)
+	expectFailure("no text box has the focus", client.type, client, "1")
+	client:tap("Room code")
+	T.check(named.Code:IsFocused(), "focus")
+	client:type("12345")
+	client:key(client:exec(function(env)
+		return env.Enum.KeyCode.R
+	end))
+	T.equal(named.Code.Text, "12345r")
+	client:type("\n")
+	T.equal(entered, "12345r", "Enter submits")
+	client:key(client:exec(function(env)
+		return env.Enum.KeyCode.R
+	end))
+	T.equal(`{keys[1]} {keys[2]}`, "true false", "gameProcessed")
+	clean(session)
+end)
+
+T.test("actions: ContextActionService and the thumbstick", function()
+	local log = {}
+	local client, session = start({ name = "Ana", input = "Gamepad" }, function(env, tree)
+		local KeyCode = env.Enum.KeyCode
+		env.game:GetService("ContextActionService"):BindAction("Aim", function(name, state, input)
+			table.insert(log, `{name} {state.Name} {string.format("%.1f", input.Position.X)}`)
+			return env.Enum.ContextActionResult.Sink
+		end, false, KeyCode.Thumbstick1, KeyCode.ButtonX)
+		return tree("ScreenGui", { Name = "Hud" })
+	end)
+	local KeyCode = client:exec(function(env)
+		return env.Enum.KeyCode
+	end)
+	client:stick(KeyCode.Thumbstick1, 0.5, 0)
+	client:stick(KeyCode.Thumbstick1, 0, 0)
+	client:gamepad(KeyCode.ButtonX)
+	T.check(table.find(log, "Aim Change 0.5"), table.concat(log, ", "))
+	T.equal(`{log[#log - 1]}, {log[#log]}`, "Aim Begin 0.0, Aim End 0.0")
+	clean(session)
+end)
+
+T.test("checkLayout: finds what is wrong and is silent otherwise", function()
+	local phone = {
+		name = "Ana",
+		input = "Touch",
+		viewport = { 844, 390 },
+		safeArea = { left = 47, right = 47, bottom = 21 },
+	}
+	local function label(env, tree, name, text, x, y, width, height)
+		return tree("TextLabel", {
+			Name = name,
+			Text = text,
+			TextSize = 20,
+			BackgroundTransparency = 1,
+			Position = env.UDim2.fromOffset(x, y),
+			Size = env.UDim2.fromOffset(width, height),
+		})
+	end
+	local client, session, named = start(phone, function(env, tree)
+		return tree("ScreenGui", { Name = "Hud" }, {
+			label(env, tree, "Score", "12", 300, 100, 60, 30),
+			tree("TextButton", {
+				Name = "Big",
+				Text = "Go",
+				TextSize = 20,
+				Position = env.UDim2.fromOffset(300, 200),
+				Size = env.UDim2.fromOffset(60, 44),
+			}),
+		})
+	end)
+	T.equal(kinds(client), "", "a clean screen")
+	named.Score.Text = "A text that is far too long"
+	named.Big.Size += client:exec(function(env)
+		return env.UDim2.fromOffset(0, -10)
+	end)
+	T.equal(kinds(client), "small Big, text Score")
+	client:exec(function(env)
+		local function add(object, name, x, y, width, height)
+			object.Name = name
+			if object:IsA("TextButton") then
+				object.Text = ""
+			end
+			object.Position, object.Size = env.UDim2.fromOffset(x, y), env.UDim2.fromOffset(width, height)
+			object.Parent = named.Hud
+			return object
+		end
+		named.Hud.IgnoreGuiInset = true
+		named.Score.Text = "12"
+		named.Big.Size = env.UDim2.fromOffset(60, 60)
+		named.Hud.ScreenInsets = env.Enum.ScreenInsets.None
+		add(env.Instance.new("TextButton"), "Notch", 0, 120, 100, 50) -- behind the cutout
+		add(env.Instance.new("TextButton"), "Outside", 800, 120, 100, 50)
+		add(env.Instance.new("TextButton"), "Menu", 60, 5, 60, 48) -- under the platform's menu button
+		add(env.Instance.new("Frame"), "Lid", 300, 230, 60, 60)
+		local second = add(env.Instance.new("TextLabel"), "Second", 302, 102, 60, 30)
+		second.Text, second.TextSize, second.BackgroundTransparency = "34", 20, 1
+	end)
+	clean(session)
+	T.equal(
+		kinds(client),
+		"covered Big, offscreen Notch, offscreen Outside, overlap Second, topbar Menu",
+		"every kind of mistake"
+	)
+	clean(session)
+end)
+
+T.test("texts grow with the player's text size setting", function()
+	local function width(size)
+		local _, session, named = start({ name = "Ana", preferredTextSize = size }, function(env, tree)
+			return tree("ScreenGui", { Name = "Hud" }, {
+				tree(
+					"TextLabel",
+					{ Name = "Label", Text = "Settings", TextSize = 20, Size = env.UDim2.fromOffset(300, 50) }
+				),
+			})
+		end)
+		clean(session)
+		return named.Label.TextBounds.X
+	end
+	T.check(width("Largest") > width("Medium") * 1.3, "larger")
+end)
+
+T.test("dumpGui: the picture for tools/render/gui.mjs", function()
+	local client = start({ name = "Ana" }, oneButton)
+	local dump = host.jsonDecode(host.jsonEncode(client:dumpGui()))
+	T.equal(`{dump.viewport.width} {dump.viewport.height}`, "1280 720")
+	local button = dump.layers[1].items[1]
+	T.equal(`{button.name} {button.x} {button.y} {button.width}`, "Go 640 389 120") -- 58 + (720 - 58) / 2
+	T.equal(button.text.lines[1].pieces[1].text, "Go!")
+end)
+
 T.finish()

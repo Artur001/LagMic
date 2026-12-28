@@ -56,7 +56,7 @@ def compose() -> Song:
         ab5:.5 c6 eb6 c6 ab5 eb5 c5 eb5 | f5:.5 ab5 c6 ab5 b5 d6 f6 d6 | eb6:.5 c6 g5 eb5 f5 d5 b4 d5 | c5:.5 g5 c6 eb6 g6:1 r:1 """, velocity=0.55)
     bones.line(42, "f5:.5> ab5 g5 c6 ab5:1 r:1 | r:4 | r:2 r:.5 c6:.5 ab5 f5 | c6:.5 gb5 eb5 c5 r:2 | b5:.5 f5 d5 b4 r:2 | c5:.5> eb5 d5 g5 eb5:1 gb5:.5 c6 ", velocity=0.72)
 
-    box = song.part("music box", MUSIC_BOX, "lead", level=-21.5, pan=0.02, room=0.42, timing_ms=10, eq=(("high", 6000, -5),))
+    box = song.part("music box", MUSIC_BOX, "lead", level=-20, pan=0.02, room=0.42, timing_ms=10, eq=(("high", 6000, -5),))
     box.line(25, """
         eb5:.75> g5:.25 f5:.75 bb5:.25 g5:2 | f5:1.5 g5:.5 d5:2 | c5:.75> eb5:.25 d5:.75 g5:.25 eb5:2 | d5:1.5 eb5:.5 bb4:2 |
         c5:1 eb5 ab5 c6 | bb5:1.5 ab5:.5 g5:2 | ab5:1 g5:.5 f5 d5:1 f5 | g5:1.5 f5:.5 d5:1 b4 """, velocity=0.78)

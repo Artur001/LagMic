@@ -163,6 +163,7 @@ local ART_INDEX = {
 local LOOKS = {
 	painted = { material = "SmoothPlastic", studs = 8, transparency = 0, reflectance = 0 },
 	glass = { material = "Glass", studs = 8, transparency = 0.45, reflectance = 0.08 },
+	sand = { texture = "sand", material = "Sand", studs = 8, transparency = 0, reflectance = 0 },
 	turf = { texture = "turf", material = "Grass", studs = 8, transparency = 0, reflectance = 0 },
 	shade = { texture = "shade", material = "SmoothPlastic", studs = 1, transparency = 0, reflectance = 0 },
 }
@@ -179,15 +180,17 @@ end
 --   frame, scale   where the import as a whole ended up
 --   baked          a turn that Studio applied to the corners inside the meshes instead of to the parts
 --   rename         function(name) -> name of the part, name of a Model around it (or nil)
+--   index          another art index than the hand-made one
 --   omit, resize   by mesh name: leave it out, or multiply its size
 local function import(file, options)
 	options = options or {}
+	local index = options.index or ART_INDEX
 	local frame, scale = options.frame or CFrame.new(3, 1, -7), options.scale or 1
 	local baked = options.baked or CFrame.identity
 	local rename = options.rename or function(name)
 		return name
 	end
-	local root = node("Model", options.name or ART_INDEX.files[file].root, {})
+	local root = node("Model", options.name or index.files[file].root, {})
 
 	local function add(name, center, size, children)
 		local cframe = CFrame.new(frame * (center * scale)) * frame.Rotation * baked:Inverse()
@@ -202,16 +205,16 @@ local function import(file, options)
 		table.insert(root.k, if modelName then node("Model", modelName, { part }) else part)
 	end
 
-	for letter, place in ART_INDEX.files[file].probes do
+	for letter, place in index.files[file].probes do
 		add(`probe_{letter}`, vector(place), Vector3.one * 0.5)
 	end
-	for name, entry in ART_INDEX.meshes do
+	for name, entry in index.meshes do
 		if entry.file == file and not (options.omit and options.omit[name]) then
 			local factor = if options.resize then options.resize[name] or 1 else 1
 			add(name, vector(entry.at) + vector(entry.center), vector(entry.size) * factor)
 		end
 	end
-	for _, group in { ART_INDEX.looks, ART_INDEX.images } do
+	for _, group in { index.looks, index.images } do
 		for name, entry in group do
 			if entry.file == file then
 				local surface = node("SurfaceAppearance", "SurfaceAppearance", nil, {
@@ -300,6 +303,11 @@ test("an import with changed names", function()
 	checkImport({
 		rename = function(name)
 			return "Mesh", name
+		end,
+	})
+	checkImport({
+		rename = function(name)
+			return `{name}_Node`, name
 		end,
 	})
 	checkImport({
@@ -447,6 +455,8 @@ test("materials, tints, pictures and icons", function()
 		equal(glass.Color, red)
 		equal(glass:FindFirstChildOfClass("SurfaceAppearance"), nil)
 		equal(library:clone("oak_a_body", here).Color, Color3.new(1, 1, 1), "vertex colours show unchanged")
+		local sand = library:clone("oak_a_body", here, 1, "sand")
+		equal(sand.Color, Color3.fromHex("F2D49B"), "a picture that was not imported leaves its usual colour")
 
 		local shade = library:clone("clover_1_shade", here, 1, "shade")
 		equal(shade.SurfaceAppearance.AlphaMode, env.Enum.AlphaMode.Transparency)
@@ -639,10 +649,14 @@ local function buildHole(env, options)
 	return built
 end
 
+-- Parts are called after their piece, meshes after the mesh.
+local MESH_OF = { post = "lamp_2", turf = "clover_1_turf", shade = "clover_1_shade", land = "clover_1_land" }
+
 local function partsNamed(built, name)
 	local list = {}
 	for _, instance in built.model:GetDescendants() do
-		if instance.Name == name and instance:IsA("BasePart") then
+		local called = if instance:IsA("MeshPart") then MESH_OF[name] else name
+		if instance.Name == called and instance:IsA("BasePart") then
 			table.insert(list, instance)
 		end
 	end
@@ -875,6 +889,507 @@ test("cup, flag and tee marker", function()
 		nearVector(pole.Position, Vector3.new(2000, 102.8, -27.9), 0.02, "and comes back")
 	end)
 	noErrors(session)
+end)
+
+-- ------------------------------------------------------------ land
+
+-- 6 x 5 columns: a hill that falls off towards +x, one column without land. Heights are tenths of a stud.
+local LAND = {
+	x0 = -10,
+	z0 = -14,
+	nx = 6,
+	nz = 5,
+	top = {},
+	mats = { "Grass", "Sand" },
+	mat = {},
+}
+for z = 1, 5 do
+	for x = 1, 6 do
+		table.insert(LAND.top, if x == 1 and z == 1 then -9999 else -20 - 10 * x)
+		table.insert(LAND.mat, if x > 4 then 2 else 1)
+	end
+end
+
+local function withLand(changes, pieces)
+	local hole = table.clone(HOLE)
+	hole.terrain = table.clone(LAND)
+	for key, value in changes do
+		hole.terrain[key] = value
+	end
+	if pieces then
+		hole.art = table.clone(HOLE.art)
+		hole.art.pieces = pieces
+	end
+	return hole
+end
+
+-- What stands in the 4 x 4 x 4 cell around a point: share of land, share of water, material of the land.
+local function cellAt(env, x, y, z)
+	local low = Vector3.new(x // 4 * 4, y // 4 * 4, z // 4 * 4)
+	local region = env.Region3.new(low, low + Vector3.one * 4)
+	local cells = env.workspace.Terrain:ReadVoxelChannels(
+		region,
+		4,
+		{ "SolidOccupancy", "LiquidOccupancy", "SolidMaterial" }
+	)
+	return cells.SolidOccupancy[1][1][1], cells.LiquidOccupancy[1][1][1], cells.SolidMaterial[1][1][1]
+end
+
+test("land: heights, materials, undersides, and nothing left behind", function()
+	local session, client = launchHole({ hole = withLand({}) })
+	client:exec(function(env)
+		local built = buildHole(env)
+		-- Column 2 of row 2 stands at x 2000 - 6, z -10, its top at 100 - 4 = 96: exactly full below, nothing above.
+		local solid, liquid, material = cellAt(env, 1994, 95, -10)
+		near(solid, 1, 0.01)
+		equal(liquid, 0)
+		equal(material, env.Enum.Material.Grass)
+		near((cellAt(env, 1994, 97, -10)), 0, 0.01)
+		-- Column 5: top at 93, a quarter of the cell from 92 to 96.
+		solid, liquid, material = cellAt(env, 2006, 93, -10)
+		near(solid, 0.25, 0.01)
+		equal(material, env.Enum.Material.Sand)
+		equal((cellAt(env, 1990, 90, -14)), 0, "no land in the corner")
+		built:destroy()
+		equal(env.workspace.Terrain:CountCells(), 0, "cleared")
+	end)
+	noErrors(session)
+
+	local under = {}
+	for column, top in LAND.top do
+		under[column] = if top == -9999 then top else top - 60
+	end
+	session, client = launchHole({ hole = withLand({ under = under }) })
+	client:exec(function(env)
+		buildHole(env)
+		-- Column 2: from 90 to 96. The cell from 88 to 92 is half full, the one below is empty.
+		near((cellAt(env, 1994, 90, -10)), 0.5, 0.01)
+		equal((cellAt(env, 1994, 86, -10)), 0, "a floating island ends somewhere")
+	end)
+	noErrors(session)
+end)
+
+test("water: a pond keeps to its shore, a sea goes on to the horizon", function()
+	-- The water stands at 93.5: columns 5 (top 93) and 6 (top 92) are flooded, column 4 (top 94) is the shore.
+	local session, client = launchHole({ hole = withLand({ water = -6.5 }) })
+	client:exec(function(env)
+		buildHole(env)
+		local _, liquid = cellAt(env, 2006, 93, -10)
+		near(liquid, 0.375, 0.01)
+		_, liquid = cellAt(env, 2002, 93, -10)
+		near(liquid, 0.375, 0.01, "the water reaches under the shore, so no gap opens")
+		_, liquid = cellAt(env, 1994, 93, -10)
+		equal(liquid, 0, "no water inside the hill")
+		_, liquid = cellAt(env, 2030, 93, -10)
+		equal(liquid, 0, "nor outside the map")
+	end)
+	noErrors(session)
+
+	session, client = launchHole({ hole = withLand({ water = -6.5, sea = true }) })
+	client:exec(function(env)
+		local built = buildHole(env)
+		for _, x in { 1700, 2000 - 10 - 4, 2030, 2400 } do
+			local _, liquid = cellAt(env, x, 90, -200)
+			equal(liquid, 1, `sea at {x}`)
+		end
+		equal(built.model:FindFirstChild("SeaFloor"), nil, "it would lie under the hole that is still played")
+		built:update(0)
+		local floor = built.model.SeaFloor
+		check(floor.Position.Y < 84 and floor.Position.Y > 78, "the bottom lies below the water")
+		near(floor.Color.B, 0.65 * 0x30 / 255, 0.01, "it has the colour of the water, a bit darker")
+		built:destroy()
+		equal(env.workspace.Terrain:CountCells(), 0, "cleared")
+	end)
+	noErrors(session)
+end)
+
+test("sculpted land takes the place of the terrain, water stays", function()
+	local pieces = {
+		{ name = "land", mesh = "clover_1_land", look = "painted", parts = {} },
+		{ name = "shade", mesh = "clover_1_shade", look = "shade", parts = {} },
+	}
+	local hole = withLand({ water = -6.5 }, pieces)
+	local session, client = launchHole({ hole = hole, imports = { "core", "clover" } })
+	client:exec(function(env)
+		local built = buildHole(env)
+		equal(#partsNamed(built, "land"), 1)
+		equal(partsNamed(built, "shade")[1].CastShadow, false, "a painted shadow throws none")
+		local solid, liquid = cellAt(env, 2006, 93, -10)
+		equal(solid, 0)
+		near(liquid, 0.375, 0.01)
+	end)
+	noErrors(session)
+
+	session, client = launchHole({ hole = hole, imports = { "core" } })
+	client:exec(function(env)
+		local built = buildHole(env)
+		equal(#partsNamed(built, "land"), 0)
+		near((cellAt(env, 1994, 95, -10)), 1, 0.01, "without the mesh the terrain is there")
+	end)
+	noErrors(session)
+end)
+
+test("a thing cut into several meshes is shown as meshes or as parts, never mixed", function()
+	local parts = { { "B", 0, 0, 0, 0, 0, 0, 8, 1, 28, 2 } }
+	local hole = withLand({}, {
+		{ name = "deck1_body", mesh = "clover_1_turf", look = "painted", parts = parts },
+		{ name = "deck1_body_2", mesh = "oak_a_body", look = "painted", parts = {} },
+		{ name = "deck1_seam", mesh = "clover_1_shade", look = "painted", parts = {} },
+	})
+	-- imports, number of parts
+	for _, case in { { { "core", "clover" }, 0 }, { { "clover" }, 1 }, { { "core" }, 1 }, { {}, 1 } } do
+		local session, client = launchHole({ hole = hole, imports = case[1] })
+		client:exec(function(env)
+			local built = buildHole(env)
+			local plain, first, second = 0, 0, 0
+			for _, part in built.model:GetDescendants() do
+				plain += if part.Name == "deck1_body" then 1 else 0
+				first += if part.Name == "clover_1_turf" then 1 else 0
+				second += if part.Name == "oak_a_body" then 1 else 0
+			end
+			equal(plain, case[2])
+			equal(first, 1 - case[2])
+			equal(second, 1 - case[2])
+			equal(#partsNamed(built, "shade"), 1 - case[2])
+			near((cellAt(env, 1994, 95, -10)), 1, 0.01, "only sculpted land takes the place of the terrain")
+		end)
+		noErrors(session)
+	end
+end)
+
+-- ------------------------------------------------------------ life of a hole
+
+test("slow devices get less", function()
+	local hole = table.clone(HOLE)
+	hole.art = table.clone(HOLE.art)
+	hole.art.lights = {}
+	for x = 1, 8 do
+		table.insert(hole.art.lights, { at = { x, 9, 0 }, color = "FFFFFF", range = 9, brightness = 1 })
+	end
+	local session, client = launchHole({ hole = hole })
+	client:exec(function(env)
+		local function lights(built)
+			local count = 0
+			for _, instance in built.model:GetDescendants() do
+				count += if instance:IsA("PointLight") then 1 else 0
+			end
+			return count
+		end
+		local built = buildHole(env)
+		equal(#partsNamed(built, "stone"), 1)
+		equal(lights(built), 10)
+		built:destroy()
+		built = buildHole(env, { weak = true })
+		equal(#partsNamed(built, "stone"), 0, "no small extras")
+		equal(lights(built), 4)
+
+		-- The camera looks away from the lamp whose spinner stands at -10: only what the ball can touch goes on moving.
+		local camera = env.workspace.CurrentCamera
+		camera.CFrame = CFrame.lookAt(Vector3.new(2000, 120, 200), Vector3.new(2000, 120, 400))
+		built:update(0)
+		local blade, spinner = partsNamed(built, "blade")[1], partsNamed(built, "spinner")[1]
+		local bladeAt, spinnerAt = blade.CFrame, spinner.CFrame
+		built:update(1)
+		check(blade.CFrame ~= bladeAt, "a windmill in the way of the ball always turns")
+		equal(spinner.CFrame, spinnerAt)
+		camera.CFrame = CFrame.lookAt(Vector3.new(2000, 110, 30), Vector3.new(1990, 100, -6))
+		built:update(1)
+		check(spinner.CFrame ~= spinnerAt, "in sight again")
+	end)
+	noErrors(session)
+end)
+
+test("a mistake in one entry costs only that entry", function()
+	local hole = table.clone(HOLE)
+	hole.art = table.clone(HOLE.art)
+	hole.art.pieces = {
+		{ name = "broken", look = "painted", parts = { { "B", 0, 0, 0, 0, 0, 0, 1, 1, 1, 99 } } },
+		HOLE.art.pieces[1],
+	}
+	hole.art.props = { { prop = "nowhere", at = { 0, 0, 0, 0, 0, 0 } }, HOLE.art.props[1] }
+	local session, client = launchHole({ hole = hole })
+	client:exec(function(env)
+		local built = buildHole(env)
+		equal(#partsNamed(built, "turf"), 1)
+		equal(#partsNamed(built, "post"), 1)
+	end)
+	equal(#session.errors, 1)
+	check(
+		string.find(session.errors[1].message, "clover_1: broken could not be built"),
+		session.errors[1].message
+	)
+	check(
+		string.find(session.warnings[#session.warnings].message, "nowhere"),
+		"a missing prop is only a warning"
+	)
+end)
+
+-- 900 parts, a third of them in props: the most a hole may have.
+local function bigHole()
+	local hole = withLand({ water = -6.5, sea = true })
+	hole.art = table.clone(HOLE.art)
+	local pieces, props = {}, {}
+	for number = 1, 20 do
+		local parts = {}
+		for index = 1, 30 do
+			table.insert(parts, { "B", number * 5, 0, -index, 0, 10, 0, 1, 1, 1, 2 })
+		end
+		table.insert(pieces, { name = "wall", look = "painted", parts = parts })
+	end
+	for number = 1, 75 do
+		table.insert(props, { prop = "lamp", at = { number, 0, 0, 0, number, 0 }, scale = 1.1 })
+	end
+	hole.art.pieces, hole.art.props = pieces, props
+	return hole
+end
+
+test("a hole with 900 parts is spread over frames", function()
+	local session, client = launchHole({ hole = bigHole() })
+	client:exec(function(env)
+		-- The simulated clock moves on by a millionth of a second every time somebody looks at it, and the builder does
+		-- that after every part and prop: this budget ends after 20 of them.
+		local HoleBuilder = worldModule(env, "HoleBuilder")
+		local library = worldModule(env, "ArtLibrary").get()
+		local hole = env.require(env.game.ReplicatedStorage.Shared.Content).hole("clover_1")
+		local built = HoleBuilder.build(hole, ORIGIN, library, { budgetMs = 0.02 })
+		local seen, largest, frames = 0, 0, 0
+		while not built.done do
+			env.task.wait()
+			frames += 1
+			local count = #built.model:GetDescendants()
+			largest = math.max(largest, count - seen)
+			seen = count
+		end
+		equal(#partsNamed(built, "wall"), 600)
+		equal(#partsNamed(built, "post"), 75)
+		check(frames > 5, `took {frames} frames`)
+		check(largest <= 20 * 9, `{largest} things at once`)
+
+		local start = os.clock()
+		local whole = HoleBuilder.build(hole, ORIGIN, library, { budgetMs = math.huge })
+		check(whole.done, "all at once when the budget is endless")
+		print(
+			`        900 parts at once: {math.round((os.clock() - start) * 1000)} ms in the simulated engine`
+		)
+	end)
+	noErrors(session)
+end)
+
+test("a hole can be given up in the middle", function()
+	local session, client = launchHole({ hole = bigHole() })
+	client:exec(function(env)
+		local HoleBuilder = worldModule(env, "HoleBuilder")
+		local library = worldModule(env, "ArtLibrary").get()
+		local hole = env.require(env.game.ReplicatedStorage.Shared.Content).hole("clover_1")
+		for frames = 0, 20, 4 do
+			local built = HoleBuilder.build(hole, ORIGIN, library, { budgetMs = 0.02 })
+			local answer
+			env.task.spawn(function()
+				answer = built:wait()
+			end)
+			for _ = 1, frames do
+				env.task.wait()
+			end
+			built:update(1) -- the game may already move it
+			built:destroy()
+			built:destroy()
+			equal(answer, false, "whoever waits is told")
+			equal(built:wait(), false)
+			env.task.wait(0.5)
+			equal(env.workspace:FindFirstChild("clover_1"), nil)
+			equal(env.workspace.Terrain:CountCells(), 0)
+		end
+	end)
+	noErrors(session)
+end)
+
+test("nothing is left of 50 holes", function()
+	local session, client = launchHole({ hole = bigHole(), imports = { "core" } })
+	client:exec(function(env)
+		local remembered = setmetatable({}, { __mode = "v" })
+		local count
+		for round = 1, 50 do
+			local built = buildHole(env, { budgetMs = math.huge })
+			built:update(1)
+			built:destroy()
+			remembered[round] = built
+			env.task.wait(0.1)
+			count = count or #env.game:GetDescendants()
+		end
+		equal(#env.game:GetDescendants(), count)
+		local alive = 0
+		for _ in remembered do
+			alive += 1
+		end
+		-- The last few are still waiting to be cleaned up.
+		check(alive < 15, `{alive} holes are still in memory`)
+	end)
+	noErrors(session)
+end)
+
+-- ------------------------------------------------------------ themes
+
+local NIGHT = {
+	id = "manor",
+	lighting = {
+		Lighting = { ClockTime = 0, Ambient = "102040", ShadowSoftness = 0.8 },
+		Atmosphere = { Density = 0.5 },
+		Clouds = { Enabled = false },
+		Sky = {},
+		Workspace = { GlobalWind = { 1, 2, 3 } },
+	},
+	terrainColors = { Grass = "4F7D5C", Slate = "2B2350" },
+}
+for _, side in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+	NIGHT.lighting.Sky[`Skybox{side}`] = "sky_night_bk"
+end
+local PLAIN_DAY = { id = "clover", lighting = {}, terrainColors = {} }
+
+-- Everything a theme can change, as one comparable text per property.
+local function moodOf(env)
+	local Lighting, terrain = env.game:GetService("Lighting"), env.workspace.Terrain
+	local mood = {}
+	local function note(object, properties)
+		for _, property in properties do
+			mood[`{object.ClassName}.{property}`] = tostring(object[property])
+		end
+	end
+	note(Lighting, { "ClockTime", "Ambient", "ShadowSoftness", "GlobalShadows", "Brightness" })
+	note(Lighting:FindFirstChildOfClass("Atmosphere"), { "Density", "Haze" })
+	note(Lighting:FindFirstChildOfClass("Sky"), { "SkyboxBk", "SkyboxUp", "StarCount" })
+	note(terrain:FindFirstChildOfClass("Clouds"), { "Enabled", "Cover" })
+	note(terrain, { "WaterColor", "WaterWaveSize" })
+	note(env.workspace, { "GlobalWind" })
+	for _, material in { "Grass", "Slate" } do
+		mood[material] = tostring(terrain:GetMaterialColor(env.Enum.Material[material]))
+	end
+	return mood
+end
+
+local function sameMood(actual, expected)
+	for key, value in expected do
+		equal(actual[key], value, key)
+	end
+end
+
+test("themes: nothing is left of the course before", function()
+	local session, client = launch({
+		workspace = { import("core") },
+		content = { artIndex = ART_INDEX, looks = LOOKS },
+	})
+	client:exec(function(env)
+		local Theme = worldModule(env, "Theme")
+		local Lighting = env.game:GetService("Lighting")
+		Theme.configure(worldModule(env, "ArtLibrary").get(), false)
+		Theme.apply(PLAIN_DAY, true)
+		local day = moodOf(env)
+		Theme.apply(NIGHT, true)
+		local night = moodOf(env)
+		equal(Lighting.ClockTime, 0)
+		equal(Lighting.Ambient, Color3.fromHex("102040"))
+		equal(Lighting:FindFirstChildOfClass("Sky").SkyboxUp, "rbxassetid://sky_night_bk")
+		equal(env.workspace.GlobalWind, Vector3.new(1, 2, 3))
+		equal(env.workspace.Terrain:GetMaterialColor(env.Enum.Material.Slate), Color3.fromHex("2B2350"))
+		Theme.apply(PLAIN_DAY, true)
+		sameMood(moodOf(env), day)
+
+		-- Gliding ends at the same place, also when it is interrupted half way.
+		Theme.apply(NIGHT)
+		env.task.wait(0.5)
+		check(Lighting.ShadowSoftness > 0.2 and Lighting.ShadowSoftness < 0.8, "half way")
+		equal(Lighting.ClockTime, 0, "the sun does not race over the sky")
+		Theme.apply(PLAIN_DAY)
+		env.task.wait(1.2)
+		local now = moodOf(env)
+		near(tonumber(now["Lighting.ShadowSoftness"]), 0.2, 1e-4)
+		equal(now["Sky.SkyboxBk"], day["Sky.SkyboxBk"])
+		Theme.apply(NIGHT)
+		env.task.wait(1.2)
+		near(Lighting.ShadowSoftness, 0.8, 1e-4)
+
+		Theme.configure(worldModule(env, "ArtLibrary").get(), true)
+		equal(Lighting.GlobalShadows, false, "slow devices")
+		equal(#Lighting:GetChildren(), 5, "one of each effect")
+		Theme.configure(worldModule(env, "ArtLibrary").get(), false)
+		sameMood(moodOf(env), night)
+	end)
+	noErrors(session)
+end)
+
+test("themes: without the pictures of the sky the usual sky is shown", function()
+	local session, client = launch({ content = { artIndex = ART_INDEX, looks = LOOKS } })
+	client:exec(function(env)
+		local Theme = worldModule(env, "Theme")
+		Theme.configure(worldModule(env, "ArtLibrary").get(), false)
+		Theme.apply(NIGHT, true)
+		local sky = env.game:GetService("Lighting"):FindFirstChildOfClass("Sky")
+		equal(sky.SkyboxBk, env.Instance.new("Sky").SkyboxBk)
+	end)
+	noErrors(session)
+end)
+
+-- ------------------------------------------------------------ the real thing
+
+local function readFolder(path)
+	local files = {}
+	for _, entry in if host.isDir(path) then host.listDir(path) else {} do
+		local name = string.match(entry, "^([%w_]+)%.json$")
+		if name then
+			files[name] = host.jsonDecode(host.readFile(`{path}/{entry}`))
+		end
+	end
+	return files
+end
+
+test("every prop and hole of the game can be built, from parts and from meshes", function()
+	local props, holes = readFolder("assets/props"), readFolder("assets/holes")
+	-- The floor the ball rolls on is long and not shown.
+	for _, hole in holes do
+		if hole.physics then
+			hole.physics.verts, hole.physics.tris = {}, {}
+		end
+	end
+	local shelf = { id = "shelf", course = "clover", art = { movers = {}, props = {} } }
+	for name in props do
+		table.insert(
+			shelf.art.props,
+			{ prop = name, at = { #shelf.art.props * 20, 0, 0, 0, 30, 0 }, tint = "FF8A3D" }
+		)
+	end
+	holes.shelf = shelf
+	local index = if host.exists("assets/art/index.json")
+		then host.jsonDecode(host.readFile("assets/art/index.json"))
+		else ART_INDEX
+	local models = {}
+	for file in index.files do
+		table.insert(models, import(file, { index = index }))
+	end
+	for _, imports in { {}, models } do
+		local session, client = launch({
+			workspace = imports,
+			content = {
+				holes = holes,
+				props = props,
+				courses = readFolder("assets/courses"),
+				looks = host.jsonDecode(host.readFile("assets/looks.json")),
+				artIndex = index,
+			},
+		})
+		client:exec(function(env)
+			local HoleBuilder = worldModule(env, "HoleBuilder")
+			local Content = env.require(env.game.ReplicatedStorage.Shared.Content)
+			local library = worldModule(env, "ArtLibrary").get()
+			for id in holes do
+				local built = HoleBuilder.build(Content.hole(id), ORIGIN, library, { budgetMs = math.huge })
+				check(built:wait(), id)
+				built:update(1)
+				built:destroy()
+			end
+			equal(next(library.misfits), nil, "every mesh of the art index fits")
+		end)
+		noErrors(session)
+		equal(#session.warnings, 0, session.warnings[1] and session.warnings[1].message)
+	end
 end)
 
 T.finish()

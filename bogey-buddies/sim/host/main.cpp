@@ -9,6 +9,7 @@
 // Everything else (Instances, services, networking) is written in Luau, see ../lib.
 //
 // Usage: rosim script.luau [args...]
+// ROSIM_PROFILE=file rosim ... writes where the time went, one line per call stack: "samples outer;...;inner".
 
 #include "datatypes.h"
 
@@ -22,11 +23,14 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <csignal>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
+#include <sys/time.h>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -41,8 +45,40 @@ static double steadySeconds()
 	return duration<double>(steady_clock::now().time_since_epoch()).count();
 }
 
+// The VM asks for interrupts at every call and loop. A timer switches the callback on once per millisecond, so that
+// scripts run at full speed in between.
+static lua_Callbacks* gCallbacks = nullptr;
+static const char* gProfilePath = nullptr;
+static std::map<std::string, int> gSamples;
+
+static void takeSample(lua_State* L, bool isGc)
+{
+	std::string stack = isGc ? "(garbage collector)" : "";
+	lua_Debug ar;
+	for (int level = 0; lua_getinfo(L, level, "sln", &ar); ++level)
+	{
+		std::string frame = std::string(ar.short_src) + ":" + std::to_string(ar.linedefined) + " " + (ar.name ? ar.name : "?");
+		if (level == 0 && !isGc)
+			frame += " @" + std::to_string(ar.currentline);
+		stack = stack.empty() ? frame : frame + ";" + stack;
+	}
+	gSamples[stack]++;
+}
+
+static void writeProfile()
+{
+	if (!gProfilePath)
+		return;
+	std::ofstream out(gProfilePath);
+	for (const auto& [stack, count] : gSamples)
+		out << count << " " << stack << "\n";
+}
+
 static void onInterrupt(lua_State* L, int gc)
 {
+	gCallbacks->interrupt = nullptr;
+	if (gProfilePath)
+		takeSample(L, gc >= 0);
 	if (gc >= 0)
 		return;
 	if (gDeadline > 0 && steadySeconds() > gDeadline)
@@ -53,6 +89,18 @@ static void onInterrupt(lua_State* L, int gc)
 		lua_concat(L, 2);
 		lua_error(L);
 	}
+}
+
+static void startTimer(lua_State* L)
+{
+	gCallbacks = lua_callbacks(L);
+	gProfilePath = getenv("ROSIM_PROFILE");
+	struct sigaction action = {};
+	action.sa_handler = [](int) { gCallbacks->interrupt = onInterrupt; };
+	action.sa_flags = SA_RESTART;
+	sigaction(SIGALRM, &action, nullptr);
+	itimerval every = {{0, 1000}, {0, 1000}};
+	setitimer(ITIMER_REAL, &every, nullptr);
 }
 
 static bool readWholeFile(const std::string& path, std::string& out)
@@ -85,10 +133,18 @@ static int pushCompiled(lua_State* L, const std::string& source, const char* chu
 	if (overrideTypeof)
 		opts.disabledBuiltins = kDisabled;
 
-	size_t size = 0;
-	char* bytecode = luau_compile(source.data(), source.size(), &opts, &size);
-	int status = luau_load(L, chunkname, bytecode, size, env);
-	free(bytecode);
+	// Every client compiles the same scripts, so the result is kept.
+	static std::map<std::string, std::string> compiled;
+	std::string key = std::to_string(optimize) + std::to_string(debug) + (native ? "n" : "-") + (overrideTypeof ? "t" : "-") + source;
+	auto found = compiled.find(key);
+	if (found == compiled.end())
+	{
+		size_t size = 0;
+		char* bytecode = luau_compile(source.data(), source.size(), &opts, &size);
+		found = compiled.emplace(std::move(key), std::string(bytecode, size)).first;
+		free(bytecode);
+	}
+	int status = luau_load(L, chunkname, found->second.data(), found->second.size(), env);
 	if (status == 0 && native && gCodegenReady)
 		luau_codegen_compile(L, -1);
 	return status;
@@ -242,6 +298,7 @@ static int h_exit(lua_State* L)
 {
 	fflush(stdout);
 	fflush(stderr);
+	writeProfile();
 	_Exit((int)luaL_optinteger(L, 1, 0));
 }
 
@@ -676,7 +733,7 @@ int main(int argc, char** argv)
 		luau_codegen_create(L);
 		gCodegenReady = true;
 	}
-	lua_callbacks(L)->interrupt = onInterrupt;
+	startTimer(L);
 
 	lua_newtable(L);
 	for (const luaL_Reg* r = kHost; r->name; ++r)
@@ -712,5 +769,6 @@ int main(int argc, char** argv)
 		_Exit(1);
 	}
 	fflush(stdout);
+	writeProfile();
 	_Exit(0);
 }

@@ -1,0 +1,237 @@
+--!strict
+--[[
+	Scenery that stands between the camera and the ball becomes see-through, gently, and comes back afterwards.
+
+	Scenery takes no part in raycasts, so this looks at the boxes of everything big enough to hide a ball, a third of
+	them each frame. A prop always fades as a whole; half a windmill looks broken.
+]]
+
+local HoleBuilder = require(script.Parent.Parent.World.HoleBuilder)
+local Quality = require(script.Parent.Parent.Quality)
+
+type Group = {
+	parts: { BasePart },
+	small: boolean, -- a prop: fades even while the ball is inside its box, for example in a tunnel
+	hit: boolean,
+	target: number,
+	amount: number,
+	written: number,
+}
+
+type Entry = { part: BasePart, group: Group, half: Vector3, radius: number }
+
+type Data = {
+	built: HoleBuilder.BuiltHole,
+	entries: { Entry },
+	groups: { Group },
+	rails: Group,
+	known: { [BasePart]: boolean },
+	cursor: number,
+	looked: number, -- when the hole was searched for parts last
+	complete: boolean,
+	hidden: boolean, -- something was in the way in the last round
+}
+
+local SeeThrough = {}
+SeeThrough.__index = SeeThrough
+
+export type SeeThrough = typeof(setmetatable({} :: Data, SeeThrough))
+
+local FADE, RAIL_FADE = 0.78, 0.6
+local SPEED = 9
+-- Only things at least this big hide a ball.
+local LARGE, WIDE = 2, 0.9
+-- Boxes are bigger than what is in them.
+local MESH_SHARE, ROUND_SHARE = 0.8, 0.85
+local SEARCH_EVERY = 1
+
+local dot, magnitude, abs = vector.dot, vector.magnitude, vector.abs
+
+local function newGroup(small: boolean): Group
+	return { parts = {}, small = small, hit = false, target = 0, amount = 0, written = 0 }
+end
+
+function SeeThrough.new(built: HoleBuilder.BuiltHole): SeeThrough
+	return setmetatable(
+		{
+			built = built,
+			entries = {},
+			groups = {},
+			rails = newGroup(false),
+			known = {},
+			cursor = 0,
+			looked = -math.huge,
+			complete = false,
+			hidden = false,
+		} :: Data,
+		SeeThrough
+	)
+end
+
+function SeeThrough._add(self: SeeThrough, part: BasePart, group: Group)
+	if self.known[part] or part.Transparency > 0.8 then
+		return
+	end
+	self.known[part] = true
+	table.insert(group.parts, part)
+	local size = part.Size
+	local largest = math.max(size.X, size.Y, size.Z)
+	local middle = size.X + size.Y + size.Z - largest - math.min(size.X, size.Y, size.Z)
+	if largest < LARGE or middle < WIDE then
+		return -- fades with its prop, but hides nothing
+	end
+	local share = 1
+	if part:IsA("MeshPart") then
+		share = MESH_SHARE
+	elseif part:IsA("Part") and part.Shape ~= Enum.PartType.Block then
+		share = ROUND_SHARE
+	end
+	local half = size * (share / 2)
+	table.insert(self.entries, { part = part, group = group, half = half, radius = magnitude(half) })
+end
+
+-- Finds the parts of the hole that are there by now. It is built bit by bit while people play already.
+function SeeThrough._search(self: SeeThrough)
+	local built = self.built
+	self.complete = built.done
+	for _, marker in built.props do
+		local group: Group? = nil
+		for _, part in marker.model:GetDescendants() do
+			if part:IsA("BasePart") and not self.known[part] then
+				if not group then
+					group = newGroup(true)
+					table.insert(self.groups, group :: Group)
+				end
+				self:_add(part, group :: Group)
+			end
+		end
+	end
+	for _, batch in built.model:GetChildren() do
+		for _, part in batch:GetChildren() do
+			if part:IsA("BasePart") and not self.known[part] then
+				if part:IsA("MeshPart") and string.find(part.Name, "rail") then
+					self.known[part] = true
+					table.insert(self.rails.parts, part)
+				else
+					local group = newGroup(false)
+					self:_add(part, group)
+					if #group.parts > 0 then
+						table.insert(self.groups, group)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Does the line cut the box? `inside` counts lines that start in it.
+local function cuts(frame: CFrame, half: Vector3, from: Vector3, to: Vector3, inside: boolean): boolean
+	local a, b = frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)
+	if not inside then
+		local over = abs(a) - half
+		if over.X <= 0 and over.Y <= 0 and over.Z <= 0 then
+			return false
+		end
+	end
+	local way = b - a
+	local first, last = 0, 1
+	for axis = 1, 3 do
+		local start, step, reach
+		if axis == 1 then
+			start, step, reach = a.X, way.X, half.X
+		elseif axis == 2 then
+			start, step, reach = a.Y, way.Y, half.Y
+		else
+			start, step, reach = a.Z, way.Z, half.Z
+		end
+		if math.abs(step) < 1e-6 then
+			if math.abs(start) > reach then
+				return false
+			end
+		else
+			local enter, leave = (-reach - start) / step, (reach - start) / step
+			if enter > leave then
+				enter, leave = leave, enter
+			end
+			first, last = math.max(first, enter), math.min(last, leave)
+			if first > last then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function show(group: Group, dt: number)
+	local target = group.target
+	if group.written == target then
+		return
+	end
+	local amount = group.amount + (target - group.amount) * (1 - math.exp(-SPEED * dt))
+	if math.abs(target - amount) < 0.02 then
+		amount = target
+	end
+	group.amount = amount
+	if amount == target or math.abs(amount - group.written) > 0.03 then
+		group.written = amount
+		for _, part in group.parts do
+			part.LocalTransparencyModifier = amount
+		end
+	end
+end
+
+--[[
+	Call every frame with the line from the ball to the camera, or without one when no ball has to be seen.
+	`rail`: a low rail hides the ball (SightLine knows that).
+]]
+function SeeThrough.update(self: SeeThrough, dt: number, ball: Vector3?, camera: Vector3, rail: boolean)
+	local time = os.clock()
+	if not self.complete and time - self.looked > SEARCH_EVERY then
+		self.looked = time
+		self:_search()
+	end
+	local entries, groups = self.entries, self.groups
+	if ball and #entries > 0 then
+		local way = camera - ball
+		local length = math.max(dot(way, way), 1e-6)
+		local share = if Quality.level == 1 then 6 else 3
+		local last = math.min(self.cursor + math.ceil(#entries / share), #entries)
+		for i = self.cursor + 1, last do
+			local entry = entries[i]
+			local group = entry.group
+			if not group.hit then
+				local part = entry.part
+				local away = part.Position - ball
+				local near = math.clamp(dot(away, way) / length, 0, 1)
+				if
+					magnitude(away - way * near) < entry.radius
+					and cuts(part.CFrame, entry.half, ball, camera, group.small)
+				then
+					group.hit = true
+				end
+			end
+		end
+		self.cursor = last
+		if last >= #entries then
+			self.cursor = 0
+			self.hidden = false
+			for _, group in groups do
+				self.hidden = self.hidden or group.hit
+				group.target = if group.hit then FADE else 0
+				group.hit = false
+			end
+		end
+	elseif not ball then
+		self.hidden = false
+		for _, group in groups do
+			group.target = 0
+		end
+	end
+	for _, group in groups do
+		show(group, dt)
+	end
+	self.rails.target = if rail and ball then RAIL_FADE else 0
+	show(self.rails, dt)
+end
+
+return SeeThrough

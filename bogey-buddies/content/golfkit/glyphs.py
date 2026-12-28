@@ -108,4 +108,4 @@ def outlines(text, size, pen=PEN):
     joined = shapely.unary_union(pieces)
     # Soften the inner corners, as thick paint would.
     joined = joined.buffer(width * 0.14, quad_segs=3).buffer(-width * 0.14, quad_segs=3)
-    return [shapely.simplify(piece, size * 0.007) for piece in getattr(joined, "geoms", [joined])]
+    return [shapely.simplify(piece, size * 0.01) for piece in getattr(joined, "geoms", [joined])]

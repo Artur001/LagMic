@@ -1,4 +1,5 @@
-"""Builds a finished deck: collision, felt with stripes and stitches, soft shadows, the body below, and plain parts."""
+"""Builds a finished deck: collision, felt with stripes and stitches, soft shadows and the body below. The plain-parts
+version of the floor is in deckparts.py."""
 
 import math
 
@@ -6,13 +7,13 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
 
-from . import forms, outline, rails, surface
-from .deck import GROUNDS, STRIPE
+from . import deckparts, forms, outline, rails, surface
+from .deck import STRIPE
 from .deckplan import JOINT, OPEN, PIPE, RAIL, circle_points, cross_lines, insert_ends, stretches
 from .lines import directions
 from .mesh import Mesh
 from .outline import DenseLine
-from .parts import CYLINDER, Paint, Part
+from .parts import Paint
 from .shading import shade
 from .shapes import look_info
 
@@ -32,7 +33,7 @@ def build(plan):
     _seams(plan)
     _body(plan, runs)
     _pipes(plan)
-    _felt_parts(plan)
+    deckparts.build(plan, runs, lambda area: Chart(plan.deck, area))
 
 
 # Collision ------------------------------------------------------------------------------------------------------------
@@ -80,7 +81,8 @@ def _rails(plan):
         for numbers, closed in stretches(kinds, [RAIL]):
             points = ring[numbers]
             away = outline.outward(points, closed)
-            room = outline.free_width(points, away, edges, rails.WIDTH)
+            small = closed and Polygon(points).buffer(-rails.SOLID).is_empty
+            room = outline.free_width(points, away, edges, rails.SOLID if small else rails.WIDTH)
             ends, pegs = ("round", "round"), (True, True)
             if not closed:
                 beyond = kinds[numbers[0] - 1], kinds[numbers[-1]]
@@ -387,22 +389,28 @@ def _seams(plan):
 
 
 def _stitches(dashes, height, color):
-    """Small raised bars between pairs of points, (n, 2, 2)."""
-    count = len(dashes)
-    ends = np.empty((count, 2, 3))
+    """Small raised bars between pairs of points on the floor, (n, 2, 2)."""
+    ends = np.empty((len(dashes), 2, 3))
     ends[..., 0], ends[..., 2] = dashes[..., 0], dashes[..., 1]
-    ends[..., 1] = height(dashes.reshape(-1, 2)).reshape(count, 2)
+    ends[..., 1] = height(dashes.reshape(-1, 2)).reshape(len(dashes), 2)
+    return stitch_bars(ends, np.array([0.0, 1.0, 0.0]), color)
+
+
+def stitch_bars(ends, up, color):
+    """The thread of a seam: small bars between pairs of 3D points, (n, 2, 3), that stand out towards `up`."""
+    count = len(ends)
+    up = np.broadcast_to(up, (count, 3))
     along = ends[:, 1] - ends[:, 0]
     along /= np.linalg.norm(along, axis=1, keepdims=True)
-    side = np.cross(along, [0, 1, 0])
+    side = np.cross(along, up)
     # Half width, height and shortening of the foot and of the round top.
     rows = [(0.085, 0.0, 0.0), (0.07, 0.045, 0.03), (0.0, 0.07, 0.07)]
     vertices, normals = [], []
     for wide, tall, inset in rows:
         for sign in (-1, 1):
             for end, way in ((0, 1), (1, -1)):
-                vertices.append(ends[:, end] + side * wide * sign + along * inset * way + [0, tall, 0])
-                normals.append(side * sign * wide * 9 + np.array([0, 0.35 + tall * 9, 0]) - along * way * 0.3)
+                vertices.append(ends[:, end] + side * wide * sign + along * inset * way + up * tall)
+                normals.append(side * sign * wide * 9 + up * (0.35 + tall * 9) - along * way * 0.3)
     vertices, normals = np.stack(vertices, 1), np.stack(normals, 1)
     normals /= np.linalg.norm(normals, axis=2, keepdims=True)
     # Numbers: row * 4 + side * 2 + end. The top row is a single edge; its two sides share places.
@@ -509,7 +517,7 @@ def _plate(look, shape, height, offset, up):
     if shape.geom_type != "Polygon":
         shape = outline.polygons(shape)[0]
     loops = [np.array(loop.coords)[:-1] for loop in (shape.exterior, *shape.interiors)]
-    sheet = surface.triangulate(loops, [], [], height, level=0.12, bend=25, finest=1.5)
+    sheet = surface.triangulate(loops, [], [], height, level=0.05 if up else 0.12, bend=16 if up else 25, finest=1.0)
     normals = _normals(height, sheet.points) * (1 if up else -1)
     faces = sheet.triangles if up else sheet.triangles[:, ::-1]
     return Mesh(look, sheet.vertices + [0, offset, 0], faces, normals, sheet.points / look_info(look)[0])
@@ -518,26 +526,32 @@ def _plate(look, shape, height, offset, up):
 def _body_parts(plan, shape, height, paint, joints):
     """Blocks along the edge of the body; the middle is hidden under the felt."""
     parts = []
-    for loop in outline.loops(shape):
+    thick = plan.deck.thickness
+    plain = outline.grow(outline.grow(outline.grow(shape, 0.5), -1.0), 0.5)  # without small nooks
+    for loop in outline.loops(plain):
         line = DenseLine(np.array(loop.coords), closed=True)
-        at = outline.pick_points(line, height=height, turn=22, sag=0.18, level=0.12, gap=0.8)
+        at = outline.pick_points(line, height=height, turn=30, sag=0.16, level=0.12, gap=0.8)
         points = line.point(at)
         solid = np.column_stack([points[:, 0], height(points), points[:, 1]])
-        for i in range(len(points)):
-            a, b = solid[i], solid[(i + 1) % len(points)]
-            if np.linalg.norm(b - a) < 0.3:
-                continue
+        count = len(points)
+        for i in range(count):
+            a, b = solid[i], solid[(i + 1) % count]
+            if np.hypot(*(b - a)[[0, 2]]) < 1.0:  # too short to follow a slope
+                a, b = a * [1, 0, 1] + [0, min(a[1], b[1]), 0], b * [1, 0, 1] + [0, min(a[1], b[1]), 0]
             middle = shapely.Point((a + b)[[0, 2]] / 2)
             if joints is not None and joints.distance(middle) < 0.05:
                 continue
-            along = (b - a)[[0, 2]] / np.linalg.norm((b - a)[[0, 2]])
-            out = np.array([along[1], 0.0, -along[0]])
-            lift = 0.01 * (i % 3)
-            parts.append(
-                surface.beam_part(
-                    a, b, out, (0, 1, 0), (-1.8, 0.0), (-plan.deck.thickness, -LEDGE - lift), paint
-                )
-            )
+            along = (b - a) / np.linalg.norm(b - a)
+            level = np.linalg.norm(along[[0, 2]])
+            out = np.array([along[2], 0.0, -along[0]]) / level
+            # Where the slope changes the lower edges would leave a gap.
+            before, after = solid[i - 1] - a, solid[(i + 2) % count] - b
+            longer = [
+                thick * max(0.0, ahead[1] / max(np.linalg.norm(ahead), 1e-9) + sign * along[1]) / 2 + 0.03
+                for ahead, sign in ((before, 1), (after, -1))
+            ]
+            tall = (-thick, -LEDGE - 0.012 * (i % 3))
+            parts.append(surface.beam_part(a, b, out, (0, 1, 0), (-1.8, 0.0), tall, paint, *longer))
     return parts
 
 
@@ -564,133 +578,7 @@ def _pipes(plan):
             parts.append(
                 surface.beam_part(
                     foot - side * half, foot + side * half, out, (0, 1, 0), (0, wall), (-drop, -0.05),
-                    Paint("4E9A3B" if deck.name == "" else rails.hex_of(shade(color, 0.05)), "SmoothPlastic"),
+                    Paint(rails.hex_of(shade(color, 0.05)), "SmoothPlastic"),
                 )
             )
         deck.hole.scenery(f"{deck.name}_pipe", mesh, parts=parts)
-
-
-# Part version of the floor --------------------------------------------------------------------------------------------
-
-SLAB = 0.45  # thickness of the floor's parts
-ROUGHLY = 0.08  # how far a part may be off the real floor
-
-
-def _felt_parts(plan):
-    """Blocks and wedges: one stripe after the other, each as big as it can be."""
-    deck = plan.deck
-    name = f"{deck.name}_felt"
-    base = _simple_outline(plan)
-    for patch in deck.patches:
-        color, material = patch.paint
-        deck.hole.scenery(name, parts=_patch_parts(deck, patch.shape, base, Paint(color, material)))
-    cup = _cup_here(deck)
-    if cup is not None:
-        base = base.difference(Polygon(circle_points(*cup, CUP * 1.03, 10)))
-    material = "Grass" if deck.surface == "Turf" else look_info(GROUNDS[deck.surface][0])[1]
-    for area in reversed(deck.areas):
-        # Where two shapes meet only decides which way the stripes run, so a rough line will do.
-        zone = base if area is deck.areas[0] else base.intersection(area.shape.simplify(0.5))
-        base = base.difference(zone)
-        chart = Chart(deck, area)
-        for piece in outline.polygons(zone):
-            for tile in _split(piece, chart.stripes(reach=1.3)):
-                along = chart([tile.representative_point().coords[0]])[0, 1]
-                tone = int(np.floor(along / STRIPE)) % 2 if deck.stripes else 0
-                paint = Paint(deck.felt[tone], material)
-                deck.hole.scenery(name, parts=_tiles(deck.height, tile, chart.heading(along), paint))
-
-
-def _simple_outline(plan):
-    """The floor's edge with as few corners as possible: under a rail nobody sees where exactly it ends."""
-    loops = []
-    for ring, kinds in zip(plan.rings, plan.kinds):
-        away = outline.outward(ring)
-        runs = [(r, c, True) for r, c in stretches(kinds, [RAIL])] + [
-            (r, c, False) for r, c in stretches(kinds, [OPEN, JOINT, PIPE])
-        ]
-        points = []
-        for numbers, closed, hidden in sorted(runs):
-            line = ring[numbers]
-            if hidden:
-                under = outline.outward(line, closed) if not closed else away[numbers]
-                line = line + under * 0.5
-            if closed:
-                line = np.vstack([line, line[:1]])
-            line = np.array(LineString(line).simplify(0.4 if hidden else 0.04).coords)
-            points.extend(line[:-1] if closed else line)
-        loops.append(points)
-    shape = Polygon(loops[0]).buffer(0)
-    for loop in loops[1:]:
-        shape = shape.difference(Polygon(loop).buffer(0)) if len(loop) > 2 else shape
-    return shape
-
-
-def _patch_parts(deck, shape, base, paint):
-    """Other ground lies on top of the felt as a thin sheet."""
-    lift = 0.03
-    x, z = shape.centroid.coords[0]
-    radius = math.sqrt(shape.area / math.pi)
-    around = deck.height(circle_points(x, z, radius * 0.95, 8) + 0.0)
-    full = shapely.minimum_bounding_circle(shape).area
-    if shape.area > 0.99 * full and base.contains(shape) and np.ptp(around) < 0.02:
-        # The bunker's floor is lower, but its sand is heaped up to the felt.
-        top = float(np.mean(deck.height(circle_points(x, z, radius * 1.02, 8)))) + lift
-        return [Part(CYLINDER, (x, top - 0.1, z, 0, 0, 90), (0.2, 2 * radius, 2 * radius), paint)]
-    depth = max((p.depth for p in deck.patches if p.shape is shape), default=0.0)
-    found = shape.simplify(0.12).intersection(base)
-    return [
-        part
-        for piece in outline.polygons(found)
-        for part in _tiles(lambda q: deck.height(q) + depth + lift, piece, 0.0, paint, 0.2)
-    ]
-
-
-def _split(polygon, lines):
-    """Cuts a polygon along lines."""
-    lines = [line for line in lines if line.intersects(polygon)]
-    if not lines:
-        return [polygon]
-    edges = shapely.unary_union([polygon.boundary, *lines])
-    pieces = shapely.get_parts(shapely.polygonize([*getattr(edges, "geoms", [edges])]))
-    return [p for p in pieces if p.area > 0.05 and polygon.contains(p.representative_point())]
-
-
-def _plane(height, piece):
-    """The plane that fits the floor under a polygon best, and how far it is off."""
-    points = np.array(piece.exterior.coords)[:-1]
-    inside = points * 0.5 + np.array(piece.centroid.coords[0]) * 0.5
-    probe = np.vstack([points, (points + np.roll(points, 1, 0)) / 2, inside, [piece.centroid.coords[0]]])
-    y = height(probe)
-    matrix = np.column_stack([probe, np.ones(len(probe))])
-    fit = np.linalg.lstsq(matrix, y, rcond=None)[0]
-    middle = np.abs(matrix @ fit - y)
-    return fit, float(middle.max())
-
-
-def _tiles(height, shape, heading, paint, thick=SLAB, depth=0):
-    """Plates for a piece of floor. Where it is not flat enough it is cut in half, the way that helps more."""
-    parts = []
-    for piece in outline.polygons(shape):
-        if piece.area < 0.05:
-            continue
-        fit, error = _plane(height, piece)
-        if piece.interiors:
-            spots = [Polygon(ring).centroid.coords[0] for ring in piece.interiors]
-            for half in _split(piece, [_cut_line(np.array(spot), heading) for spot in spots]):
-                parts += _tiles(height, half, heading, paint, thick, depth)
-        elif error < ROUGHLY or depth >= 4 or piece.area < 1.2:
-            parts += surface.plate_parts(piece, float(heading), lambda p: p @ fit[:2] + fit[2], thick, paint)
-        else:
-            middle = np.array(piece.centroid.coords[0])
-            ways = [_split(piece, [_cut_line(middle, heading + turn)]) for turn in (0, math.pi / 2)]
-            best = min(ways, key=lambda halves: max(_plane(height, half)[1] for half in halves))
-            for half in best:
-                parts += _tiles(height, half, heading, paint, thick, depth + 1)
-    return parts
-
-
-def _cut_line(middle, heading):
-    """A line across the direction of the lane."""
-    _, right = directions(heading)
-    return LineString([middle - right * 200, middle + right * 200])

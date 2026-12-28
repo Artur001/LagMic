@@ -101,7 +101,10 @@ return function(engine, Screens)
 		local kind = peer.options.input or "MouseAndKeyboard"
 		local isTouch, isGamepad = kind == "Touch", kind == "Gamepad"
 		if not isTouch and not isGamepad and kind ~= "MouseAndKeyboard" then
-			error(`rosim: the client option input = "{kind}" is unknown (MouseAndKeyboard, Touch or Gamepad)`, 0)
+			error(
+				`rosim: the client option input = "{kind}" is unknown (MouseAndKeyboard, Touch or Gamepad)`,
+				0
+			)
 		end
 		local hasMouse = not isTouch and not (isGamepad and peer.options.tenFoot)
 		setInternal(self, "MouseEnabled", hasMouse)
@@ -128,7 +131,10 @@ return function(engine, Screens)
 	-- Raises an error when a test uses a device the client does not have.
 	function Devices.require(peer, property: string, device: string)
 		if not Devices.setting(peer, property) then
-			error(`rosim: {peer.name} plays with {peer.options.input or "MouseAndKeyboard"} and has no {device}`, 0)
+			error(
+				`rosim: {peer.name} plays with {peer.options.input or "MouseAndKeyboard"} and has no {device}`,
+				0
+			)
 		end
 	end
 

@@ -348,18 +348,23 @@ local function setupBrickColors(flat)
 	for index = 1, #flat, 5 do
 		local number, name = flat[index], flat[index + 1]
 		local color = Color3.fromRGB(flat[index + 2], flat[index + 3], flat[index + 4])
-		local brick = object("BrickColor", {
-			Number = number,
-			number = number,
-			Name = name,
-			name = name,
-			Color = color,
-			r = color.R,
-			g = color.G,
-			b = color.B,
-		}, nil, function()
-			return name
-		end)
+		local brick = object(
+			"BrickColor",
+			{
+				Number = number,
+				number = number,
+				Name = name,
+				name = name,
+				Color = color,
+				r = color.R,
+				g = color.G,
+				b = color.B,
+			},
+			nil,
+			function()
+				return name
+			end
+		)
 		table.insert(brickList, brick)
 		brickByNumber[number] = brick
 		brickByName[name] = brickByName[name] or brick
@@ -527,16 +532,22 @@ Datatypes.PhysicalProperties = {
 		local function limited(value, position, low, high)
 			return math.clamp(expect(value, "number", position, "new", 3), low, high)
 		end
-		return object("PhysicalProperties", {
-			Density = limited(density, 1, 0.0001, 100),
-			Friction = limited(friction, 2, 0, 2),
-			Elasticity = limited(elasticity, 3, 0, 1),
-			FrictionWeight = limited(frictionWeight or 1, 4, 0, 100),
-			ElasticityWeight = limited(elasticityWeight or 1, 5, 0, 100),
-			AcousticAbsorption = limited(absorption or 1, 6, 0, 1),
-		}, nil, function(self)
-			return `{self.Density}, {self.Friction}, {self.Elasticity}, {self.FrictionWeight}, {self.ElasticityWeight}`
-		end, samePhysical)
+		return object(
+			"PhysicalProperties",
+			{
+				Density = limited(density, 1, 0.0001, 100),
+				Friction = limited(friction, 2, 0, 2),
+				Elasticity = limited(elasticity, 3, 0, 1),
+				FrictionWeight = limited(frictionWeight or 1, 4, 0, 100),
+				ElasticityWeight = limited(elasticityWeight or 1, 5, 0, 100),
+				AcousticAbsorption = limited(absorption or 1, 6, 0, 1),
+			},
+			nil,
+			function(self)
+				return `{self.Density}, {self.Friction}, {self.Elasticity}, {self.FrictionWeight}, {self.ElasticityWeight}`
+			end,
+			samePhysical
+		)
 	end,
 }
 
@@ -729,15 +740,14 @@ local function parameterObject(typeName, defaults, types)
 					end
 					if wanted == "list" or (wanted == "list?" and value ~= nil) then
 						if type(value) ~= "table" then
-							error(
-								`Unable to assign property {key}. Array expected, got {typeof(value)}`,
-								2
-							)
+							error(`Unable to assign property {key}. Array expected, got {typeof(value)}`, 2)
 						end
 						for index, item in value do
 							if typeof(item) ~= "Instance" then
 								error(
-									`Unable to assign property {key}. Instance expected at index {index}, got {typeof(item)}`,
+									`Unable to assign property {key}. Instance expected at index {index}, got {typeof(
+										item
+									)}`,
 									2
 								)
 							end
@@ -747,10 +757,7 @@ local function parameterObject(typeName, defaults, types)
 						value = Datatypes.toEnumItem(wanted, value)
 							or error(`Unable to assign property {key}. EnumItem expected`, 2)
 					elseif typeof(value) ~= wanted and wanted ~= "list?" then
-						error(
-							`Unable to assign property {key}. {wanted} expected, got {typeof(value)}`,
-							2
-						)
+						error(`Unable to assign property {key}. {wanted} expected, got {typeof(value)}`, 2)
 					end
 					fields[key] = value
 				end,

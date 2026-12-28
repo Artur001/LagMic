@@ -234,7 +234,10 @@ return function(engine)
 	function Types.parameter(position, parameter)
 		local code, default = parameter[2], parameter[3]
 		local converter = Types.converter(code)
-		local required = default == nil and not string.find(code, "%?$") and code ~= "Variant" and code ~= "Tuple"
+		local required = default == nil
+			and not string.find(code, "%?$")
+			and code ~= "Variant"
+			and code ~= "Tuple"
 		return function(value)
 			if value == nil then
 				if required then

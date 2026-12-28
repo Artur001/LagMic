@@ -131,9 +131,11 @@ return function(engine, Instances)
 			return if wrap then `\{{digits}}` else digits
 		end,
 		UrlEncode = function(_, _, text)
-			return (string.gsub(text, "[^%w%-_~]", function(character)
-				return string.format("%%%02X", string.byte(character))
-			end))
+			return (
+				string.gsub(text, "[^%w%-_~]", function(character)
+					return string.format("%%%02X", string.byte(character))
+				end)
+			)
 		end,
 		GetAsync = noNetwork,
 		PostAsync = noNetwork,
@@ -163,7 +165,11 @@ return function(engine, Instances)
 	local function sunDirection(raw)
 		local angle = (currentMinutes(raw) / 1440 - 0.25) * 2 * math.pi
 		local tilt = math.rad(raw.props.GeographicLatitude - 23.5)
-		return vector.create(math.cos(angle), math.sin(angle) * math.cos(tilt), math.sin(angle) * math.sin(tilt))
+		return vector.create(
+			math.cos(angle),
+			math.sin(angle) * math.cos(tilt),
+			math.sin(angle) * math.sin(tilt)
+		)
 	end
 
 	engine.writers("Lighting", {

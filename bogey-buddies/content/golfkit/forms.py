@@ -13,6 +13,7 @@ import mapbox_earcut
 import numpy as np
 import shapely
 import triangle
+from scipy.spatial import ConvexHull
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
@@ -360,7 +361,7 @@ def ball(radii, detail=None, tile=None):
     radii = np.broadcast_to(np.asarray(radii, float), 3)
     size = float(radii.max())
     detail = detail or (
-        2 if size < 0.16 else 3 if size < 0.4 else 4 if size < 0.9 else 5 if size < 1.8 else 6 if size < 3.5 else 8
+        2 if size < 0.2 else 3 if size < 0.6 else 4 if size < 1.3 else 5 if size < 2.4 else 6 if size < 4.5 else 8
     )
     golden = (1 + math.sqrt(5)) / 2
     corners = np.array(
@@ -604,6 +605,22 @@ def _fill(polygon, cell=None):
 
 
 # Soft bodies ------------------------------------------------------------------------------------------------------
+
+
+def facets(points, faces=None, tile=None, grain="y"):
+    """Flat faces with sharp creases: folded paper, crystals, cut stones.
+
+    Without `faces` it is the tightest skin around the points. Faces run counter-clockwise seen from outside.
+    """
+    points = np.asarray(points, float)
+    if faces is None:
+        hull = ConvexHull(points)
+        faces, outside = hull.simplices, hull.equations[:, :3]
+    else:
+        faces = np.asarray(faces, np.int64)
+        outside = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
+    mesh = _build(points[faces].reshape(-1, 3), np.arange(faces.size).reshape(-1, 3), np.repeat(outside, 3, axis=0))
+    return with_box_uv(mesh, tile, grain) if tile else mesh
 
 
 class Lump:

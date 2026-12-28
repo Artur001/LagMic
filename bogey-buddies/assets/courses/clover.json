@@ -1,0 +1,90 @@
+{
+	"format": 1,
+	"id": "clover",
+	"holes": [
+		"clover_1",
+		"clover_2",
+		"clover_3",
+		"clover_4",
+		"clover_5",
+		"clover_6",
+		"clover_7",
+		"clover_8",
+		"clover_9"
+	],
+	"music": "music_clover",
+	"cover": "cover_clover",
+	"name": "Clover Hills",
+	"tagline": "The farm that winds itself up",
+	"difficulty": 1,
+	"ambience": "meadow",
+	"air": "pollen",
+	"flag": "E4572E",
+	"accent": "FFCA3A",
+	"titleFont": "FredokaOne",
+	"lighting": {
+		"Lighting": {
+			"ClockTime": 14.5,
+			"GeographicLatitude": 12,
+			"Brightness": 3,
+			"ExposureCompensation": 0.1,
+			"Ambient": "4A505E",
+			"OutdoorAmbient": "5C6878",
+			"ColorShift_Top": "1E1400",
+			"EnvironmentDiffuseScale": 1,
+			"EnvironmentSpecularScale": 0.5,
+			"ShadowSoftness": 0.25
+		},
+		"Atmosphere": {
+			"Density": 0.22,
+			"Offset": 0.2,
+			"Color": "BFE0F6",
+			"Decay": "7FB0D8",
+			"Glare": 0.15,
+			"Haze": 0.5
+		},
+		"Clouds": {
+			"Cover": 0.52,
+			"Density": 0.6,
+			"Color": "FFFFFF"
+		},
+		"Bloom": {
+			"Intensity": 0.5,
+			"Size": 24,
+			"Threshold": 1.7
+		},
+		"ColorCorrection": {
+			"Brightness": 0.02,
+			"Contrast": 0.08,
+			"Saturation": 0.16,
+			"TintColor": "FFFBF0"
+		},
+		"SunRays": {
+			"Intensity": 0.05,
+			"Spread": 0.35
+		},
+		"Sky": {
+			"SunAngularSize": 14
+		},
+		"Terrain": {
+			"WaterColor": "3AA0C8",
+			"WaterTransparency": 0.45,
+			"WaterReflectance": 0.5,
+			"WaterWaveSize": 0.08,
+			"WaterWaveSpeed": 7
+		},
+		"Workspace": {
+			"GlobalWind": [
+				6,
+				0,
+				3
+			]
+		}
+	},
+	"terrainColors": {
+		"Grass": "4C9040",
+		"LeafyGrass": "3E8236",
+		"Ground": "B27C48",
+		"Rock": "BE9160"
+	}
+}

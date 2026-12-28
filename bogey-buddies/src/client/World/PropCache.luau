@@ -45,8 +45,10 @@ local function build(library: ArtLibrary.ArtLibrary, name: string, tint: string?
 		groups[number] = group
 	end
 	local color = if tint then Values.color(tint) else nil
-	for _, piece in art.pieces or {} do
-		PieceBuilder.build(piece, paints, CFrame.identity, color, library, function(part)
+	local pieces = art.pieces or {}
+	local sculpted = PieceBuilder.sculpted(pieces, library)
+	for _, piece in pieces do
+		PieceBuilder.build(piece, sculpted[piece], paints, CFrame.identity, color, library, function(part)
 			part.Parent = if piece.decor then groups[piece.decor] else model
 		end)
 	end

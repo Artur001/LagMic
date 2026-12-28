@@ -1,0 +1,158 @@
+--!strict
+--[[
+	The three best and the player, small, at the right edge. A tap opens the score card.
+]]
+
+local Kit = require(script.Parent.Parent.Kit)
+local Racer = require(script.Parent.Parent.Racer)
+local State = require(script.Parent.Parent.Parent.Controllers.State)
+
+local make = Kit.make
+
+local WIDTH, ROW, HEADER = 176, 25, 26
+local TOP = 3
+
+export type Ranking = {
+	gui: TextButton,
+	update: () -> (),
+}
+
+type Row = {
+	gui: Frame,
+	place: TextLabel,
+	avatar: any,
+	name: TextLabel,
+	score: TextLabel,
+	done: Kit.Icon,
+	mine: Frame,
+}
+
+local function newRow(index: number, parent: Instance): Row
+	local place = Kit.text("title", "", {
+		TextSize = 14,
+		TextColor3 = Kit.theme.muted,
+		Size = UDim2.new(0, 18, 1, 0),
+	})
+	local avatar = Kit.avatar(nil, 19, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 21, 0.5, 0),
+	})
+	local name = Kit.text("strong", "", {
+		TextSize = 14,
+		Position = UDim2.fromOffset(46, 0),
+		Size = UDim2.new(1, -106, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	local score = Kit.text("title", "", {
+		TextSize = 15,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -5, 0, 0),
+		Size = UDim2.new(0, 44, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local done = Kit.icon("check", { size = 12, colour = Kit.theme.good }, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -54, 0.5, 0),
+	})
+	local mine = make("Frame", {
+		Name = "Mine",
+		BackgroundColor3 = Kit.theme.shade,
+		Position = UDim2.fromOffset(-2, 1),
+		Size = UDim2.new(1, 4, 1, -2),
+		ZIndex = 0,
+	}, { make("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+	local gui = make("Frame", {
+		Name = `Row{index}`,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(9, HEADER + (index - 1) * ROW),
+		Size = UDim2.new(1, -18, 0, ROW),
+		Visible = false,
+		ZIndex = 2,
+		Parent = parent,
+	}, { mine, place, avatar.gui, name, score, done.gui })
+	return { gui = gui, place = place, avatar = avatar, name = name, score = score, done = done, mine = mine }
+end
+
+local Ranking = {}
+
+function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
+	local face = Kit.panel({
+		stitched = false,
+		padding = 0,
+		props = { Size = UDim2.fromScale(1, 1), Active = false },
+	}).gui
+	local gui: TextButton = make("TextButton", {
+		Name = "Ranking",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, Kit.display.top),
+		Size = UDim2.fromOffset(WIDTH, 100),
+		Activated = onClick,
+		Parent = parent,
+	}, { face })
+	local mode = Kit.icon("classic", { size = 16 }, {
+		Position = UDim2.fromOffset(10, 6),
+		ZIndex = 2,
+		Parent = face,
+	})
+	local title = Kit.text("strong", "", {
+		TextSize = 14,
+		TextColor3 = Kit.theme.muted,
+		Position = UDim2.fromOffset(32, 0),
+		Size = UDim2.new(1, -60, 0, HEADER + 2),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 2,
+		Parent = face,
+	})
+	Kit.icon("arrow_down", { size = 13, colour = Kit.theme.muted }, {
+		Position = UDim2.new(1, -23, 0, 8),
+		ZIndex = 2,
+		Parent = face,
+	})
+	Kit.tooltip(gui, "Score card (hold Tab)")
+	Kit.display.changed:connect(function()
+		gui.Position = UDim2.new(1, -10, 0, Kit.display.top)
+	end)
+	local rows: { Row } = {}
+	for i = 1, TOP + 1 do
+		rows[i] = newRow(i, face)
+	end
+
+	local function show(row: Row, record: State.Record)
+		local place = record:GetAttribute("Place") :: number? or 0
+		local status = record:GetAttribute("Status")
+		row.place.Text = if place > 0 then tostring(place) else ""
+		row.avatar.set(Racer.who(record))
+		row.name.Text = Racer.name(record)
+		row.score.Text = Racer.standing(record, Racer.mode())
+		row.done.gui.Visible = status ~= "Playing" and status ~= "Waiting" and State.get("Phase") == "Play"
+		row.mine.Visible = Racer.isMe(record)
+		row.gui.Visible = true
+	end
+
+	return {
+		gui = gui,
+		update = function()
+			local current = Racer.mode()
+			mode.set(current.icon)
+			title.Text = `{current.name} · {State.get("HoleNumber") or 1}/{State.get("HoleCount") or 9}`
+			local list = Racer.sorted()
+			local shown = 0
+			for index, record in list do
+				if index <= TOP or Racer.isMe(record) or (index == TOP + 1 and #list == TOP + 1) then
+					shown += 1
+					show(rows[shown], record)
+				end
+				if shown == #rows then
+					break
+				end
+			end
+			for index = shown + 1, #rows do
+				rows[index].gui.Visible = false
+			end
+			gui.Size = UDim2.fromOffset(WIDTH, HEADER + shown * ROW + 8)
+		end,
+	}
+end
+
+return Ranking

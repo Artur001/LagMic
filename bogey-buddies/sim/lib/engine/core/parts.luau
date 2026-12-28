@@ -7,7 +7,7 @@
 	Only the part that was moved is sent to the clients; their own joints do the rest.
 ]]
 
-return function(engine, Instances)
+return function(engine, Instances, Space)
 	local Parts = {}
 	local RAW = "\0raw"
 	local fail = engine.fail
@@ -36,6 +36,7 @@ return function(engine, Instances)
 		view.Position = nil
 		view.Orientation = nil
 		view.Rotation = nil
+		Space.moved(raw)
 		changed(raw, "CFrame", replicate)
 		if not quiet and (raw.propertySignals or (raw.events and raw.events.Changed)) then
 			if old.Position ~= value.Position then
@@ -306,6 +307,7 @@ return function(engine, Instances)
 		Size = function(raw, value)
 			local size = vector.clamp(value, vector.one * MIN_SIZE, vector.one * MAX_SIZE)
 			Instances.store(raw, raw.class.members.Size, size)
+			Space.moved(raw)
 		end,
 		Color = writeColor,
 		BrickColor = function(raw, value)
@@ -435,7 +437,9 @@ return function(engine, Instances)
 		if not peer.isServer then
 			fail("Network Ownership API can only be called from the Server")
 		elseif raw.props.Anchored then
-			fail("Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts.")
+			fail(
+				"Network Ownership API cannot be called on Anchored parts or parts welded to Anchored parts."
+			)
 		end
 	end
 
@@ -515,7 +519,8 @@ return function(engine, Instances)
 			if not peer.isServer then
 				return false, "Network Ownership API can only be called from the Server"
 			end
-			return not self.Anchored, if self.Anchored then "Network Ownership API cannot be called on Anchored parts" else nil
+			return not self.Anchored,
+				if self.Anchored then "Network Ownership API cannot be called on Anchored parts" else nil
 		end,
 		SetNetworkOwner = function(peer, self, player)
 			onlyUnanchored(peer, self[RAW])

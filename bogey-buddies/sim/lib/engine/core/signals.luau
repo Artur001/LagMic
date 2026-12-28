@@ -20,7 +20,8 @@ return function(engine, scheduler)
 			end,
 		}
 	end
-	local signalFallback, connectionFallback = unknownMember("RBXScriptSignal"), unknownMember("RBXScriptConnection")
+	local signalFallback, connectionFallback =
+		unknownMember("RBXScriptSignal"), unknownMember("RBXScriptConnection")
 
 	local function notWritable(_, key)
 		engine.fail(`{tostring(key)} cannot be assigned to`)

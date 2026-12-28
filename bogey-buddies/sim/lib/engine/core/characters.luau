@@ -25,17 +25,41 @@ return function(engine, Instances, parts, models)
 		{ "LowerTorso", { 2, 0.4, 1 }, { "Root", "HumanoidRootPart", { 0, -1, 0 }, { 0, -0.2, 0 } } },
 		{ "UpperTorso", { 2, 1.6, 1 }, { "Waist", "LowerTorso", { 0, 0.2, 0 }, { 0, -0.8, 0 } } },
 		{ "Head", { 1.2, 1.2, 1.2 }, { "Neck", "UpperTorso", { 0, 0.8, 0 }, { 0, -0.6, 0 } } },
-		{ "LeftUpperArm", { 1, 1.169, 1 }, { "LeftShoulder", "UpperTorso", { -1, 0.563, 0 }, { 0.5, 0.394, 0 } } },
-		{ "LeftLowerArm", { 1, 1.052, 1 }, { "LeftElbow", "LeftUpperArm", { 0, -0.334, 0 }, { 0, 0.259, 0 } } },
+		{
+			"LeftUpperArm",
+			{ 1, 1.169, 1 },
+			{ "LeftShoulder", "UpperTorso", { -1, 0.563, 0 }, { 0.5, 0.394, 0 } },
+		},
+		{
+			"LeftLowerArm",
+			{ 1, 1.052, 1 },
+			{ "LeftElbow", "LeftUpperArm", { 0, -0.334, 0 }, { 0, 0.259, 0 } },
+		},
 		{ "LeftHand", { 1, 0.3, 1 }, { "LeftWrist", "LeftLowerArm", { 0, -0.501, 0 }, { 0, 0.125, 0 } } },
-		{ "RightUpperArm", { 1, 1.169, 1 }, { "RightShoulder", "UpperTorso", { 1, 0.563, 0 }, { -0.5, 0.394, 0 } } },
-		{ "RightLowerArm", { 1, 1.052, 1 }, { "RightElbow", "RightUpperArm", { 0, -0.334, 0 }, { 0, 0.259, 0 } } },
+		{
+			"RightUpperArm",
+			{ 1, 1.169, 1 },
+			{ "RightShoulder", "UpperTorso", { 1, 0.563, 0 }, { -0.5, 0.394, 0 } },
+		},
+		{
+			"RightLowerArm",
+			{ 1, 1.052, 1 },
+			{ "RightElbow", "RightUpperArm", { 0, -0.334, 0 }, { 0, 0.259, 0 } },
+		},
 		{ "RightHand", { 1, 0.3, 1 }, { "RightWrist", "RightLowerArm", { 0, -0.501, 0 }, { 0, 0.125, 0 } } },
 		{ "LeftUpperLeg", { 1, 1.217, 1 }, { "LeftHip", "LowerTorso", { -0.5, -0.2, 0 }, { 0, 0.421, 0 } } },
-		{ "LeftLowerLeg", { 1, 1.193, 1 }, { "LeftKnee", "LeftUpperLeg", { 0, -0.401, 0 }, { 0, 0.379, 0 } } },
+		{
+			"LeftLowerLeg",
+			{ 1, 1.193, 1 },
+			{ "LeftKnee", "LeftUpperLeg", { 0, -0.401, 0 }, { 0, 0.379, 0 } },
+		},
 		{ "LeftFoot", { 1, 0.3, 1 }, { "LeftAnkle", "LeftLowerLeg", { 0, -0.547, 0 }, { 0, 0.101, 0 } } },
 		{ "RightUpperLeg", { 1, 1.217, 1 }, { "RightHip", "LowerTorso", { 0.5, -0.2, 0 }, { 0, 0.421, 0 } } },
-		{ "RightLowerLeg", { 1, 1.193, 1 }, { "RightKnee", "RightUpperLeg", { 0, -0.401, 0 }, { 0, 0.379, 0 } } },
+		{
+			"RightLowerLeg",
+			{ 1, 1.193, 1 },
+			{ "RightKnee", "RightUpperLeg", { 0, -0.401, 0 }, { 0, 0.379, 0 } },
+		},
 		{ "RightFoot", { 1, 0.3, 1 }, { "RightAnkle", "RightLowerLeg", { 0, -0.547, 0 }, { 0, 0.101, 0 } } },
 	}
 
@@ -109,7 +133,13 @@ return function(engine, Instances, parts, models)
 			MeshType = Enum.MeshType.Head,
 			Scale = vector.create(1.25, 1.25, 1.25),
 		})
-		add(peer, "Decal", "face", built.Head, { Texture = "rbxasset://textures/face.png", Face = Enum.NormalId.Front })
+		add(
+			peer,
+			"Decal",
+			"face",
+			built.Head,
+			{ Texture = "rbxasset://textures/face.png", Face = Enum.NormalId.Front }
+		)
 		local humanoid = add(peer, "Humanoid", "Humanoid", model, {
 			HipHeight = HIP_HEIGHT,
 			RigType = Enum.HumanoidRigType.R15,
@@ -205,7 +235,11 @@ return function(engine, Instances, parts, models)
 			model.view.Name = player.name
 		else
 			model = Characters.build(server, player.name, player.props.UserId)
-			engine.setInternal(findOfClass(model, "Humanoid").instance, "DisplayName", player.props.DisplayName)
+			engine.setInternal(
+				findOfClass(model, "Humanoid").instance,
+				"DisplayName",
+				player.props.DisplayName
+			)
 		end
 		copyChildren(findOfClass(starterPlayer, "StarterCharacterScripts"), model)
 		local humanoid = findOfClass(model, "Humanoid")
@@ -327,7 +361,11 @@ return function(engine, Instances, parts, models)
 	for _, className in { "Model", "BasePart", "Humanoid" } do
 		engine.onEnterWorld(className, function(peer, self)
 			local raw = self[RAW]
-			if not peer.isServer and peer.player and (raw.name == "HumanoidRootPart" or not raw.class.ancestors.BasePart) then
+			if
+				not peer.isServer
+				and peer.player
+				and (raw.name == "HumanoidRootPart" or not raw.class.ancestors.BasePart)
+			then
 				takeOver(peer)
 			end
 		end)
@@ -372,7 +410,16 @@ return function(engine, Instances, parts, models)
 		local root = client.ownRoot
 		if root and not root.destroyed and root.props.CFrame ~= root.lastSent then
 			root.lastSent = root.props.CFrame
-			engine.network.deliver(client, session.server, "physics", moveFromClient, client, root.id, root.fromServer, root.lastSent)
+			engine.network.deliver(
+				client,
+				session.server,
+				"physics",
+				moveFromClient,
+				client,
+				root.id,
+				root.fromServer,
+				root.lastSent
+			)
 		end
 	end
 
@@ -509,7 +556,9 @@ return function(engine, Instances, parts, models)
 		changeState(humanoid, Enum.HumanoidStateType.Dead)
 		engine.fire(humanoid.instance, "Died")
 		local players = peer.services.Players
-		local player = if peer.isServer then players.instance:GetPlayerFromCharacter(humanoid.parent.instance) else nil
+		local player = if peer.isServer
+			then players.instance:GetPlayerFromCharacter(humanoid.parent.instance)
+			else nil
 		if player and players.props.CharacterAutoLoads then
 			engine.delay(peer, players.props.RespawnTime, function()
 				if player.Character and player.Character[RAW] == humanoid.parent then
@@ -568,7 +617,11 @@ return function(engine, Instances, parts, models)
 	end)
 	engine.writers("Humanoid", {
 		Health = function(humanoid, value)
-			Instances.store(humanoid, humanoid.class.members.Health, math.clamp(value, 0, humanoid.props.MaxHealth))
+			Instances.store(
+				humanoid,
+				humanoid.class.members.Health,
+				math.clamp(value, 0, humanoid.props.MaxHealth)
+			)
 		end,
 	})
 	engine.setters("Humanoid", {

@@ -19,6 +19,7 @@ TARGET_LOUDNESS = -18.0
 CEILING = -2.4  # dBTP before encoding, the encoder adds a few tenths
 GLUE_THRESHOLD = -21.0
 GLUE_RATIO = 1.8
+WARMTH = ("high", 7000, -3.0)  # every track: a little less treble, so that the sounds of the game stay on top
 MELODIC = ("lead", "counter")
 
 
@@ -84,7 +85,7 @@ def render(song: Song, keep_stems: bool = False) -> Recording:
         if keep_stems:
             raw[part.name] = signal_of(values, count).astype(np.float32)
     wet = sent * room_response(count)
-    mix = signal_of((dry + wet) * equaliser(song.master, count), count) * _section_gain(song)
+    mix = signal_of((dry + wet) * equaliser((WARMTH, *song.master), count), count) * _section_gain(song)
 
     level = decibels(TARGET_LOUDNESS - loudness(spectrum(mix), count))
     mix, glue = compress(mix * level, GLUE_THRESHOLD, GLUE_RATIO)

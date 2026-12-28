@@ -25,5 +25,7 @@
   "shingles": {"texture": "shingles", "material": "RoofShingles", "studs": 6, "transparency": 0, "reflectance": 0},
   "panels": {"texture": "panels", "material": "Metal", "studs": 8, "transparency": 0, "reflectance": 0},
   "tiles": {"texture": "tiles", "material": "CeramicTiles", "studs": 8, "transparency": 0, "reflectance": 0},
-  "metal": {"texture": "metal", "material": "Metal", "studs": 4, "transparency": 0, "reflectance": 0}
+  "metal": {"texture": "metal", "material": "Metal", "studs": 4, "transparency": 0, "reflectance": 0},
+  "shade": {"texture": "shade", "material": "SmoothPlastic", "studs": 1, "transparency": 0.02, "reflectance": 0},
+  "blob": {"texture": "blob", "material": "SmoothPlastic", "studs": 1, "transparency": 0.02, "reflectance": 0}
 }

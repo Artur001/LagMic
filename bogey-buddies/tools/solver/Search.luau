@@ -49,6 +49,8 @@ local SAME_HEADING = math.rad(3)
 local SAME_POWER = 0.12
 -- With less room than this (degrees) a ball only drops by luck.
 local LUCK = 0.1
+-- An ace that somebody can go for: this much room in degrees and percent of power, and no more banks than this.
+local FAIR = { aim = 0.5, force = 1, banks = 4 }
 -- A ball on a raft is hit from this many points of its journey.
 local RIDE_STOPS = 8
 
@@ -385,8 +387,8 @@ local function simplest(sunk)
 end
 
 --[[
-	Returns { shots (the best solution, one flight per stroke; empty when the hole cannot be finished), lines (measured
-	aces, best first), aces (number of different ways to ace it, luck included), missing (studs of the way that nobody
+	Returns { shots (the best solution, one flight per stroke; empty when the hole cannot be finished), lines (fair aces,
+	best first), lucky (the best ace when none is fair), aces (number of different ways to ace it, luck included), missing (studs of the way that nobody
 	got past) and nearest (the furthest a ball got) when it cannot be finished }.
 ]]
 function Search.run(hole, watch, spots, quick)
@@ -400,19 +402,26 @@ function Search.run(hole, watch, spots, quick)
 		span = Search.span(hole),
 	}
 	local tee = newPlace(search, hole.tee, 0, {})
-	local result = { shots = {}, lines = {}, aces = 0, missing = nil, nearest = nil }
+	local result = { shots = {}, lines = {}, lucky = nil, aces = 0, missing = nil, nearest = nil }
 
 	local places = {}
 	do
 		local sunk, tries, still = {}, {}, {}
 		sweep(search, tee, plan.tee, sunk, places, tries, still)
 		improve(search, tries, still, plan.tee, sunk)
-		result.lines, result.aces = measureLines(search, sunk)
+		local lines
+		lines, result.aces = measureLines(search, sunk)
+		for _, line in lines do
+			if line.aim >= FAIR.aim and line.force >= FAIR.force and line.banks <= FAIR.banks then
+				table.insert(result.lines, line)
+			end
+		end
 		local best = result.lines[1]
 		if best then
 			result.shots = { play(search, tee, best.heading, best.power, best.tick) }
 			return result
 		end
+		result.lucky = lines[1]
 	end
 
 	local missing, nearest, idle = math.huge, hole.tee.pos, 0
@@ -447,7 +456,12 @@ function Search.run(hole, watch, spots, quick)
 			return result
 		end
 	end
-	result.missing, result.nearest = missing, nearest
+	local lucky = result.lucky
+	if lucky then
+		result.shots = { play(search, tee, lucky.heading, lucky.power, lucky.tick) }
+	else
+		result.missing, result.nearest = missing, nearest
+	end
 	return result
 end
 

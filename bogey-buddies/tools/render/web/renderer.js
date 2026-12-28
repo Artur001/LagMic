@@ -63,6 +63,7 @@ export class Renderer {
 			occlusionMap: uniform(null), geometryMap: uniform(null),
 			lampPosition: uniform(Array.from({ length: GLSL.MAX_LAMPS }, () => new THREE.Vector4())),
 			lampColor: uniform(Array.from({ length: GLSL.MAX_LAMPS }, () => new THREE.Vector4())), lampCount: uniform(0),
+			lampAim: uniform(Array.from({ length: GLSL.MAX_LAMPS }, () => new THREE.Vector4())),
 			shadeMaps: uniform(null), reliefMaps: uniform(null),
 		};
 
@@ -127,8 +128,10 @@ export class Renderer {
 	}
 
 	// light: result of lighting.resolve(); lamps: [{ at, color (linear), range, brightness }]
-	setLight(light, lamps, { fogStart = 0 } = {}) {
+	setLight(light, lamps, { fogStart = 0, skyPictures = null } = {}) {
 		const u = this.shared;
+		u.skyImage.value = skyPictures;
+		u.skyImageOn.value = skyPictures ? 1 : 0;
 		u.sunDirection.value.fromArray(light.sun);
 		u.dayAmount.value = light.day;
 		u.lowSun.value = light.low;
@@ -153,6 +156,7 @@ export class Renderer {
 		lamps.slice(0, GLSL.MAX_LAMPS).forEach((lamp, i) => {
 			u.lampPosition.value[i].set(...lamp.at, lamp.range);
 			u.lampColor.value[i].set(...lamp.color.map((c) => c * lamp.brightness * LAMP_PER_BRIGHTNESS), 0);
+			u.lampAim.value[i].set(...(lamp.aim ?? [0, 0, 0]), lamp.aim ? Math.cos((lamp.angle / 2) * (Math.PI / 180)) : -2);
 		});
 		this.light = light;
 		this.drawSky();
@@ -287,6 +291,15 @@ export class Renderer {
 			this.gl.setRenderTarget(null);
 			this.gl.render(overlay, camera);
 		}
+	}
+
+	// Darkens everything drawn before it.
+	dimmer(amount) {
+		const material = this.screenMaterial(GLSL.DIM_FRAGMENT, { amount: { value: amount } }, { transparent: true });
+		const mesh = new THREE.Mesh(this.triangle.clone(), material);
+		mesh.frustumCulled = false;
+		mesh.renderOrder = -1;
+		return mesh;
 	}
 
 	makeSky() {

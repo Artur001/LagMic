@@ -154,7 +154,12 @@ return function(engine, Instances, options)
 	end)
 	engine.onLeaveGame("Player", function(peer, self)
 		if not peer.isServer then
-			Instances.fire(peer.services.Players, "PlayerRemoving", self, engine.Enum.PlayerExitReason.Unknown)
+			Instances.fire(
+				peer.services.Players,
+				"PlayerRemoving",
+				self,
+				engine.Enum.PlayerExitReason.Unknown
+			)
 		end
 	end)
 

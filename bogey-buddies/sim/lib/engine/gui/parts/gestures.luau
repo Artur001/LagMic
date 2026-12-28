@@ -111,7 +111,15 @@ return function(engine, Elements, Devices)
 	-- The number of fingers changes: what is going on ends, and may begin again with the new number.
 	local function finish(peer, gesture)
 		for event, running in gesture.running do
-			report(peer, gesture, event, positions(peer, gesture), running.value, running.value * 0, UserInputState.End)
+			report(
+				peer,
+				gesture,
+				event,
+				positions(peer, gesture),
+				running.value,
+				running.value * 0,
+				UserInputState.End
+			)
 		end
 		gesture.running = {}
 	end
@@ -203,7 +211,12 @@ return function(engine, Elements, Devices)
 		elseif not gesture.moved and duration < TAP_TIME then
 			report(peer, gesture, "TouchTap", gesture.points)
 			if not gesture.sunk then
-				engine.fire(engine.service(peer, "UserInputService"), "TouchTapInWorld", gesture.points[1], false)
+				engine.fire(
+					engine.service(peer, "UserInputService"),
+					"TouchTapInWorld",
+					gesture.points[1],
+					false
+				)
 			end
 		elseif gesture.moved and duration < SWIPE_TIME and slid.Magnitude > SWIPE_DISTANCE then
 			report(peer, gesture, "TouchSwipe", directionOf(slid), gesture.count)

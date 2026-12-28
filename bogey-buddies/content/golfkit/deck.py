@@ -39,6 +39,7 @@ class Feature:
     shape: object
     lines: list = field(default_factory=list)  # lines the triangles should follow
     seeds: object = ()  # extra corners for the triangles
+    coarse: object = ()  # the same for the plain-parts version
 
 
 @dataclass
@@ -116,11 +117,11 @@ class Lane(Walk):
         return self.deck.at(x, z, self.heading(distance) + turn, up, lying)
 
     def start(self):
-        """The beginning of the lane, for something that should lead here: track.to(lane.start())."""
+        """The beginning of the lane, for something that should lead here: tube.to(lane.start())."""
         return self._tip(0.0, 180.0)
 
     def end(self):
-        """The end of the lane, for something that goes on from here: hole.tube(lane.end(), ...)."""
+        """The end of the lane, for something that goes on from here: track.tube(hole, lane.end())."""
         return self._tip(self.length, 0.0)
 
     def _tip(self, s, turn):
@@ -286,7 +287,8 @@ class Deck:
         def lift(p):
             return height * _bell(np.hypot(p[:, 0] - x, p[:, 1] - z) / radius)
 
-        self._feature(Feature(lift, outline.circle(x, z, radius), seeds=np.array(seeds)))
+        coarse = _rings(x, z, (0.0, 0.36 * radius, 0.68 * radius, 0.99 * radius))
+        self._feature(Feature(lift, outline.circle(x, z, radius), seeds=np.array(seeds), coarse=coarse))
 
     def bowl(self, x, z, radius, depth):
         """A round hollow that gathers balls at its middle."""
@@ -397,7 +399,8 @@ class Deck:
 
         a = np.radians(np.arange(0, 360, 12))
         seeds = [(x + r * np.cos(t), z + r * np.sin(t)) for r in np.linspace(hole + 0.7, radius, 7) for t in a]
-        self._feature(Feature(lift, outline.circle(x, z, radius), seeds=np.array(seeds)))
+        coarse = _rings(x, z, (hole + 0.02, hole + 0.3 * (radius - hole), hole + 0.62 * (radius - hole), radius * 0.99), 10)
+        self._feature(Feature(lift, outline.circle(x, z, radius), seeds=np.array(seeds), coarse=coarse))
         mouth = outline.circle(x, z, hole)
         self.cuts.append(mouth)
         self.pipes.append((mouth, drop))
@@ -423,7 +426,8 @@ class Deck:
             def lift(p):
                 return dish * (smooth((np.hypot(p[:, 0] - x, p[:, 1] - z) - CUP_FLAT) / 4.0) - 1.0)
 
-            self._feature(Feature(lift, outline.circle(x, z, CUP_FLAT + 4)))
+            coarse = _rings(x, z, (CUP_FLAT, CUP_FLAT + 4))
+            self._feature(Feature(lift, outline.circle(x, z, CUP_FLAT + 4), coarse=coarse))
         self.flats.append((x, z, CUP_FLAT))
         self.hole.cup_spot = self, x, z
 
@@ -433,18 +437,20 @@ class Deck:
     def lanes(self):
         return [a for a in self.areas if isinstance(a, Lane) and a.length > 0]
 
-    def height(self, points):
-        """Height of the floor at (x, z) points, with hills, bunkers and everything."""
+    def height(self, points, without=(), patches=True):
+        """Height of the floor at (x, z) points, with hills, bunkers and everything. The plain-parts version asks for the
+        floor `without` some features and patches."""
         points = np.asarray(points, float).reshape(-1, 2)
+        features = [f for f in self.features if not any(f is other for other in without)]
         y = self._level(points)
-        for feature in self.features:
+        for feature in features:
             y = y + feature.function(points)
         for x, z, radius in self.flats:
             here = np.array([[x, z]])
-            level = self._level(here) + sum(f.function(here) for f in self.features)
+            level = self._level(here) + sum(f.function(here) for f in features)
             away = np.hypot(points[:, 0] - x, points[:, 1] - z)
             y = level + (y - level) * smooth((away - radius) / 2.5)
-        for patch in self.patches:
+        for patch in self.patches if patches else ():
             if patch.depth:
                 inside = shapely.contains_xy(patch.shape, points)
                 depth = np.where(inside, shapely.distance(shapely.points(points), patch.shape.boundary), 0)
@@ -498,6 +504,14 @@ class Deck:
 def _bell(t):
     """1 in the middle, 0 from 1 outwards, soft at both ends."""
     return (1 + np.cos(np.pi * np.clip(t, 0, 1))) / 2
+
+
+def _rings(x, z, radii, count=8):
+    """Corner points on circles, all at the same angles, so that the pieces between two circles are flat."""
+    a = 2 * math.pi * np.arange(count) / count
+    return np.concatenate([
+        np.column_stack([x + r * np.cos(a), z + r * np.sin(a)]) if r else np.array([[x, z]]) for r in radii
+    ])
 
 
 def spot(at, heading=None):

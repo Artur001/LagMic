@@ -2,10 +2,13 @@
 // (surface nets: one vertex per cell between voxel centres, at the average of the places where the cell's edges cross
 // half occupancy).
 
-const CELL = 4;
-const NONE = -9999;
+export const CELL = 4;
+export const NONE = -9999; // a column without land
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
+// A block of voxels: { wx, wy, wz, occupancy, material, x0, y0, z0 }, x runs fastest, then y; the origin is the middle of the
+// first voxel, material counts from 1. The outermost voxels are empty, which closes the surface. lib/voxels.mjs makes the
+// same from a dump of the running game.
 export function voxelize(terrain) {
 	const { nx, nz, top, under } = terrain;
 	const land = top.filter((t) => t !== NONE);
@@ -14,29 +17,27 @@ export function voxelize(terrain) {
 	const lowest = Math.min(...land, ...(under ?? []).filter((t) => t !== NONE)) / 10 - (under ? 0 : 8);
 	const j0 = Math.floor(lowest / CELL) - 1;
 	const ny = Math.ceil(highest / CELL) + 1 - j0;
-	// One empty voxel around everything closes the surface at the sides.
 	const [wx, wy, wz] = [nx + 2, ny + 1, nz + 2];
 	const occupancy = new Float32Array(wx * wy * wz);
-	const material = new Uint8Array(wx * wz);
+	const material = new Uint8Array(wx * wy * wz);
 	for (let k = 0; k < nz; k++) {
 		for (let i = 0; i < nx; i++) {
 			const column = k * nx + i;
-			material[(k + 1) * wx + i + 1] = terrain.mat[column];
 			if (top[column] === NONE) continue;
 			const h = top[column] / 10;
-			const u = under && under[column] !== NONE ? under[column] / 10 : -Infinity;
-			for (let j = 0; j < wy; j++) {
+			const u = under && under[column] !== NONE ? under[column] / 10 : lowest;
+			for (let j = 1; j < wy; j++) {
 				const floor = (j0 + j) * CELL;
-				const fill = clamp01((h - floor) / CELL) - clamp01((u - floor) / CELL);
-				const bottom = !under && j === 0 ? 0 : fill;
-				occupancy[((k + 1) * wy + j) * wx + i + 1] = bottom;
+				const voxel = ((k + 1) * wy + j) * wx + i + 1;
+				occupancy[voxel] = clamp01((h - floor) / CELL) - clamp01((u - floor) / CELL);
+				material[voxel] = terrain.mat[column];
 			}
 		}
 	}
 	return { wx, wy, wz, occupancy, material, x0: terrain.x0 - CELL, y0: j0 * CELL + CELL / 2, z0: terrain.z0 - CELL };
 }
 
-// Triangles of the land: { position, normal, layers, weights, index-free }, corners carry their column's material number.
+// The land as { vertices: [{ position, normal, layer }], triangles: [[a, b, c]] }, layer is the material number.
 export function surface(voxels) {
 	const { wx, wy, wz, occupancy, material, x0, y0, z0 } = voxels;
 	const at = (i, j, k) => occupancy[(k * wy + j) * wx + i];
@@ -63,7 +64,7 @@ export function surface(voxels) {
 				let [best, layer] = [-1, 1];
 				corners.forEach(([a, b, c], n) => {
 					const weight = values[n] + b * 0.01;
-					const m = material[(k + c) * wx + i + a];
+					const m = material[((k + c) * wy + j + b) * wx + i + a];
 					if (values[n] > 0.02 && m > 0 && weight > best) [best, layer] = [weight, m];
 				});
 				vertexOf[(k * wy + j) * wx + i] = vertices.length;

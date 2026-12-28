@@ -1,0 +1,90 @@
+{
+	"format": 1,
+	"id": "cove",
+	"holes": [
+		"cove_1",
+		"cove_2",
+		"cove_3",
+		"cove_4",
+		"cove_5",
+		"cove_6",
+		"cove_7",
+		"cove_8",
+		"cove_9"
+	],
+	"music": "music_cove",
+	"cover": "cover_cove",
+	"name": "Cannonball Cove",
+	"tagline": "Somebody left the tap running",
+	"difficulty": 3,
+	"ambience": "bay",
+	"air": "spray",
+	"flag": "FF6B5A",
+	"accent": "FFC83D",
+	"titleFont": "LuckiestGuy",
+	"lighting": {
+		"Lighting": {
+			"ClockTime": 16.3,
+			"GeographicLatitude": 14,
+			"Brightness": 2.7,
+			"ExposureCompensation": 0.12,
+			"Ambient": "5E5266",
+			"OutdoorAmbient": "82707C",
+			"ColorShift_Top": "381A00",
+			"EnvironmentDiffuseScale": 1,
+			"EnvironmentSpecularScale": 1,
+			"ShadowSoftness": 0.3
+		},
+		"Atmosphere": {
+			"Density": 0.26,
+			"Offset": 0.05,
+			"Color": "FFDDBB",
+			"Decay": "EE9C78",
+			"Glare": 0.6,
+			"Haze": 1.4
+		},
+		"Clouds": {
+			"Cover": 0.46,
+			"Density": 0.42,
+			"Color": "FFD9C2"
+		},
+		"Bloom": {
+			"Intensity": 0.7,
+			"Size": 28,
+			"Threshold": 1.5
+		},
+		"ColorCorrection": {
+			"Brightness": 0.02,
+			"Contrast": 0.1,
+			"Saturation": 0.14,
+			"TintColor": "FFF3E4"
+		},
+		"SunRays": {
+			"Intensity": 0.09,
+			"Spread": 0.55
+		},
+		"Sky": {
+			"SunAngularSize": 22
+		},
+		"Terrain": {
+			"WaterColor": "0FA8A2",
+			"WaterTransparency": 0.25,
+			"WaterReflectance": 0.18,
+			"WaterWaveSize": 0.2,
+			"WaterWaveSpeed": 11
+		},
+		"Workspace": {
+			"GlobalWind": [
+				10,
+				0,
+				6
+			]
+		}
+	},
+	"terrainColors": {
+		"Sand": "F0D197",
+		"Ground": "B9875A",
+		"Rock": "C79A6B",
+		"Grass": "6DA94A"
+	}
+}

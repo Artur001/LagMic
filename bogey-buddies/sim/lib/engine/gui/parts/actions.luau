@@ -241,7 +241,8 @@ return function(engine, Devices, Pointer)
 		end)
 		-- What is held down right now belongs to the new action if it comes first.
 		cancel(peer, function(running, input)
-			return isBoundTo(action, input) and table.find(state.stack, action) < table.find(state.stack, running)
+			return isBoundTo(action, input)
+				and table.find(state.stack, action) < table.find(state.stack, running)
 		end)
 	end
 

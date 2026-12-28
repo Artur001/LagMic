@@ -29,7 +29,7 @@ def compose() -> Song:
     tune = """
         r:.5 a5 f#5 a5 d6:1.5> c#6:.5 | b5:.5 c#6 a5:1 e5:2 | r:.5 f#5 d5 f#5 b5:1.5> a5:.5 | f#5:.5 g5 a5:1 c6:.75 b5:.25 a5:1 |
         b5:1.5 d6:.5 f#6:1.5> d6:.5 | e6:1.5 d6:.5 bb5:1 g5 """
-    celesta = song.part("celesta", CELESTA, "lead", level=-20.5, pan=0.05, room=0.34, timing_ms=7, eq=(("high", 6500, -3),))
+    celesta = song.part("celesta", CELESTA, "lead", level=-19.5, pan=0.05, room=0.34, timing_ms=7, eq=(("high", 6500, -3),))
     celesta.line(1, tune + "| f#5:1 a5 d#5 f#5 | g5:.5 f#5 e5 g5 e5:1 c#5 ")
     celesta.line(9, tune + "| f#5:1 a5 g5:.5 b5 a5 c#6 | d6:2.5 r:1.5 ")
     celesta.line(33, tune + "| f#6:1 d6 g5:.5 b5 a5 c#6 | d6:2.5 r:1.5 ", velocity=0.76)
@@ -46,7 +46,7 @@ def compose() -> Song:
     flute.line(17, """
         g5:.75> b5:.25 a5:.75 d6:.25 b5:2 | a5:.75> c#6:.25 b5:.75 e6:.25 c#6:2 | c#6:1.5~ b5:.5 a5:1 c#6 | d6:1.5~ c#6:.5 b5:1.5 r:.5 |
         g5:.75> b5:.25 a5:.75 e6:.25 d6:1~ b5 | c#6:1.5~ d6:.5 e6:1 g5 | f#5:1.5~ g5:.5 a5:1 c#6 | d6:1.5~ c6:.5 bb5:1 g5 """, velocity=0.8)
-    answer = song.part("flute answers", FLUTE, "counter", level=-27, pan=-0.4, room=0.36, timing_ms=9, eq=(("high", 5500, -4),))
+    answer = song.part("flute answers", FLUTE, "counter", level=-28, pan=-0.4, room=0.36, timing_ms=9, eq=(("high", 5500, -4),))
     answer.line(9, """
         r:2 f#5:1~ e5 | e5:1.5~ d5:.5 c#5:2 | r:2 d5:1~ e5 | d5:2 f#5 | g5:2 f#5 | g5:1.5~ f#5:.5 e5:2 | d5:2 e5:1 g5 | f#5:2.5 r:1.5 """, velocity=0.6)
     answer.line(33, """
@@ -69,7 +69,7 @@ def compose() -> Song:
     harp.line(16, "r:2 a4:.25 d5 e5 f#5 a5 d6 e6 f#6 ", velocity=0.5)
     harp.line(32, "a4:.5 c#5 e5 g5 a5:.25 c#6 e6 g6 a6:.5 r ", velocity=0.6)
 
-    plucks = song.part("pizzicato", PIZZICATO, "chords", level=-27, pan=-0.35, room=0.28, timing_ms=7, eq=PIZZICATO_BODY)
+    plucks = song.part("pizzicato", PIZZICATO, "chords", level=-29, pan=-0.35, room=0.28, timing_ms=7, eq=PIZZICATO_BODY)
     chords(plucks, 1, 16, "..6...6...6..66.", 55, 72, voices=3, step=0.25, length=0.4, avoid=(celesta, answer))
     chords(plucks, 33, 8, "..7...7...7..67.", 55, 72, voices=3, step=0.25, length=0.4, avoid=(celesta, answer))
 

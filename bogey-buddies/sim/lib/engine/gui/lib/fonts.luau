@@ -7,6 +7,7 @@ export type Face = {
 	family: string, -- name of the family file, "Montserrat"
 	weight: number, -- the weight that exists closest to the one asked for
 	italic: boolean,
+	wanted: string, -- the family that was asked for
 	known: boolean, -- false: we have no such family and measure Montserrat instead
 	advances: { [number]: number }, -- codepoint -> width
 	em: number, -- size of the em square
@@ -102,6 +103,7 @@ local function buildFace(name: string, weight: number, italic: boolean): Face
 		family = familyName,
 		weight = actualWeight,
 		italic = italic,
+		wanted = name,
 		known = known,
 		advances = advances,
 		em = 1000 * perSize,

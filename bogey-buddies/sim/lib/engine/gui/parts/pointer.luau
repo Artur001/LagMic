@@ -203,7 +203,8 @@ return function(engine, Elements, Devices)
 		end
 		local extent = node.box.scroll
 		if sideways then
-			return props.ScrollingDirection ~= ScrollingDirection.Y and extent.canvasWidth > extent.windowWidth
+			return props.ScrollingDirection ~= ScrollingDirection.Y
+				and extent.canvasWidth > extent.windowWidth
 		end
 		return props.ScrollingDirection ~= ScrollingDirection.X and extent.canvasHeight > extent.windowHeight
 	end
@@ -280,8 +281,15 @@ return function(engine, Elements, Devices)
 			end
 			press.dragged = true
 			local sideways = math.abs(distanceX) > math.abs(distanceY)
-			for _, node in press.nodes do
-				if not node.destroyed and canScroll(node, sideways) then
+			-- A button keeps the press from what is below it, but not from the list it belongs to.
+			local candidates = table.clone(press.nodes)
+			local ancestor = if #candidates > 0 then candidates[#candidates].parent else nil
+			while ancestor do
+				table.insert(candidates, ancestor)
+				ancestor = ancestor.parent
+			end
+			for _, node in candidates do
+				if not node.destroyed and node.box and canScroll(node, sideways) then
 					press.scroller = node
 					if press.button then
 						Pointer.letGo(peer, press.button, press.input)

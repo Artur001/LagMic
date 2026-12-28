@@ -1,7 +1,25 @@
 # Textures and pictures
 
-Everything here is painted by our own code: `python -m textures.build` (from `content/`) writes `assets/textures/`,
-`assets/images/` and `assets/looks.json`. Building twice gives identical files.
+Everything here is painted by our own code: `python -m textures.build` (from `content/`, about six minutes) writes
+`assets/textures/`, `assets/images/` and `assets/looks.json`. `python -m textures.build turf emblem sky_manor` paints only what
+starts with these words, `--list` prints all names. Building twice gives identical files.
+
+| File | What |
+|---|---|
+| `fields.py`, `material.py` | seamless number fields; how a material becomes colour, normal and roughness pictures |
+| `ground.py`, `made.py` | the materials |
+| `preview.py` | renders a material on a sphere, a box and a large floor (Blender) |
+| `ink.py`, `icons.py`, `sprites.py` | paper cut-outs: icons, particles, beams, patterns |
+| `relief.py`, `emblems.py`, `logo.py` | felt, thread, buttons and golf balls: course badges and the logo |
+| `skies.py` | painted skyboxes |
+
+## Adding one
+
+- Material: a function with `@material(name, studs)` in `ground.py` or `made.py`, plus its closest Roblox material in `ROBLOX` in `build.py`.
+- Icon: a function with `@icon` in `icons.py`. Append it: the order gives the place on the sheet (8 x 8 cells of 128 pixels; the
+  sheet grows a row when it is full). Check it at 32 pixels and in one colour.
+- Badge: a function with `@emblem(rim colour)` in `emblems.py`, one big thing in the middle, readable at 48 pixels.
+- Sky: a function with `@sky` in `skies.py` that turns directions into colours.
 
 ## Conventions
 
@@ -13,3 +31,7 @@ Everything here is painted by our own code: `python -m textures.build` (from `co
 - `shade` is a strip: v = 0 at the wall, where it is darkest, v = 1 where it has faded out; u runs along the wall. `blob` is one
   round shadow for a square from (0, 0) to (1, 1). Both need `Transparency` 0.02 on the MeshPart, or Roblox shows hard edges.
 - `lava_emissive` is a grey mask: Roblox multiplies it with the colour map.
+- `icons.json`: name to [column, row], counted from 0. `icons` is white and shaded, for any tint; `icons_color` has the same cells.
+- `beam_arrow` and `beam_dash` repeat upwards, the arrow points up.
+- Skies are JPEG, everything else in `assets/images/` is PNG. `sky_<name>_{ft,bk,lf,rt,up,dn}` fit the properties of the same
+  name; the big things (planet, moon) hang in front, towards -Z, where holes run. `SkyboxOrientation` can turn them.

@@ -160,6 +160,11 @@ def rod(radius, height, at=(0, 0, 0), rot=(0, 0, 0), color=None, material=None):
     return Stand(CYLINDER, (height, radius * 2, radius * 2), _place(at, rot) @ _UPRIGHT, color, material)
 
 
+def triangle(corners, depth, color=None, material=None):
+    """A flat triangle from three (x, y) corners, `depth` thick, made of one or two wedges. Returns a list."""
+    return [replace(one, color=color, material=material) for one in _triangle_wedges(np.asarray(corners, float), depth)]
+
+
 # Turns the X axis up: a Roblox cylinder lies on its side.
 _UPRIGHT = frames.to_matrix((0, 0, 0, 0, 0, 90))
 # Turns the Y axis of a solid to another axis.
@@ -423,6 +428,20 @@ class PropBuilder:
         ]
         self._add(mesh, stands, solid, at, self._flat(rot, axis), style)
 
+    def facets(self, points, faces=None, at=(0, 0, 0), rot=(0, 0, 0), **style):
+        """Flat faces with sharp creases: folded paper, crystals, cut stones.
+
+        `points` are the corners. Without `faces` (corner numbers from 0, counter-clockwise seen from outside) they get the
+        tightest skin around them. Give it an own part version; the automatic one is a single block.
+        """
+        style = self._styled(style)
+        points = np.asarray(points, float)
+        tile, grain = self._texture(style)
+        mesh = forms.facets(points, faces, tile, grain) if style.mesh else None
+        size, middle = np.ptp(points, axis=0), (points.min(axis=0) + points.max(axis=0)) / 2
+        solid = [("Box", tuple(size), _place(middle))]
+        self._add(mesh, [block(size, middle)], solid, at, rot, style)
+
     def tube(self, path, radius, at=(0, 0, 0), rot=(0, 0, 0), smooth=True, closed=False, flat_ends=False, **style):
         """A rope, pipe, stem or arm along a list of points.
 
@@ -434,7 +453,9 @@ class PropBuilder:
         sizes = np.broadcast_to(np.asarray(radius, float), len(points)).astype(float)
         line = np.column_stack([points, sizes])
         if smooth:
-            line = forms.spline(line, closed)
+            # A bend in something thin may have fewer steps than one in a thick pipe.
+            thick = float(sizes.max())
+            line = forms.spline(line, closed, max_turn=12 if thick > 0.35 else 18 if thick > 0.2 else 24)
         else:
             line = forms.round_corners(line, float(sizes.max()) * 2, closed=closed)
         tile, _ = self._texture(style)
@@ -598,7 +619,11 @@ class PropBuilder:
         small = {"solid": None, "parts": False, "look": "painted", "tint": False}
         with self.group(at, rot, **_words(style)):
             rim = [(radius * 0.94, 0), (radius, high * 0.5), (radius * 0.93, high), (radius * 0.78, high)]
-            self.lathe([*rim, (radius * 0.68, high * 0.55), (0, high * 0.62)], bevel=high * 0.12, parts=[rod(radius, high, (0, high / 2, 0))])
+            soft, sides = high * 0.12, None
+            if radius < 0.6:
+                rim, soft, sides = [(radius, 0), (radius * 0.98, high * 0.8), (radius * 0.84, high)], high * 0.2, 12
+            stand = [rod(radius, high, (0, high / 2, 0))]
+            self.lathe([*rim, (radius * 0.68, high * 0.55), (0, high * 0.62)], bevel=soft, segments=sides, parts=stand)
             spots = [(0.3 * radius * math.cos(a), 0.3 * radius * math.sin(a)) for a in np.arange(holes) * 2 * math.pi / holes + math.pi / 4]
             for x, z in spots:
                 self.cylinder(radius * 0.13, high * 0.1, (x, high * 0.62, z), segments=8, bevel=0, color=dark, **small)
@@ -611,6 +636,10 @@ class PropBuilder:
     def peg(self, radius, at=(0, 0, 0), rot=(0, 0, 0), height=None, axis="y", **style):
         """A round-headed wooden peg that sticks out of a surface."""
         height = height or radius * 1.1
+        if radius < 0.16:  # nobody sees more of it than a dot
+            dot = {"parts": [rod(radius, height, (0, height * 0.5, 0))], **style}
+            self.ball((radius, height, radius), at, self._turned(rot, axis), detail=2, **dot)
+            return
         self.lathe(
             [(radius * 0.92, -height * 0.5), (radius, height * 0.35), (radius * 0.82, height * 0.78), (radius * 0.4, height), (0, height * 1.04)],
             at, rot, axis, bevel=radius * 0.2, **{"parts": [rod(radius, height, (0, height * 0.5, 0))], **style},
@@ -627,17 +656,19 @@ class PropBuilder:
         wings = wings.union(shapely.box(-half * 0.5, -half * 0.26, half * 0.5, half * 0.26))
         wings = wings.buffer(half * 0.16, quad_segs=6).buffer(-half * 0.16, quad_segs=6)
         for side in (-1, 1):
-            wings = wings.difference(shapely.Point(side * half * 0.56, 0).buffer(half * 0.2, quad_segs=6))
+            wings = wings.difference(shapely.Point(side * half * 0.56, 0).buffer(half * 0.2, quad_segs=4))
+        wings = shapely.simplify(wings, size * 0.004)
         with self.group(at, rot, **_words(style)):
             self.prism(
                 wings, thick, at=(0, 0, -size * 0.52),
                 parts=[rod(half * 0.47, thick, (side * half * 0.52, 0, 0), (90, 0, 0)) for side in (-1, 1)] + [block((half, half * 0.5, thick * 0.96))],
             )  # fmt: skip
-            self.cylinder(size * 0.085, size * 0.56, (0, 0, -size * 0.28), axis="z")
+            self.cylinder(size * 0.085, size * 0.56, (0, 0, -size * 0.28), axis="z", segments=10)
             self.lathe(
                 [(size * 0.17, 0), (size * 0.17, size * 0.07), (size * 0.1, size * 0.13)],
                 rot=(-90, 0, 0),
                 bevel=size * 0.025,
+                segments=14,
             )
 
     def text3d(self, text, size, depth=0.2, at=(0, 0, 0), rot=(0, 0, 0), pen=glyphs.PEN, bevel=None, **style):
@@ -927,14 +958,14 @@ def star(radius, inner=0.56, points=5, soft=0.1):
     """A star with rounded tips."""
     turns = [math.pi / 2 + math.pi * i / points for i in range(points * 2)]
     reach = [radius * (1.06 if i % 2 == 0 else inner) for i in range(points * 2)]
-    return _softened([(r * math.cos(a), r * math.sin(a)) for r, a in zip(reach, turns)], radius * soft)
+    return softened([(r * math.cos(a), r * math.sin(a)) for r, a in zip(reach, turns)], radius * soft)
 
 
 def chevron(width, depth, thickness, soft=0.06):
     """An arrow head without a shaft: `depth` from its tip to its ends, `thickness` along the way it points."""
     w, h = width / 2, depth / 2
     tip, inner = h, h - thickness
-    return _softened([(0, tip), (w, thickness - h), (w, -h), (0, inner), (-w, -h), (-w, thickness - h)], soft)
+    return softened([(0, tip), (w, thickness - h), (w, -h), (0, inner), (-w, -h), (-w, thickness - h)], soft)
 
 
 def rounded(width, height, radius):
@@ -950,20 +981,21 @@ def gear(radius, teeth, depth=0.18, hole=0.3):
         for share, reach in ((0.0, 1 - depth), (0.28, 1 - depth), (0.38, 1), (0.9, 1)):
             turn = 2 * math.pi * (i + share) / teeth
             corners.append((radius * reach * math.cos(turn), radius * reach * math.sin(turn)))
-    wheel = _softened(corners, radius * 0.03)
+    wheel = softened(corners, radius * 0.03)
     return wheel.difference(shapely.Point(0, 0).buffer(radius * hole, quad_segs=6)) if hole else wheel
 
 
 def heart(radius):
     turns = np.linspace(0, 2 * math.pi, 41)[:-1]
     x, y = 16 * np.sin(turns) ** 3, 13 * np.cos(turns) - 5 * np.cos(2 * turns) - 2 * np.cos(3 * turns) - np.cos(4 * turns)
-    return _softened(np.column_stack([x, y + 2]) * radius / 16, radius * 0.08)
+    return softened(np.column_stack([x, y + 2]) * radius / 16, radius * 0.08)
 
 
-def _softened(corners, radius):
-    """Rounds the corners of an outline, outer and inner ones."""
-    shape = shapely.Polygon(corners)
-    return shape.buffer(-radius, quad_segs=3).buffer(radius * 1.6, quad_segs=3).buffer(-radius * 0.6, quad_segs=3)
+def softened(corners, radius):
+    """An outline from (x, y) corners, with the outer and inner ones rounded."""
+    shape, steps = shapely.Polygon(corners), 2 if radius < 0.09 else 3
+    shape = shape.buffer(-radius, steps).buffer(radius * 1.6, steps).buffer(-radius * 0.6, steps)
+    return shapely.simplify(shape, radius * 0.06)
 
 
 # Part versions ----------------------------------------------------------------------------------------------------

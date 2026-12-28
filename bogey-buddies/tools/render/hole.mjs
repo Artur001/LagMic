@@ -6,12 +6,13 @@ import process from "node:process";
 
 import { parseArguments, parseSize, UsageError } from "./lib/cli.mjs";
 import { Content } from "./lib/content.mjs";
-import { buildJob } from "./lib/jobs.mjs";
+import { buildJob, SKY_SIDES } from "./lib/jobs.mjs";
 import * as M from "./lib/matrix.mjs";
+import { OVERLAY_NAMES, overlayFor } from "./lib/overlay.mjs";
 import { Studio } from "./lib/studio.mjs";
-import { addStudioFloor, propView, STUDIO_LIGHT } from "./lib/shelf.mjs";
+import { addStudioFloor, boundsOfWorld, propView, STUDIO_LIGHT } from "./lib/shelf.mjs";
 import { viewsFor, VIEW_NAMES } from "./lib/views.mjs";
-import { WorldBuilder } from "./lib/world.mjs";
+import { frameOn, WorldBuilder } from "./lib/world.mjs";
 
 const HELP = `node tools/render/hole.mjs <hole | hole.json | prop | clubhouse> [options]
   --version mesh|parts     sculpted meshes and own textures, or plain Roblox parts (default: mesh)
@@ -20,6 +21,7 @@ const HELP = `node tools/render/hole.mjs <hole | hole.json | prop | clubhouse> [
   --all-views              one contact sheet with every view
   --time <seconds>         moment at which moving things are shown (default 0)
   --size 1280x720          size of one view
+  --overlay <names>        ${OVERLAY_NAMES.join(",")}: what the physics sees, over the picture
   --ball x,y,z             where the own ball lies (default: on the tee)
   --course <id|file.json>  light and colours of another course
   --assets <folder>        read content from here instead of assets/
@@ -40,6 +42,12 @@ function loadSubject(content, name) {
 	return found;
 }
 
+// The sky pictures a course names, once all six are there.
+function skyPictures(content, course) {
+	const files = SKY_SIDES.map((side) => course?.lighting?.Sky?.[side]).map((name) => (name ? content.image(name) : null));
+	return files.every(Boolean) ? files : undefined;
+}
+
 export function planPicture(argv) {
 	const { options, words } = parseArguments(argv, OPTIONS);
 	if (options.help || words.length !== 1) throw new UsageError(HELP);
@@ -55,19 +63,24 @@ export function planPicture(argv) {
 	const ball = options.ball?.map(Number);
 
 	let names;
+	let bounds;
 	if (isHole) {
 		builder.hole(subject);
 		builder.furniture(subject, course, { ball });
 		names = options["all-views"] ? VIEW_NAMES.filter((v) => (v === "gallery" ? subject.gallery : v === "flyover" ? subject.flyover?.length : v === "tee" || v === "cup" ? subject.physics : true)) : (options.view ?? (subject.physics ? "tee" : "orbit:30,25,0")).split(";");
 	} else {
-		addStudioFloor(builder.world);
 		builder.propDocument(subject, M.IDENTITY, {});
+		bounds = boundsOfWorld(content, builder.world);
+		addStudioFloor(builder.world, bounds);
 		names = options["all-views"] ? ["front", "right", "back", "above"] : (options.view ?? "front").split(";");
 	}
-	const views = names.flatMap((name) => (isHole ? viewsFor(name, subject, width / height) : propView(name, subject, width / height)));
+	const views = names.flatMap((name) => (isHole ? viewsFor(name, subject, width / height) : propView(name, bounds, width / height)));
 	const single = views.length === 1;
-	const stage = { world: builder.world, views: views.map((v) => ({ ...v, width, height, label: single ? undefined : v.label })) };
-	const job = buildJob(content, [stage], { lighting: course?.lighting ?? (isHole ? undefined : STUDIO_LIGHT), terrainColors: course?.terrainColors, time });
+	const wrong = (options.overlay ?? []).find((name) => !OVERLAY_NAMES.includes(name));
+	if (wrong) throw new UsageError(`unknown overlay "${wrong}" (known: ${OVERLAY_NAMES.join(", ")})`);
+	const overlay = options.overlay && isHole ? overlayFor(subject, options.overlay, frameOn, time) : undefined;
+	const stage = { world: builder.world, overlay, views: views.map((v) => ({ ...v, width, height, label: single ? undefined : v.label })) };
+	const job = buildJob(content, [stage], { lighting: course?.lighting ?? (isHole ? undefined : STUDIO_LIGHT), terrainColors: course?.terrainColors, skyPictures: skyPictures(content, course), time });
 	const out = path.resolve(options.out ?? `build/render/${subject.id ?? subject.name}.png`);
 	return { job, out, missing: builder.world.missing };
 }

@@ -97,13 +97,22 @@ return function(engine, Instances, scheduler, signals)
 			end
 		end
 		if lostNumber then
-			problem(context, `an array with a hole was passed, everything after the first nil is lost (index {lostNumber})`)
+			problem(
+				context,
+				`an array with a hole was passed, everything after the first nil is lost (index {lostNumber})`
+			)
 		end
 		if lostKey ~= nil then
-			problem(context, `a mixed table was passed, its non-array part is lost (key "{tostring(lostKey)}")`)
+			problem(
+				context,
+				`a mixed table was passed, its non-array part is lost (key "{tostring(lostKey)}")`
+			)
 		end
 		if converted ~= nil then
-			problem(context, `a table key of type {typeof(converted)} arrives as a string ({tostring(converted)})`)
+			problem(
+				context,
+				`a table key of type {typeof(converted)} arrives as a string ({tostring(converted)})`
+			)
 		end
 		context.open[value] = nil
 		return { TABLE, out }
@@ -139,7 +148,13 @@ return function(engine, Instances, scheduler, signals)
 	end
 
 	local function encode(peer, remote, isLocal, ...)
-		local context = { peer = peer, remote = Instances.fullName(remote), isLocal = isLocal, open = {}, size = ENVELOPE }
+		local context = {
+			peer = peer,
+			remote = Instances.fullName(remote),
+			isLocal = isLocal,
+			open = {},
+			size = ENVELOPE,
+		}
 		local values = table.pack(...)
 		for index = 1, values.n do
 			values[index] = encodeValue(values[index], context)
@@ -321,7 +336,18 @@ return function(engine, Instances, scheduler, signals)
 		end
 		local channel = channelOf(raw)
 		local handler = if channel == "remotes" then whenKnown else ifKnown
-		network.deliver(session.server, client, channel, handler, client, raw.id, arrived, "OnClientEvent", false, values)
+		network.deliver(
+			session.server,
+			client,
+			channel,
+			handler,
+			client,
+			raw.id,
+			arrived,
+			"OnClientEvent",
+			false,
+			values
+		)
 	end
 
 	local function fireClient(peer, self, player, ...)
@@ -351,7 +377,10 @@ return function(engine, Instances, scheduler, signals)
 
 	local function sendToServer(peer, raw, values)
 		if not raw.id then
-			engine.warn(peer, `{Instances.fullName(raw)} was created by this client, the server will never see what it sends`)
+			engine.warn(
+				peer,
+				`{Instances.fullName(raw)} was created by this client, the server will never see what it sends`
+			)
 			return
 		end
 		network.deliver(peer, session.server, channelOf(raw), receiveFromClient, peer, raw.id, values)
@@ -506,7 +535,20 @@ return function(engine, Instances, scheduler, signals)
 				fail("Player disconnected during remote call")
 			end
 			local callId = awaitAnswer(peer, client)
-			network.deliver(peer, client, "functions", whenKnown, client, raw.id, request, "OnClientInvoke", peer, callId, false, values)
+			network.deliver(
+				peer,
+				client,
+				"functions",
+				whenKnown,
+				client,
+				raw.id,
+				request,
+				"OnClientInvoke",
+				peer,
+				callId,
+				false,
+				values
+			)
 			return unwrap(coroutine.yield())
 		end,
 	})

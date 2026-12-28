@@ -62,7 +62,8 @@ return function(engine, Screens)
 		ScrollingEnabled VerticalScrollBarInset VerticalScrollBarPosition
 	]])
 	local WRITING = set("FontFace LineHeight PlaceholderText RichText Text TextScaled TextSize TextWrapped")
-	local LAYER = set("ScreenInsets ClipToDeviceSafeArea CanvasSize PixelsPerStud SizingMode Size ZIndexBehavior")
+	local LAYER =
+		set("ScreenInsets ClipToDeviceSafeArea CanvasSize PixelsPerStud SizingMode Size ZIndexBehavior")
 
 	-- The signal arrives after the change, so every node remembers its parent for the next time.
 	local function parentChanged(node)
@@ -121,9 +122,7 @@ return function(engine, Screens)
 
 	engine.onChanged("LayerCollector", function(_, self, property)
 		if LAYER[property] or property == "Parent" then
-			local node = rawOf(self)
-			node.clean = false
-			node.order = nil
+			Layout.invalidate(rawOf(self))
 		end
 	end)
 
@@ -291,7 +290,9 @@ return function(engine, Screens)
 		local current = node
 		while not Layout.LAYER_COLLECTORS[current.className] do
 			if current.props.Visible == false then
-				return if current == node then "it is not Visible" else `{Elements.path(current)} is not Visible`
+				return if current == node
+					then "it is not Visible"
+					else `{Elements.path(current)} is not Visible`
 			end
 			current = current.parent
 			if not current then
@@ -449,7 +450,9 @@ return function(engine, Screens)
 	end
 	engine.getters("UIGridStyleLayout", {
 		AbsoluteContentSize = fromLayout(function(node)
-			return if node.contentSize then Vector2.new(node.contentSize.width, node.contentSize.height) else nil
+			return if node.contentSize
+				then Vector2.new(node.contentSize.width, node.contentSize.height)
+				else nil
 		end),
 	})
 	engine.getters("UIGridLayout", {
@@ -457,7 +460,9 @@ return function(engine, Screens)
 			return if node.gridInfo then Vector2.new(node.gridInfo.columns, node.gridInfo.rows) else nil
 		end),
 		AbsoluteCellSize = fromLayout(function(node)
-			return if node.gridInfo then Vector2.new(node.gridInfo.cellWidth, node.gridInfo.cellHeight) else nil
+			return if node.gridInfo
+				then Vector2.new(node.gridInfo.cellWidth, node.gridInfo.cellHeight)
+				else nil
 		end),
 	})
 	engine.getters("BillboardGui", {
