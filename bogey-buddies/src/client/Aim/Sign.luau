@@ -1,7 +1,7 @@
 --!strict
 --[[
 	The power of the shot as a sign that floats above the ball, for headsets, where the ring around the ball cannot be
-	drawn. Its size is in studs. The same sign tells a newcomer how to shoot.
+	drawn. Its size is in studs. The same sign tells a newcomer how to shoot, and has the golden notch of the bold line.
 ]]
 
 local Draw = require(script.Parent.Draw)
@@ -13,6 +13,8 @@ type Data = {
 	label: TextLabel,
 	bar: Frame,
 	fill: Frame,
+	notch: Frame,
+	bold: number?,
 	step: number,
 	words: string?,
 }
@@ -55,10 +57,33 @@ function Sign.new(): Sign
 		round = math.huge,
 		layer = 2,
 	})
+	local notch = Draw.frame(bar, { size = UDim2.fromScale(0.045, 1.7), color = Tint.GOLD, round = 8, layer = 3 })
+	notch.Name = "Notch"
+	notch.Visible = false
+	Draw.stroke(notch, Tint.EDGE, 3)
 	return setmetatable(
-		{ gui = gui, holder = holder, label = label, bar = bar, fill = fill, step = -1, words = nil } :: Data,
+		{
+			gui = gui,
+			holder = holder,
+			label = label,
+			bar = bar,
+			fill = fill,
+			notch = notch,
+			bold = nil,
+			step = -1,
+			words = nil,
+		} :: Data,
 		Sign
 	)
+end
+
+-- A golden notch at the power of the bold line, or none.
+function Sign.mark(self: Sign, power: number?)
+	if self.bold ~= power then
+		self.bold = power
+		self.notch.Visible = power ~= nil
+		self.notch.Position = UDim2.fromScale(power or 0, 0.5)
+	end
 end
 
 -- `at`: the ball in the world. `words` replace the number, for example an explanation.

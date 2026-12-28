@@ -33,7 +33,7 @@ local loans: { Loan } = {}
 
 local function usual(racer: Racer, field: string): number
 	if field == "cupPull" then
-		return Balls.usualPull(racer)
+		return racer.pull
 	end
 	return if field == "grip" then 1 else 0
 end

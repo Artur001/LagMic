@@ -1,23 +1,25 @@
 --!strict
 --[[
 	The name above a ball: a small pill in the racer's colour, with a heart for friends and a robot for practice
-	opponents. A tag steps back when it would be in the way: near the cup, and in the middle of the picture while the
-	player aims.
+	opponents. A tag steps back when it would be in the way: near the cup, in the middle of the picture while the player
+	aims, and while its ball lies in the same place as the ball everything is about, as they all do at the tee.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Art = require(script.Parent.Parent.Art)
 local ArtLibrary = require(script.Parent.Parent.World.ArtLibrary)
 local Colours = require(ReplicatedStorage.Shared.Colours)
 local Screen = require(script.Parent.Parent.UI.Kit.Screen)
+local others = require(script.Parent.Parent.UI.Others)
 
 export type Tag = {
 	gui: BillboardGui,
 	pill: Frame,
 	edge: UIStroke,
 	label: TextLabel,
+	userId: number, -- 0: nobody who could be a friend
+	heart: Frame?, -- shown for friends
 	drawn: { GuiObject }, -- everything of the sign that fades
 	alpha: number, -- shown now, 0 to 1
 	written: number,
@@ -28,36 +30,12 @@ export type Tag = {
 local INK = Color3.fromHex("2B2540")
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local HEIGHT, TEXT = 20, 13
+local SIGN = 9 -- how much wider half the pill is with a sign
 local LONGEST = 16 -- characters
 local STEPS = 10 -- so many shades between hidden and shown
 local NEAR, FAR = 34, 120 -- studs: full size of the crowd in the distance is only noise
 
 local Tags = {}
-
-local friends: { [number]: boolean } = {}
-
--- Asks Roblox once per person. Until the answer is there (or if it fails) nobody is marked.
-local function whenFriend(userId: number, mark: () -> ())
-	if userId <= 0 then
-		return
-	elseif friends[userId] ~= nil then
-		if friends[userId] then
-			mark()
-		end
-		return
-	end
-	task.spawn(function()
-		local ok, answer = pcall(function()
-			return Players.LocalPlayer:IsFriendsWithAsync(userId)
-		end)
-		if ok then
-			friends[userId] = answer
-			if answer then
-				mark()
-			end
-		end
-	end)
-end
 
 local function box(
 	parent: Instance,
@@ -80,7 +58,7 @@ local function box(
 end
 
 -- A small picture before the name: our own icon if there is one, otherwise put together from a few boxes.
-local function addSign(tag: Tag, icon: ArtLibrary.Icon?, build: (Frame) -> { GuiObject })
+local function addSign(tag: Tag, icon: ArtLibrary.Icon?, build: (Frame) -> { GuiObject }): Frame
 	local holder = Instance.new("Frame")
 	holder.Name = "Sign"
 	holder.BackgroundTransparency = 1
@@ -94,13 +72,16 @@ local function addSign(tag: Tag, icon: ArtLibrary.Icon?, build: (Frame) -> { Gui
 		image.ImageRectOffset = icon.offset
 		image.ImageRectSize = icon.size
 		image.Parent = holder
-		tag.drawn = { image :: GuiObject }
+		table.insert(tag.drawn, image)
 	else
-		tag.drawn = build(holder)
+		for _, piece in build(holder) do
+			table.insert(tag.drawn, piece)
+		end
 	end
 	holder.Parent = tag.pill
-	tag.halfWidth += 9
+	tag.halfWidth += SIGN
 	tag.written = -1
+	return holder
 end
 
 local function robot(holder: Frame): { GuiObject }
@@ -121,6 +102,25 @@ local function heart(holder: Frame): { GuiObject }
 		part.BackgroundColor3 = red
 	end
 	return parts :: { any }
+end
+
+-- People become friends while they play, so this is asked again and again. It costs one look into a table.
+local function showFriend(tag: Tag)
+	local social = if tag.userId > 0 then others("Social") else nil
+	local isFriend = social ~= nil and social.isFriend(tag.userId) == true
+	local old = tag.heart
+	if isFriend and not old then
+		tag.heart = addSign(tag, nil, heart)
+	elseif old and not isFriend then
+		for index = #tag.drawn, 1, -1 do
+			if tag.drawn[index]:IsDescendantOf(old) then
+				table.remove(tag.drawn, index)
+			end
+		end
+		old:Destroy()
+		tag.heart = nil
+		tag.halfWidth -= SIGN
+	end
 end
 
 local function shorten(name: string): string
@@ -191,6 +191,8 @@ function Tags.new(racer: Configuration, carrier: BasePart): Tag
 		pill = pill,
 		edge = edge,
 		label = label,
+		userId = if record:GetAttribute("Bot") then 0 else record:GetAttribute("UserId") or 0,
+		heart = nil,
 		drawn = {},
 		alpha = 0,
 		written = -1,
@@ -199,12 +201,6 @@ function Tags.new(racer: Configuration, carrier: BasePart): Tag
 	}
 	if record:GetAttribute("Bot") then
 		addSign(tag, Art.get():icon("bot"), robot)
-	else
-		whenFriend(record:GetAttribute("UserId") or 0, function()
-			if gui.Parent then
-				addSign(tag, nil, heart)
-			end
-		end)
 	end
 	return tag
 end
@@ -249,8 +245,9 @@ local function write(tag: Tag, step: number)
 	end
 end
 
--- Fades the tag of a ball whose tag hangs at `top`. `hidden`: the ball cannot be seen anyway.
+-- Fades the tag of a ball whose tag hangs at `top`. `hidden`: the ball cannot be seen anyway, or lies among others.
 function Tags.update(tag: Tag, eye: Eye, top: Vector3, hidden: boolean, dt: number)
+	showFriend(tag)
 	local wanted = 0
 	if not hidden then
 		local x, y, depth = toScreen(eye, top)

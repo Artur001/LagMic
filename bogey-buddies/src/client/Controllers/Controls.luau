@@ -5,6 +5,8 @@
 	The one rule: a finger that lands on the own ball (or the left mouse button, anywhere) pulls the shot, everything else
 	moves the camera. The shot goes where the camera looks, turned by the direction of the pull (Aim/Gesture.luau).
 	Without a mouse the space bar loads the shot while it is held; letting go hits. On a trackpad Shift turns the camera.
+	A gamepad pulls with the left stick while A or L2 is held, so the left hand alone is enough. For the right hand alone
+	the setting "buttonMode" lets A load the shot like the space bar, as long as nobody touches the left stick.
 	While a pull waits for the ball to come to rest it only shows a pale ring; it becomes an aim the moment the ball rests.
 ]]
 
@@ -15,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Aim = script.Parent.Parent.Aim
 local Balls = require(script.Parent.Balls)
+local BoldLine = require(Aim.BoldLine)
 local Camera = require(script.Parent.Camera)
 local CupArrow = require(Aim.CupArrow)
 local Device = require(script.Parent.Parent.Device)
@@ -67,6 +70,7 @@ local BUDGET, GLOW_BUDGET = 0.001, 0.0007
 local ACTIVE_EVERY = 10
 local HOLD_TIME = 0.4 -- put the ball back
 local WHEEL = 0.88
+local MOVED = 4 -- px that a mouse moves in one go when somebody really uses it
 -- Seconds without a pull until the hand shows how it is done: to somebody who has never hit a ball, and to somebody who
 -- asked for a lot of help and may have forgotten.
 local HELP_AFTER, REMIND_AFTER = 3, 14
@@ -92,8 +96,10 @@ local keyTime = 0
 local holdTime = 0
 local stickLeft, stickRight = Vector3.zero, Vector3.zero
 local padPull = false
-local loading: number? = nil -- seconds the space bar loads already
-local typing = false -- the keyboard was used last, not the mouse
+local padButton: Enum.KeyCode? = nil -- of the gamepad that is held for the shot
+local loading: number? = nil -- seconds the space bar or the button of the gamepad loads already
+-- Whether the keyboard was used last, not the mouse. nil: neither so far.
+local typing: boolean? = if UserInputService.MouseEnabled then nil else true
 local snapped = false
 local held: { turn: number, power: number }? = nil -- button mode: the aim that waits for the button
 -- A shot is let go in the frame after the event. That is not later than doing it at once, and when the window lost the
@@ -116,6 +122,7 @@ local ring: PowerRing.PowerRing
 local others: OtherAims.OtherAims
 local arrow: CupArrow.CupArrow
 local guide: Guide.Guide
+local boldLine: BoldLine.BoldLine
 local button: HitButton.HitButton
 local overlay: Overlay.Overlay
 local sign: Sign.Sign?
@@ -139,7 +146,7 @@ end
 local function dropAim(silent: boolean?)
 	local had = pulled or held ~= nil or loose ~= nil
 	gesture:drop()
-	padPull, loading, held, loose, pulled = false, nil, nil, nil, false
+	padPull, padButton, loading, held, loose, pulled = false, nil, nil, nil, nil, false
 	HandPull.stop()
 	if had and not silent then
 		Haptics.cancel()
@@ -189,6 +196,15 @@ local function note()
 	end
 end
 
+-- Whether the left stick, or in a headset the arm, draws the shot.
+local function drawsBack(): boolean
+	if math.sqrt(stickLeft.X * stickLeft.X + stickLeft.Y * stickLeft.Y) > PULL_DEAD then
+		return true
+	end
+	local _, _, power = HandPull.read()
+	return Device.vr and power > 0
+end
+
 -- The finger, button or stick lets go. `jerk`: seconds to look back.
 local function release(jerk: number)
 	local turn, power = currentAim()
@@ -198,7 +214,7 @@ local function release(jerk: number)
 	end
 	if power <= 0 then
 		dropAim()
-	elseif Settings.get("buttonMode") and not padPull then
+	elseif Settings.get("buttonMode") and not padButton then
 		dropAim(true)
 		held = { turn = turn, power = power }
 	elseif Holes.canShoot() then
@@ -292,7 +308,6 @@ end
 
 local function pressKey(code: Enum.KeyCode)
 	keys[code] = true
-	typing = true
 	if code == Code.Escape then
 		dropAim()
 	elseif code == Code.F then
@@ -318,13 +333,18 @@ end
 local function pressPad(code: Enum.KeyCode)
 	keys[code] = true
 	local watching = Camera.mode == "Watch" or Camera.mode == "Cup"
-	if code == Code.ButtonA then
-		if playing() and not gesture.shot then
+	if code == Code.ButtonA or code == Code.ButtonL2 then
+		if playing() and not gesture.shot and not padButton and not loading then
 			Camera.play()
 			held = nil
 			gesture:forget()
-			HandPull.begin()
-			padPull = true
+			HandPull.begin(code == Code.ButtonL2)
+			padButton = code
+			if Settings.get("buttonMode") and not drawsBack() then
+				loading = 0
+			else
+				padPull = true
+			end
 		end
 	elseif code == Code.ButtonB then
 		dropAim()
@@ -343,6 +363,9 @@ end
 
 local function onBegan(input: InputObject, processed: boolean)
 	touched = true
+	if input.UserInputType == Type.Keyboard and Camera.mode ~= "Avatar" then
+		typing = true -- also when a button of the game took the key
+	end
 	if input.KeyCode == Code.Escape then
 		dropAim()
 	end
@@ -376,6 +399,9 @@ end
 local function onChanged(input: InputObject, processed: boolean)
 	local kind = input.UserInputType
 	if kind == Type.MouseMovement then
+		if math.abs(input.Delta.X) + math.abs(input.Delta.Y) > MOVED and next(keys) == nil then
+			typing = false
+		end
 		if gesture.pointers[LEFT] then
 			gesture:moved(LEFT, input.Position.X, input.Position.Y)
 			note()
@@ -421,10 +447,10 @@ local function onEnded(input: InputObject)
 	elseif kind == Type.Keyboard or kind == Type.Gamepad1 then
 		keys[input.KeyCode] = nil
 		local code = input.KeyCode
-		if code == Code.ButtonA and padPull then
-			release(JERK)
-			padPull = false
-		elseif (code == Code.Space or code == Code.Return) and loading then
+		if code == padButton then
+			release(if padPull then JERK else 0)
+			padPull, padButton = false, nil
+		elseif (code == Code.Space or code == Code.Return) and loading and not padButton then
 			release(0)
 		elseif code == Code.LeftShift or code == Code.RightShift then
 			gesture:ended(RIGHT)
@@ -457,6 +483,14 @@ local function curve(value: number): number
 	return math.sign(value) * size * size
 end
 
+-- Whoever has two hands goes on as usual: as soon as the left stick moves, it draws the shot instead.
+local function padTakesOver()
+	if padButton and loading and drawsBack() then
+		gesture:forget()
+		loading, padPull = nil, true
+	end
+end
+
 local function moveCamera(dt: number)
 	local sensitivity = Settings.get("sensitivity")
 	local flip = UserGameSettings:GetCameraYInvertValue()
@@ -475,7 +509,7 @@ local function moveCamera(dt: number)
 
 	local side = axis(Code.A, Code.Left, Code.D, Code.Right)
 	local ahead = axis(Code.W, Code.Up, Code.S, Code.Down)
-	local aimStick = padPull
+	local aimStick = padButton ~= nil
 	if free then
 		local up = axis(Code.Q, Code.ButtonL1, Code.E, Code.ButtonR1)
 		Camera.fly(Vector3.new(side + curve(stickLeft.X), up, ahead - curve(stickLeft.Y)))
@@ -551,6 +585,7 @@ local function update(dt: number)
 	if loose then
 		fire(loose.turn, loose.power)
 	end
+	padTakesOver()
 	moveCamera(dt)
 	holdToPutBack(dt)
 	note()
@@ -629,7 +664,7 @@ local function draw(dt: number)
 		line:update(dt, nil, Vector3.zero, 0, 0, calm, Vector3.zero)
 		ending:update(dt, nil, false, false, Vector3.zero, 0, 0, calm)
 		glow:update(dt, nil, 0, ring.x, ring.y, ring.radius, calm)
-		goalSign:update(dt, nil, 1, calm)
+		goalSign:hide()
 		ring:hide()
 		guide:stop()
 		button:show(false)
@@ -704,18 +739,17 @@ local function draw(dt: number)
 	local cup = hole.origin + hole.data.cupPos
 	-- Close to the cup one can see it, and the sign would stand in the way.
 	local far = (cup - ball).Magnitude > SIGN_FROM and (novice or level == "big")
-	goalSign:update(dt, if far and ready then cup else nil, scale, calm)
+	local size = Camera.size() / scale
 	local cupX, cupY, cupDepth = Camera.project(cup)
+	cupX, cupY = cupX / scale, cupY / scale
+	if far and ready and (Device.vr or CupArrow.sees(cupX, cupY, cupDepth, size)) then
+		local cupWidth = View.pixels(70, size, cupDepth) * PhysicsConfig.CUP_RADIUS
+		goalSign:update(dt, cup, cupX, cupY, cupWidth, calm)
+	else
+		goalSign:hide()
+	end
 	local searching = active and not Controls.aiming and (Camera.mode == "Play" or Camera.mode == "Free")
-	arrow:update(
-		dt,
-		searching,
-		cupX / scale,
-		cupY / scale,
-		cupDepth,
-		Camera.size() / scale,
-		vector.magnitude(cup - ball)
-	)
+	arrow:update(dt, searching, cupX, cupY, cupDepth, size, vector.magnitude(cup - ball))
 
 	local lost = active and (Camera.hidden or depth > FAR_BALL or depth < 0)
 	Outline.update(dt, if lost then Balls.model(id :: number) else nil)
@@ -730,10 +764,10 @@ function Controls.start()
 	line = Line.new()
 	ending = PreviewEnd.new(line.folder)
 	glow = PreviewGlow.new(screen)
-	goalSign = PreviewGoal.new(line.folder)
+	goalSign = PreviewGoal.new(overlay, line.folder)
 	ring = PowerRing.new(screen)
 	others = OtherAims.new(line.folder)
-	arrow = CupArrow.new(screen)
+	arrow = CupArrow.new(overlay)
 	guide = Guide.new(screen)
 	button = HitButton.new(buttons, hitHeld, function()
 		dropAim()

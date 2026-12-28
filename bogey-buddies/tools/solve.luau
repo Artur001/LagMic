@@ -2,9 +2,11 @@
 	Proves that holes can be played, and shows what is wrong with them. tools/solver/README.md explains the report.
 
 		rosim tools/solve.luau <hole.json ...> [--quick] [--write] [--json] [--out folder] [--seed n]
+		rosim tools/solve.luau <hole.json ...> --bold [--write]
 
 	--quick  fewer shots and rounds, for a first look while building
 	--write  puts the result into the hole file (field "solver"), where the game and the bots find it
+	--bold   works out only the bold line of holes that have been solved before, in a few seconds
 	--json   prints the whole result as one line of JSON per hole
 	--out    writes the reports to <folder>/<hole>.txt and prints one line per hole
 
@@ -28,7 +30,7 @@ end
 
 local function readArguments()
 	local options, files = {}, {}
-	local flags = { ["--quick"] = "quick", ["--write"] = "write", ["--json"] = "json" }
+	local flags = { ["--quick"] = "quick", ["--write"] = "write", ["--json"] = "json", ["--bold"] = "bold" }
 	local i = 1
 	while i <= #host.args do
 		local word = host.args[i]
@@ -59,6 +61,16 @@ local function readArguments()
 	return options, files
 end
 
+-- Puts a block into the hole file, unless somebody has built the hole again in the meantime.
+local function save(path, text, block)
+	if host.readFile(path) ~= text then
+		host.writeErr(`solve: {path} has changed while it was checked, nothing written\n`)
+		return false
+	end
+	host.writeFile(path, Judge.intoFile(text, block))
+	return true
+end
+
 local options, files = readArguments()
 local allFine = true
 for _, path in files do
@@ -70,19 +82,26 @@ for _, path in files do
 	if not file.physics then
 		continue -- the clubhouse is not a hole
 	end
+	if options.bold then
+		if not file.solver then
+			host.writeErr(`solve: {path} has to be solved first, without --bold\n`)
+			allFine = false
+			continue
+		end
+		local bold, block = Judge.bold(file)
+		host.write(string.format("%-9s %s\n", file.id, Report.bold(bold)))
+		if options.write then
+			allFine = save(path, text, block) and allFine
+		end
+		continue
+	end
 	local started = os.clock()
 	local result = Judge.hole(file, options)
 	local seconds = os.clock() - started
 	allFine = allFine and result.ok
 
 	if options.write then
-		-- Somebody may have built the hole again in the meantime.
-		if host.readFile(path) == text then
-			host.writeFile(path, Judge.intoFile(text, result.block))
-		else
-			host.writeErr(`solve: {path} has changed while it was checked, nothing written\n`)
-			allFine = false
-		end
+		allFine = save(path, text, result.block) and allFine
 	end
 	if options.out then
 		host.writeFile(`{options.out}/{result.id}.txt`, Report.full(result, seconds))

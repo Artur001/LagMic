@@ -6,6 +6,7 @@
 	shipped, a "warning" that somebody should look at it, a "note" is good to know.
 ]]
 
+local Bold = require(script.Parent.Bold)
 local Dice = require(script.Parent.Dice)
 local Flight = require(script.Parent.Flight)
 local Hole = require(script.Parent.Hole)
@@ -231,11 +232,43 @@ local function judgeObstacles(obstacles, add)
 	end
 end
 
+-- What the hole file keeps, as compact JSON (docs/CONTENT_FORMAT.md). `lines` are { degrees, power }.
+function Judge.write(solver)
+	local lines = {}
+	for i, line in solver.lines do
+		lines[i] = `[{math.round(line[1] * 10) / 10},{math.round(line[2] * 1000) / 1000}]`
+	end
+	local bold = solver.bold
+	return string.format(
+		'{"best":%d,"ace":%s,"average":%s,"lines":[%s],"bold":{"strokes":%d%s}}',
+		solver.best,
+		tostring(solver.ace),
+		tostring(math.round(solver.average * 10) / 10),
+		table.concat(lines, ","),
+		bold.strokes,
+		if bold.heading then `,"heading":{bold.heading},"power":{bold.power},"chance":{bold.chance}` else ""
+	)
+end
+
+local function block(result)
+	local lines = {}
+	for i, shot in if result.ace then result.lines else { result.shots[1] } do
+		lines[i] = { shot.heading, shot.power }
+	end
+	return Judge.write({
+		best = result.best,
+		ace = result.ace,
+		average = result.average,
+		lines = lines,
+		bold = result.bold,
+	})
+end
+
 local ORDER = { error = 1, warning = 2, note = 3 }
 
 --[[
 	`file` is what a hole file holds; `options` may have `quick` and `seed`. Returns { id, name, par, best, shots, ace, lines,
-	aces, levels, average, suggestedPar, obstacles, safety, verdicts, ok (no errors), block (for the hole file) }.
+	aces, bold, levels, average, suggestedPar, obstacles, safety, verdicts, ok (no errors), block (for the hole file) }.
 ]]
 function Judge.hole(file, options)
 	local quick, seed = options.quick or false, options.seed or 1
@@ -336,7 +369,12 @@ function Judge.hole(file, options)
 				)
 			)
 		end
-		result.block = Judge.block(result)
+		local known = {}
+		for i, line in result.lines do
+			known[i] = { line.heading, line.power }
+		end
+		result.bold = Bold.find(hole, known, result.best)
+		result.block = block(result)
 	end
 
 	local order = {}
@@ -353,22 +391,11 @@ function Judge.hole(file, options)
 	return result
 end
 
---[[
-	What the hole file keeps, as compact JSON. `lines` are good first shots, { degrees, power }: the bots know them.
-]]
-function Judge.block(result)
-	local shots = if result.ace then result.lines else { result.shots[1] }
-	local lines = {}
-	for i, shot in shots do
-		lines[i] = `[{math.round(shot.heading * 10) / 10},{math.round(shot.power * 1000) / 1000}]`
-	end
-	return string.format(
-		'{"best":%d,"ace":%s,"average":%s,"lines":[%s]}',
-		result.best,
-		tostring(result.ace),
-		tostring(math.round(result.average * 10) / 10),
-		table.concat(lines, ",")
-	)
+-- Works out only the bold line of a hole that has been solved before. Returns it, and the new block.
+function Judge.bold(file)
+	local solver = table.clone(file.solver)
+	solver.bold = Bold.find(Hole.new(file), if solver.ace then solver.lines else {}, solver.best)
+	return solver.bold, Judge.write(solver)
 end
 
 -- Changes only the "solver" field of a hole file's text and leaves every other character as it is. No block: removes it.

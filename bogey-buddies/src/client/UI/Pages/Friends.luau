@@ -84,7 +84,7 @@ local function people(): { Person }
 				userId = friend.userId,
 				name = friend.name,
 				friend = true,
-				where = "Plays in another game",
+				where = "Is playing golf, too",
 				deed = "join",
 			})
 		end

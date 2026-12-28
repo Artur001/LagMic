@@ -78,24 +78,6 @@ local rowHeight, cellWidth, nameWidth = 30, 40, 140
 local builtFor = "" -- what the columns were made for
 local touch: () -> ()
 
--- Friends ----------------------------------------------------------------------
-
-local friends: { [number]: boolean } = {} -- by UserId, as far as we know
-
-local function learnFriend(record: State.Record)
-	local player = Racer.player(record)
-	if not player or Racer.isMe(record) or friends[player.UserId] ~= nil then
-		return
-	end
-	friends[player.UserId] = false
-	task.spawn(function()
-		local me = game:GetService("Players").LocalPlayer
-		local ok, result = pcall(me.IsFriendsWithAsync, me, player.UserId)
-		friends[player.UserId] = ok and result
-		touch()
-	end)
-end
-
 -- Holes ------------------------------------------------------------------------
 
 -- The holes of this match. A long match goes on with the next course, as on the server.
@@ -421,8 +403,9 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 		then Rules.format(mode, record:GetAttribute("Total") :: number? or 0)
 		else "–"
 	row.toPar.Text = Racer.standing(record, mode)
-	local player = Racer.player(record)
-	local isFriend = player ~= nil and friends[player.UserId] == true
+	local player, social = Racer.player(record), others("Social")
+	local friendship: boolean? = if player and social then social.isFriend(player.UserId) else nil
+	local isFriend = friendship == true
 	row.friend.gui.Visible = isFriend
 	local mark = if Racer.isMe(record) then nil else Marks.of(record)
 	if row.mark and (mark == nil or row.mark:GetAttribute("Help") ~= mark) then
@@ -441,12 +424,10 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 	end
 	row.name.Size = UDim2.new(0, nameWidth - (if isFriend then 52 else 32) - (if mark then 26 else 0), 1, 0)
 
-	local social = others("Social")
 	local wantsButton = player ~= nil
 		and player.UserId > 0
-		and friends[player.UserId] == false
+		and friendship == false
 		and not Racer.isMe(record)
-		and social ~= nil
 		and rowHeight >= 30
 	if wantsButton and not row.add then
 		row.add = Kit.button({
@@ -526,7 +507,6 @@ local function refresh()
 	local known: { [State.Record]: boolean } = {}
 	for _, record in list do
 		known[record] = true
-		learnFriend(record)
 	end
 	for record, row in rows do
 		if not known[record] then
@@ -640,6 +620,10 @@ function Scores.start()
 	State.racerRemoved:connect(touch)
 	State.racerChanged:connect(touch)
 	Kit.display.changed:connect(touch)
+	local social = others("Social")
+	if social then
+		social.changed:connect(touch)
+	end
 	State.watch("HoleNumber", touch)
 	Settings.watch("help", touch)
 	State.watch("Phase", function(phase)

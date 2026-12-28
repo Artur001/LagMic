@@ -2,6 +2,7 @@
 --[[
 	The buttons under the thumb: put the ball back, look around, react, use the party item; and, for
 	somebody who plays alone, restart and skip. For left-handed players everything changes sides.
+	What cannot be undone (the ball goes back, the hole starts again or is over) wants to be held, whatever the hand holds.
 ]]
 
 local Kit = require(script.Parent.Parent.Kit)
@@ -14,6 +15,7 @@ local ITEM = 78
 local REACTION = 50
 local REACTIONS = { "confetti", "horn", "clap", "wave", "dance", "aww" }
 local ITEM_NEWS_SECONDS = 4
+local HOLD_BALL, HOLD_HOLE = 0.4, 0.5 -- seconds; the first one as with the key in Controls
 local Code = Enum.KeyCode
 
 export type Item = { name: string, icon: string, text: string }
@@ -34,6 +36,9 @@ export type Actions = {
 	itemUsed: () -> (), -- the button gives way
 	toggleReactions: (open: boolean?) -> (),
 	reactions: { string },
+	putBack: Kit.Button,
+	restart: Kit.Button,
+	skip: Kit.Button,
 }
 
 local Actions = {}
@@ -47,6 +52,7 @@ function Actions.new(
 		restart: () -> (),
 		skip: () -> (),
 		useItem: () -> (),
+		tooShort: () -> (), -- something was only tapped that wants to be held
 	}
 ): Actions
 	local onLeft = false
@@ -59,11 +65,14 @@ function Actions.new(
 		tip: string,
 		pad: Enum.KeyCode,
 		key: string,
-		onClick: () -> ()
+		onClick: () -> (),
+		hold: number?
 	): Kit.Button
 		local button = Kit.button({
 			icon = icon,
 			round = true,
+			hold = hold,
+			onTap = on.tooShort,
 			onClick = onClick,
 			props = { Name = name, Size = UDim2.fromOffset(BUTTON, BUTTON + 2), Parent = parent },
 		})
@@ -71,7 +80,8 @@ function Actions.new(
 		Kit.hint(button.gui, pad, key)
 		return button
 	end
-	local putBack = big("PutBack", "reset", "Put the ball back (hold R)", Code.ButtonX, "R", on.putBack)
+	local putBack =
+		big("PutBack", "reset", "Put the ball back (hold R)", Code.ButtonX, "R", on.putBack, HOLD_BALL)
 	local look = big("Look", "camera", "Look around (F)", Code.ButtonY, "F", on.look)
 	local toggleReactions: (boolean?) -> ()
 	local react = big("React", "emote", "Cheer (G)", Code.DPadUp, "G", function()
@@ -183,10 +193,27 @@ function Actions.new(
 	end
 
 	-- Alone ----------------------------------------------------------------------
-	local restart = Kit.button({ text = "Restart", icon = "flag", size = "small", onClick = on.restart }).gui
-	local skip = Kit.button({ text = "Skip", icon = "skip", size = "small", onClick = on.skip }).gui
-	Kit.hint(restart, Code.DPadLeft, "T")
-	Kit.hint(skip, Code.DPadRight, "N")
+	local function small(
+		name: string,
+		icon: string,
+		pad: Enum.KeyCode,
+		key: string,
+		onClick: () -> ()
+	): Kit.Button
+		local button = Kit.button({
+			text = name,
+			icon = icon,
+			size = "small",
+			hold = HOLD_HOLE,
+			onTap = on.tooShort,
+			onClick = onClick,
+			props = { Name = name },
+		})
+		Kit.hint(button.gui, pad, key)
+		return button
+	end
+	local restart = small("Restart", "restart", Code.DPadLeft, "T", on.restart)
+	local skip = small("Skip", "skip", Code.DPadRight, "N", on.skip)
 	local solo = make("Frame", {
 		Name = "Alone",
 		BackgroundTransparency = 1,
@@ -199,8 +226,8 @@ function Actions.new(
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, GAP),
 		}),
-		restart,
-		skip,
+		restart.gui,
+		skip.gui,
 	})
 
 	-- Places -----------------------------------------------------------------------
@@ -228,6 +255,9 @@ function Actions.new(
 
 	return {
 		reactions = REACTIONS,
+		putBack = putBack,
+		restart = restart,
+		skip = skip,
 		show = function(shown)
 			putBack.gui.Visible = shown.putBack
 			putBack.setEnabled(shown.canPutBack)

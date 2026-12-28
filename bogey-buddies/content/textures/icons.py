@@ -472,12 +472,11 @@ def bot(p):
 
 
 @icon
-def dice(p):
-    p.add(turn(box(0, 0, 74, 74, 15), 12), WHITE)
-    pips = disc(0, 0, 7.6)
-    for x, y in ((-20, -20), (20, 20), (-20, 20), (20, -20)):
-        pips |= disc(x, y, 7.6)
-    p.cut(turn(pips, 12), RED)
+def restart(p):
+    arrow = arc(0, 0, 33, 12, 82, 362) | polygon((4, 52), (4, 14), (34, 33), corner=2)
+    p.add(soften(arrow, 1.5), GREEN)
+    p.add(disc(0, -2, 12.5), WHITE)
+    p.cut(dimples(12.5, 0, -2, rings=((5, 0.6, 0.17),)), DIMPLE)
 
 
 @icon

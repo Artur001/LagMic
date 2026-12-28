@@ -48,6 +48,7 @@ export type Profile = {
 	},
 	best: { [string]: { strokes: number, medal: string } }, -- by course, complete rounds only
 	stamps: { [string]: number }, -- by course, one bit for every hole whose bold line was equalled (Shared/Mastery)
+	known: { [string]: number }, -- the same for every hole that was finished at least once
 	missions: { day: number, list: { Mission }, played: boolean }, -- played: finished a match on that day
 	visits: number,
 	lastDay: number, -- days since 1970, for the daily gift
@@ -90,6 +91,7 @@ function Profile.new(): Profile
 		},
 		best = {},
 		stamps = {},
+		known = {},
 		missions = { day = 0, list = {}, played = false },
 		visits = 0,
 		lastDay = 0,

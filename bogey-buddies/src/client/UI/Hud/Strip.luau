@@ -15,12 +15,16 @@ local MENU = 46
 local MOST_PIPS = 8
 local LAST_SECONDS = 10
 
+-- "quiet": small and never in another colour. "up": counts the time somebody has needed, so there are no last seconds.
+export type ClockLook = "normal" | "quiet" | "up"
+
 export type Strip = {
 	pill: Frame,
 	menu: Kit.Button,
-	setHole: (number: number, name: string, par: number) -> (),
+	setHole: (number: number, name: string, par: number, golden: boolean) -> (), -- golden: counts double
 	setStrokes: (strokes: number?) -> (), -- nil: not playing
-	setClock: (seconds: number?, quiet: boolean?) -> (), -- quiet: small and never in another colour
+	setClock: (seconds: number?, look: ClockLook?) -> (),
+	popClock: () -> (), -- it was changed
 	setNews: (count: number) -> (), -- rewards that wait in the menu
 }
 
@@ -30,6 +34,7 @@ function Strip.new(onMenu: () -> ()): Strip
 	local screen = Kit.screen("HudTop", 11, Enum.ScreenInsets.TopbarSafeInsets)
 	local par, strokes = 3, nil :: number?
 	local clock: number? = nil
+	local clockLook: ClockLook = "normal"
 
 	local pill = Kit.panel({
 		stitched = false,
@@ -52,11 +57,23 @@ function Strip.new(onMenu: () -> ()): Strip
 	local seam = Kit.stitch(disc, Kit.theme.white, 3, DISC / 2)
 	local thread = seam:FindFirstChildOfClass("UIStroke") :: UIStroke
 	thread.Thickness = 1.5
-	Kit.follow(disc, function(accent)
-		disc.BackgroundColor3 = accent.base
-		number.TextColor3 = accent.on
-		thread.Color = accent.dark:Lerp(accent.base, 0.35)
-	end)
+	local double = Kit.double(12, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -2, 1, -3),
+		ZIndex = 4,
+		Visible = false,
+		Parent = disc,
+	})
+	local function paintDisc()
+		local accent = Kit.theme.accent
+		local face = if double.Visible then Kit.theme.gold else accent.base
+		disc.BackgroundColor3 = face
+		number.TextColor3 = if double.Visible then Kit.theme.on(face) else accent.on
+		thread.Color = if double.Visible
+			then Kit.theme.darker(face, 0.3)
+			else accent.dark:Lerp(accent.base, 0.35)
+	end
+	Kit.follow(disc, paintDisc)
 
 	local name = Kit.text("title", "", {
 		Name = "HoleName",
@@ -196,7 +213,9 @@ function Strip.new(onMenu: () -> ()): Strip
 				Kit.pop(news, 1.4)
 			end
 		end,
-		setHole = function(holeNumber: number, holeName: string, holePar: number)
+		setHole = function(holeNumber: number, holeName: string, holePar: number, golden: boolean)
+			double.Visible = golden
+			paintDisc()
 			number.Text = tostring(holeNumber)
 			name.Text = holeName
 			parLabel.Text = `Par {holePar}`
@@ -219,16 +238,21 @@ function Strip.new(onMenu: () -> ()): Strip
 				Kit.pop(count, 1.5)
 			end
 		end,
-		setClock = function(seconds: number?, quiet: boolean?)
-			if seconds == clock then
+		popClock = function()
+			Kit.pop(capsule, 1.35)
+		end,
+		setClock = function(seconds: number?, wanted: ClockLook?)
+			local look: ClockLook = wanted or "normal"
+			if seconds == clock and look == clockLook then
 				return
 			end
 			local appears = (seconds == nil) ~= (clock == nil)
-			clock = seconds
+			clock, clockLook = seconds, look
 			if seconds then
 				digits.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
 				-- The last seconds are golden, and that is all: nothing blinks, nobody is hurried.
-				local last = seconds <= LAST_SECONDS
+				local quiet = look == "quiet"
+				local last = look == "normal" and seconds <= LAST_SECONDS
 				local face = if quiet then Kit.theme.shade elseif last then Kit.theme.gold else Kit.theme.ink
 				capsule.BackgroundColor3 = face
 				digits.TextColor3 = if quiet then Kit.theme.muted else Kit.theme.on(face)

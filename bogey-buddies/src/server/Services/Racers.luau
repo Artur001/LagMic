@@ -19,6 +19,7 @@ export type Status =
 	| "Limit"
 	| "TimeUp"
 	| "Skipped"
+	| "Cut" -- the host of the room went on
 
 export type Racer = {
 	id: number, -- also the number of their ball
@@ -32,6 +33,7 @@ export type Racer = {
 	vote: number,
 	lastInput: number, -- os.clock()
 	idle: boolean,
+	pull: number, -- of the cup, as decided on the tee: more than 0 with a lot of help
 	helped: boolean, -- had a lot of help on some hole of this match: does not count for world records
 }
 
@@ -44,7 +46,7 @@ local Racers = {
 local byPlayer: { [Player]: Racer } = {}
 local COLOURS = 12
 
-local function freeNumber(taken: (Racer) -> number, limit: number): number
+local function freeNumber(taken: (Racer) -> number, limit: number): number?
 	for number = 1, limit do
 		local free = true
 		for _, racer in Racers.list do
@@ -57,7 +59,19 @@ local function freeNumber(taken: (Racer) -> number, limit: number): number
 			return number
 		end
 	end
-	return limit
+	return nil
+end
+
+-- A colour nobody has. In a full server a person gets one that only a bot has, because the bots leave soon.
+local function freeColour(): number
+	local function colourOf(racer: Racer): number
+		return racer.record:GetAttribute("Colour") :: number
+	end
+	return freeNumber(colourOf, COLOURS)
+		or freeNumber(function(racer)
+			return if racer.player then colourOf(racer) else 0
+		end, COLOURS)
+		or COLOURS
 end
 
 function Racers.set(racer: Racer, name: string, value: any)
@@ -77,10 +91,8 @@ end
 function Racers.add(player: Player?, name: string): Racer
 	local id = freeNumber(function(racer)
 		return racer.id
-	end, 255)
-	local colour = freeNumber(function(racer)
-		return racer.record:GetAttribute("Colour") :: number
-	end, COLOURS)
+	end, 255) or 255
+	local colour = freeColour()
 
 	local record = Instance.new("Configuration")
 	record.Name = tostring(id)
@@ -96,6 +108,7 @@ function Racers.add(player: Player?, name: string): Racer
 		vote = 0,
 		lastInput = os.clock(),
 		idle = false,
+		pull = 0,
 		helped = false,
 	}
 	for key, value in
@@ -106,6 +119,7 @@ function Racers.add(player: Player?, name: string): Racer
 			Colour = colour,
 			Status = "Waiting",
 			Strokes = 0,
+			Since = 0,
 			Card = "",
 			Total = 0,
 			ToPar = 0,

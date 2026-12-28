@@ -5,9 +5,12 @@
 ]]
 
 local Draw = require(script.Parent.Draw)
+local Overlay = require(script.Parent.Overlay)
+local Room = require(script.Parent.Room)
 local Tint = require(script.Parent.Tint)
 
 type Data = {
+	overlay: Overlay.Overlay,
 	holder: Frame,
 	scale: UIScale,
 	nose: Frame,
@@ -27,9 +30,12 @@ export type CupArrow = typeof(setmetatable({} :: Data, CupArrow))
 local SIZE = 46
 -- Free space towards the edges of the screen, for the buttons that live there.
 local SIDE, TOP, BOTTOM = 0.13, 0.24, 0.24
+-- What the sign covers from its middle: the plate with its nose, below it the number.
+local AROUND, BELOW = SIZE / 2 + 13, 50
+local NEARER = 0.08 -- how far it moves towards the middle at a time until nothing lies over it
 
-function CupArrow.new(parent: Instance): CupArrow
-	local holder = Draw.frame(parent, { clear = true, size = UDim2.fromOffset(SIZE, SIZE), layer = 1 })
+function CupArrow.new(overlay: Overlay.Overlay): CupArrow
+	local holder = Draw.frame(overlay.root, { clear = true, size = UDim2.fromOffset(SIZE, SIZE), layer = 1 })
 	holder.Name = "CupArrow"
 	holder.Visible = false
 	local scale = Instance.new("UIScale")
@@ -58,6 +64,7 @@ function CupArrow.new(parent: Instance): CupArrow
 	Draw.outline(label, 2.5)
 	return setmetatable(
 		{
+			overlay = overlay,
 			holder = holder,
 			scale = scale,
 			nose = nose,
@@ -74,6 +81,11 @@ end
 
 function CupArrow.paint(self: CupArrow, color: Color3)
 	self.cloth.BackgroundColor3 = color
+end
+
+-- Whether a point of the screen is in the picture, and not just at its edge.
+function CupArrow.sees(x: number, y: number, depth: number, size: Vector2): boolean
+	return depth > 0 and x > 0.03 * size.X and x < 0.97 * size.X and y > 0.06 * size.Y and y < 0.95 * size.Y
 end
 
 --[[
@@ -94,12 +106,7 @@ function CupArrow.update(
 	if depth < 0 then
 		x, y = size.X - x, size.Y + math.abs(y - middleY) -- behind us: point down to the near side
 	end
-	local inside = depth > 0
-		and x > 0.03 * size.X
-		and x < 0.97 * size.X
-		and y > 0.06 * size.Y
-		and y < 0.95 * size.Y
-	local visible = wanted and not inside
+	local visible = wanted and not CupArrow.sees(x, y, depth, size)
 	self.visible = math.clamp(self.visible + (if visible then dt else -dt) * 6, 0, 1)
 	local shown = self.visible > 0
 	if self.holder.Visible ~= shown then
@@ -120,6 +127,15 @@ function CupArrow.update(
 	local reachY = middleY - size.Y * (if dy < 0 then TOP else BOTTOM)
 	local over = math.max(math.abs(dx) / reachX, math.abs(dy) / reachY, 1e-3)
 	dx, dy = dx / over, dy / over
+	Room.look(self.overlay)
+	for step = 0, 6 do
+		local share = 1 - step * NEARER
+		local atX, atY = middleX + dx * share, middleY + dy * share
+		if Room.free(atX - AROUND, atY - AROUND, atX + AROUND, atY + BELOW) then
+			dx, dy = dx * share, dy * share
+			break
+		end
+	end
 	local atX, atY = math.floor(middleX + dx + 0.5), math.floor(middleY + dy + 0.5)
 	if atX ~= self.x or atY ~= self.y then
 		self.x, self.y = atX, atY

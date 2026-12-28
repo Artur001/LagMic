@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 sys.path.insert(0, str(ROOT / "content"))
 
-from golfkit import frames  # noqa: E402  (needs the path above)
-from textures.skies import SIDES  # noqa: E402
+from golfkit import frames
+from golfkit.shading import rgb, to_linear
+from textures.skies import SIDES
 
 THREADS = 2
 TO_BLENDER = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)
@@ -33,8 +34,7 @@ FAKE_SHADOWS = {"shade", "blob"}
 
 def linear(color):
     """Linear RGB of an "RRGGBB" colour."""
-    channels = np.array([int(color[i : i + 2], 16) for i in (0, 2, 4)]) / 255
-    return tuple(float(c) for c in np.where(channels <= 0.04045, channels / 12.92, ((channels + 0.055) / 1.055) ** 2.4))
+    return tuple(float(c) for c in to_linear(rgb(color)))
 
 
 def read_json(relative):
@@ -116,10 +116,10 @@ class Nodes:
             self.put(value, socket)
         return next(s for s in node.outputs if s.type == "RGBA")
 
-    def math(self, operation, a, b=0.0, clamp=False):
+    def math(self, operation, *values, clamp=False):
         node = self.add("ShaderNodeMath", operation=operation, use_clamp=clamp)
-        self.put(a, node.inputs[0])
-        self.put(b, node.inputs[1])
+        for value, socket in zip(values, node.inputs):
+            self.put(value, socket)
         return node.outputs[0]
 
     def put(self, value, socket):
@@ -147,7 +147,7 @@ _PLAIN = {
     "gloss": {"Roughness": 0.2, "Coat_Weight": 0.6, "Coat_Roughness": 0.06},
     "metallic": {"Roughness": 0.27, "Metallic": 0.85},
 }
-_CLEARNESS = {"glass": 0.72, "clear": 0.88}
+_CLEARNESS = {"glass": 0.84, "clear": 0.92}
 # Cloth and grass get the soft bright edge that felt has.
 _SHEEN = {"turf": 0.25, "rough": 0.3, "fabric": 0.35, "snow": 0.25}
 
@@ -182,14 +182,13 @@ class Paintbox:
             light.inputs["Strength"].default_value = self.glow
             return light.outputs[0]
         if look in _CLEARNESS:
-            through, solid, both = nodes.add("ShaderNodeBsdfTransparent"), None, nodes.add("ShaderNodeMixShader")
-            nodes.link(nodes.mix((1, 1, 1), paint, 0.35), through.inputs["Color"])
+            through, both = nodes.add("ShaderNodeBsdfTransparent"), nodes.add("ShaderNodeMixShader")
+            nodes.link(nodes.mix((1, 1, 1), paint, 0.25), through.inputs["Color"])
             solid = nodes.principled(paint, Roughness=0.05, Coat_Weight=1.0, Coat_Roughness=0.03)
             edge = nodes.add("ShaderNodeLayerWeight")
             edge.inputs["Blend"].default_value = 0.25
-            clear = _CLEARNESS[look]
-            nodes.link(nodes.math("MULTIPLY_ADD", edge.outputs["Facing"], 0.7, True), both.inputs[0])
-            both.inputs[0].links[0].from_node.inputs[2].default_value = 1 - clear
+            cover = nodes.math("MULTIPLY_ADD", edge.outputs["Facing"], 0.7, 1 - _CLEARNESS[look], clamp=True)
+            nodes.link(cover, both.inputs[0])
             nodes.link(through.outputs[0], both.inputs[1])
             nodes.link(solid.outputs[0], both.inputs[2])
             return both.outputs[0]
@@ -357,9 +356,7 @@ class Stage:
                 mesh = meshes[piece["mesh"]]
                 colors = None
                 if mesh.colors is not None:
-                    colors = np.array(mesh.colors, float)
-                    low = colors[:, :3] <= 0.04045
-                    colors[:, :3] = np.where(low, colors[:, :3] / 12.92, ((colors[:, :3] + 0.055) / 1.055) ** 2.4)
+                    colors = np.column_stack([to_linear(mesh.colors[:, :3]), mesh.colors[:, 3]])
                 uvs = None if mesh.uvs is None else np.asarray(mesh.uvs) * [1, -1] + [0, 1]
                 self.meshes[mesh.name] = new_mesh(mesh.name, mesh.vertices, mesh.normals, uvs, colors, mesh.faces)
             look = self.paintbox.material(piece["look"], piece.get("color", "FFFFFF"))
@@ -385,21 +382,20 @@ class Stage:
         light.energy, light.angle, light.color = strength, math.radians(softness), linear(color)
         self._light(light, standing((0, 0, 0), towards, (0.013, 0, -1)))
 
-    def softbox(self, at, target, size, strength, color="FFFFFF", seen=False):
+    def softbox(self, at, target, size, strength, color="FFFFFF"):
         """A square lamp that points at a target; strength in watts per square stud."""
         light = bpy.data.lights.new("softbox", "AREA")
         light.size, light.energy, light.color = size, strength * size * size, linear(color)
         thing = self._light(light, standing(at, np.subtract(at, target), (0.013, 0, -1)))
-        thing.visible_glossy = seen
+        thing.visible_glossy = False
 
-    def lamp(self, at, light, strength=None):
+    def lamp(self, at, light):
         """A small round lamp; `light` is an entry of a hole's or prop's lights."""
-        strength = self.lamps if strength is None else strength
-        if strength <= 0:
+        if self.lamps <= 0:
             return
         bulb = bpy.data.lights.new("lamp", "POINT")
         bulb.color, bulb.shadow_soft_size = linear(light["color"]), 0.6
-        bulb.energy = strength * light["brightness"] * light["range"] ** 2
+        bulb.energy = self.lamps * light["brightness"] * light["range"] ** 2
         self._light(bulb, shift(at))
 
     def _light(self, light, matrix):
@@ -418,8 +414,7 @@ class Stage:
         where, split = nodes.add("ShaderNodeTexCoord"), nodes.add("ShaderNodeSeparateXYZ")
         nodes.link(where.outputs["Generated"], split.inputs[0])
         ramp = nodes.add("ShaderNodeValToRGB")
-        nodes.link(nodes.math("MULTIPLY_ADD", split.outputs["Z"], 0.5), ramp.inputs[0])
-        ramp.inputs[0].links[0].from_node.inputs[2].default_value = 0.5
+        nodes.link(nodes.math("MULTIPLY_ADD", split.outputs["Z"], 0.5, 0.5), ramp.inputs[0])
         elements = ramp.color_ramp.elements
         while len(elements) < len(stops):
             elements.new(0.5)
@@ -457,8 +452,11 @@ class Stage:
             nodes.link(end.outputs[0], into)
         nodes.link(both.outputs[0], out.inputs["Surface"])
 
-    def camera(self, eye, target, fov=40, focus=None, blur=0.0, roll=0.0):
-        """`fov` is the height of the picture in degrees. `blur` makes what is not at `focus` soft: about 0.1 to 1."""
+    def camera(self, eye, target, fov=40, focus=None, blur=0.0):
+        """`fov` is the height of the picture in degrees. `blur` makes what is not at `focus` soft: about 0.1 to 1.
+
+        Returns the frame of the eye (X right, Y up, -Z into the picture), for things that are placed in the picture.
+        """
         data = bpy.data.cameras.new("camera")
         data.sensor_fit, data.angle, data.clip_end = "VERTICAL", math.radians(fov), 5000
         if blur:
@@ -474,25 +472,28 @@ class Stage:
         right /= np.linalg.norm(right)
         view = np.eye(4)
         view[:3, 0], view[:3, 1], view[:3, 2], view[:3, 3] = right, np.cross(back, right), back, eye
-        thing.matrix_world = (TO_BLENDER @ view @ spin((0, 0, 1), math.radians(roll))).T.tolist()
+        thing.matrix_world = (TO_BLENDER @ view).T.tolist()
         self.scene.camera = thing
+        return view
 
     # Nature
 
-    def sea(self, hole, colors=("8FF0DC", "2BB9B4", "12809F", "0E5F8E"), reach=900):
+    def sea(self, hole, colors=("A4F5DF", "3FD0C6", "1AA3BF", "1486B8"), reach=900):
         """The water of a hole: clear and pale over shallow ground, with a line of foam where it meets the land."""
         land = hole["terrain"]
         level, cell = land["water"], 1.0
         columns, rows = land["nx"], land["nz"]
         ground = np.array(land["top"], float).reshape(rows, columns) / 10
-        ground[ground < -900] = level - 40
+        ground[ground < -900] = level - 40  # no land: deep water
         across = np.unique(np.concatenate([[-reach], np.arange(-150, 150.1, cell), [reach]]))
         middle = land["z0"] + rows * 2
         along = np.unique(np.concatenate([[-reach], middle + np.arange(-150, 150.1, cell), [reach]]))
         x, z = np.meshgrid(across, along)
         u, v = np.clip((x - land["x0"]) / 4, 0, columns - 1.001), np.clip((z - land["z0"]) / 4, 0, rows - 1.001)
         i, j, s, t = u.astype(int), v.astype(int), u % 1, v % 1
-        height = (ground[j, i] * (1 - s) + ground[j, i + 1] * s) * (1 - t) + (ground[j + 1, i] * (1 - s) + ground[j + 1, i + 1] * s) * t
+        near = ground[j, i] * (1 - s) + ground[j, i + 1] * s
+        far = ground[j + 1, i] * (1 - s) + ground[j + 1, i + 1] * s
+        height = near * (1 - t) + far * t
         depth = np.clip((level - height) / 12, 0, 1)
         points = np.column_stack([x.ravel(), np.full(x.size, level), z.ravel()])
         first = (np.arange(len(along) - 1)[:, None] * len(across) + np.arange(len(across) - 1)).ravel()
@@ -506,8 +507,11 @@ class Stage:
 
     # The picture
 
-    def render(self, path, size, samples=64, exposure=0.0, bloom=0.0, bloom_from=1.0, vignette=0.0, contrast=0.0, saturation=1.0, transparent=False):
-        """Renders to a PNG. The finishing (glow around bright things, darker corners) happens in linear light."""
+    def render(self, path, size, samples=64, exposure=0.0, bloom=0.0, contrast=0.0, saturation=1.0):
+        """Renders to a PNG. The finishing (glow around bright things, contrast, colour) happens in linear light.
+
+        The unfinished picture stays in build/render/ as .exr; develop() makes another PNG of it in a second.
+        """
         scene = self.scene
         scene.render.engine = "CYCLES"
         cycles = scene.cycles
@@ -521,16 +525,16 @@ class Stage:
         scene.render.resolution_x, scene.render.resolution_y = size
         scene.render.use_persistent_data = True  # a second camera costs only its own rays
         scene.render.resolution_percentage = 100
-        scene.render.film_transparent = transparent
         scene.view_settings.view_transform = "Khronos PBR Neutral"
         scene.render.image_settings.file_format = "OPEN_EXR"
         scene.render.image_settings.color_depth = "32"
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        raw = path.with_suffix(".exr")
+        raw = ROOT / "build" / "render" / f"{path.stem}.exr"
+        raw.parent.mkdir(parents=True, exist_ok=True)
         scene.render.filepath = str(raw)
         bpy.ops.render.render(write_still=True)
-        develop(raw, path, exposure, bloom, bloom_from, vignette, contrast, saturation)
+        develop(raw, path, exposure, bloom, contrast, saturation)
         return path
 
 
@@ -568,15 +572,15 @@ def _water(colors):
         noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = scale, 1.0
     waves = nodes.math("ADD", nodes.math("MULTIPLY", big.outputs[0], 2.2), nodes.math("MULTIPLY", small.outputs[0], 0.55))
     bump = nodes.add("ShaderNodeBump")
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.55, 1.0
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.4, 1.0
     nodes.link(waves, bump.inputs["Height"])
     # Foam: a wavy band where the ground is hardly under water
     edge = nodes.math("ADD", depth, nodes.math("MULTIPLY", nodes.math("SUBTRACT", small.outputs[0], 0.5), 0.05))
     foam = nodes.math("LESS_THAN", edge, 0.022)
-    body = nodes.principled(nodes.mix(ramp.outputs["Color"], (0.95, 0.98, 1.0), foam), Roughness=0.1)
+    body = nodes.principled(nodes.mix(ramp.outputs["Color"], (0.95, 0.98, 1.0), foam), Roughness=0.16, Specular_IOR_Level=0.3)
     nodes.link(bump.outputs[0], body.inputs["Normal"])
     clear, both = nodes.add("ShaderNodeBsdfTransparent"), nodes.add("ShaderNodeMixShader")
-    thick = nodes.math("ADD", nodes.math("MULTIPLY", depth, 3.0), 0.35, True)
+    thick = nodes.math("ADD", nodes.math("MULTIPLY", depth, 3.0), 0.35, clamp=True)
     nodes.link(nodes.math("MAXIMUM", thick, foam), both.inputs[0])
     nodes.link(clear.outputs[0], both.inputs[1])
     nodes.link(body.outputs[0], both.inputs[2])
@@ -610,7 +614,7 @@ def _around(name, width=2048):
         upper = picture[j, i] * (1 - s) + picture[j, i + 1] * s
         lower = picture[j + 1, i] * (1 - s) + picture[j + 1, i + 1] * s
         out[here] = upper * (1 - t) + lower * t
-    return np.where(out <= 0.04045, out / 12.92, ((out + 0.055) / 1.055) ** 2.4)
+    return to_linear(out)
 
 
 # Finishing --------------------------------------------------------------------------------------------------------
@@ -623,12 +627,12 @@ def _soft(table, radius):
         pad = [(0, 0)] * 3
         pad[axis] = (size // 2 + 1, size // 2)
         total = np.cumsum(np.pad(table, pad, "edge"), axis=axis, dtype=np.float64)
-        table = np.take(total, range(size, total.shape[axis]), axis) - np.take(total, range(0, total.shape[axis] - size), axis)
+        table = np.take(total, range(size, total.shape[axis]), axis) - np.take(total, range(total.shape[axis] - size), axis)
         table /= size
     return table
 
 
-def develop(raw, path, exposure=0.0, bloom=0.0, bloom_from=1.0, vignette=0.0, contrast=0.0, saturation=1.0):
+def develop(raw, path, exposure=0.0, bloom=0.0, contrast=0.0, saturation=1.0):
     """Turns a rendered .exr into the finished PNG; may be done again with other settings without a new render."""
     picture = bpy.data.images.load(str(raw), check_existing=False)
     width, height = picture.size
@@ -639,11 +643,8 @@ def develop(raw, path, exposure=0.0, bloom=0.0, bloom_from=1.0, vignette=0.0, co
     if bloom:
         bright = np.clip(light, 0, 12)
         most = bright.max(axis=2, keepdims=True)
-        bright *= np.clip(most - bloom_from, 0, None) / np.maximum(most, 1e-6)
+        bright *= np.clip(most - 1, 0, None) / np.maximum(most, 1e-6)
         light += bloom * sum(_soft(bright, height * share) * weight for share, weight in ((0.012, 0.5), (0.04, 0.3), (0.12, 0.2)))
-    if vignette:
-        y, x = np.mgrid[-1 : 1 : height * 1j, -1 : 1 : width * 1j]
-        light *= (1 - vignette * np.clip((x * x + y * y) / 2, 0, 1) ** 1.5)[..., None]
     if contrast:  # around middle grey, so that the picture does not get brighter or darker as a whole
         light = 0.18 * (np.clip(light, 0, None) / 0.18) ** (1 + contrast)
     if saturation != 1:

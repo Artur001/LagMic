@@ -15,6 +15,7 @@ local STOPS = {
 local Tint = {
 	EDGE = Color3.fromHex("172238"),
 	PAPER = Color3.fromHex("FFF8EA"),
+	GOLD = Color3.fromHex("FFC021"), -- the bold line of a hole
 }
 
 function Tint.of(power: number): Color3

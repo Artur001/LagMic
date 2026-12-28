@@ -81,12 +81,27 @@ local serial = 0
 local deadline = 0 -- server time, 0 = no clock
 local hurried = false
 local timeUp = false
+local over = 0 -- when the time was up
+local limit = 10 -- strokes on this hole; another house rule counts from the next one on
 local entered: { [Racer]: number } = {} -- seconds on the hole's clock when somebody started
+local asleep: { [Racer]: boolean } = {} -- slept until the end of a hole: nobody waits for them until they are back
 local recent: { string } = {} -- courses played last
 
 -- What people who left had on their card, in case they come back during the same match.
-type Memory = { holes: { [number]: Rules.HoleScore }, number: number, strokes: number }
+type Memory = {
+	holes: { [number]: Rules.HoleScore },
+	number: number, -- the hole they left on
+	strokes: number, -- on that hole
+	entered: number?, -- when they had started it, nil when they only watched
+	seconds: number, -- played on it
+	helped: boolean,
+}
 local departed: { [number]: Memory } = {}
+
+-- How long a bot is supposed to need for every stroke that is only estimated.
+local BOT_STROKE = 4
+-- Added to the total of guests when places are given, see rank().
+local BEHIND = 1000000
 
 local function set(name: string, value: any)
 	record:SetAttribute(name, value)
@@ -102,37 +117,51 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function strokeLimit(): number
-	return Match.house.strokeLimit or mode.strokeLimit
-end
-
 -- Score cards -------------------------------------------------------------
 
+--[[
+	What the places are made of: the total of the card. Whoever was there for fewer than half of the holes stands behind
+	the others, because nobody should win a match with one good hole. nil: has not played a hole of this match.
+]]
+local function rank(racer: Racer): number?
+	local total, holes, played = 0, 0, 0
+	for _, hole in racer.holes do
+		total += hole.score
+		holes += 1
+		played += if hole.outcome ~= "Late" then 1 else 0
+	end
+	if played == 0 then
+		return nil
+	end
+	return if played * 2 < holes then total + BEHIND else total
+end
+
 local function refreshPlaces()
-	local totals, played = {}, {}
+	local ranks, ranked = {}, {}
 	for _, racer in Racers.list do
-		local total, count = 0, 0
-		for _, hole in racer.holes do
-			total += hole.score
-			count += 1
-		end
-		if count > 0 then
-			table.insert(played, racer)
-			table.insert(totals, total)
+		local mine = rank(racer)
+		if mine then
+			table.insert(ranked, racer)
+			table.insert(ranks, mine)
 		else
 			Racers.set(racer, "Place", 0)
 		end
 	end
-	for i, place in Rules.places(totals) do
-		Racers.set(played[i], "Place", place)
+	for i, place in Rules.places(ranks) do
+		Racers.set(ranked[i], "Place", place)
 	end
+end
+
+-- How often a hole counts.
+local function weight(holeNumber: number): number
+	return if Rules.golden(mode, holeNumber, #setup.holes) then 2 else 1
 end
 
 local function refreshCard(racer: Racer)
 	local total, toPar = 0, 0
 	for i, hole in racer.holes do
 		total += hole.score
-		toPar += hole.score - Content.hole(setup.holes[i]).par
+		toPar += hole.score - Content.hole(setup.holes[i]).par * weight(i)
 	end
 	Racers.set(racer, "Card", Rules.packCard(racer.holes, #setup.holes))
 	Racers.set(racer, "Total", total)
@@ -147,23 +176,29 @@ local function writeScore(
 	seconds: number
 )
 	local holePar = Content.hole(setup.holes[holeNumber]).par
-	racer.holes[holeNumber] = {
-		outcome = outcome,
-		strokes = strokes,
-		score = Rules.score(mode, holePar, outcome, strokes, seconds),
-	}
+	local clock = Match.house.clock
+	if clock == 0 then
+		clock = Time.QUIET_LIMIT / Rules.holeSeconds(mode, holePar)
+	end
+	local score = Rules.score(mode, holePar, outcome, strokes, seconds, limit, clock)
+	racer.holes[holeNumber] = { outcome = outcome, strokes = strokes, score = score * weight(holeNumber) }
 end
 
 -- One racer on one hole ---------------------------------------------------
 
-type Ending = "Holed" | "Limit" | "TimeUp" | "Skipped"
+type Ending = "Holed" | "Limit" | "TimeUp" | "Skipped" | "Cut"
 
-local function finish(racer: Racer, outcome: Ending)
+-- `extra`: seconds on top of those on the clock.
+local function finish(racer: Racer, outcome: Ending, extra: number?)
 	local hole = Balls.hole
 	if racer.status ~= "Playing" or not hole then
 		return
 	end
-	writeScore(racer, number, outcome, racer.strokes, Balls.seconds(hole) - (entered[racer] or 0))
+	local seconds = math.max(Balls.seconds(hole) - (entered[racer] or 0), 0) + (extra or 0)
+	writeScore(racer, number, outcome, racer.strokes, seconds)
+	if outcome == "TimeUp" and racer.idle then
+		asleep[racer] = true
+	end
 	Racers.setStatus(racer, outcome)
 	refreshCard(racer)
 	refreshPlaces()
@@ -173,52 +208,86 @@ local function finish(racer: Racer, outcome: Ending)
 	Match.finished:fire(racer, number, racer.holes[number])
 end
 
-local function enter(racer: Racer)
+-- From when on somebody's own time counts. Where seconds are the score, everybody may enjoy the flight over the hole.
+local function startClock(racer: Racer, hole: Balls.Hole, since: number?)
+	local free = if mode.scoring == "Time" then Time.INTRO else 0
+	local start = since or math.max(Balls.seconds(hole), free)
+	entered[racer] = start
+	Racers.set(racer, "Since", hole.epoch + start)
+end
+
+-- `since`: when they had started this hole already, on the hole's clock.
+local function enter(racer: Racer, since: number?)
 	local hole = Balls.hole
 	if not hole or racer.holes[number] then
 		return
 	end
-	entered[racer] = Balls.seconds(hole)
-	racer.helped = racer.helped or racer.record:GetAttribute("Help") == "big"
+	startClock(racer, hole, since)
 	Racers.setStatus(racer, "Playing")
 	Balls.tee(racer)
 end
 
--- Somebody joined: give them a card and, if there is time, a ball.
+--[[
+	Somebody joined: give them a card and, if there is time, a ball. Whoever was here before gets the old card back and
+	goes on with the same number of strokes and the same clock, so that leaving never pays and a lost connection costs
+	as little as possible.
+]]
 local function welcome(racer: Racer)
-	local memory = departed[racer.userId]
-	local strokes = 0
-	if memory and racer.userId ~= 0 then
+	local memory: Memory? = if racer.userId ~= 0 then departed[racer.userId] else nil
+	if memory then
 		departed[racer.userId] = nil
 		racer.holes = memory.holes
-		if memory.number == number then
-			strokes = memory.strokes
-		end
+		racer.helped = memory.helped
 	end
 	if phase == "Loading" or number == 0 then
 		return
 	end
-	for missed = 1, number - 1 do
+
+	local done = racer.holes[number]
+	local since = if memory and memory.number == number then memory.entered else nil
+	local plays = phase == "Play"
+		and not timeUp
+		and not done
+		and (since ~= nil or deadline == 0 or deadline - now() >= Time.LATE_LIMIT)
+	for missed = 1, if plays then number - 1 else number do
 		if not racer.holes[missed] then
-			writeScore(racer, missed, "Late", 0, 0)
+			local begun = memory and memory.number == missed and memory.entered
+			writeScore(
+				racer,
+				missed,
+				"Late",
+				if memory and begun then memory.strokes else 0,
+				if memory and begun then memory.seconds else 0
+			)
 		end
 	end
 	refreshCard(racer)
 	refreshPlaces()
-	if phase == "Play" and not timeUp and (deadline == 0 or deadline - now() >= Time.LATE_LIMIT) then
-		Racers.setStrokes(racer, strokes)
-		enter(racer)
-	elseif phase == "Play" and not racer.holes[number] then
-		writeScore(racer, number, "Late", 0, 0)
-		refreshCard(racer)
+
+	if memory and memory.number == number then
+		Racers.setStrokes(racer, memory.strokes)
+	end
+	if plays then
+		enter(racer, since)
+	elseif done and done.outcome ~= "Late" then
+		-- Nobody has to wait for them.
+		Racers.setStatus(racer, done.outcome)
 	end
 end
 
 local function goodbye(racer: Racer)
-	entered[racer] = nil
 	if racer.userId ~= 0 then
-		departed[racer.userId] = { holes = racer.holes, number = number, strokes = racer.strokes }
+		local hole, since = Balls.hole, entered[racer]
+		departed[racer.userId] = {
+			holes = racer.holes,
+			number = number,
+			strokes = racer.strokes,
+			entered = since,
+			seconds = if hole and since then math.max(Balls.seconds(hole) - since, 0) else 0,
+			helped = racer.helped,
+		}
 	end
+	entered[racer], asleep[racer] = nil, nil
 	refreshPlaces()
 end
 
@@ -229,46 +298,101 @@ local function setDeadline(time: number)
 	set("PhaseEnds", time)
 end
 
--- People who can still finish, and people who already have.
-local function count(): (number, number)
-	local playing, done = 0, 0
+-- Who the end of a hole depends on. Bots do not count, and people who slept through a whole hole do not either.
+type Crowd = {
+	playing: number,
+	resting: number, -- could play but have not touched anything for a while
+	over: number, -- finished, or came too late for this hole
+	done: number, -- finished
+}
+
+local function crowd(): Crowd
+	local people: Crowd = { playing = 0, resting = 0, over = 0, done = 0 }
 	for _, racer in Racers.list do
-		if racer.player then
-			if racer.status ~= "Playing" and racer.status ~= "Waiting" then
-				done += 1
-			elseif racer.status == "Playing" and not racer.idle then
-				playing += 1
+		if not racer.player then
+			continue
+		elseif not racer.idle then
+			asleep[racer] = nil
+		end
+		if racer.status ~= "Playing" then
+			people.over += 1
+			people.done += if racer.status == "Waiting" then 0 else 1
+		elseif not racer.idle then
+			people.playing += 1
+		elseif not asleep[racer] then
+			people.resting += 1
+		end
+	end
+	return people
+end
+
+local function updateClock(hole: Balls.Hole, people: Crowd)
+	local time = now()
+	-- Alone there is no clock. Neither is there one in a room that does not want any.
+	local clock = if Racers.people() >= 2 then Match.house.clock else 0
+	local asleepOnly = people.playing == 0 and people.resting > 0 and people.over > 0
+	-- Rooms that want more time, or none at all, are not hurried.
+	local slow = clock == 1 and people.playing > 0 and people.done >= 2 * people.playing
+	if asleepOnly or slow then
+		if not hurried then
+			hurried = true
+			if deadline == 0 or deadline > time + Time.HURRY then
+				setDeadline(time + Time.HURRY)
+				set("Hurried", true)
 			end
 		end
-	end
-	return playing, done
-end
-
-local function updateClock(hole: Balls.Hole)
-	local time = now()
-	if deadline == 0 then
-		if Racers.people() >= 2 and Match.house.clock > 0 then
-			local start = math.max(time, hole.epoch + Time.INTRO)
-			setDeadline(start + Rules.holeSeconds(mode, par) * Match.house.clock)
+	elseif clock == 0 then
+		if deadline > 0 then
+			hurried = false
+			setDeadline(0)
+			set("Hurried", false)
 		end
-	elseif not hurried then
-		local playing, done = count()
-		if playing > 0 and done > 0 and done >= 2 * playing then
-			hurried = true
-			setDeadline(math.min(deadline, time + Time.HURRY))
-		end
+	elseif deadline == 0 then
+		setDeadline(math.max(time, hole.epoch + Time.INTRO) + Rules.holeSeconds(mode, par) * clock)
 	end
 end
 
--- Bots do not keep people waiting: what is left is estimated.
+-- Seconds since anybody has touched anything, on this hole.
+local function quiet(hole: Balls.Hole): number
+	local latest = -math.huge
+	for _, racer in Racers.list do
+		if racer.player then
+			latest = math.max(latest, racer.lastInput)
+		end
+	end
+	return math.min(os.clock() - latest, now() - hole.epoch)
+end
+
+-- Bots do not keep people waiting: what is left is estimated, and never as better than par.
 local function finishBots()
 	for _, racer in table.clone(Racers.list) do
 		if not racer.player and racer.status == "Playing" then
-			racer.strokes = math.clamp(racer.strokes + 1, 1, strokeLimit())
-			Racers.setStrokes(racer, racer.strokes)
-			finish(racer, "Holed")
+			local made = racer.strokes
+			local strokes = math.clamp(math.max(made + 1, par), 1, limit)
+			Racers.setStrokes(racer, strokes)
+			finish(racer, "Holed", (strokes - made) * BOT_STROKE)
 		end
 	end
+end
+
+--[[
+	The time is up: balls that still roll may finish, and shots that are on their way from far away still count. Returns
+	whether there is anything left to wait for.
+]]
+local function lastBalls(time: number): boolean
+	local waiting = false
+	for _, racer in table.clone(Racers.list) do
+		local ball = racer.status == "Playing" and racer.player and Balls.of(racer)
+		if ball then
+			local rolls = ball.state == BallSim.MOVING and not ball.ready
+			if time < over + (if rolls then Time.OVERTIME else Time.LATE_SHOT) then
+				waiting = true
+			else
+				finish(racer, "TimeUp")
+			end
+		end
+	end
+	return waiting
 end
 
 local function playHole()
@@ -277,6 +401,7 @@ local function playHole()
 	par = doc.par
 	serial += 1
 	deadline, hurried, timeUp = 0, false, false
+	limit = Match.house.strokeLimit or mode.strokeLimit
 	Match.cut = nil
 	table.clear(entered)
 
@@ -291,8 +416,9 @@ local function playHole()
 	set("HoleEpoch", hole.epoch)
 	set("Slot", serial % 2)
 	set("Collisions", collisions)
-	set("StrokeLimit", strokeLimit())
+	set("StrokeLimit", limit)
 	set("HoleSerial", serial)
+	set("Hurried", false)
 	setPhase("Play", 0)
 	for _, racer in Racers.list do
 		Racers.setStrokes(racer, 0)
@@ -300,62 +426,55 @@ local function playHole()
 	end
 	Match.holeStarted:fire(number, hole)
 
+	local alone = false
 	local allDone: number? = nil
 	while true do
 		RunService.Heartbeat:Wait()
-		updateClock(hole)
+		local people = crowd()
 		local time = now()
-		local playing, done = count()
+		alone = Racers.people() == 1
 
-		if playing == 0 and done > 0 then
+		if people.playing + people.resting == 0 and people.over > 0 then
 			allDone = allDone or time
-			if time - (allDone :: number) >= Time.LAST_LOOK then
+			if time - (allDone :: number) >= (if alone then Time.LAST_LOOK_ALONE else Time.LAST_LOOK) then
 				break
 			end
 		else
 			allDone = nil
 		end
-
-		local limit = if deadline > 0 then deadline else hole.epoch + Time.SOLO_LIMIT
-		if time >= limit or Match.cut then
-			timeUp = true
-			local rolling = false
-			for _, racer in table.clone(Racers.list) do
-				local ball = racer.status == "Playing" and Balls.of(racer)
-				if ball then
-					if ball.state == BallSim.MOVING and not ball.ready and time < limit + Time.OVERTIME then
-						rolling = true
-					elseif racer.player then
-						finish(racer, "TimeUp")
-					end
-				end
+		if Match.cut or Racers.people() == 0 then
+			break
+		elseif not timeUp then
+			updateClock(hole, people)
+			if if deadline > 0 then time >= deadline else quiet(hole) >= Time.QUIET_LIMIT then
+				timeUp, over = true, time
 			end
-			if not rolling or Match.cut then
-				break
-			end
-		elseif Racers.people() == 0 then
+		elseif not lastBalls(time) then
 			break
 		end
 	end
+	timeUp = true
 
 	for _, racer in table.clone(Racers.list) do
 		if racer.player then
-			finish(racer, "TimeUp")
+			finish(racer, if Match.cut then "Cut" else "TimeUp")
 		end
 	end
 	finishBots()
-	timeUp = true
-	local last = number == #setup.holes
-	setPhase("HoleResult", now() + (if last then Time.LAST_LOOK else Time.HOLE_RESULT))
+	local look = if number == #setup.holes
+		then Time.LAST_LOOK
+		elseif alone then Time.HOLE_RESULT_ALONE
+		else Time.HOLE_RESULT
+	setPhase("HoleResult", now() + look)
 	Match.holeEnded:fire(number)
-	task.wait(if last then Time.LAST_LOOK else Time.HOLE_RESULT)
+	task.wait(look)
 end
 
 -- Results and vote --------------------------------------------------------
 
 local function results(): { Result }
 	local list: { Result } = {}
-	local totals = {}
+	local ranks = {}
 	for _, racer in Racers.list do
 		local result: Result = { racer = racer, place = 0, total = 0, strokes = 0, holesPlayed = 0 }
 		for _, hole in racer.holes do
@@ -365,12 +484,13 @@ local function results(): { Result }
 				result.holesPlayed += 1
 			end
 		end
-		if result.holesPlayed > 0 then
+		local mine = rank(racer)
+		if mine then
 			table.insert(list, result)
-			table.insert(totals, result.total)
+			table.insert(ranks, mine)
 		end
 	end
-	for i, place in Rules.places(totals) do
+	for i, place in Rules.places(ranks) do
 		list[i].place = place
 	end
 	table.sort(list, function(a: Result, b: Result)
@@ -532,16 +652,25 @@ local function alone(racer: Racer): boolean
 end
 
 function Match.init()
-	Balls.mayShoot = function(racer)
-		return phase == "Play" and not timeUp and racer.status == "Playing" and racer.strokes < strokeLimit()
+	-- `time`: when the shot was made. It may have been on the way for a while.
+	Balls.mayShoot = function(racer: Racer, time: number?): boolean
+		return phase == "Play"
+			and racer.status == "Playing"
+			and racer.strokes < limit
+			and (not timeUp or (time ~= nil and time <= over))
 	end
 	Balls.struck:connect(function(racer: Racer)
+		local hole = Balls.hole
+		if hole and racer.strokes == 0 and (entered[racer] or 0) > Balls.seconds(hole) then
+			-- Whoever does not wait for the end of the flight has started now.
+			startClock(racer, hole, Balls.seconds(hole))
+		end
 		Racers.setStrokes(racer, racer.strokes + 1)
 	end)
 	Balls.changed:connect(function(racer: Racer, state: number)
 		if state == BallSim.SUNK then
 			finish(racer, "Holed")
-		elseif state ~= BallSim.MOVING and state ~= BallSim.HELD and racer.strokes >= strokeLimit() then
+		elseif state ~= BallSim.MOVING and state ~= BallSim.HELD and racer.strokes >= limit then
 			finish(racer, "Limit")
 		end
 	end)
@@ -578,7 +707,7 @@ function Match.init()
 		local hole = Balls.hole
 		if racer and hole and alone(racer) then
 			Racers.setStrokes(racer, 0)
-			entered[racer] = Balls.seconds(hole)
+			startClock(racer, hole)
 			Balls.tee(racer)
 		end
 	end)

@@ -103,7 +103,7 @@ class Style:
     mesh: bool = True  # False: part version only
     solid: str | None = None  # surface name: the ball collides with it
     power: float = 1.0  # strength of a solid that pushes
-    tint: bool = False  # takes the tint of the placement; `color` is what it has without one
+    tint: bool | float = False  # takes the tint of the placement; `color` is what it has without one. 0.4: that much of it
     decor: int = 0  # moves with a motion from decor()
     piece: str = ""  # own name for the piece in the prop file
     wobble: float = 0.0  # share by which size, angle and surface are off, 0.01 to 0.03 looks handmade
@@ -785,7 +785,7 @@ class PropBuilder:
             turn = self.random.normal(0, style.wobble * 45, 3)
             place = place @ _place(rot=turn) @ np.diag([*(1 + self.random.normal(0, style.wobble * 0.7, 3)), 1])
         matrix = self._matrix @ place
-        color = shading.rgb(style.paint)
+        color = shading.rgb(style.paint) * float(style.tint or 1)
         if style.vary:
             color = shading.shade(color, self.random.normal(0, style.vary * 0.7), self.random.normal(0, style.vary))
 
@@ -837,7 +837,7 @@ class PropBuilder:
     def _painted(mesh, style, color, painted):
         """Vertex colours: the solid's own gradient, from its lowest to its highest point."""
         if style.tint:
-            color = np.ones(3)  # the tint gives the colour, the mesh only the shading
+            color = np.full(3, float(style.tint))  # the tint gives the colour, the mesh only the shading
         height = mesh.vertices[:, 1]
         low, high = height.min(), height.max()
         share = ((height - low) / max(high - low, 1e-6))[:, None]
@@ -938,7 +938,7 @@ class PropBuilder:
         groups, names = {}, {}
         for item in self._items:
             style = item.style
-            key = (style.piece, style.look, style.tint, style.decor, style.separate)
+            key = (style.piece, style.look, bool(style.tint), style.decor, style.separate)
             groups.setdefault(key, []).append(item)
         for key in groups:
             piece, look, tint, _, _ = key

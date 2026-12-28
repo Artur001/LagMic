@@ -23,7 +23,11 @@ local SIZE, ROOM = 54, 74 -- units; the billboard is larger because the bubble s
 local SECONDS, OUT = 2.4, 0.18
 local FAR = 260
 
+type Wish = { kind: string, colour: Color3, where: () -> Vector3? }
+
 local shown: { [number]: Bubble } = {}
+-- What came in since the last frame. A phone that wakes up gets everything at once; only the newest is worth a bubble.
+local wishes: { [number]: Wish } = {}
 local stop: (() -> ())? = nil
 
 local function remove(id: number)
@@ -34,7 +38,13 @@ local function remove(id: number)
 	end
 end
 
+local build: (id: number, wish: Wish) -> ()
+
 local function update(dt: number)
+	for id, wish in wishes do
+		build(id, wish)
+	end
+	table.clear(wishes)
 	for id, bubble in shown do
 		bubble.age += dt
 		local at = bubble.where()
@@ -54,10 +64,10 @@ local function update(dt: number)
 	end
 end
 
--- `where` says each frame where the bubble's tip is. It stays where it was last while that is nil.
-function Bubbles.show(id: number, kind: string, colour: Color3, where: () -> Vector3?)
+function build(id: number, wish: Wish)
+	local kind, colour, where = wish.kind, wish.colour, wish.where
 	local at = where()
-	if not at or not Kit.hasIcon(kind) then
+	if not at then
 		return
 	end
 	remove(id)
@@ -109,10 +119,18 @@ function Bubbles.show(id: number, kind: string, colour: Color3, where: () -> Vec
 	end
 	shown[id] =
 		{ place = place, where = where, age = 0, paper = paper, scale = scale, leaving = false } :: Bubble
-	stop = stop or Frame.on("Overlay", update)
+end
+
+-- `where` says each frame where the bubble's tip is. It stays where it was last while that is nil.
+function Bubbles.show(id: number, kind: string, colour: Color3, where: () -> Vector3?)
+	if Kit.hasIcon(kind) then
+		wishes[id] = { kind = kind, colour = colour, where = where }
+		stop = stop or Frame.on("Overlay", update)
+	end
 end
 
 function Bubbles.forget(id: number)
+	wishes[id] = nil
 	remove(id)
 end
 

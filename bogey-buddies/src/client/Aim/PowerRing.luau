@@ -1,7 +1,8 @@
 --!strict
 --[[
 	The ring around the ball that fills with power from both sides until it closes at the front, the number beside it,
-	and two small marks for the power of the last shot. Coordinates are pixels of the whole screen.
+	two small marks for the power of the last shot, and two golden notches for the power of the bold line (Aim/BoldLine).
+	Coordinates are pixels of the whole screen.
 ]]
 
 local Draw = require(script.Parent.Draw)
@@ -13,6 +14,7 @@ type Data = {
 	fills: { UIStroke }, -- right, left
 	sweeps: { UIGradient },
 	marks: { Frame },
+	notches: { Frame }, -- right, left
 	label: TextLabel,
 	ping: Frame,
 	pingStroke: UIStroke,
@@ -24,6 +26,8 @@ type Data = {
 	step: number,
 	ready: boolean,
 	last: number?,
+	bold: number?, -- power of the notches
+	reached: boolean, -- the power is right for them
 }
 
 local PowerRing = {}
@@ -35,6 +39,9 @@ local ROOM = 14 -- px around the circle for its thick line
 local PING_TIME = 0.55
 local STEPS = 200
 local SMALLEST, LARGEST = 34, 96
+-- A notch lies across the ring. It swells while the pull is this close to it.
+local NOTCH, SWOLLEN = UDim2.fromOffset(25, 9), UDim2.fromOffset(33, 12)
+local CLOSE = 0.025
 
 local HALF = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
@@ -54,6 +61,7 @@ function PowerRing.new(parent: Instance): PowerRing
 
 	-- Each half is a window onto a whole circle whose line is half see-through; turning that turns the end of the bar.
 	local fills: { UIStroke }, sweeps: { UIGradient }, marks: { Frame } = {}, {}, {}
+	local notches: { Frame } = {}
 	for side = 1, 2 do
 		local window = Draw.frame(holder, {
 			clear = true,
@@ -79,6 +87,11 @@ function PowerRing.new(parent: Instance): PowerRing
 		Draw.stroke(mark, Tint.EDGE, 1.5)
 		mark.Visible = false
 		marks[side] = mark
+		local notch = Draw.frame(holder, { round = 4, size = NOTCH, color = Tint.GOLD, layer = 4 })
+		notch.Name = "Notch"
+		Draw.stroke(notch, Tint.EDGE, 2.5)
+		notch.Visible = false
+		notches[side] = notch
 	end
 
 	local label = Draw.text(holder, "", 30, {
@@ -100,6 +113,7 @@ function PowerRing.new(parent: Instance): PowerRing
 			fills = fills,
 			sweeps = sweeps,
 			marks = marks,
+			notches = notches,
 			label = label,
 			ping = ping,
 			pingStroke = Draw.stroke(ping, Tint.PAPER, 3),
@@ -111,6 +125,8 @@ function PowerRing.new(parent: Instance): PowerRing
 			step = -1,
 			ready = true,
 			last = nil,
+			bold = nil,
+			reached = false,
 		} :: Data,
 		PowerRing
 	)
@@ -122,12 +138,12 @@ local function around(power: number, side: number): (number, number)
 	return math.sin(angle) * (if side == 1 then 1 else -1), math.cos(angle)
 end
 
-local function placeMarks(self: PowerRing)
-	local last = self.last
-	for side, mark in self.marks do
-		mark.Visible = last ~= nil
-		if last then
-			local x, y = around(last, side)
+-- Lays a pair of marks across the ring where it closes for this power; nil hides them.
+local function lie(self: PowerRing, pair: { Frame }, power: number?)
+	for side, mark in pair do
+		mark.Visible = power ~= nil
+		if power then
+			local x, y = around(power, side)
 			mark.Position = UDim2.new(0.5, x * self.radius, 0.5, y * self.radius)
 			mark.Rotation = math.deg(math.atan2(y, x))
 		end
@@ -138,7 +154,15 @@ end
 function PowerRing.mark(self: PowerRing, power: number?)
 	if self.last ~= power then
 		self.last = power
-		placeMarks(self)
+		lie(self, self.marks, power)
+	end
+end
+
+-- Golden notches at the power of the bold line, or none.
+function PowerRing.notch(self: PowerRing, power: number?)
+	if self.bold ~= power then
+		self.bold = power
+		lie(self, self.notches, power)
 	end
 end
 
@@ -152,7 +176,8 @@ function PowerRing.place(self: PowerRing, x: number, y: number, ballRadius: numb
 	if radius ~= self.radius then
 		self.radius = radius
 		self.holder.Size = UDim2.fromOffset(2 * (radius + ROOM), 2 * (radius + ROOM))
-		placeMarks(self)
+		lie(self, self.marks, self.last)
+		lie(self, self.notches, self.bold)
 	end
 end
 
@@ -161,6 +186,14 @@ function PowerRing.show(self: PowerRing, power: number, ready: boolean)
 	if not self.shown then
 		self.shown = true
 		self.holder.Visible = true
+	end
+	local bold = self.bold
+	local reached = bold ~= nil and math.abs(power - bold) < CLOSE
+	if reached ~= self.reached then
+		self.reached = reached
+		for _, notch in self.notches do
+			notch.Size = if reached then SWOLLEN else NOTCH
+		end
 	end
 	local step = math.floor(power * STEPS + 0.5)
 	if step == self.step and ready == self.ready then

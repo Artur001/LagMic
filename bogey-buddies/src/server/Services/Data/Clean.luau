@@ -83,6 +83,17 @@ local function isKey(value: unknown): boolean
 	return type(value) == "string" and #value <= 40 and string.match(value, "^[%w_:%-]+$") ~= nil
 end
 
+-- What a newer version of the game has added stays as it is.
+local function keepUnknown(from: { [any]: any }, into: { [any]: any })
+	local left = KEYS
+	for key, value in from do
+		if into[key] == nil and isKey(key) and left > 0 then
+			left -= 1
+			into[key] = value
+		end
+	end
+end
+
 -- What the player wears: known, and theirs.
 function Clean.equipped(profile: Profile.Profile, kind: string, id: unknown): string
 	local entry = if type(id) == "string" then Catalog.get(kind, id) else nil
@@ -134,12 +145,14 @@ function Clean.profile(saved: unknown): Profile.Profile
 		end
 	end
 
-	left = KEYS
-	for course, bits in tableOf(raw.stamps) do
-		local stamps = number(bits, 0, 2 ^ Mastery.HOLES - 1)
-		if isKey(course) and stamps and left > 0 then
-			left -= 1
-			profile.stamps[course] = math.floor(stamps)
+	for _, name in { "stamps", "known" } do
+		left = KEYS
+		for course, value in tableOf(raw[name]) do
+			local bits = number(value, 0, 2 ^ Mastery.HOLES - 1)
+			if isKey(course) and bits and left > 0 then
+				left -= 1
+				(profile :: any)[name][course] = math.floor(bits)
+			end
 		end
 	end
 
@@ -149,6 +162,10 @@ function Clean.profile(saved: unknown): Profile.Profile
 	end
 
 	profile.missions = Missions.clean(raw.missions)
+
+	keepUnknown(raw, profile :: any)
+	keepUnknown(tableOf(raw.stats), profile.stats :: any)
+	keepUnknown(tableOf(raw.settings), profile.settings :: any)
 	return profile
 end
 

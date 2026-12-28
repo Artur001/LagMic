@@ -94,7 +94,7 @@ Give them to a solid, or to `with p.group(at, rot, scale, **style):` for everyth
 | `color`, `gradient=(bottom, top)` | "RRGGBB". Without a gradient a gentle one is made |
 | `look` | `painted` (default), `gloss`, `metallic`, `neon`, `glass`, or a texture: `timber`, `planks`, `fabric`, `stone` ... (CONTENT_FORMAT.md, Looks). `grain="x"` turns the pattern, `tile` changes its size |
 | `material` | Roblox material of the part version, if the look's own does not fit: `"Wood"`, `"Metal"`, `"Fabric"`, `"Slate"` |
-| `tint=True` | takes the tint of the placement; `color` is what it has without one |
+| `tint=True` | takes the tint of the placement; `color` is what it has without one. `tint=0.4` is the same in a dark shade: 40 % of it |
 | `solid="Wood"` | the ball bounces off it (names in Surfaces.luau); `power` for surfaces that push |
 | `decor=number` | moves with a motion from `p.decor()` |
 | `wobble`, `vary` | handmade look: crooked by 0.01 to 0.03, colour off by 0.02 to 0.05 |

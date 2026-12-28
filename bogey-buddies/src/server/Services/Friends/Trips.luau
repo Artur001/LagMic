@@ -41,6 +41,7 @@ local Trips = {
 local TRIES = 5
 local FULL_SECONDS, FULL_PAUSE = 60, 6
 local FLOODED_PAUSE = 15
+local TRY_PAUSE = 3 -- between two tries of the same player, whatever they press
 local SILENCE = 45 -- seconds until a trip without any news counts as failed
 local FAILED = "The trip did not work this time. You can keep playing here."
 local PROBLEMS: { [string]: string } = {
@@ -51,6 +52,7 @@ local PROBLEMS: { [string]: string } = {
 local RETRY: { [string]: boolean } = { Error = true, Failure = true, Flooded = true, IsTeleporting = true }
 
 local trips: { [Player]: Trip } = {}
+local lastTry: { [Player]: number } = {}
 
 local function optionsFor(destination: Destination, data: { [string]: any }?): TeleportOptions
 	local options = Instance.new("TeleportOptions")
@@ -71,6 +73,14 @@ end
 
 -- Tries once. Returns what went wrong; when it works the player leaves and nobody reads the answer.
 local function try(player: Player, trip: Trip, destination: Destination): string
+	local pause = (lastTry[player] or -math.huge) + TRY_PAUSE - os.clock()
+	if pause > 0 then
+		task.wait(pause)
+		if trips[player] ~= trip then
+			return "Replaced"
+		end
+	end
+	lastTry[player] = os.clock()
 	trip.result = nil
 	local ok = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, { player }, optionsFor(destination, trip.plan.data))
@@ -137,9 +147,10 @@ local function travel(player: Player, trip: Trip)
 	end
 end
 
--- Replaces a trip that is already under way.
+-- Replaces a trip that is already under way, but not one that the player has no say in.
 function Trips.start(player: Player, plan: Plan)
-	if RunService:IsStudio() or player.Parent ~= Players then
+	local under = trips[player]
+	if RunService:IsStudio() or player.Parent ~= Players or (under and under.plan.fixed) then
 		return
 	end
 	local trip: Trip = { plan = plan }
@@ -159,7 +170,7 @@ function Trips.init()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		trips[player] = nil
+		trips[player], lastTry[player] = nil, nil
 	end)
 	Channel.onAction("CancelTrip", function(player)
 		local trip = trips[player]

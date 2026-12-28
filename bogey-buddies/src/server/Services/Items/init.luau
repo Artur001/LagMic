@@ -22,11 +22,14 @@ local Match = require(script.Parent.Match)
 local PhysicsConfig = require(Shared.Physics.PhysicsConfig)
 local Racers = require(script.Parent.Racers)
 local Rescue = require(script.Rescue)
+local Signal = require(Shared.Signal)
 local Spots = require(script.Spots)
 
 type Racer = Racers.Racer
 
-local Items = {}
+local Items = {
+	used = Signal.new(), -- (racer, id): it worked
+}
 
 local RATE = PhysicsConfig.TICK_RATE
 local COOLDOWN = 0.6 * RATE
@@ -41,12 +44,14 @@ local WOBBLE = 24
 local GOO_COUNT, GOO_GAP, GOO_FROM_TEE = 5, 4.5, 4
 local GOO_GRIP, GOO_SECONDS = 2.2, 0.5
 local GUST_PUSH, GUST_TIMES, GUST_PAUSE = 3.2, 3, 0.35 * RATE
+local SPARE_PAUSE = 5 * RATE
 
 type Trail = { left: number, last: Vector3, moved: boolean, strokes: number }
 type Gust = { by: Racer, yaw: number, ends: number, blown: { [Racer]: { count: number, next: number } } }
 
 local random = Random.new()
 local given: { [Racer]: number } = {} -- serial of the last hole they got an item for
+local spare: { [Racer]: boolean } = {} -- gets a second one on this hole
 local lastGift: { [Racer]: string } = {}
 local lastUse: { [Racer]: number } = {}
 local before: { [Racer]: Vector3 } = {} -- where the balls were at the last look
@@ -76,13 +81,24 @@ local function behind(racer: Racer): number
 	return if place > 0 and count > 1 then (place - 1) / (count - 1) else 0.5
 end
 
+-- Whether no other person stands worse, and somebody stands better.
+local function isLast(racer: Racer): boolean
+	local place = racer.record:GetAttribute("Place") :: number? or 0
+	for _, other in Racers.list do
+		if other.player and (other.record:GetAttribute("Place") :: number? or 0) > place then
+			return false
+		end
+	end
+	return place > 1
+end
+
 local function gift(racer: Racer): string
 	local others = #Racers.list > 1
 	local ids, weights, total = {}, {}, 0
 	for _, id in ItemList.ORDER do
 		local item = ItemList.get(id) :: ItemList.Item
 		if id ~= lastGift[racer] and (item.helpful or others) then
-			local weight = if item.helpful then 1 + behind(racer) else 1.1
+			local weight = if item.helpful then 1 + 2 * behind(racer) else 1.1
 			table.insert(ids, id)
 			table.insert(weights, weight)
 			total += weight
@@ -232,6 +248,7 @@ function Items.use(racer: Racer, yaw: number): (boolean, string?)
 	end
 	lastUse[racer] = now()
 	Racers.set(racer, "Item", "")
+	Items.used:fire(racer, item.id)
 	Channel.tellAll(
 		"Item",
 		{ item = item.id, by = racer.id, target = target and target.id, pos = pos, yaw = yaw }
@@ -314,7 +331,7 @@ end
 
 local function forget(racer: Racer)
 	before[racer], trails[racer], swaps[racer], bubbles[racer] = nil, nil, nil, nil
-	peace[racer], lastUse[racer] = nil, nil
+	peace[racer], lastUse[racer], spare[racer] = nil, nil, nil
 end
 
 local function watch(racer: Racer, serial: number, clock: number)
@@ -326,6 +343,12 @@ local function watch(racer: Racer, serial: number, clock: number)
 	if given[racer] ~= serial then
 		given[racer] = serial
 		fill(racer)
+		-- Whoever is last gets a second one a while after the first.
+		spare[racer] = if racer.player and isLast(racer) then true else nil
+	elseif spare[racer] and pocket(racer) == "" and clock >= (lastUse[racer] or 0) + SPARE_PAUSE then
+		spare[racer] = nil
+		fill(racer)
+		Channel.tellAll("Item", { item = "box", by = racer.id, pos = ball.pos })
 	end
 	local pos = ball.pos
 	local from = before[racer] or pos

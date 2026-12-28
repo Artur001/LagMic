@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Short messages at the top of the screen, one after the other: from the server (`Toast`) and from this
-	device: Toasts.show("Settings saved", "check", "good").
+	device: Toasts.show("Settings saved", "check", "good"). They wait while the player aims, so that nothing covers the way to
+	the cup. What may be out of date by then is a function: it says the words, or nil when they are not needed any more.
 ]]
 
 local Kit = require(script.Parent.Parent.UI.Kit)
@@ -9,12 +10,14 @@ local State = require(script.Parent.State)
 local others = require(script.Parent.Parent.UI.Others)
 
 export type Tone = "good" | "bad" | "info"
-type Message = { text: string, icon: string, tone: Tone }
+type Words = string | () -> string?
+type Message = { text: Words, icon: string, tone: Tone }
 
 local Toasts = {}
 
 local ORDER = 70
 local SECONDS, HURRIED_SECONDS = 3, 1.6 -- the second one while others are waiting
+local SEEN_SECONDS = 1 -- a message that had to go earlier comes once more
 local LONGEST_QUEUE = 5
 local ICONS: { [Tone]: string } = { good = "check", bad = "warning", info = "info" }
 
@@ -47,17 +50,22 @@ local function places(): Places
 	}
 end
 
-local function build(message: Message, place: Places): Frame
+local function isAiming(): boolean
+	local controls = others("Controls")
+	return controls ~= nil and controls.aiming == true
+end
+
+local function build(message: Message, words: string, place: Places): Frame
 	local target = screen or Kit.screen("Toasts", ORDER)
 	screen = target
 	local make = Kit.make
 	local width = math.min(Kit.display.size.X - 40, 420)
-	local label = Kit.text("strong", message.text, {
+	local label = Kit.text("strong", words, {
 		TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 	-- Long messages get a second line instead of a wider box.
-	local wide = #message.text > 44
+	local wide = #words > 44
 	if wide then
 		label.AutomaticSize = Enum.AutomaticSize.Y
 		label.Size = UDim2.fromOffset(width - 76, 0)
@@ -120,27 +128,35 @@ local function play()
 		showing = message
 		-- A phone has no room for a message above the card of the hole or the ribbon.
 		local hud = others("Hud")
-		while hud and Kit.display.isCompact() and hud.announcing() do
+		while isAiming() or (hud and Kit.display.isCompact() and hud.announcing()) do
 			task.wait(0.1)
 		end
+		local text = message.text
+		local words = if type(text) == "function" then text() else text
+		if not words then
+			continue
+		end
 		local place = places()
-		local toast = build(message, place)
+		local toast = build(message, words, place)
 		Kit.sound("notify")
 		Kit.spring(toast, { Position = place.shown })
 		local waited = 0
 		repeat
 			waited += task.wait(0.1)
-		until waited >= SECONDS or (waited >= HURRIED_SECONDS and #queue > 0)
+		until waited >= SECONDS or (waited >= HURRIED_SECONDS and #queue > 0) or isAiming()
 		Kit.fade(toast, 0, 0.18)
 		Kit.tween(toast, 0.18, { Position = place.shown:Lerp(place.hidden, 0.4) })
 		task.wait(0.2)
 		toast:Destroy()
+		if waited < SEEN_SECONDS then
+			table.insert(queue, 1, message)
+		end
 	end
 	showing = nil
 end
 
 -- `icon`: a name of the icon sheet, by default one that fits the tone ("good", "bad" or "info").
-function Toasts.show(text: string, icon: string?, tone: string?)
+function Toasts.show(text: Words, icon: string?, tone: string?)
 	local mood: Tone = if tone == "good" or tone == "bad" then tone else "info"
 	local picture = if icon and Kit.hasIcon(icon) then icon else ICONS[mood]
 	if showing and showing.text == text then

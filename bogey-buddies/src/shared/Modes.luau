@@ -11,6 +11,7 @@ export type Mode = {
 	scoring: "Strokes" | "Time",
 	collisions: boolean, -- balls bump into each other
 	items: boolean, -- party items
+	golden: boolean, -- the last hole counts double
 	baseSeconds: number, -- a hole's clock: this ...
 	parSeconds: number, -- ... plus this for every stroke of par
 	strokeLimit: number,
@@ -26,6 +27,7 @@ local Modes: { [string]: Mode } = {
 		scoring = "Strokes",
 		collisions = false,
 		items = false,
+		golden = false,
 		baseSeconds = 45,
 		parSeconds = 15,
 		strokeLimit = 10,
@@ -39,6 +41,7 @@ local Modes: { [string]: Mode } = {
 		scoring = "Strokes",
 		collisions = true,
 		items = true,
+		golden = true,
 		baseSeconds = 60,
 		parSeconds = 15,
 		strokeLimit = 12,
@@ -52,6 +55,7 @@ local Modes: { [string]: Mode } = {
 		scoring = "Time",
 		collisions = false,
 		items = false,
+		golden = false,
 		baseSeconds = 30,
 		parSeconds = 10,
 		strokeLimit = 15,

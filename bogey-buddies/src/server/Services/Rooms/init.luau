@@ -32,12 +32,14 @@ local RECONNECT_SECONDS = 30 -- without a code
 local HOST_WAIT = 30 -- guests may load faster than the host
 local GUESSES, GUESS_SECONDS = 5, 60
 local OPEN_PAUSE = 10
+local LAST_CALL = 20 -- seconds for somebody who was sent away to be gone
 local PODIUM_LOOK = 7 -- the results stay this long even if the host has chosen what comes next
 local LAUNCH_TRIES = 10 -- launch data may arrive some seconds after the player
 
 local NO_ANSWER = "The rooms do not answer right now. Try again in a moment."
 local NO_ROOM = "No room has this code. Check the numbers with your friend."
 local ONLY_HOST = "Only the host of the room can do that."
+local CLOSED = "This room is closed for you. Come back to an open game!"
 
 type Choice = { course: string, mode: string }
 
@@ -199,11 +201,19 @@ local function renew(here: Registry.Room, digits: string)
 	end
 end
 
+-- Somebody the host does not want here goes on in an open game. Whoever does not go, or comes back, is put out.
 local function sendAway(player: Player)
-	if RunService:IsStudio() then
-		player:Kick("The host closed this room for you.")
+	local before = removed[player.UserId]
+	removed[player.UserId] = true
+	if before or RunService:IsStudio() then
+		player:Kick(CLOSED)
 		return
 	end
+	task.delay(LAST_CALL, function()
+		if player.Parent == Players then
+			player:Kick(CLOSED)
+		end
+	end)
 	Trips.start(player, {
 		first = { public = true },
 		find = function()
@@ -214,7 +224,7 @@ local function sendAway(player: Player)
 		stillFull = "One moment, we are looking for an open game.",
 		fixed = true,
 		stuck = function()
-			player:Kick("This room is closed for you. Come back to an open game!")
+			player:Kick(CLOSED)
 		end,
 	})
 end
@@ -256,9 +266,9 @@ local function mayGuess(player: Player): boolean
 	return record == nil or record.count < GUESSES
 end
 
-local function guessedWrong(player: Player)
+local function noteGuess(player: Player, count: number)
 	local record = guesses[player.UserId] or { count = 0, since = os.clock() }
-	record.count += 1
+	record.count += count
 	guesses[player.UserId] = record
 end
 
@@ -288,11 +298,15 @@ local function enter(player: Player, digits: string): (boolean, string?)
 	elseif not mayGuess(player) then
 		return false, "That was a lot of tries. Wait a minute, then try again."
 	end
+	-- Counted before the answer is here, because many questions at the same moment are many guesses.
+	noteGuess(player, 1)
 	local target, answered = Registry.read(digits)
+	if target or not answered then
+		noteGuess(player, -1)
+	end
 	if not answered then
 		return false, NO_ANSWER
 	elseif not target then
-		guessedWrong(player)
 		return false, NO_ROOM
 	end
 	travel(player, digits, target, nil, "Off to the room!")
@@ -473,7 +487,6 @@ local commands: { [string]: (Player, any, any) -> (boolean, string?) } = {
 		if not other or other == player then
 			return false, "This player is not here any more."
 		end
-		removed[other.UserId] = true
 		sendAway(other)
 		return true, nil
 	end,

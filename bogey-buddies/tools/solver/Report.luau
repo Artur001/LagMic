@@ -66,6 +66,19 @@ local function addSolution(out, result)
 	end
 end
 
+-- What the game asks for as the bold line.
+function Report.bold(bold)
+	return if bold.heading
+		then string.format(
+			"%s, %.1f deg at %.1f %% power, %s for somebody who has been shown it",
+			plural(bold.strokes, "stroke"),
+			bold.heading,
+			bold.power * 100,
+			percent(bold.chance)
+		)
+		else `{plural(bold.strokes, "stroke")}, no fair ace`
+end
+
 local function addPlayers(out, result)
 	if not result.levels then
 		return
@@ -182,6 +195,9 @@ function Report.full(result, seconds)
 		)
 	)
 	addSolution(out, result)
+	if result.bold then
+		out(`  bold line: {Report.bold(result.bold)}`)
+	end
 	addPlayers(out, result)
 	addObstacles(out, result)
 	addSafety(out, result)

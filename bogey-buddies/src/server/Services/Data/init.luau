@@ -48,6 +48,7 @@ local Data = {
 
 local PATIENCE = 12 -- seconds of loading before the player hears about it
 local RETRY = 5 -- after another server insisted on the profile
+local REJOIN_RETRY = 0.5
 local LOST_RETRY = 60 -- after another server took the profile
 local LOADING = "Your progress is still loading. Try again in a moment."
 
@@ -182,7 +183,11 @@ function load(entry: Entry)
 				end,
 			})
 		end)
-		if not ok then
+		if not ok and string.find(tostring(session), "already loaded", 1, true) then
+			-- They were here a moment ago, and that profile is still being saved.
+			task.wait(REJOIN_RETRY)
+			continue
+		elseif not ok then
 			warn(`[Data] loading the profile of {player.UserId} failed: {session}`)
 		elseif session and entry.gone then
 			session:EndSession()

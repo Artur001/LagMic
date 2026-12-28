@@ -30,6 +30,9 @@ label.TextColor3 = Kit.theme.on(frame.BackgroundColor3) -- ink or white
 local join = Kit.button({ text = "Join", icon = "play", kind = "main", onClick = function() State.request("JoinFriend", id) end })
 join.setEnabled(false); join.setText("Full") -- kinds: main, plain, good, bad; sizes: large, normal, small; round = true for one icon
 ```
+A button for something that cannot be undone gets `hold = 0.5`: `onClick` comes when it was held that long and colour has filled it. `onTap`
+is called for somebody who let go earlier. `press()` and `release()` belong to a key that does the same.
+
 **Panel.** Stitched paper; with `title` a felt patch, with `onClose` a close button. Contents go into `body`.
 ```luau
 local panel = Kit.panel({ title = "Friends", icon = "friends", onClose = close, props = { Size = UDim2.fromOffset(500, 300) } })
@@ -39,6 +42,7 @@ Kit.card({ Size = UDim2.new(1, 0, 0, 60), Parent = panel.body }) -- a flat area 
 ```luau
 Kit.chip({ text = "Party", icon = "party", colour = Kit.theme.bad }) -- setText, setIcon, setColour
 Kit.badge("3", { Parent = button.gui, Position = UDim2.new(1, -14, 0, -6) })
+Kit.double(16, { Parent = disc }) -- "x2" in gold: counts double
 Kit.icon("trophy", { size = 28, colour = Kit.theme.ink }, { Parent = row }) -- names: Shapes.luau; set, colour; plain = true: no gold
 Kit.avatar({ userId = 123, name = "Ana", colour = Colours.of(2) }, 40, { Parent = row }) -- set(who); userId 0 is a bot
 Kit.price(250, { Parent = row }) -- set(amount)

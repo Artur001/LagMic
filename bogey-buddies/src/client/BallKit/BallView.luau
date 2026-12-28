@@ -61,6 +61,7 @@ export type BallView = {
 	hitStrength: number, -- how flat it gets; negative = longer instead
 	hitNormal: Vector3,
 	hitAxis: Vector3, -- the ball's own axis that points along hitNormal
+	together: boolean, -- lies where the ball lies that everything is about
 	turning: number, -- the clock of propellers, faster when the ball is
 	fade: number,
 }
@@ -157,6 +158,7 @@ function BallView.new(id: number, record: Configuration, parent: Instance): Ball
 		hitStrength = 0,
 		hitNormal = UP,
 		hitAxis = UP,
+		together = false,
 		turning = 0,
 		fade = 0,
 	}
@@ -313,16 +315,25 @@ local function swingHat(view: BallView, dt: number, calm: boolean): boolean
 	return true
 end
 
+-- How close another ball is when it covers the one that counts.
+local function reachOf(view: BallView): number
+	return view.size + 0.15
+end
+
+local function isTogether(view: BallView, moment: Moment): boolean
+	local focus = moment.focus
+	return focus ~= nil and view.id ~= moment.focusId and (view.centre - focus).Magnitude < reachOf(view)
+end
+
 -- Others are see-through where they cover the ball that counts, or the way we look at it.
 local function fadeFor(view: BallView, moment: Moment): number
 	local focus = moment.focus
 	if not focus or view.id == moment.focusId then
 		return 0
-	end
-	local reach = view.size + 0.15
-	if (view.centre - focus).Magnitude < reach then
+	elseif view.together then
 		return SEE_THROUGH
 	end
+	local reach = reachOf(view)
 	local sight = focus - moment.eye
 	local length = sight.Magnitude
 	if length < 1 then
@@ -591,6 +602,7 @@ function BallView.step(
 		Shadow.hide(view.shadow)
 	end
 
+	view.together = isTogether(view, moment)
 	setFade(view, fadeFor(view, moment), moment.dt)
 	return count
 end
@@ -603,7 +615,8 @@ function BallView.label(view: BallView, eye: Tags.Eye, dt: number)
 		if math.abs(tag.gui.StudsOffsetWorldSpace.Y - height) > 0.02 then
 			Tags.lift(tag, height)
 		end
-		Tags.update(tag, eye, view.centre + UP * height, not view.seen or view.grow < 0.5, dt)
+		local hidden = not view.seen or view.grow < 0.5 or view.together
+		Tags.update(tag, eye, view.centre + UP * height, hidden, dt)
 	end
 end
 

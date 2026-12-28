@@ -53,16 +53,21 @@ local Config = {
 	Time = {
 		-- A hole's clock starts when everybody has had time to look at it.
 		INTRO = 4,
-		-- Once two thirds have finished, the others get this long.
-		HURRY = 20,
+		-- Once two thirds have finished, or when only sleepers are left, the others get this long.
+		HURRY = 35,
 		-- After the last ball dropped.
 		LAST_LOOK = 3,
 		HOLE_RESULT = 5.5,
+		-- The same for somebody who plays alone and does not have to read about anybody else.
+		LAST_LOOK_ALONE = 2,
+		HOLE_RESULT_ALONE = 3.8,
 		PODIUM = 22,
-		-- A ball that still rolls when the time is up may finish.
+		-- A ball that still rolls when the time is up may finish, and a shot made in time may arrive this much later.
 		OVERTIME = 5,
-		-- Alone in a server there is no clock, only this limit.
-		SOLO_LIMIT = 300,
+		LATE_SHOT = 0.6,
+		-- Without a clock (alone in a server, or in a room that wants it so) a hole ends only when nobody has touched
+		-- anything for this long.
+		QUIET_LIMIT = 300,
 		-- Joining with less time than this left means watching until the next hole.
 		LATE_LIMIT = 30,
 		IDLE = 45,

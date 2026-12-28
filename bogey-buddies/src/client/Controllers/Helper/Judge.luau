@@ -35,8 +35,8 @@ end
 
 -- Call it for every hole the player has finished. `status` as in the racer's record.
 function Judge.hole(judge: Judge, level: string, status: string, strokes: number, par: number): Advice?
-	if status == "Skipped" or status == "Waiting" or strokes == 0 then
-		return nil -- was not really playing
+	if status == "Skipped" or status == "Cut" or status == "Waiting" or strokes == 0 then
+		return nil -- was not really playing, or not until the end
 	end
 	local holed = status == "Holed"
 	local far = not holed or strokes - par >= FAR_OVER

@@ -17,6 +17,7 @@ local Friends = require(script.Parent.Friends)
 local Ground = require(script.Ground)
 local Match = require(script.Parent.Match)
 local Racers = require(script.Parent.Racers)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Spots = require(script.Spots)
 
 type Racer = Racers.Racer
@@ -30,12 +31,14 @@ type Guest = {
 	held: boolean,
 }
 
-local Gallery = {}
+local Gallery = {
+	reacted = Signal.new(), -- (racer, kind)
+}
 
 local REACTIONS =
 	{ confetti = true, horn = true, clap = true, wave = true, dance = true, aww = true } :: { [string]: boolean }
--- The button on the screen waits a second, too. A little less here, because messages do not arrive evenly.
-local REACT_PAUSE = 0.8
+-- A few reactions in a row are fun. After that one every few seconds, so that nobody blows the horn all evening.
+local CHEERS, CHEER_SECONDS = 4, 4
 local CHECK_EVERY = 0.5
 local RESPAWN = 1.5
 local LONGEST_WAIT = 20 -- seconds between two tries to load an avatar
@@ -43,7 +46,7 @@ local LOST_DEEP, LOST_FAR = 12, 90 -- studs away from the clubhouse
 local TITLES_PLAY, TITLES_CLUB = 40, 80 -- from how far names above heads can be read
 
 local guests: { [Racer]: Guest } = {}
-local lastReaction: { [Racer]: number } = {}
+local cheers: { [Racer]: { left: number, time: number } } = {}
 local platform = CFrame.new()
 local width, depth = 16, 8
 local ready = false -- a hole has a platform
@@ -249,10 +252,15 @@ local function react(player: Player, kind: unknown)
 		return
 	end
 	local time = os.clock()
-	if time - (lastReaction[racer] or 0) >= REACT_PAUSE then
-		lastReaction[racer] = time
+	local cheer = cheers[racer] or { left = CHEERS, time = time }
+	cheer.left = math.min(cheer.left + (time - cheer.time) / CHEER_SECONDS, CHEERS)
+	cheer.time = time
+	cheers[racer] = cheer
+	if cheer.left >= 1 then
+		cheer.left -= 1
 		Racers.touch(racer)
 		Channel.tellAll("React", { id = racer.id, kind = kind })
+		Gallery.reacted:fire(racer, kind)
 	end
 end
 
@@ -261,7 +269,7 @@ function Gallery.init()
 	Racers.added:connect(welcome)
 	Racers.removed:connect(function(racer: Racer)
 		guests[racer] = nil
-		lastReaction[racer] = nil
+		cheers[racer] = nil
 	end)
 	Match.holeStarted:connect(function(_, hole)
 		toGallery(Content.hole(hole.id), Content.origin(hole.serial % 2))

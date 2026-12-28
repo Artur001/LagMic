@@ -61,6 +61,7 @@ return {
 	card = Surface.card,
 	chip = Surface.chip,
 	badge = Surface.badge,
+	double = Surface.double,
 	stitch = Surface.stitch,
 	progress = Surface.progress,
 	price = Surface.price,

@@ -72,7 +72,7 @@ of strokes or out of time is "Good try!". Strokes over par are bronze, not red. 
 
 ## Does it work?
 
-Simulated players play all 45 holes by the rules and the clock of Classic, 6 rounds per hole and level of help:
+Simulated players play all 45 holes by the rules and the clock of Classic, 60 rounds per hole and level of help:
 
 - *Child*: 8 degrees off, 25 % too hard or too soft, plays by eye.
 - *Casual adult*: 1.6 degrees and 6 %, tries a few shots in the head. *Expert*: 0.7 degrees and 3 %, knows the banks. These are
@@ -82,21 +82,22 @@ Average strokes per hole (10 for a hole that is not finished):
 
 | | No help | A little help | Lots of help |
 |---|---|---|---|
-| Child | 4.54 | 4.21 | **3.44** |
-| Casual adult | 2.24 | **2.07** | 1.75 |
-| Expert | **1.81** | 1.70 | 1.50 |
+| Child | 4.55 | 4.04 | **3.05** |
+| Casual adult | 2.15 | **1.99** | 1.69 |
+| Expert | **1.85** | 1.67 | 1.49 |
 
-A child with lots of help needs 1.37 strokes per hole more than a casual adult with the usual help; the goal was 1.5. By course:
-Clover Hills 0.9, Frosty Hollow 1.2, Midnight Manor 1.3, Neon Nebula 1.3, Cannonball Cove 2.1.
+A child with lots of help needs 1.06 strokes per hole more than a casual adult with the usual help; the goal was 1.5. By course:
+Clover Hills 0.7, Midnight Manor 0.8, Frosty Hollow 1.0, Neon Nebula 1.4, Cannonball Cove 1.5. It finishes 99.6 % of all holes, without
+any help 98 %.
 
 What is behind these numbers, honestly: nobody has measured real children. Somebody who sees a line is assumed to pull back and
 forth, to keep the best of three looks and then to have 30 % of the usual error left in the hand that lets go. With the short
 line only the direction gets better that way. A child that never looks at the line and only profits from the cup that pulls needs
-4.25 strokes, hardly less than without any help. The line does the work, not the cup.
+4.17 strokes, a little less than without any help. The line does the work, not the cup.
 
-Holes where the child with help still needs over 3 strokes more than the adult: Three Mills (clover_8), Broadside (cove_7, where
-it finishes only one round of six), The Sock Kraken (cove_9), Keep Your Head On (frost_9) and nebula_4. With 6 rounds a single
-hole can be off by about one stroke; the averages over all holes are good to about 0.1.
+The largest gap between a child with help and an adult is on Ring Road (nebula_4) with 3.2 strokes; then come Meteor Belt (nebula_8),
+Three Mills (clover_8) and The Sock Kraken (cove_9) with a little over 2. Three Mills is also the hole that a child without help
+fails most often, one time in seven.
 
-`rosim tests/ages_players.luau 6 clover_1 clover_2` makes these numbers again, `tests/ages.spec.luau` checks the goal on the small
+`rosim tests/ages_players.luau 60 clover_1 clover_2` makes these numbers again, `tests/ages.spec.luau` checks the goal on the small
 test courses.

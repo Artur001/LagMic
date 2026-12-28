@@ -188,6 +188,8 @@ local function shoot(server: Server, seat: Seat, message: Codec.Message): boolea
 			stance = stance,
 		})
 	)
+	-- A small tap from far away may be over already when it arrives. Its end must be noticed all the same.
+	seat.state = MOVING
 	return true
 end
 

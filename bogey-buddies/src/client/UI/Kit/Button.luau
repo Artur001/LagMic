@@ -2,7 +2,13 @@
 --[[
 	Chunky buttons that sink in when they are pressed. While `onClick` waits for something (a request to
 	the server), the button shows a spinner and cannot be pressed again.
+
+	With `hold` a button wants to be held until colour has filled it: for things that cannot be undone. That works the same
+	with a finger, a mouse, a gamepad that has selected it, and with a key of the keyboard (`press` and `release`). Whoever only
+	taps it loses nothing: the button shows once by itself how it is done.
 ]]
+
+local GuiService = game:GetService("GuiService")
 
 local UserInputService = game:GetService("UserInputService")
 
@@ -25,6 +31,8 @@ export type Options = {
 	round: boolean?, -- a circle, for a single icon
 	sound: string?, -- "ui_click" by default, "" for none
 	onClick: (() -> ())?,
+	hold: number?, -- onClick only after so many seconds of holding
+	onTap: (() -> ())?, -- with `hold`: somebody let go too early
 	props: make.Props?, -- for the button itself. With a Size it does not follow its text.
 }
 
@@ -36,6 +44,8 @@ export type Button = {
 	setKind: (kind: Kind) -> (),
 	setEnabled: (enabled: boolean) -> (),
 	setBusy: (busy: boolean) -> (),
+	press: (quiet: boolean?) -> (), -- with `hold`: a key that does the same goes down; quiet: only show it
+	release: () -> (),
 }
 
 local HEIGHTS: { [Size]: number } = { large = 58, normal = 48, small = 44 }
@@ -43,6 +53,7 @@ local LETTERS: { [Size]: number } = { large = 23, normal = 18, small = 16 }
 local PADDING: { [Size]: number } = { large = 24, normal = 18, small = 14 }
 local DEPTH = 5 -- how high a button stands above the paper
 local PRESSED = 3
+local LESSON_SECONDS = 0.8 -- how long the button shows by itself what holding is
 
 type Paint = { face: Color3, edge: Color3, on: Color3 }
 
@@ -59,6 +70,23 @@ local function paintOf(kind: Kind): Paint
 end
 
 local FADED: Paint = { face = Theme.shade, edge = Theme.thread, on = Theme.muted }
+
+-- Light from above; also what makes a flat colour look like painted wood.
+local LIGHT = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 228, 236))
+
+-- A face whose left part is filled with a colour, as a gradient: it keeps the round corners and stays below the words.
+local function filled(part: number, colour: Color3): ColorSequence
+	if part >= 0.998 then
+		return ColorSequence.new(colour)
+	end
+	local edge = math.max(part, 0.002)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, colour),
+		ColorSequenceKeypoint.new(edge, colour),
+		ColorSequenceKeypoint.new(edge + 0.001, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
+	})
+end
 
 local function new(options: Options): Button
 	local size: Size = options.size or "normal"
@@ -83,6 +111,7 @@ local function new(options: Options): Button
 		}, { LayoutOrder = 1 })
 	local spinner: Frame? = nil
 
+	local gradient = make("UIGradient", { Rotation = 90, Color = LIGHT })
 	local face = make("Frame", {
 		Name = "Face",
 		Size = if follows then UDim2.new(0, 0, 1, -DEPTH) else UDim2.new(1, 0, 1, -DEPTH),
@@ -90,11 +119,7 @@ local function new(options: Options): Button
 		ZIndex = 2,
 	}, {
 		make("UICorner", { CornerRadius = radius }),
-		-- Light from above; also what makes a flat colour look like painted wood.
-		make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(232, 228, 236)),
-		}),
+		gradient,
 		make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -167,6 +192,80 @@ local function new(options: Options): Button
 		show()
 	end
 
+	local function click()
+		if options.sound ~= "" then
+			playSound(options.sound or "ui_click")
+		end
+		if options.onClick then
+			local finished = false
+			task.spawn(function()
+				local ok, problem = xpcall(options.onClick :: any, debug.traceback)
+				finished = true
+				setBusy(false)
+				if not ok then
+					warn(problem)
+				end
+			end)
+			if not finished then
+				setBusy(true)
+			end
+		end
+	end
+
+	-- Holding ------------------------------------------------------------------
+	local holding = false
+	local function fill(part: number?, colour: Color3?)
+		gradient.Rotation = if part then 0 else 90
+		gradient.Color = if part then filled(part, colour or Theme.gold) else LIGHT
+	end
+	local function lesson()
+		setDown(true)
+		Motion.run(gui, LESSON_SECONDS, function(progress)
+			fill(math.min(progress * 1.25, 1), Theme.thread)
+			if progress == 1 then
+				fill(nil)
+				setDown(false)
+			end
+		end)
+	end
+	local function press(quiet: boolean?)
+		local seconds = options.hold
+		if holding or busy or not enabled or not seconds then
+			return
+		end
+		holding = true
+		setDown(true)
+		Motion.run(gui, seconds, function(progress)
+			fill(progress, Theme.gold)
+			if progress == 1 then
+				holding = false
+				fill(nil)
+				setDown(false)
+				Motion.pop(gui, 1.12)
+				if not quiet then
+					click()
+				end
+			end
+		end)
+	end
+	local function release()
+		if holding then
+			holding = false
+			lesson()
+			if options.onTap then
+				options.onTap()
+			end
+		end
+	end
+	local function giveUp()
+		if holding then
+			holding = false
+			Motion.stop(gui)
+			fill(nil)
+			setDown(false)
+		end
+	end
+
 	button = {
 		gui = gui,
 		icon = symbol or nil,
@@ -189,10 +288,15 @@ local function new(options: Options): Button
 			if value ~= enabled then
 				enabled = value
 				gui.Selectable = value
+				if not value then
+					giveUp()
+				end
 				show()
 			end
 		end,
 		setBusy = setBusy,
+		press = press,
+		release = release,
 	}
 
 	gui.MouseEnter:Connect(function()
@@ -203,6 +307,7 @@ local function new(options: Options): Button
 		end
 	end)
 	gui.MouseLeave:Connect(function()
+		giveUp()
 		setDown(false)
 		if hovered then
 			hovered = false
@@ -215,33 +320,47 @@ local function new(options: Options): Button
 			or input.UserInputType == Enum.UserInputType.Touch
 		then
 			setDown(enabled and not busy)
+			press()
 		end
 	end)
-	gui.InputEnded:Connect(function()
-		setDown(false)
-	end)
-	gui.Activated:Connect(function()
-		if busy or not enabled then
-			return
-		end
-		if options.sound ~= "" then
-			playSound(options.sound or "ui_click")
-		end
-		if options.onClick then
-			local finished = false
-			task.spawn(function()
-				local ok, problem = xpcall(options.onClick :: any, debug.traceback)
-				finished = true
-				setBusy(false)
-				if not ok then
-					warn(problem)
-				end
-			end)
-			if not finished then
-				setBusy(true)
+	gui.InputEnded:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement then
+			if holding then
+				release()
+			elseif not options.hold then
+				setDown(false)
 			end
 		end
 	end)
+	if options.hold then
+		-- A selected button hears of the gamepad only through the service.
+		local function isMine(input: InputObject): boolean
+			return (input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.Return)
+				and GuiService.SelectedObject == gui
+		end
+		local began = UserInputService.InputBegan:Connect(function(input)
+			if isMine(input) then
+				press()
+			end
+		end)
+		local ended = UserInputService.InputEnded:Connect(function(input)
+			if isMine(input) then
+				release()
+			end
+		end)
+		gui.SelectionLost:Connect(giveUp)
+		gui.Destroying:Once(function()
+			began:Disconnect()
+			ended:Disconnect()
+			Motion.stop(gui)
+		end)
+	else
+		gui.Activated:Connect(function()
+			if not busy and enabled then
+				click()
+			end
+		end)
+	end
 	Theme.follow(gui, show)
 	return button
 end

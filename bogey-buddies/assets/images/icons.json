@@ -50,7 +50,7 @@
   "mouse_left": [0, 6],
   "mouse_right": [1, 6],
   "bot": [2, 6],
-  "dice": [3, 6],
+  "restart": [3, 6],
   "info": [4, 6],
   "warning": [5, 6],
   "goo": [6, 6],

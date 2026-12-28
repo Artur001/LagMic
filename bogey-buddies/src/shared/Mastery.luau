@@ -21,8 +21,10 @@ export type Run = {
 
 -- What a hole file says (docs/CONTENT_FORMAT.md).
 type Hole = { par: number, solver: any? }
--- The part of a profile this is about: a number per course with one bit for every hole.
-type Holder = { stamps: { [string]: number } }
+-- By course, one bit for every hole.
+type Bits = { [string]: number }
+-- The part of a profile this is about.
+type Holder = { stamps: Bits, known: Bits }
 
 local Mastery = {
 	HOLES = 9, -- of a course
@@ -44,10 +46,34 @@ local function split(id: string): (string?, number)
 	return course, tonumber(index) or 0
 end
 
-function Mastery.has(profile: Holder, id: string): boolean
+local function isSet(bits: Bits, id: string): boolean
 	local course, index = split(id)
-	local bits = if course then profile.stamps[course] else nil
-	return bits ~= nil and bit32.btest(bits, bit32.lshift(1, index - 1))
+	local mine = if course then bits[course] else nil
+	return mine ~= nil and bit32.btest(mine, bit32.lshift(1, index - 1))
+end
+
+-- Returns false when it was set already.
+local function set(bits: Bits, id: string): boolean
+	local course, index = split(id)
+	if not course or index < 1 or index > Mastery.HOLES or isSet(bits, id) then
+		return false
+	end
+	bits[course] = bit32.bor(bits[course] or 0, bit32.lshift(1, index - 1))
+	return true
+end
+
+-- Whether somebody has the stamp of a hole.
+function Mastery.has(profile: Holder, id: string): boolean
+	return isSet(profile.stamps, id)
+end
+
+-- Whether somebody has finished a hole before. Then they may see where its bold line begins.
+function Mastery.knows(profile: Holder, id: string): boolean
+	return isSet(profile.known, id)
+end
+
+function Mastery.learn(profile: Holder, id: string)
+	set(profile.known, id)
 end
 
 -- How many holes of a course have their stamp.
@@ -61,13 +87,7 @@ end
 
 -- Gives the stamp of a hole. Returns false when it was there already.
 function Mastery.stamp(profile: Holder, id: string): boolean
-	local course, index = split(id)
-	if not course or index < 1 or index > Mastery.HOLES or Mastery.has(profile, id) then
-		return false
-	end
-	local stamps = profile.stamps
-	stamps[course] = bit32.bor(stamps[course] or 0, bit32.lshift(1, index - 1))
-	return true
+	return set(profile.stamps, id)
 end
 
 -- Whether the first run is worth keeping instead of the second: fewer hits, then less time from the first to the last.

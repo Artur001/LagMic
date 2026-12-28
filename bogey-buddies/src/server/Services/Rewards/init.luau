@@ -248,15 +248,15 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 			coins = math.max(math.floor(Rules.holeCoins(score.outcome, score.strokes, par) * rate + 0.5), 1),
 		},
 	}
-	if racer.record:GetAttribute("Help") == "none" then
+	if racer.record:GetAttribute("Help") == "none" and racer.pull == 0 then
 		local extra = math.floor(reasons[1].coins * NO_HELP + 0.5)
 		if extra > 0 then
 			table.insert(reasons, { text = "Without help", coins = extra })
 		end
 	end
 	withFriends(racer, reasons)
-	-- Items and the second try after "Restart" do not make a bold line.
-	local bold = holed and not Match.mode().items and hits <= Mastery.target(Content.hole(id) :: any)
+	-- Items do not make a bold line. "Restart" does: it is there to practise, and the stamp is paid only once.
+	local bold = holed and not Match.mode().items and score.strokes <= Mastery.target(Content.hole(id) :: any)
 	local coins = 0
 	for _, reason in reasons do
 		coins += reason.coins
@@ -267,6 +267,7 @@ local function finished(racer: Racer, number: number, score: Rules.HoleScore)
 			local stats = profile.stats
 			stats.strokes += hits
 			if holed then
+				Mastery.learn(profile, id)
 				stats.holes += 1
 				stats.aces += if hits == 1 then 1 else 0
 			end
@@ -301,11 +302,12 @@ local function rounds(racer: Racer, setup: Match.Setup): { Round }
 		for _, id in course.holes do
 			local number = table.find(setup.holes, id) or 0
 			local score = racer.holes[number]
-			if not score or score.outcome == "Late" or score.strokes == 0 then
+			if not score or score.outcome == "Late" or score.outcome == "Cut" or score.strokes == 0 then
 				complete = false
 				break
 			end
-			strokes += score.score + (extra[number] or 0)
+			local weight = if Rules.golden(Match.mode(), number, #setup.holes) then 2 else 1
+			strokes += score.score // weight + (extra[number] or 0)
 			par += Content.hole(id).par
 		end
 		if complete then

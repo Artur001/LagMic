@@ -4,7 +4,8 @@
 	requests through Roblox's own windows. Also asks when a friend opens a private room, and when a friend's game is full.
 
 		Social.friends()          -- { { userId, name, state = "here" | "playing" | "online", player? } }, nearest first
-		Social.changed:connect(f) -- the list, canInvite or trip is different now
+		Social.isFriend(userId)   -- true, false, or nil as long as Roblox has not said it
+		Social.changed:connect(f) -- a friendship, the list, canInvite or trip is different now
 		Social.invite(userId?)    -- opens the invite window, for one friend or to choose
 		Social.addFriend(player)
 
@@ -47,11 +48,13 @@ local REFRESH_SECONDS = 45 -- while somebody looks at the list, see Social.frien
 local SHORTEST_PAUSE = 10 -- Roblox keeps its own answers for a while, asking more often gains nothing
 local LOOKED_SECONDS = 20
 local ONLINE_LIMIT = 100
+local RETRY_SECONDS, LONGEST_RETRY = 5, 60 -- until the question who here is a friend is asked again after it failed
 local CORE_TRIES = 10 -- the core scripts register their functions a little late
 
 local list: { Friend } = {}
 local names: { [number]: string } = {}
 local here: { [number]: Player } = {}
+local asked: { [number]: boolean } = {} -- people in this server about whom Roblox has answered
 local playing: { [number]: boolean } = {}
 local online: { [number]: boolean } = {}
 local mayInvite = false
@@ -103,9 +106,16 @@ local function rebuild()
 	end
 end
 
-local function readHere()
+-- Whether Roblox has answered.
+local function readHere(): boolean
+	local people = Players:GetPlayers()
 	local ok, found = pcall(me.GetFriendsInServerAsync, me)
 	if ok then
+		local news = false
+		for _, player in people do
+			news = news or not asked[player.UserId]
+			asked[player.UserId] = true
+		end
 		local fresh: { [number]: Player } = {}
 		for _, player in found :: { Player } do
 			if player.Parent == Players then
@@ -113,7 +123,11 @@ local function readHere()
 			end
 		end
 		here = fresh
+		if news then
+			Social.changed:fire()
+		end
 	end
+	return ok
 end
 
 local function readElsewhere()
@@ -192,25 +206,33 @@ function Social.friends(): { Friend }
 	return list
 end
 
-function Social.isFriend(userId: number): boolean
-	return here[userId] ~= nil or playing[userId] == true or online[userId] == true
-end
-
-local function peopleChanged()
-	task.wait(1) -- a crowd at the start of a server becomes one question
-	readHere()
-	rebuild()
+-- Everybody who marks friends asks here, because only here the news of this evening arrives, too. nil: not known yet.
+function Social.isFriend(userId: number): boolean?
+	if here[userId] or playing[userId] or online[userId] then
+		return true
+	end
+	return if asked[userId] then false else nil
 end
 
 local waiting = false
 local function peopleChangedSoon()
-	if not waiting then
-		waiting = true
-		task.spawn(function()
-			peopleChanged()
-			waiting = false
-		end)
+	if waiting then
+		return
 	end
+	waiting = true
+	task.spawn(function()
+		task.wait(1) -- a crowd at the start of a server becomes one question
+		waiting = false
+		local pause = RETRY_SECONDS
+		while not readHere() do
+			task.wait(pause)
+			pause = math.min(pause * 2, LONGEST_RETRY)
+			if waiting then
+				return -- somebody else came, and the new question is on its way
+			end
+		end
+		rebuild()
+	end)
 end
 
 -- Invites and requests ------------------------------------------------------------------
@@ -284,6 +306,8 @@ local function listenTo(event: string, areFriends: boolean)
 	if ok and typeof(bindable) == "Instance" then
 		bindable.Event:Connect(function(player: Player)
 			here[player.UserId] = if areFriends then player else nil
+			playing[player.UserId], online[player.UserId] = nil :: any, nil :: any
+			asked[player.UserId] = true
 			State.act("Friend", player.UserId, areFriends)
 			rebuild()
 			if areFriends then
@@ -397,6 +421,7 @@ function Social.init()
 	end)
 	Players.PlayerAdded:Connect(peopleChangedSoon)
 	Players.PlayerRemoving:Connect(function(player)
+		asked[player.UserId] = nil
 		if here[player.UserId] then
 			here[player.UserId] = nil
 			rebuild()
@@ -409,6 +434,7 @@ end
 function Social.start()
 	task.spawn(listenTo, "PlayerFriendedEvent", true)
 	task.spawn(listenTo, "PlayerUnfriendedEvent", false)
+	peopleChangedSoon() -- asks until there is an answer
 	Social.refresh()
 	while true do
 		task.wait(REFRESH_SECONDS)

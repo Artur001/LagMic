@@ -13,12 +13,15 @@ local DEAD, FULL = 0.25, 1.3
 
 local start: Vector3? = nil
 local stick = false
+local hand = Enum.UserCFrame.RightHand
 
 local function place(): Vector3
-	return VRService:GetUserCFrame(Enum.UserCFrame.RightHand).Position
+	return VRService:GetUserCFrame(hand).Position
 end
 
-function HandPull.begin()
+-- `left`: the button that is held belongs to the left hand.
+function HandPull.begin(left: boolean)
+	hand = if left then Enum.UserCFrame.LeftHand else Enum.UserCFrame.RightHand
 	start, stick = place(), false
 end
 

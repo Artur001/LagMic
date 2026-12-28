@@ -16,8 +16,9 @@ export type Outcome =
 	"Holed"
 	| "Limit" -- used up all strokes
 	| "TimeUp"
-	| "Skipped"
-	| "Late" -- was not there yet
+	| "Skipped" -- gave up on it, alone
+	| "Cut" -- the host of the room went on to the next hole
+	| "Late" -- was not there, or not until the end
 
 export type HoleScore = {
 	outcome: Outcome,
@@ -29,30 +30,52 @@ export type Medal = "gold" | "silver" | "bronze"
 
 local Rules = {}
 
+-- What running out of time costs on top.
+local LATE_STROKES, LATE_TENTHS = 2, 100
+
+-- Whether a hole counts double: in Party the last one, so that nothing is decided before.
+function Rules.golden(mode: Mode, number: number, count: number): boolean
+	return mode.golden and count > 1 and number == count
+end
+
 function Rules.holeSeconds(mode: Mode, par: number): number
 	return mode.baseSeconds + mode.parSeconds * par
 end
 
-function Rules.score(mode: Mode, par: number, outcome: Outcome, strokes: number, seconds: number): number
-	if outcome == "Late" then
-		-- Joining in the middle of a match should not ruin the evening.
-		return if mode.scoring == "Time" then math.floor(Rules.holeSeconds(mode, par) * 5) else par + 1
-	elseif mode.scoring == "Time" then
-		local whole = Rules.holeSeconds(mode, par)
-		if outcome ~= "Holed" then
-			return math.floor(whole * 10)
-		end
-		return math.min(
-			math.floor((seconds + strokes * mode.strokeSeconds) * 10 + 0.5),
-			math.floor(whole * 10)
-		)
-	elseif outcome == "Holed" then
-		return math.min(strokes, mode.strokeLimit)
+--[[
+	The score of one hole. `limit` and `clock` are the house rules of a private room: the most strokes, and how many times
+	the usual time there is.
+]]
+function Rules.score(
+	mode: Mode,
+	par: number,
+	outcome: Outcome,
+	strokes: number,
+	seconds: number,
+	limit: number?,
+	clock: number?
+): number
+	local timed = mode.scoring == "Time"
+	local needed = if timed then math.floor((seconds + strokes * mode.strokeSeconds) * 10 + 0.5) else strokes
+	local most = if timed
+		then math.floor(Rules.holeSeconds(mode, par) * (clock or 1) * 10)
+		else limit or mode.strokeLimit
+	if outcome == "Holed" then
+		return math.min(needed, most)
+	elseif outcome == "TimeUp" and strokes > 0 then
+		-- Slow is not bad: a little more than what they had needed so far. Who never hit the ball gets the most.
+		return math.min(if timed then needed + LATE_TENTHS else math.max(strokes, par) + LATE_STROKES, most)
+	elseif outcome == "Late" or outcome == "Cut" then
+		-- Joining in the middle of a match, or a host in a hurry, should not ruin the evening. What somebody has needed so
+		-- far still counts: otherwise it would pay to leave a hole that goes badly.
+		local kind = if timed then math.floor(Rules.holeSeconds(mode, par) * 5) else par + 1
+		return math.min(math.max(kind, if timed then needed else needed + 1), most)
 	end
-	return mode.strokeLimit
+	return most
 end
 
-local LETTERS: { [Outcome]: string } = { Holed = "H", Limit = "L", TimeUp = "T", Skipped = "S", Late = "J" }
+local LETTERS: { [Outcome]: string } =
+	{ Holed = "H", Limit = "L", TimeUp = "T", Skipped = "S", Cut = "C", Late = "J" }
 local OUTCOMES: { [string]: Outcome } = {}
 for outcome, letter in LETTERS do
 	OUTCOMES[letter] = outcome

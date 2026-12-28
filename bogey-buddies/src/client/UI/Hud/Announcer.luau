@@ -18,6 +18,7 @@ export type Hole = {
 	par: number,
 	hint: string?,
 	bold: number?, -- strokes that earn the stamp of the hole
+	golden: boolean?, -- counts double
 	low: boolean?, -- like the title of a film, at the lower edge, because the scenery is shown at the moment
 }
 
@@ -76,7 +77,10 @@ function Announcer.new(parent: Instance): Announcer
 		hideResult()
 		low = hole.low == true
 		local edge = if low then 1 else 0
-		local height = if hole.hint then 92 else 76
+		local golden = hole.golden == true
+		-- What makes this hole special is more important than how to play it.
+		local hint = if golden then "Golden hole: counts double!" else hole.hint
+		local height = if hint then 92 else 76
 		local panel = Kit.panel({
 			padding = 0,
 			props = {
@@ -100,15 +104,33 @@ function Announcer.new(parent: Instance): Announcer
 		})
 		local seam = Kit.stitch(patch, Kit.theme.white, 5, Kit.theme.roundCard)
 		local accent = Kit.theme.accent
-		patch.BackgroundColor3 = accent.base;
-		(seam:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = accent.dark:Lerp(accent.base, 0.35)
+		local face = if golden then Kit.theme.gold else accent.base
+		patch.BackgroundColor3 = face;
+		(seam:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = if golden
+			then Kit.theme.darker(face, 0.3)
+			else accent.dark:Lerp(accent.base, 0.35)
 		Kit.text("title", tostring(hole.number), {
 			TextSize = 42,
-			TextColor3 = accent.on,
+			TextColor3 = if golden then Kit.theme.on(face) else accent.on,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Parent = patch,
 		})
+		if golden then
+			Kit.double(22, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(1, -6, 1, -8),
+				Rotation = -10,
+				Parent = patch,
+			})
+			Kit.icon("star", { size = 24 }, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(4, 6),
+				Rotation = -14,
+				ZIndex = 4,
+				Parent = patch,
+			})
+		end
 		local chips = make("Frame", {
 			Name = "Chips",
 			BackgroundTransparency = 1,
@@ -130,15 +152,15 @@ function Announcer.new(parent: Instance): Announcer
 		local left, right = 104, chips.Size.X.Offset + 28
 		Kit.text("title", hole.name, {
 			TextSize = 25,
-			Position = UDim2.fromOffset(left, if hole.hint then 12 else 23),
+			Position = UDim2.fromOffset(left, if hint then 12 else 23),
 			Size = UDim2.new(1, -left - right, 0, 30),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 2,
 			Parent = gui,
 		})
-		if hole.hint then
-			Kit.text("body", hole.hint, {
+		if hint then
+			Kit.text(if golden then "strong" else "body", hint, {
 				Name = "Hint",
 				TextSize = 15,
 				TextColor3 = Kit.theme.muted,

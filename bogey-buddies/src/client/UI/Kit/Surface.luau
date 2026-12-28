@@ -278,6 +278,21 @@ function Surface.badge(words: string, props: make.Props?): TextLabel
 	return badge
 end
 
+-- "x2": counts double. `letters`: how large.
+function Surface.double(letters: number, props: make.Props?): TextLabel
+	local sign = Surface.badge("x2", {
+		Name = "Double",
+		TextSize = letters,
+		TextColor3 = Theme.gold,
+		BackgroundColor3 = Theme.ink,
+		Size = UDim2.fromOffset(letters + 6, letters + 6),
+	})
+	for name, value in props or {} do
+		(sign :: any)[name] = value
+	end
+	return sign
+end
+
 export type Progress = { gui: Frame, set: (value: number, instant: boolean?) -> () }
 
 -- A bar from 0 to 1. Its colour is the accent unless another one is given.

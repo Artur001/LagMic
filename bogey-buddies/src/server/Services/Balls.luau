@@ -39,7 +39,8 @@ local Balls = {
 	changed = Signal.new(), -- (racer, state): came to rest, sank, was lost, ...
 	stepped = Signal.new(), -- (clock): after every step of the simulation
 	hole = nil :: Hole?,
-	mayShoot = function(_racer: Racer): boolean
+	-- (racer, server time at which the shot was made, nil = now)
+	mayShoot = function(_racer: Racer, _time: number?): boolean
 		return false
 	end,
 }
@@ -97,23 +98,21 @@ function Balls.teeSpot(hole: Hole): Vector3
 	return hole.data.tee + Vector3.new(0, PhysicsConfig.BALL_RADIUS + 0.01, 0)
 end
 
--- How far the cup pulls this racer's ball when nothing special is going on. Party items go back to it.
-function Balls.usualPull(racer: Racer): number
-	return if racer.record:GetAttribute("Help") == "big" then Config.BIG_HELP_PULL else 0
-end
-
--- Puts a racer's ball on the tee.
+-- Puts a racer's ball on the tee. Here it is decided how much the cup helps on this hole: party items go back to it, and
+-- whoever was helped once does not go into the world lists with this match.
 function Balls.tee(racer: Racer)
 	local hole = Balls.hole
+	racer.pull = if racer.record:GetAttribute("Help") == "big" then Config.BIG_HELP_PULL else 0
+	racer.helped = racer.helped or racer.pull > 0
 	if hole then
 		if hole.server.seats[racer.id] then
 			SimServer.place(hole.server, racer.id, Balls.teeSpot(hole))
 		else
 			SimServer.join(hole.server, racer.id, Balls.teeSpot(hole))
 		end
-		local ball, pull = Balls.of(racer), Balls.usualPull(racer)
-		if ball and ball.cupPull ~= pull then
-			Balls.act(racer, "Set", { field = "cupPull", value = pull })
+		local ball = Balls.of(racer)
+		if ball and ball.cupPull ~= racer.pull then
+			Balls.act(racer, "Set", { field = "cupPull", value = racer.pull })
 		end
 	end
 end
@@ -170,7 +169,7 @@ local function receiveShot(player: Player, data: unknown)
 	Racers.touch(racer)
 	if message.serial ~= hole.serial % 256 then
 		return
-	elseif not Balls.mayShoot(racer) then
+	elseif not Balls.mayShoot(racer, hole.epoch + message.clock / PhysicsConfig.TICK_RATE) then
 		SimServer.reject(hole.server, racer.id, message.nonce)
 	elseif SimServer.shoot(hole.server, racer.id, message) == "Hit" then
 		Balls.struck:fire(racer)

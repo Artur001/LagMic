@@ -271,11 +271,11 @@ end
 
 --[[
 	Moves everything to a moment: `time` in ticks since the hole began, with fraction. Returns
-	false when the clock jumped so far that a new full state should be requested.
+	false when a full state is needed: it has not come yet, or the clock jumped too far.
 ]]
 function SimClient.update(client: Client, time: number, dt: number): boolean
 	if not client.ready then
-		return true
+		return false
 	end
 	local sim = client.sim
 	time = math.max(time, client.time)

@@ -308,7 +308,10 @@ local function addRulesToRead(column: ScrollingFrame, updates: { () -> () })
 		})
 		Parts.setting(group, index, rule.icon, rule.words, value).Size = UDim2.new(1, 0, 0, 30)
 		table.insert(updates, function()
-			value.Text = wordFor(rule, house(rule.name))
+			local words = wordFor(rule, house(rule.name))
+			-- A match goes on with as many holes as it began with.
+			local later = rule.name == "holes" and house("holes") ~= State.get("HoleCount")
+			value.Text = if later then `{words}, next time` else words
 		end)
 	end
 	for index, switch in SWITCHES do
@@ -334,7 +337,17 @@ local function addRules(column: ScrollingFrame, updates: { () -> () })
 				return (ask("House", { [rule.name] = value }))
 			end,
 		})
-		Parts.setting(group, index, rule.icon, rule.words, choices.gui, 0.7)
+		Parts.setting(group, 2 * index, rule.icon, rule.words, choices.gui, 0.7)
+		if rule.name == "holes" then
+			Parts.words("This counts from the next match on.", {
+				Name = "Later",
+				LayoutOrder = 2 * index + 1,
+				TextSize = 13,
+				TextColor3 = theme.muted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Parent = group,
+			})
+		end
 		table.insert(updates, function()
 			choices.set(house(rule.name))
 		end)
@@ -350,7 +363,7 @@ local function addRules(column: ScrollingFrame, updates: { () -> () })
 			end,
 			props = { Name = `Switch_{switch.name}` },
 		})
-		Parts.setting(group, 10 + index, switch.icon, switch.words, toggle.gui)
+		Parts.setting(group, 20 + index, switch.icon, switch.words, toggle.gui)
 		table.insert(updates, function()
 			toggle.set(house(switch.name) == true)
 		end)
@@ -688,6 +701,7 @@ for _, name in
 		"Phase",
 		"NextCourse",
 		"NextMode",
+		"HoleCount",
 		"HouseHoles",
 		"HouseClock",
 		"HouseStrokes",

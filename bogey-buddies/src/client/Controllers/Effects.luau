@@ -624,10 +624,12 @@ local function clear()
 end
 
 -- A ball that ran out of time or strokes falls asleep where it lies.
+local SLEEPY: { [any]: boolean } = { TimeUp = true, Limit = true, Cut = true }
+
 local function statusChanged(record: State.Record, attribute: string)
 	local hole = Holes.current
 	local status = record:GetAttribute("Status")
-	if attribute ~= "Status" or not hole or (status ~= "TimeUp" and status ~= "Limit") then
+	if attribute ~= "Status" or not hole or not SLEEPY[status] then
 		return
 	end
 	local id = State.idOf(record)

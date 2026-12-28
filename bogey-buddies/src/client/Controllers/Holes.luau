@@ -124,6 +124,7 @@ local function open(serial: number)
 	if not old or old.doc.course ~= hole.doc.course then
 		Theme.apply(course, old == nil)
 	end
+	lastRequest = os.clock()
 	State.act("Ready", serial)
 	Holes.opened:fire(hole)
 end
@@ -215,7 +216,7 @@ function Holes.start()
 			hole.sim.me = State.myId() -- our record may arrive after the hole
 		end
 		if not SimClient.update(hole.sim, Holes.clock(hole), dt) then
-			-- The device slept for a while: ask where everything is now.
+			-- The device slept for a while, or the answer to the first question got lost: ask where everything is now.
 			local time = os.clock()
 			if time - lastRequest > 1 then
 				lastRequest = time

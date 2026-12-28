@@ -12,10 +12,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local BallSim = require(Shared.Physics.BallSim)
 local Balls = require(script.Parent.Parent.Balls)
+local Gallery = require(script.Parent.Parent.Gallery)
+local Items = require(script.Parent.Parent.Items)
 local Match = require(script.Parent.Parent.Match)
 local Missions = require(Shared.Missions)
 local Racers = require(script.Parent.Parent.Racers)
-local Remotes = require(Shared.Remotes)
 local Rules = require(Shared.Rules)
 
 type Racer = Racers.Racer
@@ -212,19 +213,16 @@ function Feats.start(report: Report)
 		end
 	end)
 
-	-- Reactions and items belong to other services. Here it only matters that they were used.
-	Remotes.Action.OnServerEvent:Connect(function(player: Player, name: unknown)
-		local racer = Racers.of(player)
-		if not racer then
-			return
-		elseif name == "React" then
-			local now = os.clock()
-			if now - (lastCheer[player] or 0) >= CHEER_PAUSE then
-				lastCheer[player] = now
-				report(player, "Cheer", 1)
-			end
-		elseif name == "UseItem" and (racer.record:GetAttribute("Item") or "") ~= "" then
-			report(player, "Item", 1)
+	Items.used:connect(function(racer: Racer)
+		if racer.player then
+			report(racer.player, "Item", 1)
+		end
+	end)
+	Gallery.reacted:connect(function(racer: Racer)
+		local player, now = racer.player, os.clock()
+		if player and now - (lastCheer[player] or 0) >= CHEER_PAUSE then
+			lastCheer[player] = now
+			report(player, "Cheer", 1)
 		end
 	end)
 end

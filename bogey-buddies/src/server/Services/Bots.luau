@@ -1,8 +1,10 @@
 --!strict
 --[[
 	Practice opponents: somebody who is alone in a public server gets company until another person arrives. Then the bots
-	finish the hole and go. They are always marked as bots, wear what everybody gets for free, and have manners: they take
-	their time, but nobody ever waits for them (Match estimates what they still need).
+	finish the hole and go. In a private room they come when the host wants them, however many people are there.
+
+	They are always marked as bots, wear what everybody gets for free, and have manners: they let a person begin, they take
+	their time, but nobody ever waits for them (Match estimates what they still need). Beginners get gentle ones.
 
 	Shared/Bot decides their shots. All bots together may think for a short moment per frame, less when the server is busy.
 ]]
@@ -46,6 +48,11 @@ local BUSY_FRAME = 1 / 40
 local FIRST_ARRIVAL, NEXT_ARRIVAL = 4, { 1.2, 3 }
 local FAREWELL = 3
 local REACT_PAUSE = 14
+-- They wait this long for the first hit of a person, and then a gentle bot takes this much more time for every shot.
+local POLITE = 12
+local GENTLE_PATIENCE = 2.5
+-- Below this level somebody is new here.
+local NEW, PRACTISED = 3, 5
 
 local random = Random.new()
 local bots: { Bot } = {}
@@ -53,6 +60,8 @@ local nextArrival = 0
 local turn = 0
 local budget = BUDGET
 local rested: Personalities.Personality? = nil -- the one who left last
+local lostAlone: { [number]: boolean } = {} -- by user id: came in behind a bot in the last match, without other people
+local begun = false -- a person has hit on this hole
 
 local function roll(): number
 	return random:NextNumber()
@@ -62,28 +71,33 @@ end
 
 -- How many bots there should be right now.
 function Bots.wanted(): number
-	if Racers.people() ~= 1 then
-		return 0
+	local people, wish = Racers.people(), Match.house.bots
+	if wish == nil then
+		-- Not a private room, or one in which nobody has decided.
+		wish = Config.BOTS and people == 1 and (ReplicatedStorage.Match:GetAttribute("RoomCode") or "") == ""
 	end
-	local allowed = Match.house.bots
-	if allowed == nil then
-		allowed = Config.BOTS and (ReplicatedStorage.Match:GetAttribute("RoomCode") or "") == ""
-	end
-	return if allowed then Config.BOTS_FOR_ONE_PLAYER else 0
+	return if wish and people > 0
+		then math.clamp(Config.MAX_PLAYERS - people, 0, Config.BOTS_FOR_ONE_PLAYER)
+		else 0
 end
 
 --[[
-	The strongest kind of golfer who may come. Somebody new or somebody who wants a lot of help should win now and then, so
-	the really good ones only come for people who have been here for a while.
+	The strongest kind of golfer who may come (Skill.effort). Everybody should win now and then: whoever is new, wants a lot
+	of help or has just lost against bots gets the two gentle kinds, and the really good ones only come for people who have
+	been here for a while. With several people the one who needs it most decides.
 ]]
 local function strongest(): number
+	local limit = 2
 	for _, racer in Racers.list do
 		if racer.player then
 			local level = racer.record:GetAttribute("Level") :: number? or 1
-			return if racer.record:GetAttribute("Help") == "big" or level < 5 then 1 else 2
+			local gentle = level < NEW
+				or racer.record:GetAttribute("Help") == "big"
+				or lostAlone[racer.userId] == true
+			limit = math.min(limit, if gentle then 0 elseif level < PRACTISED then 1 else 2)
 		end
 	end
-	return 1
+	return limit
 end
 
 local function choosePersonality(): Personalities.Personality
@@ -92,8 +106,9 @@ local function choosePersonality(): Personalities.Personality
 	for _, personality in Personalities.list do
 		local taken = personality.skill.effort > limit or personality == rested
 		for _, bot in bots do
-			-- Two of the same strength would make a dull match.
-			taken = taken or bot.personality == personality or bot.personality.skill == personality.skill
+			-- Two of the same strength would make a dull match, unless both have to be gentle.
+			local same = bot.personality.skill == personality.skill and limit > 0
+			taken = taken or same or bot.personality == personality
 		end
 		if not taken then
 			table.insert(fresh, personality)
@@ -129,16 +144,17 @@ local function arrive()
 	})
 end
 
-local function sendAway()
-	for _, bot in table.clone(bots) do
-		Racers.remove(bot.racer) -- the list is kept in order by `removed`
+-- Those who came last go first. The list is kept in order by `removed`.
+local function sendAway(count: number)
+	for _ = 1, math.min(count, #bots) do
+		Racers.remove(bots[#bots].racer)
 	end
 end
 
 local function checkGuests()
 	local wanted = Bots.wanted()
 	if Racers.people() == 0 then
-		sendAway()
+		sendAway(#bots)
 	elseif #bots < wanted and Match.phase() == "Play" and os.clock() >= nextArrival then
 		nextArrival = os.clock() + random:NextNumber(NEXT_ARRIVAL[1], NEXT_ARRIVAL[2])
 		arrive()
@@ -190,7 +206,12 @@ end
 local function brainOf(bot: Bot, hole: Balls.Hole): BotBrain.BotBrain
 	local brain = bot.brain
 	if not brain or bot.serial ~= hole.serial then
-		brain = BotBrain.new(hole.world, Content.hole(hole.id) :: any, bot.personality, roll)
+		local personality = bot.personality
+		if personality.skill.effort == 0 then
+			personality = table.clone(personality)
+			personality.patience += GENTLE_PATIENCE
+		end
+		brain = BotBrain.new(hole.world, Content.hole(hole.id) :: any, personality, roll)
 		bot.brain, bot.serial = brain, hole.serial
 		bot.itemTime = os.clock() + 2 + 5 * roll()
 	end
@@ -200,6 +221,9 @@ end
 local function think(clock: number)
 	local hole = Balls.hole
 	if not hole or #bots == 0 or Match.phase() ~= "Play" then
+		return
+	end
+	if not begun and Balls.seconds(hole) < POLITE then
 		return
 	end
 	local deadline = os.clock() + budget
@@ -254,22 +278,42 @@ function Bots.init()
 			nextArrival = os.clock() + FIRST_ARRIVAL
 		end
 	end)
+	Balls.struck:connect(function(racer: Racer)
+		begun = begun or racer.player ~= nil
+	end)
+	Match.holeStarted:connect(function()
+		begun = false
+	end)
 	-- They stay for the scores. After the last hole they also stay for the podium.
 	Match.holeEnded:connect(function(number: number)
 		if number < #Match.setup().holes then
 			task.wait(FAREWELL)
-			if Bots.wanted() == 0 and Match.phase() ~= "Play" then
-				sendAway()
+			if Match.phase() ~= "Play" then
+				sendAway(#bots - Bots.wanted())
+			end
+		end
+	end)
+	Match.matchEnded:connect(function(results: { Match.Result })
+		if Racers.people() == 1 then
+			for _, result in results do
+				if result.racer.player and #bots > 0 then
+					lostAlone[result.racer.userId] = if result.place > 1 then true else nil
+				end
 			end
 		end
 	end)
 	Match.matchStarted:connect(function()
-		if Bots.wanted() == 0 then
-			sendAway()
-		elseif bots[1] then
-			-- A new face for the new match.
+		sendAway(#bots - Bots.wanted())
+		if bots[1] then
+			-- A new face for the new match, and nobody who has become too strong.
 			rested = bots[1].personality
 			Racers.remove(bots[1].racer)
+			local limit = strongest()
+			for _, bot in table.clone(bots) do
+				if bot.personality.skill.effort > limit then
+					Racers.remove(bot.racer)
+				end
+			end
 		end
 	end)
 	Match.finished:connect(onFinished)

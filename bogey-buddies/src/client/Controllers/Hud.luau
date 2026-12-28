@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local UI = script.Parent.Parent.UI
 local Actions = require(UI.Hud.Actions)
 local Announcer = require(UI.Hud.Announcer)
+local BallSim = require(ReplicatedStorage.Shared.Physics.BallSim)
 local Camera = require(script.Parent.Camera)
 local Device = require(script.Parent.Parent.Device)
 local Feed = require(UI.Hud.Feed)
@@ -42,7 +43,6 @@ local AIMING = 0.35 -- how much of the screen's furniture is left while the play
 local INTRO_WINDOW = 8 -- seconds after the start of a hole in which it is still introduced
 local REACT_PAUSE = 1
 local LONG_HOLE = 3 -- strokes over par from which on the result is not named any more
-local HOLD_SECONDS = 0.5 -- keys that change the ball or the hole want to be held
 
 local screen: Kit.Screen
 local strip: Strip.Strip
@@ -56,7 +56,6 @@ local stale = true -- something changed that the screen shows
 local flying = false -- the camera flies over the hole
 local lastStatus: string? = nil
 local lastReaction = 0
-local holding: { [Enum.KeyCode]: thread } = {}
 
 -- What the player does ---------------------------------------------------------
 
@@ -97,22 +96,38 @@ local function alone(): boolean
 	return State.get("Phase") == "Play" and State.mine("Status") == "Playing" and State.alone()
 end
 
--- A short press only explains itself, so that a wrong key never costs anything.
-local function hold(key: Enum.KeyCode, action: (() -> ())?)
-	holding[key] = task.delay(HOLD_SECONDS, function()
-		holding[key] = nil
-		if action then
-			action()
-		end
-	end)
+local function restart()
+	if alone() then
+		State.act("Restart")
+	end
+end
+
+local function skip()
+	if alone() then
+		State.act("Skip")
+	end
+end
+
+-- The keys that do the same as a button that wants to be held.
+local function buttonOf(key: Enum.KeyCode): Kit.Button?
+	if key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonX then
+		return actions.putBack
+	elseif key == Enum.KeyCode.T or key == Enum.KeyCode.DPadLeft then
+		return actions.restart
+	elseif key == Enum.KeyCode.N or key == Enum.KeyCode.DPadRight then
+		return actions.skip
+	end
+	return nil
+end
+
+local function tooShort()
+	Toasts.show("Hold it a little longer", "hand", "info")
 end
 
 local function letGo(key: Enum.KeyCode)
-	local waiting = holding[key]
-	if waiting then
-		holding[key] = nil
-		task.cancel(waiting)
-		Toasts.show("Hold it a little longer", "hand", "info")
+	local button = buttonOf(key)
+	if button then
+		button.release()
 	end
 end
 
@@ -123,24 +138,16 @@ local function onKey(key: Enum.KeyCode)
 	elseif phase == "Play" or phase == "HoleResult" then
 		if key == Enum.KeyCode.G or key == Enum.KeyCode.DPadUp then
 			actions.toggleReactions()
-		elseif key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonR2 then
-			useItem()
-		elseif key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonX then
+		elseif key == Enum.KeyCode.ButtonR2 or (key == Enum.KeyCode.E and Camera.mode ~= "Free") then
+			useItem() -- in the free view E flies up
+		elseif buttonOf(key) == actions.putBack then
 			-- The ball itself is put back by Controls.
 			if State.mine("Status") == "Playing" and (State.mine("Strokes") or 0) > 0 then
-				hold(key)
+				actions.putBack.press(true)
 			end
-		elseif key == Enum.KeyCode.T or key == Enum.KeyCode.DPadLeft then
+		elseif buttonOf(key) then
 			if alone() then
-				hold(key, function()
-					State.act("Restart")
-				end)
-			end
-		elseif key == Enum.KeyCode.N or key == Enum.KeyCode.DPadRight then
-			if alone() then
-				hold(key, function()
-					State.act("Skip")
-				end)
+				(buttonOf(key) :: Kit.Button).press()
 			end
 		elseif key.Value >= Enum.KeyCode.One.Value then
 			local kind = actions.reactions[key.Value - Enum.KeyCode.One.Value + 1]
@@ -152,6 +159,11 @@ local function onKey(key: Enum.KeyCode)
 end
 
 -- What the screen shows ----------------------------------------------------------
+
+-- In Party the last hole counts double.
+local function isGolden(): boolean
+	return Rules.golden(Racer.mode(), State.get("HoleNumber") or 1, State.get("HoleCount") or 9)
+end
 
 local function refresh()
 	local phase = State.get("Phase")
@@ -201,7 +213,7 @@ end
 
 local function introduce(hole: Holes.Hole)
 	local number = State.get("HoleNumber") or 1
-	strip.setHole(number, hole.doc.name, hole.doc.par)
+	strip.setHole(number, hole.doc.name, hole.doc.par, isGolden())
 	Kit.setAccent(Color3.fromHex(hole.course.accent))
 	if State.get("Phase") == "Play" and State.now() - hole.epoch < INTRO_WINDOW then
 		-- Something to aim for, unless somebody is still busy with the basics.
@@ -212,6 +224,7 @@ local function introduce(hole: Holes.Hole)
 			par = hole.doc.par,
 			hint = hole.doc.hint,
 			bold = if bold then Mastery.target(hole.doc) else nil,
+			golden = isGolden(),
 			low = Camera.mode == "Fly",
 		})
 	end
@@ -232,6 +245,7 @@ end
 local ENDINGS: { [string]: { string } } = {
 	Limit = { "Good try!", "No strokes left. The next hole is yours!" },
 	TimeUp = { "Good try!", "Time is up. The next hole is yours!" },
+	Cut = { "On we go!", "The host starts the next hole." },
 	Skipped = { "Skipped", "On to the next hole!" },
 }
 
@@ -241,7 +255,7 @@ local function showResult(record: State.Record, status: string)
 	if not hole then
 		return
 	elseif status ~= "Holed" then
-		local ending = ENDINGS[status]
+		local ending = ENDINGS[status] or ENDINGS.TimeUp
 		announcer.result({ title = ending[1], text = ending[2], mood = "fine" })
 		return
 	end
@@ -254,6 +268,8 @@ local function showResult(record: State.Record, status: string)
 		if score then
 			text = `{Rules.format(mode, score.score)} seconds · {Racer.strokes(strokes)}`
 		end
+	elseif isGolden() then
+		text = `{Racer.strokes(strokes)} · counts double`
 	end
 	announcer.result({
 		-- "Six over" helps nobody. The ball is in, that is what counts.
@@ -320,6 +336,53 @@ local function onReward(payload: any)
 	end
 end
 
+local countsUp = false -- the clock shows how much the player has needed
+
+-- What the clock says: how much time is left, or, where seconds are the score and nothing ends the hole, how much the
+-- player has needed. It stops with the ball in the cup, a moment before the server has said so.
+local function showClock()
+	local left = if State.get("Phase") == "Play" then State.timeLeft() else nil
+	if left then
+		countsUp = false
+		strip.setClock(math.ceil(left), if PreviewLevel.current == "big" then "quiet" else "normal")
+		return
+	end
+	local hole, me = Holes.current, State.me()
+	local since = me and me:GetAttribute("Since")
+	if
+		hole
+		and me
+		and since
+		and me:GetAttribute("Status") == "Playing"
+		and Racer.mode().scoring == "Time"
+	then
+		local track = hole.sim.tracks[State.idOf(me)]
+		if not (track and track.ball and track.ball.state == BallSim.SUNK) then
+			countsUp = true
+			strip.setClock(math.floor(math.max(State.now() - since, 0)), "up")
+		end
+	elseif not countsUp then
+		strip.setClock(nil)
+	end
+end
+
+-- Most people have finished, and the server has shortened the clock for the others.
+local function explainHurry(hurried: boolean?)
+	if not hurried or State.mine("Status") ~= "Playing" then
+		return
+	end
+	strip.popClock()
+	Toasts.show(function(): string?
+		local left = State.timeLeft()
+		-- Somebody who was aiming reads it later, with the number that is right then.
+		return if left
+				and left > 5
+				and State.mine("Status") == "Playing"
+			then `The others are in: {math.ceil(left)} seconds!`
+			else nil
+	end, "clock", "info")
+end
+
 local function everyFrame()
 	local controls = others("Controls")
 	local aiming = controls ~= nil and controls.aiming == true
@@ -335,8 +398,7 @@ local function everyFrame()
 		Kit.fade(strip.pill, seen)
 		Kit.fade(strip.menu.gui, seen)
 	end
-	local left = if State.get("Phase") == "Play" then State.timeLeft() else nil
-	strip.setClock(if left then math.ceil(left) else nil, PreviewLevel.current == "big")
+	showClock()
 	if stale then
 		stale = false
 		refresh()
@@ -387,13 +449,10 @@ function Hud.start()
 			Camera.free()
 		end,
 		react = react,
-		restart = function()
-			State.act("Restart")
-		end,
-		skip = function()
-			State.act("Skip")
-		end,
+		restart = restart,
+		skip = skip,
 		useItem = useItem,
+		tooShort = tooShort,
 	})
 
 	local function touch()
@@ -416,6 +475,7 @@ function Hud.start()
 	end
 	Store.changed:connect(showNews)
 	showNews()
+	State.watch("Hurried", explainHurry)
 	State.watch("Phase", function(phase)
 		stale = true
 		if phase == "Podium" then
@@ -430,7 +490,7 @@ function Hud.start()
 	end)
 	-- The camera has to decide first whether it flies over the hole.
 	Holes.opened:connect(function(hole)
-		stale = true
+		stale, countsUp = true, false
 		task.defer(introduce, hole)
 	end)
 	if Holes.current then
