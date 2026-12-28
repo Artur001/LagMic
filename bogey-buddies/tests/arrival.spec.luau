@@ -859,7 +859,7 @@ test("with less motion nothing hops", function()
 	local game = Game.launch({ seed = 7 })
 	local ana = game:join("Ana", { loadTime = 3, reducedMotion = true })
 	game:run(0.5)
-	local letter = screen(ana).Sheet.Stage.Bogey.B.Front
+	local letter = screen(ana).Sheet.Stage.BOGEY.B.Front
 	local before = letter.AbsolutePosition
 	game:run(0.4)
 	equal(letter.AbsolutePosition, before)
