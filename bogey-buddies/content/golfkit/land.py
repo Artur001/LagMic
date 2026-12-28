@@ -69,8 +69,6 @@ class Style:
     sea: bool = False
 
 
-CORK = ("C99A62", "Cork")
-
 STYLES = {
     "meadow": Style(
         cover="turf",
@@ -79,10 +77,10 @@ STYLES = {
         ground=("Grass", "LeafyGrass"),
         layers=(
             Layer(0.5, 0.35, "painted", "F4EBD9", ("F4EBD9", "SmoothPlastic"), 0.0),
-            Layer(3.6, 0.6, "dirt", "F3E2CB", ("C08E58", "Cork"), 0.35),
+            Layer(3.6, 0.6, "dirt", "F3E2CB", ("C08E58", "Cardboard"), 0.35),
             Layer(0.6, 1.0, "painted", "E4572E", ("E4572E", "SmoothPlastic"), 0.1),
-            Layer(4.0, 2.6, "dirt", "D9BFA2", ("A97948", "Cork"), 0.9),
-            Layer(3.2, 6.5, "dirt", "BFA189", ("8F643C", "Cork"), 1.2),
+            Layer(4.0, 2.6, "dirt", "D9BFA2", ("A97948", "Cardboard"), 0.9),
+            Layer(3.2, 6.5, "dirt", "BFA189", ("8F643C", "Cardboard"), 1.2),
         ),
     ),
     "snow": Style(

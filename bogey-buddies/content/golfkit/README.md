@@ -2,8 +2,9 @@
 
 A hole is a Python function. It draws lanes, puts land under them and scenery on the land; the kit turns that into the
 collision the physics uses, sculpted meshes, a version made of plain Roblox parts, terrain, a camera flight and a place for
-the spectators. This page is all you need to start. Two more pages have the details when you want them:
+the spectators. This page is all you need to start. Three more pages have the details when you want them:
 
+- [README_decks.md](README_decks.md): lanes, rails and tracks in depth, with speeds and distances that were measured.
 - [PROPS_gadgets.md](PROPS_gadgets.md): boosters, bumpers, windmills, gates, cannons, portals ... with measured numbers.
 - [PROPS.md](PROPS.md): the shared scenery, and how to make your own props.
 

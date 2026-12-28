@@ -43,12 +43,21 @@ local sphere = Instance.new("SpecialMesh")
 sphere.MeshType = Enum.MeshType.Sphere
 sphere.Parent = ellipsoid
 
+-- A name that this version of Roblox does not know must not cost a whole hole.
+local function materialCalled(name: string?): Enum.Material
+	local material = Enum.Material:FromName(name or "SmoothPlastic")
+	if not material then
+		warn(`there is no material called {name}`)
+	end
+	return material or Enum.Material.SmoothPlastic
+end
+
 function PieceBuilder.paints(rows: { { any } }?): { Paint }
 	local paints = {}
 	for index, row in rows or {} do
 		paints[index] = {
 			color = Values.color(row[1]),
-			material = (Enum.Material :: any)[row[2] or "SmoothPlastic"],
+			material = materialCalled(row[2]),
 			transparency = row[3] or 0,
 			reflectance = row[4] or 0,
 		}

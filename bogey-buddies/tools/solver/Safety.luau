@@ -28,6 +28,7 @@ local MANY_KICKS = 30
 -- The walk along the rails: a slow ball every SLOW_SPACING studs, a full-power shot every FAST_SPACING.
 local SLOW_SPACING, SLOW_POWER = 0.3, Sight.powerFor(8)
 local SLOW_TURNS = { 0, -45, 45 }
+local SLOW_REACH = 6
 local FAST_SPACING = 1
 local FAST_TURNS = { 0, -50, 50 }
 -- Openings up to this wide are mistakes, up to this wide they are suspicious, wider ones are meant to be there.
@@ -99,11 +100,14 @@ local function randomShots(check, count)
 	check.shots = count
 end
 
+-- Whether a slow ball leaves the course right here. (One that rolls on, into a looping for example, and is lost
+-- somewhere else says nothing about this rail.)
 local function rollsOff(check, point)
 	local start = BallSim.newBall(point.start)
 	local out = Caddie.heading(Vector3.zero, point.out)
 	for _, turn in SLOW_TURNS do
-		if Flight.play(check.still, start, out + math.rad(turn), SLOW_POWER, 0).outcome == Flight.LOST then
+		local flight = Flight.play(check.still, start, out + math.rad(turn), SLOW_POWER, 0)
+		if flight.outcome == Flight.LOST and (flight.last - start.pos).Magnitude < SLOW_REACH then
 			return true
 		end
 	end

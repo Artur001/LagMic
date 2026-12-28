@@ -23,7 +23,8 @@ local function party(options, people)
 		local course = env.require(env.game:GetService("ReplicatedStorage").Content.Courses.clover)
 		course.holes[1] = `clover_{options.hole or 7}`
 	end)
-	game:service("Match").house.holes = options.holes or 9
+	local house = game:service("Match").house
+	house.holes, house.strokeLimit = options.holes or 9, options.strokes
 	local list = {}
 	for i = 1, people do
 		list[i] = game:join(NAMES[i], { latency = 0.02 + 0.03 * (i % 4), fps = options.fps })
@@ -338,6 +339,27 @@ test("an item box is picked up, comes back, and refuses full pockets", function(
 	check(record:GetAttribute("Item") ~= "", "nothing in the pocket")
 	game:run(6.5)
 	equal(box:GetAttribute("Open"), true, "the box never comes back")
+	game:finish()
+end)
+
+test("a shot counts although an item touches the ball in the same moment", function()
+	local game, ana = party({ seed = 12, strokes = 30 }, 2)
+	firstHits(game)
+	local racer = racerOf(game, ana)
+	for number = 1, 12 do
+		check(
+			ana:shoot(if number % 2 == 0 then FORWARD else Vector3.new(0, 0, 1), 0.1),
+			`shot {number}: cannot shoot`
+		)
+		-- The shot arrives at some point during these frames.
+		for _ = 1, 6 do
+			game:run(0.011 + number * 0.001)
+			game:service("Balls").act(racer, "Set", { field = "bubble", value = 1 })
+		end
+		settle(game)
+		equal(ana:mine("Strokes"), 1 + number, "strokes")
+	end
+	agree(game)
 	game:finish()
 end)
 

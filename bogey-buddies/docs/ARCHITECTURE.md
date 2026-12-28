@@ -52,7 +52,14 @@ Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
 | `HoleEpoch`, `Slot`, `Collisions`, `StrokeLimit` | tick 0; which of the two building sites (`Content.origin(slot)`); balls bump; strokes allowed |
 | `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards |
 | `Voting`, `Winner` | podium: vote or host's choice; winning card, 0 while open |
-| `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers |
+| `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers. The code may follow a moment after the host |
+| `HouseHoles`, `HouseClock`, `HouseStrokes`, `HouseBumps`, `HouseBots`, `HouseVoting`, `HouseFriends` | private rooms only, what the host has set: 3, 9 or 18 holes; clock 0 (off), 1 or 2 times the usual; `"mode"` or 6 to 20 strokes; `"mode"`, true or false for collisions; bots; vote instead of host's choice; friends of players may come in without the code |
+| `NextCourse`, `NextMode` | private rooms only: what the host picked for the next match, `""` = nothing yet |
+
+### `ReplicatedStorage.Match.Field`
+
+What lies on the lane in Party mode. Its attribute `Serial` is the `HoleSerial` it belongs to. Children have `Kind` (`"Box"` or `"Goo"`) and `Pos`
+in the hole's own space; a box also has `Open`, goo has `Up` and `By` (whose it is).
 
 ### `ReplicatedStorage.Match.Racers`
 
@@ -95,6 +102,8 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `React` | kind: see Reactions | Gallery |
 | `UseItem` | yaw (0..65535) | Items |
 | `Settings` | table of changed settings | Data |
+| `CancelTrip` | stop waiting for a place in a friend's game | Friends |
+| `Friend` | userId, whether they are friends: a client noticed a change | Friends |
 
 | Request | Arguments → result | Handled by |
 |---|---|---|
@@ -102,10 +111,11 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Equip` | kind, id or `""` → nil | Data |
 | `ClaimMission` | mission number → coins | Rewards |
 | `Board` | name, course? → `{ rows = { { userId, name, value, place } }, me = { value, place? }?, course? }`. Names: `Wins`, `Aces`, `Coins`, `WinsWeek`, `AcesWeek`, `CoinsWeek`, `Friends` (best rounds of friends on a course). `me.place` is missing below place 50 | Boards |
-| `CreateRoom` | nil → nil (then teleports) | Rooms |
+| `CreateRoom` | `{ course, mode }?` → nil (then teleports) | Rooms |
 | `JoinRoom` | code → nil (then teleports) | Rooms |
 | `JoinFriend` | userId → nil (then teleports) | Friends |
-| `House` | table of changed room settings (host only) → nil | Rooms |
+| `LeaveRoom` | nil → nil (then teleports to an open game) | Rooms |
+| `House` | table of changed room settings, `{ holes, clock, strokes, bumps, bots, voting, friends }` (host only) → nil | Rooms |
 | `Host` | command, argument (host only): `"Next"` course mode, `"SkipHole"`, `"EndMatch"`, `"Kick"` userId | Rooms |
 
 | Notify | Payload |
@@ -113,7 +123,9 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Profile` | the player's saved data as a client may see it (type `Profile` in `Shared/Profile`), after loading and after every change |
 | `Reward` | `{ coins, reasons = { { text, coins } }, level?, medal?, unlocked? }`, `unlocked` is a list of catalog keys |
 | `React` | `{ id, kind }` |
-| `Item` | `{ item, by, target?, pos? }` |
+| `Item` | `{ item, by, target?, pos?, yaw? }`: somebody used an item from `Shared/Items`; `"box"` = picked one up, `"stuck"` = rolled into goo |
+| `Trip` | `{ state = "going" | "waiting" | "over", text }`: on the way to another server |
+| `RoomInvite` | `{ code, name, userId }`: a friend in this server opened a room |
 | `Toast` | `{ text, icon?, tone = "good" | "bad" | "info" }` |
 
 ## Server
@@ -127,10 +139,10 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Data` | saved progress, shop | `get(player)`, `isLoaded(player)`, `saves()` (false: nothing is kept today), `change(player, function(profile) end)` (may run twice, so it must only change the profile), `earn(player, coins)`; signal `loaded(player, profile)` |
 | `Rewards` | coins, medals, missions | – |
 | `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |
-| `Friends` | who knows whom, joining friends | `friendsHere(player)` |
-| `Rooms` | private rooms and their host | – |
-| `Bots` | practice opponents | – |
-| `Items` | party items and item boxes | – |
+| `Friends` | who knows whom, joining friends | `friendsHere(player)`, `friendsOf(player)`, `together(a, b)`, `order(racers)` puts friends next to each other; signal `changed` |
+| `Rooms` | private rooms and their host | `isPrivate()` |
+| `Bots` | practice opponents | `wanted()`; rooms switch them with `Match.house.bots` |
+| `Items` | party items and item boxes | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)` |
 | `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | – |
 
 ## Client
@@ -149,6 +161,8 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Sounds`, `Music` | what we hear | `Sounds.play(name, options)` |
 | `Effects` | particles, flashes, celebrations | `Effects.play(name, position, options)` |
 | `Weather` | the air of a course: pollen, snow, fireflies, effect markers of the scenery | – |
+| `Social` | friends, invites, rooms | `friends()`, `isFriend(userId)`, `canInvite()`, `invite(userId?)`, `addFriend(player)`, `trip`, `cancelTrip()`; signal `changed` |
+| `Items` | what lies on the lane and what items look like | – |
 | `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)`, `Menu.toggle()`; the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
 | `Clubhouse` | the podium scene and walking around | – |
 

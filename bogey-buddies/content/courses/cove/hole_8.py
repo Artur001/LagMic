@@ -23,8 +23,8 @@ def slippery_when_wet(h):
     green.circle(1.5, -88, 9.5)
     green.rect(1.5, -80, 12, 8)
     green.open(outline.rect(1.5, -76, 5.6, 2))
-    green.cup(0, -90, dish=0.4)
-    green.lane(walk.end()).to((3, 0, -86))
+    green.cup(0, -90)
+    green.lane(walk.end(), width=8).straight(4)
     gadgets.raft(h, (0, 0, -19.2, 0, 0, 0), (0, 0, -30.2, 0, 0, 0), period=8)
     gadgets.raft(h, (1.5, 0, -62.8, 0, 0, 0), (1.5, 0, -72.8, 0, 0, 0), period=8, phase=0.5)
     h.path = [(0, 0, -3), (0, 0, -20), (0, 0, -36), (-3, 0, -44), (0, 0, -54), (1.5, 0, -62), (1.5, 0, -80), (0, 0, -90)]

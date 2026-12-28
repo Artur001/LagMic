@@ -1,0 +1,43 @@
+"""What moves in Frosty Hollow: skaters, snowballs and organ pipes. `at` is a frame on the floor whose front is the way
+the ball travels, as for the gadgets of the kit."""
+
+from golfkit import frames
+
+UPRIGHT = (0, 0, 90)
+
+
+def spot(at, offset=(0, 0, 0), rot=(0, 0, 0)):
+    """The frame of something given relative to `at`."""
+    return frames.to_frame(frames.to_matrix(tuple(at)) @ frames.to_matrix((*offset, *rot)))
+
+
+def way(at, direction):
+    return frames.to_matrix(tuple(at))[:3, :3] @ direction
+
+
+def skater(h, at, kind="skater_a", travel=12.0, period=7.0, phase=0.0):
+    """A wind-up skater who glides to and fro across the ice, `travel` studs in all."""
+    rest = spot(at, (-travel / 2, 0, 0))
+    glide = h.mover("Slide", rest[:3], way(at, (travel, 0, 0)), period, phase=phase % 1, dwell=0.1)
+    h.solid("Cylinder", "Wood", spot(rest, (0, 1.3, 0), UPRIGHT), (2.6, 3.2, 3.2), mover=glide)
+    return glide, rest
+
+
+SNOWBALL = 1.7
+
+
+def snowball(h, at, period=5.0, phase=0.0, before=26.0, after=24.0, fall=0.08):
+    """A big snowball that rolls down from the left, crosses the lane at `at` and vanishes in the snow on the right."""
+    travel = (before + after, -fall * (before + after), 0)
+    top = spot(at, (-before, SNOWBALL + 0.35 + fall * before, 0))
+    roll = h.mover("Flow", top[:3], way(at, travel), period, phase=phase % 1)
+    h.solid("Ball", "Rough", top, (2 * SNOWBALL,) * 3, mover=roll)
+    return roll, top
+
+
+def organ_row(h, at, width=6.4, side=0.0, period=6.0, phase=0.0):
+    """Ice pipes that rise out of the lane and sink again. They stand up for half of the time and leave a gap beside them."""
+    lift = h.mover("Slide", at[:3], (0, 4.2, 0), period, phase=phase % 1, dwell=0.3)
+    h.solid("Cylinder", "Ice", spot(at, (side, -1.9 - 0.9, 0)), (width, 1.8, 1.8), mover=lift)
+    h.solid("Box", "Ice", spot(at, (side, -1.9 - 2.8, 0)), (width, 3.8, 1.8), mover=lift)
+    return lift

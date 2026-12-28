@@ -10,7 +10,7 @@ from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
 from . import outline
-from .deckplan import JOINT, OPEN
+from .deckplan import OPEN
 from .lines import directions, heading_of
 
 CELL = 1.0  # studs between the points that are tried as stepping stones
@@ -146,7 +146,7 @@ def _connect_drops(stones, points, owner, deck, numbers):
     edges = []
     for ring, kinds in zip(plan.rings, plan.kinds):
         for i, kind in enumerate(kinds):
-            if kind in (OPEN, JOINT):
+            if kind == OPEN:
                 edges.append((ring[i], ring[(i + 1) % len(ring)]))
     flat = points[:, [0, 2]]
     others = np.flatnonzero(owner != owner[numbers[0]])

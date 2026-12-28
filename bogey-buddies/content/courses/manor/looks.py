@@ -1,0 +1,99 @@
+"""What all nine pages of the Manor share: moonlight, rails with bone knobs, the mirrors and the machines."""
+
+import math
+from dataclasses import replace
+
+from golfkit import forms, frames, gadgets
+from golfkit.course import tune
+from golfkit.parts import BALL, Paint, Part
+from golfkit.rails import STYLES, Ornament, tinted
+
+MINT, ORANGE, VIOLET = "9FFFD0", "FF8B3D", "B98CFF"
+MOSS = ("6FB38A", "80C49A")
+FLESH = ("E9A24C", "F2B35F")
+
+tune(
+    "manor",
+    tagline="The ghosts are more afraid than you",
+    Lighting={
+        "ClockTime": 0.6, "GeographicLatitude": 30, "Brightness": 3.1, "ExposureCompensation": 0.95,
+        "Ambient": "9A8CB4", "OutdoorAmbient": "B3A4CC", "ColorShift_Top": "2A2430", "ShadowSoftness": 0.3,
+    },
+    Atmosphere={"Density": 0.3, "Haze": 1.5, "Color": "9A86CC", "Decay": "5A4596"},
+    Bloom={"Intensity": 0.6, "Size": 26, "Threshold": 1.5},
+    ColorCorrection={"Brightness": 0.02, "Contrast": 0.1, "Saturation": 0.12, "TintColor": "FFF4EC"},
+    Sky={
+        "SkyboxFt": "sky_manor_ft", "SkyboxBk": "sky_manor_bk", "SkyboxLf": "sky_manor_lf", "SkyboxRt": "sky_manor_rt",
+        "SkyboxUp": "sky_manor_up", "SkyboxDn": "sky_manor_dn", "StarCount": 0, "SunAngularSize": 0, "MoonAngularSize": 0,
+    },
+    terrainColors={"LeafyGrass": "5E9A78", "Grass": "5F9670", "Ground": "8D7FB4", "Rock": "4A4078"},
+)  # fmt: skip
+
+
+def _knob():
+    """A bone knob: like the kit's own, with a tenth of its triangles, because a hole has fifty of them."""
+    balls = [forms.ball((0.29, 0.26, 0.27), detail=2) for _ in range(2)]
+    for ball, x in zip(balls, (-0.2, 0.2)):
+        ball.vertices[:, 0] += x
+        ball.vertices[:, 1] += 0.16
+    parts = [Part(BALL, (x, 0.16, 0, 0, 0, 0), (0.54, 0.5, 0.52), Paint("E9E2CF", "SmoothPlastic")) for x in (-0.2, 0.2)]
+    return Ornament([(tinted(ball, "E9E2CF"), None) for ball in balls], parts)
+
+
+STYLES["manor_stone"] = replace(STYLES["stone_bone"], ornament=_knob, beam=7.0)
+
+
+def floor(h, y=0.0, felt=MOSS, **more):
+    """A deck in the colours of the Manor."""
+    return h.deck(y=y, rails="manor_stone", felt=felt, **more)
+
+
+def spot(at, move=(0, 0, 0), turn=(0, 0, 0)):
+    """A place given relative to another frame."""
+    return frames.to_frame(frames.to_matrix(at) @ frames.to_matrix((*move, *turn)))
+
+
+def way_in(h, at, tint=MINT, sign=None):
+    """A mirror across the end of a lane; `at` is its place on the lane, looking the way the ball travels."""
+    h.place("haunt_mirror", spot(at, turn=(0, 180, 0)), tint=tint)
+    if sign:
+        h.place(sign, spot(at, (0, 7.9, 0.75), (0, 180, 0)))
+    return h.zone("Portal", spot(at, (0, 0.95, 0.7)), (4.3, 1.9, 2.0))
+
+
+def way_out(h, at, zone, tint=MINT, prop="haunt_mirror"):
+    """The twin mirror. The ball comes out of it along the front of `at`."""
+    if prop:
+        h.place(prop, at, tint=tint)
+    h.link(zone, h.zone("PortalExit", spot(at, (0, 0.56, -0.9)), (4.3, 1.8, 1.8)))
+
+
+def mirrors(h, entry, exit, tint=MINT, sign=None):
+    way_out(h, exit, way_in(h, entry, tint, sign), tint)
+
+
+def swinging(h, at, arm, period=5.0, angle=17.0, phase=0.0, axle=10.2):
+    """A prop that hangs from an axle 10.2 studs above the lane and swings across it."""
+    base = frames.to_matrix(at)
+    pivot = frames.apply(base, [(0, axle, 0)])[0]
+    swing = h.mover("Swing", pivot, tuple(base[:3, 2]), period, amount=math.radians(angle), phase=phase)
+    h.place(arm, at, mover=swing)
+
+
+def ghost_gate(h, at, period=5.0, phase=0.0, open_share=0.58):
+    """A bedsheet ghost who blocks the lane, loses his nerve and floats up."""
+    clear, rise = gadgets._GATE_CLEAR, gadgets.GATE_RISE
+    blocked = math.acos(1 - 2 * clear / rise) / math.pi
+    dwell = (1 - blocked - open_share) / (0.5 - blocked)
+    slide = h.mover("Slide", at[:3], (0, rise, 0), period, phase=phase % 1, dwell=dwell)
+    h.place("haunt_gate", at)
+    h.place("haunt_gate_ghost", at, mover=slide)
+
+
+def page_turn(h, at, period=6.0, phase=0.0, lift=26.0):
+    """A page of the giant book that turns up and down like a drawbridge; 6 wide and 8 long, hinged at `at`."""
+    half = lift / 2
+    base = frames.to_matrix(at)
+    swing = h.mover("Swing", at[:3], tuple(base[:3, 0]), period, amount=math.radians(half), phase=phase % 1)
+    h.place("haunt_page_rings", at)
+    h.place("haunt_page_turn", spot(at, turn=(half, 0, 0)), mover=swing)

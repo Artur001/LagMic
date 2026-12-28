@@ -27,6 +27,8 @@ Good to know:
   in **File > Experience Settings > Basic Info** and tick all of them.
 - To see saved coins and levels in Studio too, turn on **File > Experience Settings > Security > Enable Studio Access to API Services**.
   In the published game saving works without that.
+- Private rooms and joining friends only work in the published game, not in Studio. To look at the room menus in Studio, select
+  **Workspace**, add an attribute called `PrivateRoom` (boolean) and tick it. Untick it before you publish.
 - A friend cannot join? Most of the time their age check is missing. Then: are they on the early testers list? Do they use the app?
   Friends in a very different age group must be your *Trusted Friends*.
 

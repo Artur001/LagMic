@@ -1,0 +1,1 @@
+{"format":1,"name":"bay_cork","size":[1.5,1.3,1.3],"paints":[["C79A63","SmoothPlastic"],["FFCA3A","SmoothPlastic"]],"movers":[],"pieces":[{"name":"body","look":"painted","mesh":"bay_cork_body","parts":[["C",0,0.25,0,0,0,0,1.5,1.1,1.1,1],["C",0.2,0.25,0,0,0,0,0.2,1.2,1.2,2]]}],"lights":[],"effects":[],"sounds":[]}

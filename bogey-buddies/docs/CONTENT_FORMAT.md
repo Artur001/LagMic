@@ -49,7 +49,7 @@ The game decides piece by piece, so a failed upload never leaves a hole in the s
   "gallery": [x, y, z, rx, ry, rz, width, depth],// platform where avatars stand; floor centre, front (−Z) faces the hole
   "flyover": [[ex, ey, ez, tx, ty, tz], ...],    // 3 to 6 camera eye/target pairs, cup first, behind the tee last
   "art": { "paints": [], "movers": [], "pieces": [], "props": [], "lights": [], "effects": [], "sounds": [] },
-  "solver": { "best": 1, "ace": true, "average": 2.3 }  // opt., written by the solver
+  "solver": { }                                  // opt., what the solver found out, see below
 }
 ```
 
@@ -91,6 +91,20 @@ in its rest position.
 that zone's front), `PortalExit`, `Cannon` (fires along its own front with speed `power`, or from the exit `link`), `Magnet`,
 `Gravity` (multiplier `power`).
 
+### solver
+
+```jsonc
+{
+  "best": 2,                                     // fewest strokes that a careful player needs
+  "ace": false,                                  // whether a fair hole in one exists (one that forgives small mistakes)
+  "average": 2.3,                                // strokes of a casual player
+  "lines": [[352.1, 0.47], ...]                  // good first shots: heading in degrees (0 = -Z, clockwise from above), power 0 to 1
+}
+```
+
+Written by `tools/solve.luau --write`. Bots use the lines. Building a hole again keeps the block as long as nothing the
+ball can touch has changed; otherwise run the solver again.
+
 ### terrain
 
 A height map with one column every 4 studs. It becomes Roblox terrain, and a ball that lands on it is out of bounds.
@@ -125,6 +139,9 @@ A **piece** is one mesh, or the parts that stand in for it.
   "parts": [["B", x, y, z, rx, ry, rz, sx, sy, sz, paint], ...]   // may be empty: then the piece exists as a mesh only
 }
 ```
+
+Pieces whose name starts with `land` are the sculpted ground of the diorama. Their `parts` are empty, because Roblox terrain
+stands in for them; with the art imported the mesh replaces the terrain.
 
 Part shapes: `B` block, `W` wedge, `C` cylinder (axis along its X), `S` ball or ellipsoid, `K` corner wedge. Positions are relative to
 `at`. `paint` points into `paints`: `["RRGGBB", "RobloxMaterial", transparency, reflectance]`, the last two *opt.*

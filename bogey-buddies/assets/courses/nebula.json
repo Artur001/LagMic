@@ -26,11 +26,11 @@
 		"Lighting": {
 			"ClockTime": 0,
 			"GeographicLatitude": -18,
-			"Brightness": 2.2,
-			"ExposureCompensation": 0.7,
-			"Ambient": "8480AC",
-			"OutdoorAmbient": "908CB8",
-			"ColorShift_Top": "1A0A30",
+			"Brightness": 2.6,
+			"ExposureCompensation": 0.85,
+			"Ambient": "A8A4C4",
+			"OutdoorAmbient": "B8B4D4",
+			"ColorShift_Top": "2A1838",
 			"ColorShift_Bottom": "001A24",
 			"EnvironmentDiffuseScale": 0.3,
 			"EnvironmentSpecularScale": 1,
@@ -50,15 +50,15 @@
 			"Density": 0
 		},
 		"Bloom": {
-			"Intensity": 1.1,
-			"Size": 34,
-			"Threshold": 1.05
+			"Intensity": 0.8,
+			"Size": 28,
+			"Threshold": 1.3
 		},
 		"ColorCorrection": {
 			"Brightness": 0,
-			"Contrast": 0.1,
-			"Saturation": 0.06,
-			"TintColor": "F4F0FF"
+			"Contrast": 0.08,
+			"Saturation": 0.0,
+			"TintColor": "FFF8FF"
 		},
 		"SunRays": {
 			"Intensity": 0,
@@ -67,7 +67,13 @@
 		"Sky": {
 			"StarCount": 5000,
 			"SunAngularSize": 0,
-			"MoonAngularSize": 0
+			"MoonAngularSize": 0,
+			"SkyboxFt": "sky_nebula_ft",
+			"SkyboxBk": "sky_nebula_bk",
+			"SkyboxLf": "sky_nebula_lf",
+			"SkyboxRt": "sky_nebula_rt",
+			"SkyboxUp": "sky_nebula_up",
+			"SkyboxDn": "sky_nebula_dn"
 		},
 		"Terrain": {
 			"WaterColor": "7828A0",
@@ -85,9 +91,9 @@
 		}
 	},
 	"terrainColors": {
-		"Slate": "9C92D6",
-		"Rock": "453C80",
+		"Slate": "B7AEDC",
+		"Rock": "5B4C96",
 		"Sand": "7A6CBC",
-		"Basalt": "2C3168"
+		"Basalt": "6E64A8"
 	}
 }

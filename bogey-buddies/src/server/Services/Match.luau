@@ -600,23 +600,29 @@ function Match.init()
 end
 
 function Match.start()
-	local card: Card = { course = Config.FIRST_COURSE, mode = Config.FIRST_MODE }
+	local following: Card? = nil
 	while true do
 		while Racers.people() == 0 do
 			task.wait(0.1)
 		end
+		-- In a private room the host may have picked the first course already.
+		local card = following or Match.chosen or { course = Config.FIRST_COURSE, mode = Config.FIRST_MODE }
+		if not following then
+			Match.chosen = nil
+		end
+		following = nil
 		-- Whatever goes wrong on one course, the evening goes on with another one.
 		local ok, problem = xpcall(function(): any
 			playMatch(card)
 			if Racers.people() > 0 then
-				card = podium()
+				following = podium()
 			end
 			return nil
 		end, debug.traceback)
 		if not ok then
 			warn(`[Match] {setup.course} hole {number} was given up: {problem}`)
 			task.wait(2)
-			card = deal()[1]
+			following = deal()[1]
 		end
 	end
 end

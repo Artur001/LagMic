@@ -1,3 +1,7 @@
+# Lanes, rails and tracks in depth
+
+The start is in [README.md](README.md). The numbers here were measured with the physics of the game.
+
 ## Decks and lanes
 
 A deck is one floor: lanes and greens that touch become one piece, with one body and one rail around it. Things at another

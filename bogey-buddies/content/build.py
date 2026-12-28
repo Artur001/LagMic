@@ -22,7 +22,6 @@ import json
 import multiprocessing
 import os
 import pickle
-import shutil
 import sys
 import time
 import traceback
@@ -207,8 +206,14 @@ def write_art(files):
 def _borrow_core(folder):
     """The lab uses the art of the props that the game has."""
     source = ASSETS / "art"
+    index = folder / "index.json"
     if (source / "index.json").exists():
-        shutil.copy(source / "index.json", folder / "index.json")
+        merged = json.loads((source / "index.json").read_text())
+        if index.exists():
+            for part, own in json.loads(index.read_text()).items():
+                if isinstance(own, dict):
+                    merged[part] = {**own, **merged.get(part, {})}
+        index.write_text(json.dumps(merged, separators=(",", ":")) + "\n")
     for path in source.glob("*.glb"):
         if not (folder / path.name).exists():
             (folder / path.name).symlink_to(path)

@@ -15,7 +15,7 @@ def broadside(h):
     isle.circle(-20, -62, 7.5)
     isle.circle(14, -68, 9)
     isle.slope(-60, 7, outline.circle(16, -66, 8))
-    isle.cup(0, -80, dish=0.4)
+    isle.cup(0, -80)
     gadgets.cannon(h, ship.at(-12, -24, 10), target=(-20, 0, -61), angle=22)
     gadgets.cannon(h, ship.at(12, -24, 0), target=(15, 1, -66), angle=38)
     gadgets.gate(h, ship.at(0, -19), width=6)

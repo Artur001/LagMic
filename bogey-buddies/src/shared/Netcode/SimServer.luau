@@ -32,7 +32,7 @@ type Seat = {
 	sentState: number,
 	sentPos: Vector3,
 	state: number,
-	waiting: { Codec.Message }, -- shots from a clock slightly ahead of ours
+	waiting: { Codec.Message }, -- shots that can only be judged after the next tick
 	aim: Codec.Aim?,
 	aimClock: number,
 }
@@ -192,8 +192,8 @@ local function shoot(server: Server, seat: Seat, message: Codec.Message): boolea
 end
 
 --[[
-	A client's shot, already decoded. Returns "Hit" when it counts, "Wait" when it comes from a
-	clock ahead of ours and will be decided in a moment (see SimServer.step), "No" when it does not.
+	A client's shot, already decoded. Returns "Hit" when it counts, "No" when it does not, and "Wait" when it will be
+	decided in a moment (see SimServer.step): it comes from a clock ahead of ours, or the ball was touched just now.
 ]]
 function SimServer.shoot(server: Server, id: number, message: Codec.Message): "Hit" | "Wait" | "No"
 	local seat = server.seats[id]
@@ -201,7 +201,9 @@ function SimServer.shoot(server: Server, id: number, message: Codec.Message): "H
 		return "No"
 	end
 	local lead = message.clock - server.sim.clock
-	if lead > 0 and lead <= SimServer.MAX_LEAD then
+	-- Something that was done to the ball in this very moment (a party item) counts only from the next tick on.
+	local busy = lead <= 0 and seat.lastTick >= server.sim.clock
+	if busy or (lead > 0 and lead <= SimServer.MAX_LEAD) then
 		if #seat.waiting == 0 then
 			table.insert(seat.waiting, message)
 			return "Wait"
@@ -232,7 +234,7 @@ function SimServer.step(server: Server, clock: number): ({ Change }, { number })
 	for _, entry in sim.list do
 		local seat = server.seats[entry.id]
 		local message = seat.waiting[1]
-		if message and message.clock <= sim.clock then
+		if message and message.clock <= sim.clock and seat.lastTick < sim.clock then
 			table.remove(seat.waiting, 1)
 			if shoot(server, seat, message) then
 				table.insert(hits, entry.id)

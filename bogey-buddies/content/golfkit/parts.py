@@ -1,6 +1,10 @@
 """Roblox parts: the version of everything that works without any uploaded mesh."""
 
+import difflib
+import json
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 
 import numpy as np
 
@@ -9,12 +13,24 @@ from . import frames
 BLOCK, WEDGE, CYLINDER, BALL, CORNER = "B", "W", "C", "S", "K"
 
 
+@cache
+def materials():
+    """The names of Enum.Material, from the engine's own list."""
+    api = json.loads((Path(__file__).parents[2] / "sim/data/api.json").read_text())
+    return frozenset(name for name in api["enums"]["Material"] if isinstance(name, str))
+
+
 @dataclass
 class Paint:
     color: str  # "RRGGBB"
     material: str = "SmoothPlastic"  # Enum.Material name
     transparency: float = 0.0
     reflectance: float = 0.0
+
+    def __post_init__(self):
+        if self.material not in materials():
+            close = difflib.get_close_matches(self.material, materials(), 3) or sorted(materials())
+            raise ValueError(f'Roblox has no material "{self.material}"; there is {", ".join(close)}')
 
 
 @dataclass

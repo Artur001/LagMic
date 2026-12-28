@@ -290,7 +290,8 @@ test("a friend's game is full: wait, cancel, get in, or give up kindly", functio
 	check(reads(ana, "Ben's game is full. We will try again when someone leaves."), "the question")
 	check(Social.trip ~= nil, "waiting")
 	for _, problem in ana.now.client:checkLayout() do
-		error(`{problem.kind} {problem.path}: {problem.message}`)
+		-- The backdrop lies under everything, that is how it should be.
+		check(string.find(problem.path, "Backdrop"), `{problem.kind} {problem.path}: {problem.message}`)
 	end
 	ana.now.client:tap("Cancel")
 	world:run(1)
@@ -358,7 +359,7 @@ test("a room from its creation to the last one leaving", function()
 	local world = newWorld()
 	local open = world:server({ people = { [64] = { name = "Dan", friends = { 62 } } } })
 	local ana = world:join(open, "Ana", { userId = 61, friends = { 62 } })
-	local ben = world:join(open, "Ben", { userId = 62 })
+	local ben = world:join(open, "Ben", { userId = 62, input = "Gamepad" })
 	local cleo = world:join(open, "Cleo", { userId = 63 })
 	world:run(6)
 	equal(open:state("RoomCode"), "", "open game")
@@ -681,6 +682,17 @@ test("in Studio everything says that it needs the published game", function()
 	equal(select(2, request(ana.now, "JoinRoom", "234567")), STUDIO)
 	equal(select(2, request(ana.now, "JoinFriend", 5)), STUDIO)
 	equal(select(2, request(ana.now, "LeaveRoom")), STUDIO)
+	world:finish()
+
+	-- The owner can still try out the menus of a room.
+	world = newWorld()
+	game = world:server({ studio = true })
+	game.server.game.Workspace:SetAttribute("PrivateRoom", true)
+	ana = world:join(game, "Ana")
+	world:run(4)
+	equal(game:state("HostId"), ana.userId, "host")
+	equal(#game:state("RoomCode"), 6, "code")
+	equal(request(ana.now, "House", { holes = 3 }), true)
 	world:finish()
 end)
 

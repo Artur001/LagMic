@@ -24,4 +24,5 @@ tools/build.sh            # builds BogeyBuddies.rbxl
 rojo serve                # live sync into an open Studio (with the Rojo plugin)
 ```
 
-Everything here was made for this game. Third-party code: ProfileStore by MAD STUDIO (Apache 2.0) in `src/server/Vendor`.
+Everything here was made for this game: models, textures, icons, sounds and music come out of the programs in `content` and `audio`.
+Third-party code: ProfileStore by loleris (MAD STUDIO), Apache License 2.0, in `src/server/Vendor/ProfileStore` with its licence.

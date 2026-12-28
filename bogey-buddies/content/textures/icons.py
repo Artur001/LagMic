@@ -500,7 +500,7 @@ def goo(p):
     blob = soften(ellipse(0, 20, 42, 20) | disc(-22, 26, 15) | disc(12, 30, 17), 4)
     for x, end, size in ((-31, -4, 14), (-10, -32, 17), (11, -10, 13), (31, -20, 14)):
         blob |= line((x, 16), (x, end), width=size) | disc(x, end - 2, size * 0.62)
-    p.add(soften(blob, 4.5), LIME)
+    p.add(soften(blob, 4.5), "FF86CB")  # like the puddles in the game: green ones would vanish on the turf
     p.cut(ellipse(-19, 28, 9, 4.6, 24) | disc(-4, 33, 3), WHITE)
 
 

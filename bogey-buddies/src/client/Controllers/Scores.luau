@@ -424,7 +424,7 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 				Name = "AddFriend",
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -3, 0.5, 0),
-				Size = UDim2.fromOffset(FRIEND - 6, rowHeight - 4),
+				Size = UDim2.fromOffset(FRIEND - 6, rowHeight - 2),
 				ZIndex = 2,
 				Parent = row.left,
 			},

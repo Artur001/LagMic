@@ -531,7 +531,8 @@ def _body_parts(plan, shape, height, paint, joints):
     thick = plan.deck.thickness
     plain = outline.grow(outline.grow(outline.grow(shape, 0.5), -1.0), 0.5)  # without small nooks
     for loop in outline.loops(plain):
-        line = DenseLine(np.array(loop.coords), closed=True)
+        # Drawn finely again: corners() takes every long step of a coarse arc for a corner, and each would cost a block.
+        line = DenseLine(np.array(shapely.segmentize(loop, 0.5).coords), closed=True)
         at = outline.pick_points(line, height=height, turn=30, sag=0.16, level=0.12, gap=0.8)
         points = line.point(at)
         solid = np.column_stack([points[:, 0], height(points), points[:, 1]])

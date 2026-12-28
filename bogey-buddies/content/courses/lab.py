@@ -117,7 +117,8 @@ def pond_jump(h):
     end = h.deck(y=-1)
     end.rect(x, z - 11, 14, 34)
     end.cup(x, z - 22)
-    h.island()
+    lip = ramp.end()[2]
+    h.island(ponds=[outline.ellipse(x, (lip + z + 6) / 2, 12, 7)])
 
 
 @hole("lab_10", "Funnel to a lower level", par=3, world="nebula")

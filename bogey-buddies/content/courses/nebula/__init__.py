@@ -1,0 +1,19 @@
+"""Neon Nebula: a shelf of tin space toys after the lights went out. One file per hole; light and colours are set here."""
+
+from golfkit import course
+
+course.tune(
+    "nebula",
+    # Bright for a night: ball, lane, rails and cup have to be clear at first sight, on a phone in the sun too.
+    Lighting={
+        "Brightness": 2.6,
+        "ExposureCompensation": 0.85,
+        "Ambient": "A8A4C4",
+        "OutdoorAmbient": "B8B4D4",
+        "ColorShift_Top": "2A1838",
+    },
+    ColorCorrection={"Contrast": 0.08, "Saturation": 0.0, "TintColor": "FFF8FF"},
+    Bloom={"Intensity": 0.8, "Size": 28, "Threshold": 1.3},
+    Sky={f"Skybox{side}": f"sky_nebula_{side.lower()}" for side in ("Ft", "Bk", "Lf", "Rt", "Up", "Dn")},
+    terrainColors={"Slate": "B7AEDC", "Rock": "5B4C96", "Basalt": "6E64A8"},
+)

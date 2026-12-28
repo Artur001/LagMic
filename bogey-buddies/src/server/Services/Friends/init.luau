@@ -8,6 +8,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 local UserService = game:GetService("UserService")
@@ -15,7 +16,7 @@ local UserService = game:GetService("UserService")
 local Channel = require(script.Parent.Channel)
 local Racers = require(script.Parent.Racers)
 local Registry = require(script.Parent.Rooms.Registry)
-local Signal = require(game:GetService("ReplicatedStorage").Shared.Signal)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Trips = require(script.Trips)
 
 type Racer = Racers.Racer
@@ -30,6 +31,7 @@ local HELLO_WAIT = 60 -- seconds; no loading screen lasts longer
 local known: { [string]: boolean } = {} -- by pair of user ids
 local claims: { [string]: { [number]: boolean } } = {} -- who of a pair says that they are friends now
 local asking: { [Player]: boolean } = {}
+local greeted: { [Player]: boolean } = {}
 
 local function pairOf(a: Player, b: Player): string
 	return `{math.min(a.UserId, b.UserId)}:{math.max(a.UserId, b.UserId)}`
@@ -151,7 +153,7 @@ local function listOf(people: { Player }): string
 		names[index] = person.DisplayName
 	end
 	if #names > 3 then
-		return `{names[1]}, {names[2]} and {#names - 2} more friends`
+		return `{names[1]}, {names[2]} and {#names - 2} more`
 	elseif #names > 1 then
 		local last = table.remove(names) :: string
 		return `{table.concat(names, ", ")} and {last}`
@@ -175,9 +177,15 @@ local function greet(player: Player)
 		return
 	end
 	local people = Friends.friendsOf(player)
-	local companion = companionOf(player)
-	if companion and not table.find(people, companion) then
-		table.insert(people, 1, companion)
+	if (ReplicatedStorage.Match:GetAttribute("HostId") or 0) ~= 0 then
+		-- In a private room everybody came for each other.
+		people = Players:GetPlayers()
+		table.remove(people, table.find(people, player))
+	else
+		local companion = companionOf(player)
+		if companion and not table.find(people, companion) then
+			table.insert(people, 1, companion)
+		end
 	end
 	if #people > 0 then
 		Channel.tell(
@@ -186,10 +194,9 @@ local function greet(player: Player)
 			{ text = `You are playing with {listOf(people)}!`, icon = "friends", tone = "good" }
 		)
 	end
-	-- In a private room everybody came for each other.
-	local private = (game:GetService("ReplicatedStorage") :: any).Match:GetAttribute("HostId") or 0
-	for _, other in if private ~= 0 then Players:GetPlayers() else people do
-		if other ~= player then
+	greeted[player] = true
+	for _, other in people do
+		if greeted[other] then -- the others learn it from their own greeting
 			Channel.tell(
 				other,
 				"Toast",
@@ -228,7 +235,7 @@ local function goodbye(racer: Racer)
 	if not player then
 		return
 	end
-	asking[player] = nil
+	asking[player], greeted[player] = nil, nil
 	for _, other in Racers.list do
 		if other.player then
 			local pair = pairOf(player, other.player)

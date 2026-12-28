@@ -427,6 +427,51 @@ test("cheating and confusion: shots that must not count", function()
 	compare(game, 0.001)
 end)
 
+test("a shot counts although a party item touches the ball in the same moment", function()
+	local game = newGame({ seed = 6 })
+	game.addClient(1, GOOD)
+	for _ = 1, 60 do
+		game.frame()
+	end
+	local server, client = game.server, game.clients[1].client
+	local shot = Codec.decode(SimClient.shoot(client, v3(0, 0, -1), 0.4))
+	check(not SimClient.canShoot(client), "one shot at a time")
+	shot.clock = server.sim.clock
+	SimServer.act(server, 1, HoleSim.op("Set", server.sim.clock, { field = "wobble", value = 5 }))
+	equal(SimServer.shoot(server, 1, shot), "Wait", "decided after the next tick")
+	SimServer.step(server, server.sim.clock)
+	equal(game.hits[1], nil, "no time has passed yet")
+	for _ = 1, 60 * 6 do
+		game.frame()
+	end
+	equal(game.hits[1], 1, "strokes")
+	compare(game, 0.001)
+end)
+
+test("after a refused shot the ball can be hit again", function()
+	local game = newGame({ seed = 7 })
+	game.addClient(1, TYPICAL)
+	for _ = 1, 60 do
+		game.frame()
+	end
+	local server, seat = game.server, game.clients[1]
+	local shot = Codec.decode(SimClient.shoot(seat.client, v3(1, 0, 0), 0.5))
+	for _ = 1, 20 do
+		game.frame()
+	end
+	SimServer.reject(server, 1, shot.nonce)
+	for _ = 1, 60 do
+		game.frame()
+	end
+	near(vector.magnitude(seat.client.tracks[1].pos - TEE), 0, 0.02, "back where it was")
+	check(game.shoot(seat, v3(0, 0, -1), 0.4), "it can be hit again")
+	for _ = 1, 60 * 6 do
+		game.frame()
+	end
+	equal(game.hits[1], 1, "strokes")
+	compare(game, 0.001)
+end)
+
 test("bots, party extras and the reset button reach everybody", function()
 	local game = newGame({ seed = 4, collisions = true })
 	game.addClient(1, TYPICAL)

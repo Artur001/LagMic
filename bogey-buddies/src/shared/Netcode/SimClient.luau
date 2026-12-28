@@ -237,8 +237,16 @@ function SimClient.canShoot(client: Client): boolean
 		return false
 	end
 	local entry, t = client.sim.entries[me], client.tracks[me]
+	if not entry then
+		return false
+	end
+	-- A shot that starts with the next tick. (Changing `ready` here instead would also change the remembered past.)
+	local last = entry.ops[#entry.ops]
+	if last and last.kind == "Shot" and last.tick >= client.sim.clock then
+		return false
+	end
 	-- Not while the picture still shows it rolling.
-	return entry ~= nil and entry.ball.ready and t.lag < 4 and vector.magnitude(t.offset) < 0.5
+	return entry.ball.ready and t.lag < 4 and vector.magnitude(t.offset) < 0.5
 end
 
 -- Hits the own ball. Returns the message for the server, or nil when it cannot be hit now.
@@ -258,7 +266,6 @@ function SimClient.shoot(client: Client, direction: Vector3, power: number): buf
 		stance = ball.state,
 	})
 	HoleSim.push(sim, id, op)
-	ball.ready = false
 	return Codec.shot(client.serial, op.nonce, op.tick, op.yaw, op.power)
 end
 
