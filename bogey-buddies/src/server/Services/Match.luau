@@ -179,6 +179,7 @@ local function enter(racer: Racer)
 		return
 	end
 	entered[racer] = Balls.seconds(hole)
+	racer.helped = racer.helped or racer.record:GetAttribute("Help") == "big"
 	Racers.setStatus(racer, "Playing")
 	Balls.tee(racer)
 end
@@ -489,6 +490,7 @@ local function playMatch(card: Card)
 	number = 0
 	for _, racer in Racers.list do
 		racer.holes = {}
+		racer.helped = false
 		refreshCard(racer)
 	end
 	refreshPlaces()

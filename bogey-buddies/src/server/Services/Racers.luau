@@ -32,6 +32,7 @@ export type Racer = {
 	vote: number,
 	lastInput: number, -- os.clock()
 	idle: boolean,
+	helped: boolean, -- had a lot of help on some hole of this match: does not count for world records
 }
 
 local Racers = {
@@ -95,6 +96,7 @@ function Racers.add(player: Player?, name: string): Racer
 		vote = 0,
 		lastInput = os.clock(),
 		idle = false,
+		helped = false,
 	}
 	for key, value in
 		{
@@ -116,6 +118,7 @@ function Racers.add(player: Player?, name: string): Racer
 			Hat = "",
 			Celebration = "confetti",
 			Item = "",
+			Help = "some",
 		} :: { [string]: any }
 	do
 		record:SetAttribute(key, value)

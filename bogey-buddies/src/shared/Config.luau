@@ -20,6 +20,9 @@ local Config = {
 	FIRST_COURSE = "clover",
 	FIRST_MODE = "Classic",
 
+	-- The cup of a player who asked for a lot of help (setting "help") pulls slow balls from this many studs away.
+	BIG_HELP_PULL = 4,
+
 	-- Coins (in-game only, never sold).
 	START_COINS = 100,
 	FRIEND_BONUS = 0.2, -- extra share of coins per friend in the match ...

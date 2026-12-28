@@ -18,6 +18,7 @@ export type Settings = {
 	otherAims: boolean, -- show where others aim
 	reduceMotion: boolean,
 	quality: string, -- auto, low, medium, high
+	help: string, -- big: long aim preview and a cup that pulls a little; some: short preview; none
 }
 
 export type Mission = {
@@ -68,6 +69,7 @@ function Profile.new(): Profile
 			otherAims = true,
 			reduceMotion = false,
 			quality = "auto",
+			help = "some",
 		},
 		stats = { matches = 0, wins = 0, holes = 0, strokes = 0, aces = 0, friendMatches = 0 },
 		best = {},

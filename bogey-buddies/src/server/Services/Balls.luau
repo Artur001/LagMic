@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local BallSim = require(Shared.Physics.BallSim)
 local Codec = require(Shared.Netcode.Codec)
+local Config = require(Shared.Config)
 local Content = require(Shared.Content)
 local HoleData = require(Shared.Physics.HoleData)
 local HoleSim = require(Shared.Netcode.HoleSim)
@@ -96,6 +97,11 @@ function Balls.teeSpot(hole: Hole): Vector3
 	return hole.data.tee + Vector3.new(0, PhysicsConfig.BALL_RADIUS + 0.01, 0)
 end
 
+-- How far the cup pulls this racer's ball when nothing special is going on. Party items go back to it.
+function Balls.usualPull(racer: Racer): number
+	return if racer.record:GetAttribute("Help") == "big" then Config.BIG_HELP_PULL else 0
+end
+
 -- Puts a racer's ball on the tee.
 function Balls.tee(racer: Racer)
 	local hole = Balls.hole
@@ -104,6 +110,10 @@ function Balls.tee(racer: Racer)
 			SimServer.place(hole.server, racer.id, Balls.teeSpot(hole))
 		else
 			SimServer.join(hole.server, racer.id, Balls.teeSpot(hole))
+		end
+		local ball, pull = Balls.of(racer), Balls.usualPull(racer)
+		if ball and ball.cupPull ~= pull then
+			Balls.act(racer, "Set", { field = "cupPull", value = pull })
 		end
 	end
 end

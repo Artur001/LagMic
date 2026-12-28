@@ -69,6 +69,7 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | `Level`, `Skin`, `Trail`, `Hat`, `Celebration` | ids from `Shared/Catalog` |
 | `Item` | party item in the pocket, `""` = none |
 | `FriendsHere` | how many of their Roblox friends are in this server |
+| `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; show a small mitten next to the name for `big` |
 
 ## Remotes (`ReplicatedStorage.Remotes`)
 
