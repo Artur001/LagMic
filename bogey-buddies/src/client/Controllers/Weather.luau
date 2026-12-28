@@ -201,6 +201,25 @@ local function followCamera(camera: Camera)
 	end
 end
 
+-- Emitters keep the picture they were made with. When others are to be used, all of them are made again at the next look.
+local function changePictures(pictures: number)
+	if pictures == 0 then
+		return
+	end
+	for _, scene in dressed do
+		for _, entry in scene.rigs do
+			entry.rig.part:Destroy()
+		end
+		scene.seen = 0
+		table.clear(scene.rigs)
+	end
+	for _, rig in blowing do
+		rig.part:Destroy()
+	end
+	table.clear(blowing)
+	current = nil
+end
+
 -- Every frame ------------------------------------------------------------------------------------------------------------------
 
 local function update(dt: number)
@@ -243,7 +262,7 @@ local function update(dt: number)
 end
 
 function Weather.start()
-	Art.get()
+	Art.get().changed:connect(changePictures)
 	folder.Parent = workspace
 	local undress: (() -> ())? = nil
 	local function open(hole: Holes.Hole)
@@ -266,10 +285,17 @@ function Weather.start()
 	local clubhouse = others("Clubhouse")
 	if clubhouse then
 		local leave: (() -> ())? = nil
-		clubhouse.opened:connect(function(built)
+		local function enter(built)
+			if leave then
+				leave()
+			end
 			leave = Weather.dress(built)
+		end
+		clubhouse.opened:connect(function(built)
+			enter(built)
 			Weather.air(clubhouse.course.air)
 		end)
+		clubhouse.rebuilt:connect(enter)
 		clubhouse.closed:connect(function()
 			if leave then
 				leave()

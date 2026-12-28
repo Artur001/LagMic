@@ -52,6 +52,12 @@ function Shadow.new(parent: Instance): Shadow
 	return { parts = parts, decal = nil, shown = 0, width = 0 }
 end
 
+function Shadow.destroy(shadow: Shadow)
+	for _, part in shadow.parts do
+		part:Destroy()
+	end
+end
+
 local function setStrength(shadow: Shadow, step: number)
 	if shadow.shown == step then
 		return

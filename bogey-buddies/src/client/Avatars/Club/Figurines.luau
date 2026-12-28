@@ -53,6 +53,10 @@ local function build(record: State.Record, step: number, folder: Instance): Figu
 	return { record = record, ball = ball, hat = hat, step = step }
 end
 
+local function isCurrent(figurine: Figurine): boolean
+	return Figures.isCurrent(figurine.ball) and (not figurine.hat or Figures.isCurrent(figurine.hat))
+end
+
 local function clear(figurine: Figurine)
 	Figures.destroy(figurine.ball)
 	if figurine.hat then
@@ -70,7 +74,7 @@ function Figurines._look(self: Figurines)
 			end
 		end
 		local shown = self.shown[step]
-		if shown and shown.record ~= wanted then
+		if shown and (shown.record ~= wanted or not isCurrent(shown)) then
 			clear(shown)
 			self.shown[step] = nil
 		end

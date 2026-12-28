@@ -29,6 +29,8 @@ type Entry = {
 }
 
 export type Figure = {
+	name: string, -- of the prop
+	made: string, -- see recipeOf
 	entries: { Entry },
 	movers: { HoleData.MoverData }, -- a propeller, a merry-go-round
 	core: BasePart?, -- the biggest part; a plain ball, if there is one
@@ -38,7 +40,7 @@ export type Figure = {
 	fade: number,
 }
 
-type Template = { art: ArtTypes.Art, parts: { { part: BasePart, mover: number } } }
+type Template = { art: ArtTypes.Art, made: string, parts: { { part: BasePart, mover: number } } }
 
 local ONE = Vector3.one
 
@@ -62,6 +64,17 @@ local function artOf(name: string): ArtTypes.Art
 	return if kind == "ball" then StandIns.skin(entry) else StandIns.hat(entry)
 end
 
+-- What the library lets us make of a prop right now: for every piece a mesh with its picture, one without, or plain parts.
+local function recipeOf(art: ArtTypes.Art): string
+	local library, pieces = Art.get(), art.pieces or {}
+	local sculpted = PieceBuilder.sculpted(pieces, library)
+	local signs = {}
+	for index, piece in pieces do
+		signs[index] = if not sculpted[piece] then "." elseif library:hasLook(piece.look) then "+" else "-"
+	end
+	return table.concat(signs)
+end
+
 local function template(name: string, tint: Color3?): Template
 	local library = Art.get()
 	if edition ~= library.edition then
@@ -75,7 +88,7 @@ local function template(name: string, tint: Color3?): Template
 	end
 	local art = artOf(name)
 	local paints = PieceBuilder.paints(art.paints)
-	local new: Template = { art = art, parts = {} }
+	local new: Template = { art = art, made = recipeOf(art), parts = {} }
 	local pieces = art.pieces or {}
 	local sculpted = PieceBuilder.sculpted(pieces, library)
 	for _, piece in pieces do
@@ -92,6 +105,8 @@ function Figures.new(name: string, tint: Color3?, parent: Instance): Figure
 	local source = template(name, tint)
 	local entries: { Entry } = {}
 	local figure: Figure = {
+		name = name,
+		made = source.made,
 		entries = entries,
 		movers = {},
 		core = nil,
@@ -132,6 +147,11 @@ function Figures.new(name: string, tint: Color3?, parent: Instance): Figure
 		end
 	end
 	return figure
+end
+
+-- False when it would look different if it were built now, because the art library has changed.
+function Figures.isCurrent(figure: Figure): boolean
+	return figure.made == recipeOf(artOf(figure.name))
 end
 
 function Figures.destroy(figure: Figure)

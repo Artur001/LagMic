@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local ArtTypes = require(script.Parent.ArtTypes)
 local GameContent = require(ReplicatedStorage.Shared.Content)
 local ImportFit = require(script.Parent.ImportFit)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Values = require(script.Parent.Values)
 
 local PATIENCE = 10 -- seconds to wait for the server to collect the imports
@@ -29,6 +30,7 @@ local PROBES = { probe_o = "o", probe_x = "x", probe_y = "y", probe_z = "z" }
 local PAINT_TOLERANCE = 0.05
 local PAINT_HELP = "docs/SETUP.md, step 3, says what to do"
 local SURFACE_PATIENCE = 3 -- seconds to wait for materials that Studio left out
+local REPORT = 3 -- seconds: refusals come in one after the other, and one line is enough for all of them
 
 -- Colours of the looks whose picture brings its own, for the time without it.
 local PLAIN_COLORS = {
@@ -89,6 +91,8 @@ type Data = {
 	samples: { Sample }, -- one of every import
 	held: Held,
 	edition: number, -- goes up when something was taken out or came back; whoever keeps copies has to make them again
+	changed: Signal.Signal<number>, -- (how many pictures it was): the same moment
+	_reports: boolean,
 }
 
 local ArtLibrary = {}
@@ -175,6 +179,8 @@ function ArtLibrary.new(
 			samples = {},
 			held = { meshes = {}, carriers = {}, surfaces = {} },
 			edition = 0,
+			changed = Signal.new() :: any,
+			_reports = false,
 		} :: Data,
 		ArtLibrary
 	)
@@ -197,7 +203,7 @@ function ArtLibrary.new(
 					local place: Data | Held = if self.carriers[carrier.mesh] then self else self.held
 					place.surfaces[look] = surface
 					if os.clock() > deadline then
-						self.edition += 1
+						self:_change(1)
 					end
 				end
 				coming -= 1
@@ -319,6 +325,34 @@ local function move(
 	return meshes, pictures
 end
 
+function ArtLibrary._change(self: ArtLibrary, pictures: number)
+	self.edition += 1
+	self.changed:fire(pictures)
+end
+
+local function countOf(list: { [string]: any }): number
+	local count = 0
+	for _ in list do
+		count += 1
+	end
+	return count
+end
+
+function ArtLibrary._report(self: ArtLibrary)
+	if self._reports then
+		return
+	end
+	self._reports = true
+	task.wait(REPORT)
+	self._reports = false
+	local meshes, pictures = countOf(self.held.meshes), countOf(self.held.carriers)
+	if meshes + pictures > 0 then
+		warn(
+			`Art: Roblox does not show {meshes} meshes and {pictures} pictures (yet). Are they still being checked?`
+		)
+	end
+end
+
 --[[
 	Roblox does not hand out every file: some are still being checked, some were refused, some may not be used in this
 	game. Whatever needs one of these is shown in the simple way from now on. isRefused gets the id of a mesh or picture.
@@ -326,10 +360,8 @@ end
 function ArtLibrary.withdraw(self: ArtLibrary, isRefused: (content: string) -> boolean)
 	local meshes, pictures = move(self.index, self, self.held, isRefused)
 	if meshes + pictures > 0 then
-		self.edition += 1
-		warn(
-			`Art: Roblox does not show {meshes} meshes and {pictures} pictures (yet). Are they still being checked?`
-		)
+		self:_change(pictures)
+		task.spawn(self._report, self)
 	end
 end
 
@@ -349,7 +381,7 @@ end
 function ArtLibrary.giveBack(self: ArtLibrary, isThere: (content: string) -> boolean)
 	local meshes, pictures = move(self.index, self.held, self, isThere)
 	if meshes + pictures > 0 then
-		self.edition += 1
+		self:_change(pictures)
 		print(`Art: {meshes} meshes and {pictures} pictures have arrived after all`)
 	end
 end
@@ -367,6 +399,12 @@ function ArtLibrary.sources(self: ArtLibrary, file: string): { MeshPart }
 		list[index] = self.meshes[name].source
 	end
 	return list
+end
+
+-- The imported part of one mesh, nil when it cannot be used.
+function ArtLibrary.source(self: ArtLibrary, name: string): MeshPart?
+	local mesh = self.meshes[name]
+	return if mesh then mesh.source else nil
 end
 
 -- Whether a mesh can be used.

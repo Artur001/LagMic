@@ -174,14 +174,25 @@ function BallView.destroy(view: BallView)
 	view.folder:Destroy()
 end
 
--- The ball is made again in the next frame, because some of its meshes cannot be had after all.
-function BallView.remake(view: BallView)
-	if view.skin then
-		Figures.destroy(view.skin)
-		view.skin = nil
+-- The art library has changed. What would look different now is made again in the next frame; `pictures`: whatever shows one.
+function BallView.refresh(view: BallView, pictures: boolean)
+	if view.skin and not Figures.isCurrent(view.skin) then
+		view.worn.Skin, view.stale = nil, true
 	end
-	table.clear(view.worn)
-	view.stale = true
+	if view.hat and not Figures.isCurrent(view.hat) then
+		view.worn.Hat, view.stale = nil, true
+	end
+	if pictures then
+		view.worn.Trail, view.stale = nil, true
+		if view.shadow then
+			Shadow.destroy(view.shadow)
+			view.shadow = nil
+		end
+		if view.tag then
+			Tags.destroy(view.tag)
+			view.tag = nil
+		end
+	end
 end
 
 -- Says whether an attribute of the record differs from what is built, and remembers it.

@@ -37,6 +37,7 @@ local Clubhouse = {
 	built = nil :: HoleBuilder.BuiltHole?, -- the scenery, maybe before it is shown
 	open = false,
 	opened = Signal.new(), -- (built)
+	rebuilt = Signal.new(), -- (built): the same clubhouse goes on, but its scenery is new
 	closed = Signal.new(), -- ()
 }
 
@@ -77,26 +78,54 @@ local function build(file: Content.Hole, budget: number?): HoleBuilder.BuiltHole
 	})
 end
 
--- Fetches what it needs. When some meshes cannot be had it is built again without them, unless the show is on already
--- (see Controllers/Holes).
-local function fetch(file: Content.Hole, first: HoleBuilder.BuiltHole, progress: ((share: number) -> ())?)
+-- Builds the scenery a second time, in the same place, with what the library has now. That may be while people are here.
+-- Returns what stands there afterwards.
+local function buildAgain(first: HoleBuilder.BuiltHole): HoleBuilder.BuiltHole
+	local second = first:again(function(coming)
+		if Clubhouse.open then
+			coming:update(clock)
+		end
+	end)
+	if not second then
+		return first -- the next course has begun
+	end
+	Clubhouse.built = second
+	if Clubhouse.open then
+		second:update(clock)
+		toys = Toys.new(second)
+		Clubhouse.rebuilt:fire(second)
+	end
+	first:destroy(true)
+	return second
+end
+
+-- Fetches what it needs. When some meshes cannot be had it is built again without them (see Controllers/Holes).
+local function fetch(first: HoleBuilder.BuiltHole, progress: ((share: number) -> ())?)
 	if not first:wait() then
 		return
 	end
 	if progress then
 		progress(0)
 	end
-	if Preload.hole(first.model, "clubhouse", Art.get(true), progress) then
-		return
+	local standing = first
+	local function isOpen(): boolean
+		return Clubhouse.open and Clubhouse.built == standing
 	end
-	local second = build(file, first.options.budgetMs)
-	second:wait()
-	if Clubhouse.built == first and not Clubhouse.open then
-		Clubhouse.built = second
-		first:destroy(true)
-	else
-		second:destroy(Clubhouse.built == first)
-	end
+	Preload.hole(Art.get(true), {
+		course = "clubhouse",
+		model = function()
+			return standing.model
+		end,
+		isSeen = isOpen,
+		renew = function(isBroken: boolean)
+			if isOpen() then
+				Theme.apply(Evening, true) -- perhaps the sky is among them
+			end
+			if isBroken then
+				standing = buildAgain(standing)
+			end
+		end,
+	}, progress)
 end
 
 local function prepare(budget: number)
@@ -107,7 +136,7 @@ local function prepare(budget: number)
 		local new = build(file, budget)
 		Clubhouse.built = new
 		if not Curtain.isDown() then
-			task.spawn(fetch, file, new, nil)
+			task.spawn(fetch, new, nil)
 		end
 	end
 end
@@ -274,7 +303,7 @@ local function open()
 	prepare(BUDGET_NOW)
 	if Curtain.isDown() then
 		Curtain.wait(function(progress)
-			fetch(file, Clubhouse.built :: HoleBuilder.BuiltHole, progress)
+			fetch(Clubhouse.built :: HoleBuilder.BuiltHole, progress)
 		end)
 		if State.get("Phase") ~= "Podium" then
 			return -- the next course has begun, its first hole lifts the curtain

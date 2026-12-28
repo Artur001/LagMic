@@ -218,6 +218,19 @@ function Bursts.prepare(name: string)
 	end
 end
 
+-- Emitters keep the picture they were made with. When others are to be used, new ones are made; what is in the air may come
+-- down first.
+function Bursts.changePictures()
+	for _, set in sets do
+		task.delay(set.life + 1, function()
+			for _, rig in set.rigs do
+				rig.at:Destroy()
+			end
+		end)
+	end
+	table.clear(sets)
+end
+
 local function removeAt(list: { any }, index: number)
 	list[index] = list[#list]
 	list[#list] = nil

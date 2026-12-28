@@ -45,6 +45,15 @@ local function build()
 	end
 end
 
+-- It is built with the picture of now when it is needed the next time.
+function Rush.changePictures()
+	for _, side in sides do
+		side.part:Destroy()
+	end
+	table.clear(sides)
+	running = false
+end
+
 -- Every frame with the ball that the camera follows, or nil. `share`: how many streaks, by quality.
 function Rush.update(position: Vector3?, velocity: Vector3, share: number)
 	local speed = velocity.Magnitude

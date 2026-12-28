@@ -13,7 +13,7 @@ local Art = {}
 local PATIENCE = 4 -- seconds; the loading screen has more to wait for
 
 local library: ArtLibrary.ArtLibrary? = nil
-local loading, checked = false, false
+local loading, checked, settled = false, false, false
 
 local function load()
 	local new = ArtLibrary.load()
@@ -21,9 +21,9 @@ local function load()
 	local deadline = os.clock() + PATIENCE
 	task.spawn(function()
 		Preload.basics(new)
-		checked = true
+		settled = true
 	end)
-	while not checked and os.clock() < deadline do
+	while not settled and os.clock() < deadline do
 		task.wait()
 	end
 	checked = true
@@ -38,6 +38,13 @@ function Art.get(isEarly: boolean?): ArtLibrary.ArtLibrary
 		task.wait()
 	end
 	return library :: ArtLibrary.ArtLibrary
+end
+
+-- Waits until the last answer about the balls and the pictures of the interface is in, however long that takes.
+function Art.settle()
+	while not settled do
+		task.wait(0.2)
+	end
 end
 
 return Art

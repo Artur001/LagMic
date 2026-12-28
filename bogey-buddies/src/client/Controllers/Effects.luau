@@ -668,7 +668,13 @@ local function statusChanged(record: State.Record, attribute: string)
 end
 
 function Effects.start()
-	Art.get() -- waits until the game has arrived: which pictures there are must be known before the first emitter
+	-- Waits until the game has arrived: which pictures there are should be known before the first emitter.
+	Art.get().changed:connect(function(pictures: number)
+		if pictures > 0 then
+			Bursts.changePictures()
+			Rush.changePictures()
+		end
+	end)
 	Bursts.add(Recipes)
 	Figures.start()
 	Holes.happened:connect(answer)

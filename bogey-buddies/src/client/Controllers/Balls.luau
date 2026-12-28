@@ -35,7 +35,6 @@ local Controls: any = nil
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 local filled = 0
-local edition = 0 -- of the art library
 
 local moment: BallView.Moment = {
 	dt = 0,
@@ -141,12 +140,6 @@ local function update(dt: number)
 		return
 	end
 	local practice, toy = Holes.practice, practiceView()
-	if edition ~= Art.get().edition then
-		edition = Art.get().edition
-		for _, view in views do
-			BallView.remake(view)
-		end
-	end
 	local camera = workspace.CurrentCamera
 	moment.dt, moment.time = dt, os.clock()
 	moment.calm = GuiService.ReducedMotionEnabled or Settings.get("reduceMotion") == true
@@ -253,7 +246,13 @@ local function onEvent(id: number, event: any)
 end
 
 function Balls.start()
-	Art.get() -- waits until the game has arrived; after that nothing here waits any more
+	-- Waits until the game has arrived; after that nothing here waits any more.
+	Art.get().changed:connect(function(pictures: number)
+		for id, view in views do
+			BallView.refresh(view, pictures > 0)
+			unmarked[id] = true
+		end
+	end)
 	folder.Parent = workspace
 	Camera, Controls = sibling("Camera"), sibling("Controls")
 

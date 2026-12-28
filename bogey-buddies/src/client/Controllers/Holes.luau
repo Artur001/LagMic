@@ -104,43 +104,26 @@ local function moveAlong(hole: Hole, built: HoleBuilder.BuiltHole)
 	built:update(Holes.clock(hole) / PhysicsConfig.TICK_RATE)
 end
 
---[[
-	Fetches what a hole needs. Roblox does not hand out every mesh (see Preload), and nobody can play on ground that is not
-	there: then the hole is built a second time, without them. That may even be while it is played; ball, camera and aim
-	do not notice.
-]]
-local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
-	local library, first = Art.get(true), loaded.built
-	if not first:wait() then
-		return
+-- Builds a hole a second time, in the same place, with what the library has now. That may be while it is played; ball, camera
+-- and aim do not notice.
+local function buildAgain(loaded: Prepared)
+	local first = loaded.built
+	local function isPlayed(): Hole?
+		local hole = Holes.current
+		return if hole and hole.built == first then hole else nil
 	end
-	if progress then
-		progress(0)
-	end
-	local edition = library.edition
-	local complete = Preload.hole(first.model, loaded.doc.course, library, progress)
-	local hole = Holes.current
-	if library.edition ~= edition and hole and hole.built == first then
-		Theme.apply(hole.course, true) -- perhaps the sky is among them
-	end
-	if complete then
-		return
-	end
-	local second = build(loaded.doc, loaded.slot, first.options.budgetMs)
-	while not second.done and not first:isGone() do
-		task.wait()
-		hole = Holes.current
-		if hole and hole.built == first then
-			moveAlong(hole, second) -- both stand in the same place for a moment
+	local second = first:again(function(coming)
+		local hole = isPlayed()
+		if hole then
+			moveAlong(hole, coming)
 		end
-	end
-	if first:isGone() then
-		second:destroy() -- the others have gone on, and soon this place is needed for another hole
-		return
+	end)
+	if not second then
+		return -- the others have gone on
 	end
 	loaded.built = second
-	hole = Holes.current
-	if hole and hole.built == first then
+	local hole = isPlayed()
+	if hole then
 		hole.built = second
 		if Holes.practice then
 			Holes.practice.built = second
@@ -149,6 +132,52 @@ local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
 		Holes.rebuilt:fire(hole)
 	end
 	first:destroy(true)
+end
+
+-- Fetches what a hole needs. Roblox does not hand out everything (see Preload), and nobody can play on ground that is not
+-- there: then the hole is built again, without the missing things.
+local function fetch(loaded: Prepared, progress: ((share: number) -> ())?)
+	if not loaded.built:wait() then
+		return
+	end
+	if progress then
+		progress(0)
+	end
+	local function isPlayed(): boolean
+		local hole = Holes.current
+		return hole ~= nil and hole.built == loaded.built
+	end
+	Preload.hole(Art.get(true), {
+		course = loaded.doc.course,
+		model = function()
+			return loaded.built.model
+		end,
+		isSeen = isPlayed,
+		renew = function(isBroken: boolean)
+			if isPlayed() then
+				if State.get("Phase") == "Podium" then
+					return -- nobody sees this hole again, and the light belongs to the clubhouse
+				end
+				Theme.apply(Content.course(loaded.doc.course), true) -- perhaps the sky is among them
+			end
+			if isBroken then
+				buildAgain(loaded)
+			end
+		end,
+	}, progress)
+end
+
+-- The first holes that the next match may have, as far as anybody can know at the podium.
+local function firstHoles(): { string }
+	local ids = {}
+	for _, name in { "NextCourse", "Card1Course", "Card2Course", "Card3Course" } do
+		local course = State.get(name)
+		local id = if type(course) == "string" and course ~= "" then Content.course(course).holes[1] else nil
+		if id and not table.find(ids, id) then
+			table.insert(ids, id)
+		end
+	end
+	return ids
 end
 
 local function open(serial: number)
@@ -382,10 +411,13 @@ function Holes.start()
 			open(serial)
 		end
 	end)
-	-- Between two matches there is time to ask for what Roblox did not hand out so far.
+	-- Between two matches there is time to ask for what Roblox did not hand out so far, and for what comes next: the vote is
+	-- decided two seconds before the first hole opens, and that is not enough on a slow connection.
 	State.watch("Phase", function(phase)
 		if phase == "Podium" then
-			Preload.again(Art.get(true))
+			local library = Art.get(true)
+			task.spawn(Preload.again, library)
+			Preload.ahead(library, firstHoles())
 		end
 	end)
 	while true do

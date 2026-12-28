@@ -8,16 +8,32 @@
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArtLibrary = require(script.Parent.World.ArtLibrary)
+local Content = require(ReplicatedStorage.Shared.Content)
 
 local Preload = {}
 
 local SIDES = { "up", "dn", "ft", "bk", "lf", "rt" }
 local THINGS = "collect" -- the art file with the balls, hats and toys
+local FURNITURE = { "cup", "flag", "tee_marker" } -- on every hole
 -- Pictures of the interface and the effects: some are seen in the first second, others can follow.
 local SOON, LATER = { "^icons", "^sprite_", "^pattern_", "^beam_" }, { "^emblem_", "^cover_" }
 local AGAIN = 1.5 -- seconds until something that was refused is asked for once more
+local GLANCE = 0.25 -- seconds between two looks at what was refused so far
+
+-- A hole or the clubhouse, whose things are on their way.
+export type Site = {
+	course: string, -- whose sky it has
+	model: () -> Model, -- what stands there now
+	isSeen: () -> boolean, -- whether somebody looks at it already
+	-- Some things were refused and taken out of the library. `isBroken`: the model shows some of them, so it has to be built
+	-- again. May take its time.
+	renew: (isBroken: boolean) -> (),
+}
+
+type Answers = { refused: { [string]: boolean }, there: { [string]: boolean }, refusals: number }
 
 -- One spelling for all the ways in which an uploaded file can be written.
 local function plain(content: string): string
@@ -47,16 +63,19 @@ local function pictures(library: ArtLibrary.ArtLibrary, names: { string }): { In
 	return list
 end
 
+-- The first pattern comes first.
 local function called(library: ArtLibrary.ArtLibrary, patterns: { string }): { string }
 	local names = {}
-	for name in library.index.images do
-		for _, pattern in patterns do
+	for _, pattern in patterns do
+		local some = {}
+		for name in library.index.images do
 			if string.find(name, pattern) then
-				table.insert(names, name)
+				table.insert(some, name)
 			end
 		end
+		table.sort(some)
+		table.move(some, 1, #some, #names + 1, names)
 	end
-	table.sort(names)
 	return names
 end
 
@@ -79,29 +98,6 @@ local function contents(model: Instance): { Instance }
 	return list
 end
 
--- Waits until Roblox has answered for all of these. Returns what it does not hand out, and what is there.
-local function ask(
-	list: { Instance },
-	progress: ((share: number) -> ())?
-): ({ [string]: boolean }, { [string]: boolean })
-	local answers = 0
-	local refused: { [string]: boolean }, there: { [string]: boolean } = {}, {}
-	if #list > 0 then
-		ContentProvider:PreloadAsync(list, function(content: string, status: Enum.AssetFetchStatus)
-			answers += 1
-			if status == Enum.AssetFetchStatus.Failure then
-				refused[plain(content)] = true
-			elseif status == Enum.AssetFetchStatus.Success then
-				there[plain(content)] = true
-			end
-			if progress then
-				progress(math.min(answers / #list, 1))
-			end
-		end)
-	end
-	return refused, there
-end
-
 -- For the library, which asks about one file after the other.
 local function among(set: { [string]: boolean }): (content: string) -> boolean
 	return function(content)
@@ -109,38 +105,82 @@ local function among(set: { [string]: boolean }): (content: string) -> boolean
 	end
 end
 
+-- Waits until Roblox has answered for all of these, and writes the answers down as they come in.
+local function ask(list: { Instance }, answers: Answers, progress: ((share: number) -> ())?)
+	if #list == 0 then
+		return
+	end
+	local count = 0
+	ContentProvider:PreloadAsync(list, function(content: string, status: Enum.AssetFetchStatus)
+		count += 1
+		local id = plain(content)
+		if status == Enum.AssetFetchStatus.Success then
+			answers.there[id], answers.refused[id] = true, nil
+		elseif status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+			answers.refused[id] = true
+			answers.refusals += 1
+		end
+		if progress then
+			progress(math.min(count / #list, 1))
+		end
+	end)
+end
+
 --[[
 	Waits until all of it is there or refused. One bad moment of the connection must not cost anybody the art of a whole
-	evening, so what was refused is asked for once more. `inUse`: somebody may need these things before that second answer,
-	and does without them. `progress` hears about it from 0 to 1. Returns what is refused.
+	evening, so what was refused is asked for once more. But nobody should look at things that are not there: what is seen
+	already (`isSeen`) is taken out as soon as it is refused, and comes back for later when the second answer has it.
+
+	`progress` hears about it from 0 to 1. `taken` is called whenever something was taken out, and may take its time.
 ]]
 local function fetch(
 	library: ArtLibrary.ArtLibrary,
 	list: { Instance },
-	inUse: boolean,
-	progress: ((share: number) -> ())?
-): (content: string) -> boolean
-	local refused, there = ask(list, progress)
-	if next(refused) ~= nil then
-		local isRefused = among(refused)
-		if inUse then
-			library:withdraw(isRefused)
+	isSeen: () -> boolean,
+	progress: ((share: number) -> ())?,
+	taken: ((isRefused: (content: string) -> boolean) -> ())?
+)
+	local answers: Answers = { refused = {}, there = {}, refusals = 0 }
+	local known = 0
+	local asking = task.spawn(function()
+		ask(list, answers, progress)
+		if next(answers.refused) ~= nil then
+			task.wait(AGAIN)
+			local rest = {}
+			for _, item in list do
+				if answers.refused[plain(idOf(item))] then
+					table.insert(rest, item)
+				end
+			end
+			ask(rest, answers)
 		end
-		task.wait(AGAIN)
-		local rest = {}
-		for _, item in list do
-			if isRefused(idOf(item)) then
-				table.insert(rest, item)
+	end)
+	repeat
+		local glance = os.clock() + GLANCE
+		while coroutine.status(asking) ~= "dead" and os.clock() < glance do
+			task.wait()
+		end
+		local isLast = coroutine.status(asking) == "dead"
+		if isLast then
+			library:giveBack(among(answers.there))
+		end
+		if next(answers.refused) ~= nil and (isLast or (answers.refusals > known and isSeen())) then
+			known = answers.refusals
+			local isRefused = among(table.clone(answers.refused))
+			library:withdraw(isRefused)
+			if taken then
+				taken(isRefused)
 			end
 		end
-		refused, there = ask(rest)
-		if inUse then
-			library:giveBack(among(there))
-		else
-			library:withdraw(among(refused))
-		end
-	end
-	return among(refused)
+	until isLast
+end
+
+local function always(): boolean
+	return true
+end
+
+local function never(): boolean
+	return false
 end
 
 -- Asks once more for everything that was refused so far, and gives back what is there now.
@@ -150,8 +190,9 @@ function Preload.again(library: ArtLibrary.ArtLibrary)
 	for _, picture in names do
 		table.insert(items, asLabel(picture))
 	end
-	local _, there = ask(items)
-	library:giveBack(among(there))
+	local answers: Answers = { refused = {}, there = {}, refusals = 0 }
+	ask(items, answers)
+	library:giveBack(among(answers.there))
 end
 
 -- What the game needs on every hole: the pictures of the interface, the effects and the materials, and the balls. Nobody can
@@ -164,14 +205,15 @@ function Preload.basics(library: ArtLibrary.ArtLibrary)
 			table.insert(materials, asLabel(picture))
 		end
 	end
-	local waiting = 3
-	local function get(list: { Instance }, inUse: boolean)
-		fetch(library, list, inUse)
+	local waiting = 0
+	local function get(list: { Instance }, isSeen: () -> boolean)
+		waiting += 1
+		fetch(library, list, isSeen)
 		waiting -= 1
 	end
-	task.spawn(get, pictures(library, called(library, SOON)), true)
-	task.spawn(get, library:sources(THINGS) :: any, true)
-	task.spawn(get, materials, false) -- the first hole is built with them right now, and looks after that itself
+	task.spawn(get, pictures(library, called(library, SOON)), always)
+	task.spawn(get, library:sources(THINGS) :: any, always)
+	task.spawn(get, materials, never) -- the first hole is built with them right now, and looks after that itself
 	while waiting > 0 do
 		task.wait()
 	end
@@ -179,30 +221,68 @@ end
 
 -- Pictures that are seen after a few minutes.
 function Preload.rest(library: ArtLibrary.ArtLibrary)
-	fetch(library, pictures(library, called(library, LATER)), false)
+	fetch(library, pictures(library, called(library, LATER)), always)
 end
 
--- What a hole needs, and the sky of its course. Returns false when some of its meshes or materials cannot be had: then it has
--- to be built again, and does without them.
-function Preload.hole(
-	model: Instance,
-	course: string,
-	library: ArtLibrary.ArtLibrary,
-	progress: ((share: number) -> ())?
-): boolean
+local function skyOf(course: string): { string }
 	local names = {}
 	for index, side in SIDES do
 		names[index] = `sky_{course}_{side}`
 	end
-	local list, own = pictures(library, names), contents(model) -- the first ones are fetched first
+	return names
+end
+
+-- What a hole needs, and the sky of its course.
+function Preload.hole(library: ArtLibrary.ArtLibrary, site: Site, progress: ((share: number) -> ())?)
+	local list, own = pictures(library, skyOf(site.course)), contents(site.model()) -- the first ones are fetched first
 	table.move(own, 1, #own, #list + 1, list)
-	local isRefused = fetch(library, list, false, progress)
-	for _, item in own do
-		if isRefused(idOf(item)) then
-			return false
+	fetch(library, list, site.isSeen, progress, function(isRefused)
+		for _, item in contents(site.model()) do
+			if isRefused(idOf(item)) then
+				site.renew(true)
+				return
+			end
+		end
+		site.renew(false)
+	end)
+end
+
+--[[
+	Holes that may be played soon, before anybody knows which: fetches their meshes while there is time, those of the lanes
+	first. Then they are there when the hole is built, and what is refused is known.
+]]
+function Preload.ahead(library: ArtLibrary.ArtLibrary, ids: { string })
+	local list: { Instance }, known: { [string]: boolean } = {}, {}
+	local function add(pieces: { any }?)
+		for _, piece in pieces or {} do
+			local name = piece.mesh
+			local source = if name and not known[name] then library:source(name) else nil
+			if source then
+				known[name] = true
+				table.insert(list, source)
+			end
 		end
 	end
-	return true
+	for _, id in ids do
+		add(Content.hole(id).art.pieces)
+		task.wait() -- the file of a hole is big
+	end
+	for _, name in FURNITURE do
+		add(Content.prop(name).pieces)
+	end
+	for _, id in ids do
+		local hole = Content.hole(id)
+		for _, placement in hole.art.props or {} do
+			if Content.hasProp(placement.prop) then
+				add(Content.prop(placement.prop).pieces)
+			end
+		end
+		for _, picture in pictures(library, skyOf(hole.course)) do
+			table.insert(list, picture)
+		end
+		task.wait()
+	end
+	fetch(library, list, always)
 end
 
 return Preload

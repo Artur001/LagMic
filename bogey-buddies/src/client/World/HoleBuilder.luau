@@ -58,6 +58,7 @@ type Data = {
 	done: boolean,
 
 	_thread: thread?,
+	_heir: any, -- the same hole, while it is built again
 	_waiting: { thread },
 	_destroyed: boolean,
 	_pauseAt: number,
@@ -429,6 +430,22 @@ function BuiltHole.setFlagLift(self: BuiltHole, amount: number)
 	end
 end
 
+--[[
+	Builds the same hole once more in the same place, because something in the library has changed, and returns it when it is
+	finished. Until this one is destroyed, both stand there. `step` is called every frame meanwhile. Returns nil when this
+	hole was destroyed before that: then the other one is gone, too.
+]]
+function BuiltHole.again(self: BuiltHole, step: (second: BuiltHole) -> ()): BuiltHole?
+	local second = HoleBuilder.build(self.hole, self.origin, self.library, self.options)
+	self._heir = second
+	while not second.done and not self._destroyed do
+		step(second)
+		task.wait()
+	end
+	self._heir = nil
+	return if self._destroyed then nil else second
+end
+
 -- Removes the hole; also stops building it if that is still going on. keepsLand: another build of the same hole has written
 -- its land and water into the same place, so they stay.
 function BuiltHole.destroy(self: BuiltHole, keepsLand: boolean?)
@@ -436,6 +453,10 @@ function BuiltHole.destroy(self: BuiltHole, keepsLand: boolean?)
 		return
 	end
 	self._destroyed = true
+	local heir = self._heir
+	if heir then
+		heir:destroy() -- at the same moment, because this place may be needed for another hole
+	end
 	local thread = self._thread
 	if thread and not self.done then
 		task.cancel(thread)

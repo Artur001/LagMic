@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Icons by name. They come from our icon sheet when it was uploaded, otherwise they are put together
-	from boxes (Shapes.luau). Icons that were made before the sheet arrived change by themselves.
+	from boxes (Shapes.luau). Icons that were made before it was certain whether the sheet can be had change by themselves.
 ]]
 
 local Art = require(script.Parent.Parent.Parent.Art)
@@ -33,14 +33,25 @@ local COLOURS: { [string]: Color3 } = {
 }
 
 local library: any = nil
-local waiting: { () -> () }? = {}
+local early: { () -> () }? = {}
 task.spawn(function()
-	library = Art.get()
-	local redraw = waiting :: { () -> () }
-	waiting = nil
-	for _, callback in redraw do
-		callback()
+	local own = Art.get()
+	library = own
+	local sheet: string? = nil
+	local function redraw()
+		local now = own:image("icons")
+		if now ~= sheet then
+			sheet = now
+			for _, callback in early or {} do
+				callback()
+			end
+		end
 	end
+	redraw()
+	-- On a slow connection the answer about the sheet comes later than anybody should wait for.
+	own.changed:connect(redraw)
+	Art.settle()
+	early = nil
 end)
 
 local function drawPiece(piece: Shapes.Piece, colour: Color3, cut: Color3): Instance
@@ -131,8 +142,8 @@ function Icon.new(name: string, look: Look?, props: make.Props?): Icon
 		draw(field, current, own or colour or Theme.ink, cut)
 	end
 	redraw()
-	if waiting then
-		table.insert(waiting, redraw)
+	if early then
+		table.insert(early, redraw)
 	end
 	return {
 		gui = field,
