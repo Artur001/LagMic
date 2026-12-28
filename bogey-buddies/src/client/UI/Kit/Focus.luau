@@ -13,7 +13,13 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 local make = require(script.Parent.Make)
 
-type Window = { gui: GuiObject, first: GuiObject?, onBack: () -> (), before: GuiObject? }
+type Window = {
+	gui: GuiObject,
+	first: GuiObject?,
+	onBack: () -> (),
+	before: GuiObject?,
+	waits: boolean, -- selects nothing by itself
+}
 
 local Focus = {}
 
@@ -69,7 +75,7 @@ local function firstButton(gui: GuiObject): GuiObject?
 end
 
 local function choose(window: Window)
-	if Focus.usesGamepad() then
+	if Focus.usesGamepad() and not window.waits then
 		GuiService.SelectedObject = window.first or firstButton(window.gui)
 	end
 end
@@ -84,10 +90,17 @@ end
 
 --[[
 	Call it when a window opens; `first` is what a gamepad starts at. Returns a function to call when
-	the window closes.
+	the window closes. With `waits` nothing is selected: for something that appears while the player still plays, because a
+	selected button takes A and the stick away from the game.
 ]]
-function Focus.enter(gui: GuiObject, onBack: () -> (), first: GuiObject?): () -> ()
-	local window = { gui = gui, first = first, onBack = onBack, before = GuiService.SelectedObject }
+function Focus.enter(gui: GuiObject, onBack: () -> (), first: GuiObject?, waits: boolean?): () -> ()
+	local window: Window = {
+		gui = gui,
+		first = first,
+		onBack = onBack,
+		before = GuiService.SelectedObject,
+		waits = waits == true,
+	}
 	table.insert(windows, window)
 	if #windows == 1 then
 		ContextActionService:BindActionAtPriority(

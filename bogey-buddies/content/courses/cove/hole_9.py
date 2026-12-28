@@ -4,7 +4,7 @@ from golfkit import frames, gadgets, outline
 from golfkit.course import hole
 from golfkit.gadgets import PENDULUM_AXLE, launch
 
-from .machines import afloat, bathroom
+from .machines import afloat, bathroom, golden_cannon
 
 RING = 19
 HIGH = 3.0  # of the tee above the plaza
@@ -25,10 +25,9 @@ def sway(h, at, period, phase):
 @hole("cove_9", "The Sock Kraken", par=4, hint="Once around, then feed the kraken!")
 def the_sock_kraken(h):
     ring = h.deck()
-    # Coming from the left: a ball hit straight along the lane meets the ring, one aimed at the kraken meets the golden cannon.
+    # Coming from the left: a ball hit straight along the lane meets the ring.
     # The lane sinks into the whirlpool on its way round, so even a soft shot rolls a long way.
     ring.lane((-5.5, HIGH, 4.5), heading=-22, width=9).straight(20).tee(4)
-    ring.rect(-3.6, -13.2, 9.5, 7)
     ring.cut(outline.circle(-3.3, -5.2, 1.15))
     lane = ring.lane((0, HIGH, -12), heading=-90, width=9.5).left(215, RING, rise=-HIGH)
     mouth = (MIDDLE[0], 11.6, MIDDLE[1])
@@ -50,8 +49,8 @@ def the_sock_kraken(h):
     lips = (mouth[0], mouth[1] + 2.2, mouth[2] - 0.5)
     speed = launch(lips, (0, 0, -88), 70)
     h.link(gulp, h.zone("PortalExit", (*lips, 70, 0, 0), (1.5, 1.5, 1.5), power=speed))
-    # The bold way: a golden cannon close to the tee, behind a coral stump. It feeds the kraken at once.
-    gadgets.cannon(h, (-3.2, HIGH, -13.4, 0, -10, 0), target=mouth, angle=55, mark=False, tint="FFC83D")
+    # The bold way: over a sleeping arm to the golden cannon. It saves the way round, but the kraken still wants to be fed.
+    golden_cannon(h, ring, (-4, 0.8), 11.4, 8.4, "bay_kraken_bridge", 12, target=(plaza[0], 0, plaza[1]), height=HIGH)
     for i, d in enumerate((18, 36, 54)):
         sway(h, lane.at(d), 4.4, i * 0.33)
     horn = (end[0] + 2.6 * out[0], 0, end[2] + 2.6 * out[1])

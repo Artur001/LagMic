@@ -207,19 +207,36 @@ test("the clock, the stroke limit and somebody who sleeps", function()
 		"Ben did not finish"
 	)
 	local left = game:state("PhaseEnds") - game.server.workspace:GetServerTimeNow()
-	check(left <= 20.1, `two thirds are done, but {left} s are left`)
-	check(game:reach("HoleResult", 25), "the hole did not end")
+	check(left <= 35.1, `two thirds are done, but {left} s are left`)
+	equal(game:state("Hurried"), true, "everybody can see that the clock was shortened")
+	check(game:reach("HoleResult", 40), "the hole did not end")
 	game:run(0.5)
 	equal(sleepy:mine("Status"), "TimeUp", "out of time")
-	check(string.find(sleepy:mine("Card"), "^T0:10"), "out of time costs the maximum")
-	game:run(20)
+	check(string.find(sleepy:mine("Card"), "^T0:10"), "out of time without a hit costs the maximum")
 	equal(sleepy:mine("Idle"), true, "asleep")
+	-- They have slept through a whole hole. From now on nobody waits for them.
 	check(
 		playUntil(game, function()
-			return game:state("HoleNumber") == 3 and game:state("Phase") == "Play"
+			return game:state("HoleNumber") == 2
+				and ana:mine("Status") == "Holed"
+				and ben:mine("Status") == "Holed"
 		end, 60),
-		"the game waits for somebody who sleeps"
+		"Ana and Ben did not finish"
 	)
+	check(game:reach("HoleResult", 4), "the game waits for somebody who sleeps")
+	-- Until they are back.
+	check(game:reach("Play", 10), "no third hole")
+	game:run(1)
+	sleepy:controller("State").act("Active")
+	game:run(1)
+	check(
+		playUntil(game, function()
+			return ana:mine("Status") == "Holed" and ben:mine("Status") == "Holed"
+		end, 60),
+		"Ana and Ben did not finish the third hole"
+	)
+	game:run(4)
+	equal(game:state("Phase"), "Play", "somebody who is awake again is waited for")
 	game:finish()
 end)
 
@@ -250,6 +267,7 @@ test("Rush: seconds count, and a slow player is not kept waiting for", function(
 		end, 40),
 		"Ana did not finish"
 	)
+	game:run(5)
 	ben.asleep = false
 	check(playUntil(game, phaseIs(game, "HoleResult"), 90), "the hole did not end")
 	check(scores.Ana1.score < scores.Ben1.score, `fast {scores.Ana1.score} beats slow {scores.Ben1.score}`)
@@ -257,6 +275,217 @@ test("Rush: seconds count, and a slow player is not kept waiting for", function(
 	equal(ana:mine("Total"), scores.Ana1.score, "total in tenths of a second")
 	equal(ana:mine("Place"), 1, "place")
 	check(playUntil(game, phaseIs(game, "Podium"), 120), "two holes, then the podium")
+	game:finish()
+end)
+
+-- Hits the ball away from the cup so that something happens and nobody finishes.
+local function waste(game, person, times)
+	for _ = 1, times do
+		check(
+			game:runUntil(function()
+				return person:canShoot()
+			end, 10),
+			`{person.name} cannot shoot`
+		)
+		person:shoot(BACK, 0.02)
+		game:run(0.6)
+	end
+end
+
+local function sink(game, person)
+	check(
+		playUntil(game, function()
+			return person:mine("Status") == "Holed"
+		end, 60),
+		`{person.name} did not finish`
+	)
+end
+
+test("Rush: whoever watches the flight over the hole loses nothing", function()
+	local game, Match = shortMatch("Rush", { seed = 15, jitter = 0, loss = 0 })
+	local ana, ben = game:join("Ana", { latency = 0.03 }), game:join("Ben", { latency = 0.03 })
+	local scores = {}
+	Match.finished:connect(function(racer, number, score)
+		scores[`{racer.name}{number}`] = score
+	end)
+	game:runUntil(function()
+		return ana:canShoot() and ben:canShoot()
+	end, 5)
+	local epoch = game:state("HoleEpoch")
+	local function clock()
+		return game.server.workspace:GetServerTimeNow() - epoch
+	end
+	game:run(1.5 - clock())
+	ana:putt()
+	game:run(4.2 - clock())
+	ben:putt()
+	game:runUntil(function()
+		return scores.Ana1 ~= nil and scores.Ben1 ~= nil
+	end, 10)
+	equal(`{scores.Ana1.strokes} {scores.Ben1.strokes}`, "1 1", "the same shot")
+	local more = scores.Ben1.score - scores.Ana1.score
+	check(more >= 0 and more <= 4, `Ben hit 0.2 s after the flight and lost {more} tenths`)
+	check(math.abs(ana:mine("Since") - epoch - 1.5) < 0.2, "Ana's time began with her hit")
+	game:finish()
+end)
+
+test("nobody wins with holes they were not there for", function()
+	local game = shortMatch("Classic", { seed = 10 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(playUntil(game, phaseIs(game, "HoleResult"), 90), "the first hole did not end")
+	game:run(1)
+	local cem = game:join("Cem")
+	game:run(1.5)
+	equal(string.sub(cem:mine("Card"), 1, 4), "J0:3", "joining between two holes")
+	equal(cem:mine("Place"), 0, "no place yet")
+	check(playUntil(game, phaseIs(game, "Podium"), 90), "no podium")
+	game:run(2)
+	local place = ana:mine("Place")
+	local dora = game:join("Dora")
+	game:run(3)
+	equal(dora:mine("Card"), "J0:3,J0:3", "joining at the podium")
+	equal(dora:mine("Place"), 0, "no place for somebody who has only just come")
+	equal(ana:mine("Place"), place, "the others keep theirs")
+	local _ = ben
+	game:finish()
+end)
+
+test("leaving a bad hole does not pay, and a lost connection costs little", function()
+	local game, Match = shortMatch("Classic", { seed = 11 })
+	Match.house.holes = 3
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(game:reach("Play", 5), "no match")
+	-- Back on the same hole: the strokes are still there.
+	waste(game, ben, 6)
+	ben:leave()
+	game:run(2)
+	ben = game:join("Ben", { userId = ben.userId })
+	check(
+		game:runUntil(function()
+			return ben:canShoot()
+		end, 8),
+		"Ben cannot go on"
+	)
+	equal(ben:mine("Strokes"), 6, "strokes")
+	-- Back for the next hole.
+	ben:leave()
+	sink(game, ana)
+	check(game:reach("HoleResult", 10), "the first hole did not end")
+	ben = game:join("Ben", { userId = ben.userId })
+	game:run(2)
+	equal(string.sub(ben:mine("Card"), 1, 4), "J6:7", "one more than what was hit")
+	-- Somebody who has finished and loses the connection does not have to wait.
+	check(game:reach("Play", 10), "no second hole")
+	sink(game, ana)
+	local card = ana:mine("Card")
+	ana:leave()
+	game:run(1)
+	ana = game:join("Ana", { userId = ana.userId })
+	game:run(2)
+	equal(ana:mine("Card"), card, "the card is kept")
+	equal(ana:mine("Status"), "Holed", "still finished")
+	ben:leave()
+	check(game:reach("HoleResult", 5), "the hole does not end")
+	game:finish()
+end)
+
+test("the host goes on to the next hole, and changes the limit in the middle of one", function()
+	local game, Match = shortMatch("Classic", { seed = 12 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	check(game:reach("Play", 5), "no match")
+	waste(game, ben, 5)
+	Match.house.strokeLimit = 3
+	waste(game, ben, 1)
+	equal(ben:mine("Strokes"), 6, "the limit of this hole stays")
+	Match.cut = "Hole"
+	check(game:reach("HoleResult", 2), "the hole goes on")
+	game:run(0.5)
+	equal(ana:mine("Status"), "Cut", "status")
+	equal(string.sub(ana:mine("Card"), 1, 4), "C0:3", "par + 1 for whoever had not begun")
+	equal(string.sub(ben:mine("Card"), 1, 4), "C6:7", "what was hit still counts")
+	check(game:reach("Play", 10), "no second hole")
+	game:run(0.5)
+	equal(game:state("StrokeLimit"), 3, "the new limit")
+	waste(game, ben, 3)
+	game:run(1)
+	equal(ben:mine("Status"), "Limit", "it counts now")
+	game:finish()
+end)
+
+test("a hit in the last moment counts for everybody, near or far", function()
+	for _, latency in { 0.03, 0.3 } do
+		local game = Game.launch({ seed = 13, jitter = 0, loss = 0 })
+		local ana, ben = game:join("Ana", { latency = latency }), game:join("Ben")
+		check(
+			game:runUntil(function()
+				return game:state("PhaseEnds") > 0 and ana:canShoot()
+			end, 10),
+			"no clock"
+		)
+		game:run(game:state("PhaseEnds") - game.server.workspace:GetServerTimeNow() - 0.15)
+		check(ana:canShoot(), "Ana can still shoot")
+		ana:putt()
+		game:run(3)
+		equal(ana:mine("Status"), "Holed", `with {latency} s on the way`)
+		equal(ben:mine("Status"), "TimeUp", "Ben did not play")
+		game:finish()
+	end
+end)
+
+test("only sleepers are left: the hole ends soon, but not at once", function()
+	local game, Match = shortMatch("Classic", { seed = 14 })
+	Match.house.clock = 0
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	ben.asleep = true
+	game:run(50)
+	equal(ben:mine("Idle"), true, "Ben seems to sleep")
+	waste(game, ana, 1)
+	sink(game, ana)
+	game:run(2)
+	equal(game:state("Phase"), "Play", "Ben may still come back")
+	local left = game:state("PhaseEnds") - game.server.workspace:GetServerTimeNow()
+	check(left > 25 and left <= 35, `{left} s left`)
+	equal(game:state("Hurried"), true, "everybody knows")
+	ben:controller("State").act("Active")
+	game:run(0.5)
+	equal(game:state("PhaseEnds"), 0, "this room has no clock for people who play")
+	equal(game:state("Hurried"), false, "no hurry any more")
+	game:run(50)
+	check(game:state("PhaseEnds") > 0, "asleep again")
+	check(game:reach("HoleResult", 40), "the hole does not end")
+	game:finish()
+end)
+
+test("alone and asleep: a hole stays for five minutes, and so does the next one", function()
+	local game, Match = shortMatch("Classic", { seed = 16 })
+	Match.house.bots = false
+	local ana = game:join("Ana", { fps = 10 })
+	game:run(150)
+	waste(game, ana, 1)
+	game:run(200)
+	equal(game:state("HoleNumber"), 1, "counted from the last hit")
+	check(game:reach("HoleResult", 110), "the hole does not end")
+	check(game:reach("Play", 10), "no second hole")
+	game:run(250)
+	equal(game:state("HoleNumber"), 2, "a sleeping phone does not have to load hole after hole")
+	game:finish()
+end)
+
+test("Party: the last hole counts double", function()
+	local game, Match = shortMatch("Party", { seed = 17 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	local scores = {}
+	Match.finished:connect(function(racer, number, score)
+		scores[`{racer.name}{number}`] = score
+	end)
+	check(playUntil(game, phaseIs(game, "Podium"), 180), "no podium")
+	for _, person in { ana, ben } do
+		local first, last = scores[`{person.name}1`], scores[`{person.name}2`]
+		equal(first.score, first.strokes, "an ordinary hole")
+		equal(last.score, 2 * last.strokes, "the golden hole")
+		equal(person:mine("Total"), first.score + last.score, "total")
+		equal(person:mine("ToPar"), first.strokes - 2 + 2 * (last.strokes - 2), "to par")
+	end
 	game:finish()
 end)
 

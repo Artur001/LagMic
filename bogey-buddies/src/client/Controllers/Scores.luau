@@ -70,6 +70,8 @@ local outside: TextButton -- a tap beside the card closes it
 local rows: { [State.Record]: Row } = {}
 local heads: { TextLabel } = {}
 local headMark: Frame
+local double: Frame -- the column of a hole that counts double
+local doubleSign: TextLabel
 
 local shown, held = false, false
 local stale = false
@@ -259,6 +261,20 @@ local function build(): Kit.Screen
 	Kit.follow(headMark, function(accent)
 		headMark.BackgroundColor3 = accent.base
 	end)
+	double = make("Frame", {
+		Name = "Golden",
+		BackgroundColor3 = Kit.theme.gold,
+		BackgroundTransparency = 0.45,
+		ZIndex = 0,
+		Visible = false,
+		Parent = holesArea,
+	}, { make("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+	doubleSign = Kit.double(12, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		ZIndex = 3,
+		Visible = false,
+		Parent = holesArea,
+	})
 	close = Kit.button({
 		icon = "cross",
 		round = true,
@@ -323,6 +339,12 @@ local function layout(count: number, people: number)
 	holesArea.Position = UDim2.fromOffset(PLACE + nameWidth, 0)
 	holesArea.Size = UDim2.new(0, area, 1, 4)
 	holesArea.CanvasSize = UDim2.fromOffset(cellWidth * count, 0)
+	-- In Party the last hole counts double: gold from top to bottom, before anybody has played it.
+	local golden = Rules.golden(Racer.mode(), count, count)
+	double.Visible, doubleSign.Visible = golden, golden
+	double.Position = UDim2.fromOffset((count - 1) * cellWidth + 1, 0)
+	double.Size = UDim2.fromOffset(cellWidth - 2, HEADER + people * rowHeight - 2)
+	doubleSign.Position = UDim2.fromOffset((count - 0.5) * cellWidth + 11, 7)
 	for index = 1, math.max(count, #heads) do
 		local head = heads[index]
 		if not head then
@@ -356,7 +378,14 @@ end
 
 local ROUND, SQUARE = UDim.new(0.5, 0), UDim.new(0, 5)
 
-local function fillCell(cell: Cell, score: Rules.HoleScore?, par: number?, isNow: boolean, strokes: number)
+local function fillCell(
+	cell: Cell,
+	score: Rules.HoleScore?,
+	par: number?,
+	isNow: boolean,
+	strokes: number,
+	golden: boolean
+)
 	local mode = Racer.mode()
 	cell.icon.gui.Visible = false
 	cell.mark.Visible = false
@@ -365,20 +394,23 @@ local function fillCell(cell: Cell, score: Rules.HoleScore?, par: number?, isNow
 		cell.label.Text = if isNow and strokes > 0 then tostring(strokes) else "·"
 		cell.label.TextColor3 = Kit.theme.muted
 		return
-	elseif score.outcome ~= "Holed" then
-		-- Not finished: a clock when the time ran out or somebody came later, a skip sign, or the limit in a square.
-		cell.label.Text = if score.outcome == "Limit" then Rules.format(mode, score.score) else ""
+	end
+	-- A cell says what was really played; only the total knows that it counts double.
+	local value = Rules.format(mode, if golden then score.score / 2 else score.score)
+	if score.outcome ~= "Holed" then
+		-- Not finished: a clock when the time ran out or somebody came later, a skip sign when it was left out, or the limit in a square.
+		cell.label.Text = if score.outcome == "Limit" then value else ""
 		if score.outcome == "Limit" then
 			cell.mark.Visible = mode.scoring == "Strokes"
 			cell.line.Color = Kit.theme.bronze;
 			(cell.mark:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = SQUARE
 		else
-			cell.icon.set(if score.outcome == "Skipped" then "skip" else "clock")
+			cell.icon.set(if score.outcome == "Skipped" or score.outcome == "Cut" then "skip" else "clock")
 			cell.icon.gui.Visible = true
 		end
 		return
 	end
-	cell.label.Text = Rules.format(mode, score.score)
+	cell.label.Text = value
 	if par and mode.scoring == "Strokes" then
 		local difference = score.strokes - par
 		cell.mark.Visible = difference ~= 0
@@ -466,7 +498,8 @@ local function fillRow(row: Row, count: number, ids: { string }, now: number)
 			scores[index],
 			if index <= now then parOf(ids[index]) else nil,
 			playing,
-			record:GetAttribute("Strokes") :: number? or 0
+			record:GetAttribute("Strokes") :: number? or 0,
+			Rules.golden(mode, index, count)
 		)
 	end
 end
@@ -527,7 +560,10 @@ local function refresh()
 	title.Text = mode.name
 	headMark.Position = UDim2.fromOffset((now - 1) * cellWidth + (cellWidth - 26) / 2, (HEADER - 4 - 26) / 2)
 	for index, head in heads do
-		head.TextColor3 = if index == now then Kit.theme.accent.on else Kit.theme.muted
+		head.TextColor3 = if index == now
+			then Kit.theme.accent.on
+			elseif index == count and double.Visible then Kit.theme.ink
+			else Kit.theme.muted
 	end
 	-- The hole that is played stays in the picture when there are more than fit.
 	local middle = (now - 0.5) * cellWidth * Kit.display.factor * sheetScale.Scale

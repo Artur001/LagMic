@@ -1,24 +1,23 @@
-from golfkit import gadgets, outline
+from golfkit import gadgets
 from golfkit.course import hole
 
-from .machines import afloat, bathroom, cork_trail
+from .machines import afloat, bathroom, cork_trail, golden_cannon
 
-GOLD, CORAL = "FFC83D", "FF6B5A"
+CORAL = "FF6B5A"
 
 
 @hole("cove_3", "Fire in the Hole", par=2, hint="Roll into a cannon. Boom!")
 def fire_in_the_hole(h):
     deck = h.deck()
-    # A wide funnel to the red cannon; on its right a narrow lane to the golden one, which is a much better shot.
-    deck.polygon([(-8.5, 1), (7.8, 1), (7.8, -27), (4.0, -27), (4.0, -15.5), (3, -15.5), (-1.2, -26), (-4.8, -26), (-8.5, -15)])
-    deck.cut(outline.rect(4.2, -15.2, 3.0, 2.2))
+    # A wide funnel to the red cannon. On its right a ruler leads over the water to the golden one, which is a much better shot.
+    deck.polygon([(-8.5, 1), (8.6, 1), (8.6, -15.5), (3, -15.5), (-1.2, -26), (-4.8, -26), (-8.5, -15)])
     deck.tee(-3, -3)
     green = h.deck()
     green.circle(0, -72, 11)
     green.rect(-4, -61, 12, 8)
     green.cup(2.5, -75, dish=0.5)
     gadgets.cannon(h, deck.at(-3, -22.5), target=(-4, 0, -63), tint=CORAL)
-    gadgets.cannon(h, deck.at(5.9, -24), target=(2.44, 0, -74.06), angle=55, mark=False, tint=GOLD)
+    golden_cannon(h, deck, (-3, -3), -34, 15.1, "bay_ruler", 10, target=(2.44, 0, -74.06), turn=15)
     h.island(margin=9, hills=[(-15, -80, 8, 2.2)])
 
     cork_trail(h, (-3, -26), (-4, -60), 8)
@@ -37,6 +36,6 @@ def fire_in_the_hole(h):
     afloat(h, "bay_buoy", -14, -43)
     h.scatter(["bay_shell_a", "bay_starfish", "bay_shell_b"], 8, clumps=4, scale=(0.6, 1.0))
     h.effect("cannon_fuse", (-3, 3.6, -21.6))
-    h.effect("cannon_fuse", (5.9, 3.9, -23.2))
+    h.effect("cannon_fuse", (12.9, 3.9, -26.5))
     bathroom(h, (0, -40), ("bay_mug", 17, 15), ("bay_shampoo", -48), ("bay_towel", -14))
     h.sound("bay", (0, 0, -40), range=100)

@@ -1,7 +1,7 @@
-from golfkit import gadgets, outline
+from golfkit import outline
 from golfkit.course import hole
 
-from .machines import afloat, bathroom, ferry
+from .machines import afloat, bathroom, ferry, golden_cannon
 
 
 @hole("cove_5", "Sponge Ferry", par=4, hint="Hop on the sponge and enjoy the ride.")
@@ -15,9 +15,6 @@ def sponge_ferry(h):
     for d in (27, 47):
         dock.cut(outline.circle(*reef.xz(d), 1.1))
     dock.rail(outline.circle(-22, -33, 15), 2.4)
-    # For sharp eyes: a slit in the front rail leads to a golden cannon that knows where the cup is.
-    dock.rect(5.9, -18, 2.1, 3)
-    dock.rect(8, -22.5, 7, 8)
     far = h.deck()
     far.rect(0, -45, 12, 12)
     far.open(outline.rect(0, -39, 5.8, 3))
@@ -26,7 +23,8 @@ def sponge_ferry(h):
     far.circle(*green, 9)
     lane.cup(-2.5, side=-1)
     cup = lane.xz(-2.5)
-    gadgets.cannon(h, dock.at(8, -23.5), target=(cup[0] - 0.29, 0, cup[1] + 7.77), angle=55, mark=False, tint="FFC83D")
+    # For steady hands: a ruler over the water leads to a golden cannon that knows where the cup is.
+    golden_cannon(h, dock, (-1, -3), -25, 15.5, "bay_ruler", 10, target=(cup[0] - 0.29, 0, cup[1] + 7.77), turn=10)
     far.lane(reef.end(), width=7).straight(2)
     ferry(h, (0, 0, -20.2, 0, 0, 0), (0, 0, -35.8, 0, 0, 0))
     # The way for bots and the camera is the reef; the sponge is for those who can wait for it.

@@ -57,7 +57,8 @@ function Sign.new(): Sign
 		round = math.huge,
 		layer = 2,
 	})
-	local notch = Draw.frame(bar, { size = UDim2.fromScale(0.045, 1.7), color = Tint.GOLD, round = 8, layer = 3 })
+	local notch =
+		Draw.frame(bar, { size = UDim2.fromScale(0.045, 1.7), color = Tint.GOLD, round = 8, layer = 3 })
 	notch.Name = "Notch"
 	notch.Visible = false
 	Draw.stroke(notch, Tint.EDGE, 3)

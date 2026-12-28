@@ -230,6 +230,19 @@ def kraken_tip(p):
     p.button(0.36, at=(1.5, 3.3, -0.1), rot=(0, 0, 45), color=GOLD, decor=wag, parts=False)
 
 
+@prop("bay_kraken_bridge", file="cove")
+def kraken_bridge(p):
+    """An arm that lies flat on the water like a gangway: 1 wide, 12 long, its top at y = 0. One stuffed stripe after the other."""
+    p.handmade = 0
+    long, stripes = 12.0, 10
+    for i in range(stripes):
+        z = long * ((i + 0.5) / stripes - 0.5)
+        p.box((1.0, 0.7, long / stripes), at=(0, -0.35, z), bevel=0.1, look="fabric", material="Fabric", color=SOCK[i % 4])
+        p.button(0.34, at=(0.5, -0.38, z), rot=(0, 0, -90), color=GOLD, parts=False)
+        p.button(0.34, at=(-0.5, -0.38, z), rot=(0, 0, 90), color=GOLD, parts=False)
+    p.solid("Box", "Wood", (1.0, 0.7, long), at=(0, -0.35, 0))
+
+
 @prop("bay_whirl", file="cove")
 def whirl(p):
     """Rings of foam that turn around the kraken. Flat, radius 13."""

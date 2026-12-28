@@ -131,9 +131,20 @@ local function letGo(key: Enum.KeyCode)
 	end
 end
 
+-- While the helper asks something, these keys are its answers.
+local ANSWERS: { [Enum.KeyCode]: boolean } = {
+	[Enum.KeyCode.One] = true,
+	[Enum.KeyCode.Two] = true,
+	[Enum.KeyCode.DPadLeft] = true,
+	[Enum.KeyCode.DPadRight] = true,
+}
+
 local function onKey(key: Enum.KeyCode)
 	local phase = State.get("Phase")
-	if key == Enum.KeyCode.M or key == Enum.KeyCode.DPadDown then
+	local helper = others("Helper")
+	if ANSWERS[key] and helper and helper.isAsking() then
+		return
+	elseif key == Enum.KeyCode.M or key == Enum.KeyCode.DPadDown then
 		openMenu()
 	elseif phase == "Play" or phase == "HoleResult" then
 		if key == Enum.KeyCode.G or key == Enum.KeyCode.DPadUp then
@@ -348,7 +359,7 @@ local function showClock()
 		return
 	end
 	local hole, me = Holes.current, State.me()
-	local since = me and me:GetAttribute("Since")
+	local since = if me then me:GetAttribute("Since") :: number? else nil
 	if
 		hole
 		and me

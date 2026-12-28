@@ -74,8 +74,10 @@ local function onStatus(record: State.Record)
 			celebrate(strokes, hole.doc.par)
 		elseif status == "Limit" then
 			Voices.play("hole_fail")
-		elseif status == "TimeUp" or status == "Cut" then
+		elseif status == "TimeUp" then
 			Voices.play("time_up")
+		elseif status == "Cut" then
+			Voices.play("hole_over") -- the host went on: nobody was too slow
 		end
 	elseif status == "Holed" and strokes == 1 then
 		later(0.3, "cheer", 0.45)

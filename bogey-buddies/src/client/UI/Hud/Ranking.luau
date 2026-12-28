@@ -9,7 +9,11 @@ local State = require(script.Parent.Parent.Parent.Controllers.State)
 
 local make = Kit.make
 
-local WIDTH, ROW, HEADER = 176, 25, 26
+local WIDTH, WIDE = 176, 230 -- on a phone, and where there is room for whole names
+local ROW, HEADER = 25, 26
+local NAME = 44 -- where names begin
+local POINTS, SECONDS = 32, 46 -- how wide a score is: "+12" or "123.4"
+local TICK = 15
 local TOP = 3
 
 export type Ranking = {
@@ -39,8 +43,7 @@ local function newRow(index: number, parent: Instance): Row
 	})
 	local name = Kit.text("strong", "", {
 		TextSize = 14,
-		Position = UDim2.fromOffset(46, 0),
-		Size = UDim2.new(1, -106, 1, 0),
+		Position = UDim2.fromOffset(NAME, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
@@ -48,12 +51,11 @@ local function newRow(index: number, parent: Instance): Row
 		TextSize = 15,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -5, 0, 0),
-		Size = UDim2.new(0, 44, 1, 0),
+		Size = UDim2.new(0, SECONDS, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local done = Kit.icon("check", { size = 12, colour = Kit.theme.good }, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -54, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
 	})
 	local mine = make("Frame", {
 		Name = "Mine",
@@ -111,9 +113,6 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 	})
 	Kit.tooltip(gui, "Score card (hold Tab)")
 	Kit.hint(gui, Enum.KeyCode.ButtonSelect, "Tab", UDim2.fromOffset(-10, 14))
-	Kit.display.changed:connect(function()
-		gui.Position = UDim2.new(1, -10, 0, Kit.display.top)
-	end)
 	local rows: { Row } = {}
 	for i = 1, TOP + 1 do
 		rows[i] = newRow(i, face)
@@ -126,12 +125,17 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 		row.avatar.set(Racer.who(record))
 		row.name.Text = Racer.name(record)
 		row.score.Text = Racer.standing(record, Racer.mode())
-		row.done.gui.Visible = status ~= "Playing" and status ~= "Waiting" and State.get("Phase") == "Play"
+		local done = status ~= "Playing" and status ~= "Waiting" and State.get("Phase") == "Play"
+		row.done.gui.Visible = done
+		-- The name gets all the room that is left.
+		local right = 5 + (if Racer.mode().scoring == "Time" then SECONDS else POINTS)
+		row.done.gui.Position = UDim2.new(1, -right, 0.5, 0)
+		row.name.Size = UDim2.new(1, -NAME - 3 - right - (if done then TICK else 0), 1, 0)
 		row.mine.Visible = Racer.isMe(record)
 		row.gui.Visible = true
 	end
 
-	return {
+	local ranking = {
 		gui = gui,
 		update = function()
 			local current = Racer.mode()
@@ -151,9 +155,15 @@ function Ranking.new(parent: Instance, onClick: () -> ()): Ranking
 			for index = shown + 1, #rows do
 				rows[index].gui.Visible = false
 			end
-			gui.Size = UDim2.fromOffset(WIDTH, HEADER + shown * ROW + 8)
+			gui.Size =
+				UDim2.fromOffset(if Kit.display.isCompact() then WIDTH else WIDE, HEADER + shown * ROW + 8)
 		end,
 	}
+	Kit.display.changed:connect(function()
+		gui.Position = UDim2.new(1, -10, 0, Kit.display.top)
+		ranking.update()
+	end)
+	return ranking
 end
 
 return Ranking

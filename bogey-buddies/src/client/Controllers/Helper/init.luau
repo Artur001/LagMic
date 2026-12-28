@@ -41,6 +41,7 @@ local ORDER = { "some", "big", "none" }
 local judge = Judge.new()
 local card: Card.Card? = nil
 local firstHole: number? = nil -- serial of the first hole this player sees
+local answered = -1 -- os.clock() of the last answer
 local looked = 0 -- seconds on it without a shot
 
 -- Changes the help level and says from when on it counts.
@@ -53,6 +54,11 @@ end
 function Helper.nextHelp()
 	local index = table.find(ORDER, Settings.get("help")) or 1
 	Helper.setHelp(ORDER[index % #ORDER + 1])
+end
+
+-- A question is on the screen, and some keys belong to its answers. The key that has just answered belongs to it, too.
+function Helper.isAsking(): boolean
+	return (card ~= nil and card.isShown()) or os.clock() - answered < 0.2
 end
 
 local function closeCard()
@@ -78,7 +84,7 @@ local function ask(advice: Judge.Advice)
 		yes = if more then "Yes, help me" else "Yes, let me try",
 		no = "No, thanks",
 		onAnswer = function(yes)
-			card = nil
+			card, answered = nil, os.clock()
 			if yes then
 				Helper.setHelp(level)
 			else

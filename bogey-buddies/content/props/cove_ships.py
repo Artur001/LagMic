@@ -6,7 +6,7 @@ import math
 import numpy as np
 from golfkit.props import prop
 from golfkit.shading import BRASS, CORK, CREAM, INK, RED, SUN, TIN, WOOD
-from golfkit.shapes import block, limb, lump, orb, rod, rounded, star
+from golfkit.shapes import block, heart, limb, lump, orb, rod, rounded, star
 
 from .cove_paper import facet
 
@@ -63,14 +63,16 @@ def bottle(p):
 
 @prop("bay_big_cork", file="cove")
 def big_cork(p):
-    """The cork of the big bottle, with a corkscrew of brass still in it."""
+    """The cork of the big bottle, with a string and a paper tag that shows whom the message is for: a heart."""
     p.frustum(3.0, 2.5, 5.2, at=(0, 2.5, 0), axis="z", segments=28, bevel=0.3, color=CORK)
-    for i in range(4):
-        a = i * 1.57
-        p.ball(0.3, at=(1.6 * math.cos(a + 0.4), 2.5 + 1.6 * math.sin(a + 0.4), -2.55), detail=1, color="A97845", parts=False)
-    coil = [(0.62 * math.cos(t * 1.57), 2.5 + 0.62 * math.sin(t * 1.57), -2.2 - 0.32 * t) for t in range(11)]
-    p.tube(coil, 0.2, look="metallic", color=TIN, parts=[rod(0.6, 3.4, (0, 2.5, -4.0), (90, 0, 0))])
-    p.cylinder(0.42, 5.4, at=(0, 2.5, -5.9), axis="x", segments=14, bevel=0.12, color=RED)
+    for x, y, r in ((1.3, 1.1, 0.34), (-1.5, 0.7, 0.26), (0.6, -1.5, 0.3), (-0.9, -0.9, 0.36), (-0.2, 1.7, 0.24)):
+        p.ball(r, at=(x, 2.5 + y, -2.52), detail=1, color="A97845", parts=False)
+    for z in (-0.35, 0.25):
+        p.torus(2.82 - 0.08 * z, 0.17, at=(0, 2.5, z), axis="z", segments=28, color=STRING, parts=[rod(2.95, 0.3, (0, 0, 0), (90, 0, 0))] if z < 0 else False)
+    with p.group(at=(0.4, 5.3, -0.4), rot=(24, -14, -12)):
+        p.sheet(rounded(2.7, 2.0, 0.3), 0.14, at=(1.3, 0.5, 0), color=CREAM, curl=8, cell=0.5, parts=[block((2.7, 2.0, 0.14))])
+        p.prism(heart(0.62), 0.12, at=(1.45, 0.45, -0.12), bevel=0.04, color=CORAL, parts=[block((0.62, 0.62, 0.1), (0, -0.02, 0), (0, 0, 45)), rod(0.31, 0.1, (0.22, 0.2, 0), (90, 0, 0)), rod(0.31, 0.1, (-0.22, 0.2, 0), (90, 0, 0))])
+        p.tube([(-0.4, -0.4, 0.1), (-0.1, 0.25, -0.05), (0.25, 0.5, -0.1)], 0.1, color=STRING, parts=False)
 
 
 @prop("bay_ship", file="cove")
@@ -185,6 +187,24 @@ def peg(p):
         p.box((1.0, 5.2, 0.62), foot=(0, -0.4, 0.42 * s), rot=(4.5 * s, 0, 0), bevel=0.14, tint=True, color=PLANK, material="Wood")
     p.cylinder(0.42, 1.4, at=(0, 3.1, 0), axis="x", segments=14, look="metallic", color=TIN)
     p.tube([(0.62, 3.1, 0), (0.62, 4.2, 0.9), (-0.62, 4.2, 0.9), (-0.62, 3.1, 0)], 0.1, look="metallic", color=TIN, parts=False)
+
+
+@prop("bay_ruler", file="cove")
+def ruler(p):
+    """A wooden ruler that lies between two decks as a bridge, only as wide as the ball: 1 wide, 10 long, its top at y = 0."""
+    p.handmade = 0
+    long = 10.0
+    p.box((1.0, 0.36, long), at=(0, -0.18, 0), bevel=0.05, color="F0C987", look="timber", grain="z", material="Wood")
+    for x in (0.53, -0.53):
+        p.box((0.08, 0.3, long - 0.3), at=(x, -0.19, 0), bevel=0.02, look="metallic", color=BRASS, parts=[block((0.08, 0.3, long))])
+    # Marks that nobody has to read: a long one for every stud, a short one between them.
+    for i in range(1, 20):
+        wide = 0.52 if i % 2 == 0 else 0.3
+        p.box((wide, 0.03, 0.09), at=(0.46 - wide / 2, 0.005, long * (i / 20 - 0.5)), bevel=0.01, color=INK, parts=i % 2 == 0)
+    for z in (-3.6, 3.6):  # string that ties it to two corks, so that it floats
+        p.torus(0.62, 0.12, at=(0, -0.3, z), axis="z", segments=14, color=STRING, parts=False)
+        p.cylinder(0.75, 2.4, at=(0, -1.12, z), axis="x", segments=18, bevel=0.14, color=CORK)
+    p.solid("Box", "Wood", (1.0, 0.36, long), at=(0, -0.18, 0))
 
 
 @prop("bay_chest", file="cove")

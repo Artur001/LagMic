@@ -623,8 +623,16 @@ local function colourOf(id: number): number
 	return if record then record:GetAttribute("Colour") :: any or 1 else 1
 end
 
-local function device(): Guide.Device
-	return if Device.input == "Mouse" and typing then "Keys" else Device.input
+-- How the guide shows it. `shown`: seconds it runs already. As long as nobody has touched mouse or keys, it shows both in turn.
+local function device(shown: number): Guide.Device
+	if Device.input == "Gamepad" then
+		return if Settings.get("buttonMode") and not Device.vr then "PadButton" else "Gamepad"
+	elseif Device.input == "Touch" then
+		return "Touch"
+	elseif typing == nil then
+		return if shown // (2 * Guide.LOOP) % 2 == 0 then "Mouse" else "Keys"
+	end
+	return if typing then "Keys" else "Mouse"
 end
 
 -- How much of the way the line shows.
@@ -643,12 +651,13 @@ local function help(dt: number, ready: boolean, x: number, y: number): number
 	local covered = Controls.locked or (scores ~= nil and scores.isShown())
 	local wanted = (novice or reminds) and ready and not covered and Camera.mode == "Play" and not busy()
 	idle = if wanted then idle + dt else 0
-	if not wanted or idle < (if novice then HELP_AFTER else REMIND_AFTER) then
+	local shown = idle - (if novice then HELP_AFTER else REMIND_AFTER)
+	if not wanted or shown < 0 then
 		guide:stop()
 		return 0
 	end
 	local size = Camera.size()
-	local kind = device()
+	local kind = device(shown)
 	local pull = math.min(size.X, size.Y)
 		* (if kind == "Touch" then PULLS[screenKind()].full else PULLS.mouse.full)
 	guide:update(dt, kind, x, y, pull / overlay.scale, Settings.get("invert") == true)
@@ -674,6 +683,7 @@ local function draw(dt: number)
 		others:update(dt, nil, Vector3.zero, colourOf)
 		arrow:update(dt, false, 0, 0, 1, Camera.size(), 0)
 		Outline.update(dt, nil)
+		boldLine:update(dt, nil, nil, nil, 0, calm)
 		wasReady = false
 		return
 	end
@@ -718,6 +728,12 @@ local function draw(dt: number)
 	local goal = if level == "big" and pulling and ready then powerFinder.power else nil
 	glow:update(dt, goal, power, ring.x, ring.y, ring.radius, calm)
 
+	-- Somebody who sees the hole again may see where its bold line begins, until the first stroke.
+	local first = active and ready and entry ~= nil and State.mine("Strokes") == 0
+	local start = if first then hole.sim.sim.clock else nil
+	local bold = boldLine:update(dt, hole, if entry then entry.ball else nil, start, GLOW_BUDGET, calm)
+	ring:notch(bold)
+
 	if pulling then
 		ring:mark(if Settings.get("lastPower") then lastPower else nil)
 		ring:show(power, ready)
@@ -727,6 +743,7 @@ local function draw(dt: number)
 	ring:update(dt)
 	if sign then
 		if pulling and ready and power > 0 then
+			sign:mark(bold)
 			sign:show(ball, power, if shown > 0 then guide.sign.Text else nil)
 		else
 			sign:hide()
@@ -768,7 +785,8 @@ function Controls.start()
 	ring = PowerRing.new(screen)
 	others = OtherAims.new(line.folder)
 	arrow = CupArrow.new(overlay)
-	guide = Guide.new(screen)
+	guide = Guide.new(overlay)
+	boldLine = BoldLine.new()
 	button = HitButton.new(buttons, hitHeld, function()
 		dropAim()
 	end)
