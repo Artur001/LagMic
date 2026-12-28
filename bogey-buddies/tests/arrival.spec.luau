@@ -1,6 +1,6 @@
 -- The first seconds: our loading screen, what it waits for, and what a newcomer sees when it goes up.
 -- Run from the project root:
---   tools/test_place.sh && rosim tests/arrival.spec.luau
+--   tools/test_place.sh && tools/test_place.sh --real && rosim tests/arrival.spec.luau
 local function load(path)
 	return assert(host.compile(host.readFile(path), `={path}`))()
 end
@@ -145,16 +145,17 @@ test("whoever joins at the podium sees the winners when the screen goes up", fun
 	game:finish()
 end)
 
+-- The real courses with all their meshes and pictures, as they are after the import.
 test("a slow connection waits a while and not longer", function()
-	local game =
-		Game.launch({ seed = 5, place = load("sim/lib/shot.luau").placeWithArt(host.getenv("TEST_PLACE")) })
+	local place = load("sim/lib/shot.luau").placeWithArt(host.getenv("REAL_PLACE") or "build/real_place.json")
+	local game = Game.launch({ seed = 5, place = place })
 	local ana = game:join("Ana")
 	local quick = arrive(game, ana, 30)
 	equal(camera(ana), "Fly")
 	game.session.options.assetLatency = 60
 	local ben = game:join("Ben")
 	local slow = arrive(game, ben, 30)
-	check(slow > quick, `pictures that are on their way are waited for: {quick} s, {slow} s`)
+	check(slow > quick + 1, `pictures that are on their way are waited for: {quick} s, {slow} s`)
 	check(slow < 13, `but nobody waits forever: {slow} s`)
 	check(ben:hole() ~= nil, "Ben can play")
 end)

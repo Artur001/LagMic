@@ -336,6 +336,36 @@ test("Rush: whoever watches the flight over the hole loses nothing", function()
 	game:finish()
 end)
 
+test("Rush: joining in the middle of a hole does not cost the time that loading takes", function()
+	local game, Match = shortMatch("Rush", { seed = 16, jitter = 0, loss = 0 })
+	local ana, ben = game:join("Ana"), game:join("Ben")
+	game:reach("Play")
+	game:run(6)
+	local cem = game:join("Cem", { loadTime = 2 })
+	local scores = {}
+	Match.finished:connect(function(racer, number, score)
+		scores[`{racer.name}{number}`] = score
+	end)
+	game:runUntil(function()
+		return cem:canShoot()
+	end, 12)
+	check(cem:mine("Since") > game.server.workspace:GetServerTimeNow(), "Cem's time has not begun")
+	game:run(1)
+	cem:putt()
+	game:run(0.3)
+	check(cem:mine("Since") <= game.server.workspace:GetServerTimeNow(), "it begins with the first hit")
+	ana:putt()
+	ben:putt()
+	game:runUntil(function()
+		return scores.Cem1 ~= nil and scores.Ana1 ~= nil
+	end, 15)
+	check(
+		scores.Cem1.score < scores.Ana1.score,
+		`the clock of Cem: {scores.Cem1.score}, of Ana: {scores.Ana1.score}`
+	)
+	game:finish()
+end)
+
 test("nobody wins with holes they were not there for", function()
 	local game = shortMatch("Classic", { seed = 10 })
 	local ana, ben = game:join("Ana"), game:join("Ben")

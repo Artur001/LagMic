@@ -82,7 +82,11 @@ local function prepare(budget: number)
 		Clubhouse.built = new
 		task.spawn(function()
 			if new:wait() then
-				Preload.hole(new.model, "clubhouse", Art.get())
+				local covers = {}
+				for _, course in Content.courses() do
+					table.insert(covers, course.cover) -- for the voting cards
+				end
+				Preload.hole(new.model, "clubhouse", Art.get(), covers)
 			end
 		end)
 	end

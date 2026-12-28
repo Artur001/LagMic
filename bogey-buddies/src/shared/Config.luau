@@ -68,6 +68,8 @@ local Config = {
 		-- Without a clock (alone in a server, or in a room that wants it so) a hole ends only when nobody has touched
 		-- anything for this long.
 		QUIET_LIMIT = 300,
+		-- In Rush, the own clock of somebody who joins in the middle of a hole starts after this, or with the first hit.
+		ARRIVE = 10,
 		-- Joining with less time than this left means watching until the next hole.
 		LATE_LIMIT = 30,
 		IDLE = 45,

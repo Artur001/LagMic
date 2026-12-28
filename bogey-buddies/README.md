@@ -14,7 +14,7 @@ A multiplayer minigolf game for Roblox. Up to 12 friends putt the same hole at t
 
 | Folder | What |
 |---|---|
-| `src/shared`, `src/server`, `src/client` | the game (Luau, strict types) |
+| `src/shared`, `src/server`, `src/client`, `src/first` | the game (Luau, strict types); `first` is the loading screen |
 | `content` | the Python course kit: holes, props and textures are written in code |
 | `assets` | what the kit makes: hole and prop files, `art/*.glb` for Studio's importer |
 | `audio` | the synthesizer for sounds and music, and its results in `audio/out` |

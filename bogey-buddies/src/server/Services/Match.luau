@@ -208,10 +208,14 @@ local function finish(racer: Racer, outcome: Ending, extra: number?)
 	Match.finished:fire(racer, number, racer.holes[number])
 end
 
--- From when on somebody's own time counts. Where seconds are the score, everybody may enjoy the flight over the hole.
+-- From when on somebody's own time counts. Where seconds are the score, everybody may enjoy the flight over the hole, and
+-- whoever joins in the middle of it does not pay for the time that loading takes.
 local function startClock(racer: Racer, hole: Balls.Hole, since: number?)
-	local free = if mode.scoring == "Time" then Time.INTRO else 0
-	local start = since or math.max(Balls.seconds(hole), free)
+	local seconds, free = Balls.seconds(hole), 0
+	if mode.scoring == "Time" then
+		free = if seconds > Time.INTRO then seconds + Time.ARRIVE else Time.INTRO
+	end
+	local start = since or math.max(seconds, free)
 	entered[racer] = start
 	Racers.set(racer, "Since", hole.epoch + start)
 end

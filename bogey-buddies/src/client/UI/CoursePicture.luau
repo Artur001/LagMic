@@ -1,7 +1,7 @@
 --!strict
 --[[
-	A picture of a course for vote cards and lists: its embroidered emblem in front of a small paper
-	landscape. Before the emblem was uploaded, the landscape shows something typical instead.
+	A picture of a course for vote cards and lists: a photo of its best hole. Before the pictures were uploaded, a small
+	paper landscape shows something typical instead.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -168,18 +168,18 @@ local function picture(course: Content.Course, props: Kit.Props?, radius: number
 	end
 
 	task.spawn(function()
-		local image = Art.get():image(`emblem_{course.id}`)
+		local image = Art.get():image(course.cover)
 		if image and gui.Parent then
+			local round = corner:Clone()
 			make("ImageLabel", {
-				Name = "Emblem",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.92, 0.92),
+				Name = "Cover",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
 				Image = image,
-				ScaleType = Enum.ScaleType.Fit,
+				ScaleType = Enum.ScaleType.Crop,
 				ZIndex = front + 5,
 				Parent = gui,
-			})
+			}, { round })
 		end
 	end)
 	return gui

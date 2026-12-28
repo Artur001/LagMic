@@ -2,6 +2,12 @@
 	"name": "BogeyBuddies",
 	"tree": {
 		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"$className": "ReplicatedFirst",
+			"Loading": {
+				"$path": "src/first/Loading.client.luau"
+			}
+		},
 		"ReplicatedStorage": {
 			"$className": "ReplicatedStorage",
 			"Shared": {

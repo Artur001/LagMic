@@ -26,6 +26,7 @@ Loading → Play (hole 1) → HoleResult → Play (hole 2) → … → HoleResul
 | `src/shared` | `ReplicatedStorage.Shared` | rules, physics, netcode, catalog: no Instances, testable without Roblox (except `Content`, `Remotes`) |
 | `src/server` | `ServerScriptService.Server` | `init.server.luau` loads every module in `Services/` |
 | `src/client` | `StarterPlayerScripts.Client` | `init.client.luau` loads every module in `Controllers/`; `World/`, `UI/` and others are libraries |
+| `src/first` | `ReplicatedFirst` | the loading screen; it arrives before everything else and may need nothing else |
 | `assets` | `ReplicatedStorage.Content` | holes, props, courses, looks, art index (see CONTENT_FORMAT.md) |
 | `content` | – | the Python course kit that writes `assets` |
 | `sim` | – | the headless stand-in for Roblox used by the tests |
@@ -36,6 +37,17 @@ list to edit. If one fails, the others go on. Modules may require each other as 
 `Racers`, `Channel` ← `Balls` ← `Match` ← everything else. The lower ones offer `Signal`s to listen to.
 
 Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
+
+### The first seconds
+
+1. `src/first/Loading.client.luau` shows our name and a ball that rolls to the cup, drawn without a single picture.
+2. The place arrives, `init.client.luau` starts the controllers. `Holes` builds the first hole, `Preload` fetches its meshes and
+   pictures (`ContentProvider:PreloadAsync`), and `Curtain` tells the loading screen how far that is (its attribute `Share`).
+3. The curtain goes up (attribute `Lifting`), and only then `Holes.opened` fires: the flight, the name of the hole and the music start
+   when somebody can see and hear them. During the podium the clubhouse takes the place of the hole.
+
+Nobody waits forever: 8 s after the hole began to load it opens with what is there, and 14 s after the place arrived the loading screen
+goes away by itself, whatever is broken behind it. Later holes and the clubhouse are built and fetched while the one before is played.
 
 ## What everybody can read
 
@@ -202,6 +214,8 @@ All of it is in `Shared/Rules` (pure functions), `Shared/Config` (`Time`) and `S
 
 - **Clock:** 45 s + 15 s for every stroke of par (Party 60 + 15, Rush 30 + 10), after 4 s to look at the hole. None for somebody who is alone, or in rooms
   that want none; then a hole ends only after five minutes without any input.
+- **Rush:** everybody's own clock starts with their first hit, at the latest after those 4 s. For somebody who joins in the middle of a hole it
+  starts after 10 s, so that loading costs nothing.
 - **Hurry:** when two thirds have finished, or only sleepers are left, the others get 35 s. Rooms with another clock are not hurried. Who still slept at the
   end of a hole is not waited for on the next one until they touch something.
 - **Time is up:** strokes so far (at least par) + 2. Only who never hit the ball gets the most. A ball that still rolls may finish (5 s), and a shot that was made
