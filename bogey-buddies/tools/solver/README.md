@@ -8,7 +8,7 @@ rosim tools/solve.luau assets/holes/clover_3.json --write    when it is finished
 tools/solve_all.sh clover --write                            a whole course, three holes at a time
 ```
 
-`--write` puts the result into the hole file, where bots find good first shots. Building the hole again removes it, so write it last.
+`--write` puts the result into the hole file, where bots find good first shots. Building the hole again keeps it as long as nothing that the ball touches has changed; otherwise write it again.
 `tools/solve_all.sh` prints one line per hole and leaves the full reports in `build/solver/`. The exit code is 1 when a hole has an `ERROR`.
 
 ## Reading a report
