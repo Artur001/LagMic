@@ -18,7 +18,6 @@ def walk_the_plank(h):
     heading = math.degrees(math.atan2(11.5, 48))
     stub = dock.lane((0.74, 0, -14), heading=heading, width=WIDTH).straight(2.2)
     side = dock.lane((6, 0, -9), heading=-90, width=8).straight(4).left(90, 11).straight(17).left(90, 11)
-    dock.cut(outline.circle(*side.xz(29), 1.25))
     plank = h.deck(rails=None, surface="Wood", felt=("B97F45", "C88E52"))
     board = plank.lane(stub.end(), width=WIDTH).straight(LONG)
     isle = h.deck()
