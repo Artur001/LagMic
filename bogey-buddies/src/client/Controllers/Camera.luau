@@ -361,9 +361,9 @@ function Camera.show(shot: (number) -> (CFrame?, number?), seconds: number, star
 	become("Show", nil, 0.7)
 end
 
--- How much scenery would be in the picture of cameras at these places (see SeeThrough).
-function Camera.crowd(star: Vector3, places: { Vector3 }): number
-	return if scenery then scenery:crowd(star, places) else 0
+-- How much scenery would be in the picture on each of these ways around `star` (see SeeThrough).
+function Camera.crowds(star: Vector3, ways: { { Vector3 } }): { number }
+	return if scenery then scenery:crowds(star, ways) else table.create(#ways, 0)
 end
 
 -- Ends Camera.show early.

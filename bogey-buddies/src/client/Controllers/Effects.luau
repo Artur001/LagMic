@@ -195,14 +195,18 @@ local function aceMoment(cup: Vector3)
 		return cup + Vector3.new(math.cos(around) * far, 6.5 + 1.5 * eased, math.sin(around) * far)
 	end
 	-- A palm or the spectators may stand here, and nothing a little further round.
-	local best, from, turn = math.huge, 0, ACE_TURN
-	for _, offset in ACE_STARTS do
-		for _, way in { ACE_TURN, -ACE_TURN } do
-			local eyes = { eyeAt(offset, way, 0), eyeAt(offset, way, 0.5), eyeAt(offset, way, 1) }
-			local cost = Camera.crowd(cup + Vector3.new(0, 2, 0), eyes) + math.abs(offset)
-			if cost < best then
-				best, from, turn = cost, offset, way
-			end
+	local choices, ways = {}, {}
+	for _, from in ACE_STARTS do
+		for _, turn in { ACE_TURN, -ACE_TURN } do
+			table.insert(choices, { from = from, turn = turn })
+			table.insert(ways, { eyeAt(from, turn, 0), eyeAt(from, turn, 0.5), eyeAt(from, turn, 1) })
+		end
+	end
+	local best, least = choices[1], math.huge
+	for number, crowd in Camera.crowds(cup + Vector3.new(0, 2, 0), ways) do
+		local cost = crowd + math.abs(choices[number].from)
+		if cost < least then
+			best, least = choices[number], cost
 		end
 	end
 	showing = true
@@ -211,7 +215,7 @@ local function aceMoment(cup: Vector3)
 		if t >= ACE_SECONDS - 0.02 then
 			showing = false
 		end
-		return CFrame.lookAt(eyeAt(from, turn, eased), cup + Vector3.new(0, 3 + 2.5 * eased, 0)),
+		return CFrame.lookAt(eyeAt(best.from, best.turn, eased), cup + Vector3.new(0, 3 + 2.5 * eased, 0)),
 			66 - 6 * eased
 	end, ACE_SECONDS, cup + Vector3.yAxis)
 

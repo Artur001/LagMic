@@ -204,10 +204,15 @@ local function cutsWall(cave: Cave, from: Vector3, to: Vector3): boolean
 	return false
 end
 
--- Is this thing between the two places? `inside` as for `cuts`.
-local function between(entry: Entry, from: Vector3, to: Vector3, inside: boolean): boolean
+-- Is this thing, which stands at `frame`, between the two places? `inside` as for `cuts`.
+local function between(entry: Entry, frame: CFrame, from: Vector3, to: Vector3, inside: boolean): boolean
+	local way, away = to - from, frame.Position - from
+	local near = math.clamp(dot(away, way) / math.max(dot(way, way), 1e-6), 0, 1)
+	if magnitude(away - way * near) >= entry.radius then
+		return false
+	end
 	local cave = entry.group.cave
-	return if cave then cutsWall(cave, from, to) else cuts(entry.part.CFrame, entry.half, from, to, inside)
+	return if cave then cutsWall(cave, from, to) else cuts(frame, entry.half, from, to, inside)
 end
 
 local function show(group: Group, dt: number)
@@ -228,28 +233,33 @@ local function show(group: Group, dt: number)
 	end
 end
 
--- How much stands between these cameras and a place they show, over the whole width of the picture. Takes a moment: for a
--- camera that chooses its way once.
-function SeeThrough.crowd(self: SeeThrough, star: Vector3, eyes: { Vector3 }): number
-	local near: { Entry } = {}
+--[[
+	How much stands between a place and a camera that shows it, over the whole width of the picture: one number for each of
+	these ways, a way being a few places of the camera. It takes a moment, so ask once and not every frame.
+]]
+function SeeThrough.crowds(self: SeeThrough, star: Vector3, ways: { { Vector3 } }): { number }
+	local near: { { entry: Entry, frame: CFrame } } = {}
 	for _, entry in self.entries do
-		if magnitude(entry.part.Position - star) < CROWD_REACH + entry.radius then
-			table.insert(near, entry)
+		local frame = entry.part.CFrame
+		if magnitude(frame.Position - star) < CROWD_REACH + entry.radius then
+			table.insert(near, { entry = entry, frame = frame })
 		end
 	end
-	local count = 0
-	for _, eye in eyes do
-		local side = (star - eye):Cross(Vector3.yAxis).Unit * CROWD_STEP
-		for across = -2, 2 do
-			local to = star + side * across
-			for _, entry in near do
-				if between(entry, eye, to, true) then
-					count += 1
+	local counts = table.create(#ways, 0)
+	for number, way in ways do
+		for _, eye in way do
+			local side = (star - eye):Cross(Vector3.yAxis).Unit * CROWD_STEP
+			for across = -2, 2 do
+				local to = star + side * across
+				for _, thing in near do
+					if between(thing.entry, thing.frame, eye, to, true) then
+						counts[number] += 1
+					end
 				end
 			end
 		end
 	end
-	return count
+	return counts
 end
 
 --[[
@@ -264,23 +274,13 @@ function SeeThrough.update(self: SeeThrough, dt: number, ball: Vector3?, camera:
 	end
 	local entries, groups = self.entries, self.groups
 	if ball and #entries > 0 then
-		local way = camera - ball
-		local length = math.max(dot(way, way), 1e-6)
 		local share = if Quality.level == 1 then 6 else 3
 		local last = math.min(self.cursor + math.ceil(#entries / share), #entries)
 		for i = self.cursor + 1, last do
 			local entry = entries[i]
 			local group = entry.group
-			if not group.hit then
-				local part = entry.part
-				local away = part.Position - ball
-				local near = math.clamp(dot(away, way) / length, 0, 1)
-				if
-					magnitude(away - way * near) < entry.radius
-					and between(entry, ball, camera, group.small)
-				then
-					group.hit = true
-				end
+			if not group.hit and between(entry, entry.part.CFrame, ball, camera, group.small) then
+				group.hit = true
 			end
 		end
 		self.cursor = last
