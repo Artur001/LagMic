@@ -104,4 +104,15 @@ function Route.point(route: Route, distance: number): Vector3
 	return points[#points]
 end
 
+-- The point this many studs further on, but never beyond the next portal or cannon: first one has to get into that.
+function Route.ahead(route: Route, from: number, studs: number): Vector3
+	local along = route.along
+	for i, jump in route.jumps do
+		if jump and along[i + 1] > from and along[i] < from + studs then
+			return route.points[i]
+		end
+	end
+	return Route.point(route, from + studs)
+end
+
 return Route

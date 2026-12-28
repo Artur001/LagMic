@@ -17,6 +17,7 @@ local Judge = solver("Judge")
 local Personalities = shared("Bot/Personalities")
 local PhysicsConfig = shared("Physics/PhysicsConfig")
 local Report = solver("Report")
+local Route = shared("Bot/Route")
 local World = shared("Physics/World")
 local HoleData = shared("Physics/HoleData")
 
@@ -204,6 +205,20 @@ local function botPlays(file, personality, seed)
 	end
 	return nil, firstShot, slowest
 end
+
+test("whoever looks ahead sees the cannon, not where it shoots to", function()
+	-- 20 studs to a cannon, over the sea, 20 studs to the cup
+	local route = {
+		points = { v3(0, 0, 0), v3(0, 0, -20), v3(0, 0, -100), v3(0, 0, -120) },
+		along = { 0, 20, 21, 41 },
+		jumps = { false, true, false },
+		length = 41,
+	}
+	equal(Route.ahead(route, 0, 12).Z, -12, "far away")
+	equal(Route.ahead(route, 14, 12).Z, -20, "close to it")
+	equal(Route.ahead(route, 20, 12).Z, -20, "beside it")
+	equal(Route.ahead(route, 21, 12).Z, -112, "on the other side")
+end)
 
 test("every bot finishes a hole, waits like a person and never holds up the server", function()
 	check(#Personalities.list >= 6, "at least six bots")

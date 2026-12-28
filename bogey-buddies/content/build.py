@@ -225,16 +225,14 @@ def choose(words):
         if everything or id in words:
             holes += [entry.id for entry in course.entries(id)]
             courses.append(id)
+    ids = {entry.id for id in course.available() for entry in course.entries(id)} if words else set()
     for word in words:
         if word in courses:
             chosen += [name for name in props.names() if props._builders[name][1] == word]
         elif word in ("props", "courses"):
             chosen += props.names() if word == "props" else []
             courses += [id for id in course.COURSES if word == "courses"]
-        elif word.rpartition("_")[0] in course.available():
-            known = [entry.id for entry in course.entries(word.rpartition("_")[0])]
-            if word not in known:
-                sys.exit(f"there is no hole {word!r}; this course has {', '.join(known) or 'none yet'}")
+        elif word in ids:
             holes.append(word)
         else:
             found = fnmatch.filter(props.names(), word)
@@ -243,7 +241,19 @@ def choose(words):
                     f"nothing is called {word!r}: give a course ({', '.join(course.available())}), a hole or a prop"
                 )
             chosen += found
-    return holes, props.names() if everything else sorted(set(chosen)), sorted(set(courses))
+    chosen = props.names() if everything else sorted(set(chosen))
+    _stop_if_broken(everything, {course.course_of(name) for name in holes} | {props._builders[n][1] for n in chosen})
+    return holes, chosen, sorted(set(courses))
+
+
+def _stop_if_broken(everything, files):
+    """A build without some of its props would write art files with holes in them. Modules are named after their art file."""
+    props.names()
+    for module, why in props.broken.items():
+        needed = everything or module.partition("_")[0] in files | {"core"}
+        print(f"content/props/{module} cannot be loaded, {why}", file=sys.stderr)
+        if needed:
+            sys.exit("nothing was built")
 
 
 def table(rows):

@@ -124,7 +124,7 @@ end
 -- Where the way leads from here.
 local function wayAhead(self: BotBrain, ahead: number): number
 	local route, pos = self.caddie.route, self.ball.pos
-	return Caddie.heading(pos, Route.point(route, Route.locate(route, pos) + ahead))
+	return Caddie.heading(pos, Route.ahead(route, Route.locate(route, pos), ahead))
 end
 
 -- Something nobody would do who wants to win.
@@ -150,10 +150,10 @@ local function byEye(self: BotBrain): Plan
 		local along = Route.locate(route, from)
 		local seen = Caddie.seen(caddie, from, along)
 		if seen > 7 then
-			target, pace = Route.point(route, along + seen), 6
+			target, pace = Route.ahead(route, along, seen), 6
 		else
 			-- Something is in the way, or there is a gap: just hit it properly.
-			target, pace = Route.point(route, along + math.max(seen, 6) + 6), 40
+			target, pace = Route.ahead(route, along, math.max(seen, 6) + 6), 40
 		end
 	end
 	local speed = Sight.speedFor(world, from, target, pace)

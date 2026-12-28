@@ -4,6 +4,7 @@ import importlib
 import pkgutil
 
 _builders, _built = {}, {}
+broken = {}  # module in content/props -> why it cannot be loaded
 
 
 def prop(name, file="core"):
@@ -19,11 +20,15 @@ def prop(name, file="core"):
 
 
 def load_all():
-    """Imports every module in content/props, which registers their props."""
+    """Imports every module in content/props, which registers their props. A broken one is left out and noted in `broken`:
+    a mistake in the props of one world must not stop the work on the others."""
     import props as library
 
     for module in pkgutil.iter_modules(library.__path__):
-        importlib.import_module(f"props.{module.name}")
+        try:
+            importlib.import_module(f"props.{module.name}")
+        except Exception as error:
+            broken[module.name] = f"{type(error).__name__}: {error}"
 
 
 def names():

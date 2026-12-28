@@ -87,8 +87,10 @@ def build(plan, runs, chart_of):
     crumpled = [t.need for t in rough if t.plane is None]
     if crumpled:
         zone = shapely.unary_union([floor.edge.intersection(outline.grow(c, 0.02)) for c in crumpled])
-        for piece in outline.polygons(zone):
-            parts += _facets(piece, _seeds(deck, piece), level, paints[0], -SUNK)
+        # A floor folded on purpose, like paper, says where: its facets then need few parts.
+        folds = [np.array(line.coords) for f in deck.features if len(f.coarse) for line in f.lines]
+        for piece in outline.polygons(zone.simplify(0.1) if folds else zone):
+            parts += _facets(piece, _seeds(deck, piece), level, paints[0], -SUNK, folds)
     for hill in hills:
         zone = hill.shape.simplify(0.15).intersection(floor.edge)
         for piece in outline.polygons(zone):
@@ -448,10 +450,10 @@ def _seeds(deck, shape):
     return points[shapely.contains_xy(shape, points)] if len(points) else points
 
 
-def _facets(shape, seeds, height, paint, lift):
+def _facets(shape, seeds, height, paint, lift, folds=()):
     """Floor that curves in two directions: triangles, joined to bigger flat pieces where that is possible."""
     loops = [np.array(loop.coords)[:-1] for loop in (shape.exterior, *shape.interiors)]
-    sheet = surface.triangulate(loops, [], seeds, height, level=0.1, bend=24, finest=2.2)
+    sheet = surface.triangulate(loops, folds, seeds, height, level=0.1, bend=24, finest=2.2)
     corners = sheet.vertices[sheet.triangles]
     flat = [Polygon(sheet.points[t]) for t in sheet.triangles]
     normals = surface.face_normals(sheet.points, sheet.heights, sheet.triangles)
