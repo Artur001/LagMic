@@ -120,6 +120,24 @@ Until you do this, the game plays sounds and music from Roblox's free library, a
 3. Press **Play** and look at **Window > Output**: `Audio: 10 of our 10 sound and music files are in the place`.
 4. Press **Stop**, then **File > Publish** again.
 
+## The first real look (10 minutes, once)
+
+There is no Roblox on the computer where this game was made, only our own copy of its rules. So look at these things once with your own eyes, best
+after steps 3 and 5. For the last three you need a friend.
+
+| Look at | It should be like this |
+|---|---|
+| The start | the loading picture lifts within about ten seconds, and **Window > Output** shows no red lines |
+| Every course: vote for the next one after each match, or pick one in a private room | land, water, sky and air are there, nothing is black or see-through |
+| A phone: choose an iPhone with a notch in the row of devices above the picture in Studio, then **Play** | the ring lies exactly around the ball, and the pull starts there |
+| The winners | they stand on the steps with their names above their heads. **Walk around** works, and on the next hole the usual names are back |
+| Sounds | putting, rolling, water, the cup, music |
+| Your friend on a phone, Wi-Fi off for three seconds | the game goes on by itself |
+| Your friend presses **Join** on your profile; one opens a private room, the other comes in with the code | you are in the same match |
+| Leave and come back | coins and level are still there |
+
+Something is different? Copy the red lines of **Output**, or take a picture, and give them to whoever works on the source with you, for example Claude.
+
 ## 6. Open it for more people (when you like it)
 
 1. **File > Publish > Continue**. Roblox asks whether there is age-restricted content: **No**. Then **Publish**. Now everybody who is 16 or

@@ -17,6 +17,8 @@ gamepad to a tablet can use it at once, in the middle of a match.
 | VR headset | hold **A**, pull the left stick or your right hand back, let go | your head; right stick turns in steps of 30 degrees | the hole stands in front of you like a big toy |
 
 Small signs on the buttons show the key, or the button of the gamepad that is really connected.
+Your ball is in and others still play: **Space** (gamepad **A** or **L2**, touch: the big button) gives you a ball to play on for fun, **Q** (gamepad
+**B**, touch: the eye) goes back to watching.
 Alone on a hole: hold **T** (D-pad left) to start it again, **N** (D-pad right) to skip it. A short press does nothing but say so.
 
 ## What changes by itself
@@ -38,7 +40,7 @@ far as its documentation says. `tests/platforms.spec.luau` repeats most of this 
 
 | What | How |
 |---|---|
-| Small phone 667 x 375, phone with a notch 851 x 392, tablet 1180 x 820, PC 1280 x 720 and 3440 x 1440, TV 1920 x 1080, headset | whole matches with virtual fingers, mouse, keys and gamepads; we looked at pictures of the main screens, and a program looked for texts that are cut off, things outside the screen and buttons too small for a finger |
+| Small phone 667 x 375, phones with a notch 851 x 392 and 812 x 375, tablet 1180 x 820, PC 1280 x 720 and 3440 x 1440, TV 1920 x 1080, headset | whole matches with virtual fingers, mouse, keys and gamepads; we looked at pictures of the main screens, and a program looked for texts that are cut off, things outside the screen and buttons too small for a finger |
 | Keyboard and gamepad connected to a tablet in the middle of a match | simulated |
 | Time per picture, 12 balls rolling, lowest level | about 0.8 ms for our scripts, 1.2 ms together with the simulator's own work. A cheap phone is roughly six times slower: 4.5 to 7 ms. That is an estimate, and it says nothing about the graphics chip |
 | 0.3 s delay with 8 % loss, 3 s without a connection, phone asleep for a minute | simulated: every shot counted once, nobody got stuck |

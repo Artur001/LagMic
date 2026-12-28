@@ -69,6 +69,7 @@ goes away by itself, whatever is broken behind it. Later holes and the clubhouse
 | `RoomCode`, `HostId` | private rooms: the code to share, the UserId of the host; `""` and 0 in public servers. The code may follow a moment after the host |
 | `HouseHoles`, `HouseClock`, `HouseStrokes`, `HouseBumps`, `HouseBots`, `HouseVoting`, `HouseFriends` | private rooms only, what the host has set: 3, 9 or 18 holes; clock 0 (off), 1 or 2 times the usual; `"mode"` or 6 to 20 strokes; `"mode"`, true or false for collisions; bots (they come however many people there are); vote instead of host's choice; friends of players may come in without the code |
 | `NextCourse`, `NextMode` | private rooms only: what the host picked for the next match, `""` = nothing yet |
+| `Tonight` | JSON list of `{ userId, name, wins }`, best first, at most 6: who won how often since this server started, only matches with at least two people. Missing until somebody has won, never saved |
 
 ### `ReplicatedStorage.Match.Field`
 
@@ -92,6 +93,7 @@ One `Configuration` per player or bot. Its name is the racer's **id**, which is 
 | `Item` | party item in the pocket, `""` = none |
 | `FriendsHere` | how many of their Roblox friends are in this server |
 | `Podium` | 1 to 3 on the steps in the clubhouse, otherwise 0 |
+| `Title` | what somebody did best in this match: an id from `Shared/Titles`, for some with a number (`putt 38`); `Titles.read` gives the title and the words. `""` = none. Set when the match ends, cleared when the next one starts; robots never have one |
 | `Help` | how much help the player wants: `big` (long aim preview, the cup pulls slow balls), `some`, `none`; a small mitten next to the name stands for `big`, a feather for `none`. What the cup really does is decided on the tee (`racer.pull`), so nobody can switch it on just before the last putt |
 
 ## Remotes (`ReplicatedStorage.Remotes`)
@@ -155,12 +157,12 @@ Server code uses `Channel.onAction`, `Channel.onRequest`, `Channel.tell`, `Chann
 | `Balls` | the simulation of the current hole | `hole`, `mayShoot(racer, time?)` (set by Match: may they hit now, or at that server time), `of(racer)`, `tee`, `putBack`, `act(racer, kind, fields)`, `shoot(racer, direction, power)`; signals `struck(racer)`, `changed(racer, state)`, `stepped(clock)` |
 | `Match` | phases, clock, cards, results, vote | `setup()`, `mode()`, `phase()`, `holeNumber()`, `house`, `chosen`, `cut`; signals `matchStarted(setup)`, `holeStarted(number, hole)`, `finished(racer, number, score)`, `holeEnded(number)`, `matchEnded(results, setup)` |
 | `Data` | saved progress, shop | `get(player)`, `isLoaded(player)`, `saves()` (false: nothing is kept today), `change(player, function(profile) end)` (may run twice, so it must only change the profile), `earn(player, coins)`; signal `loaded(player, profile)` |
-| `Rewards` | coins, medals, missions | – |
+| `Rewards` | coins, medals, missions; the title of everybody at the end of a match (`Rewards/Deeds` counts, `Shared/Titles` chooses); who won tonight (`Rewards/Tonight`) | – |
 | `Boards` | leaderboards | `add(userId, board, amount)`, `best(userId, course, strokes)` |
-| `Friends` | who knows whom, joining friends | `friendsHere(player)`, `friendsOf(player)`, `together(a, b)`, `order(racers)` puts friends next to each other; signal `changed` |
+| `Friends` | who knows whom, joining friends. `Friends/Trips` moves people between servers. Every failed trip opens Roblox's own window "Teleport Failed", so a server without a free place says so in the shared list (`Rooms/Registry`), and whoever wants to go there waits until that is over | `friendsHere(player)`, `friendsOf(player)`, `together(a, b)`, `order(racers)` puts friends next to each other; signal `changed` |
 | `Rooms` | private rooms and their host. Whoever the host sends away is moved to an open game; who does not go is disconnected after 20 s and cannot come back to this room | `isPrivate()` |
 | `Bots` | practice opponents for somebody who is alone, and in rooms that switch them on (`Match.house.bots`). They let a person begin (up to 12 s). Beginners, people with lots of help and whoever just lost to them get gentle ones, the first match of all and two losses in a row bring clumsy ones | `wanted()`, `strongest()` |
-| `Items` | party items and item boxes; whoever is last gets a second one a while after the first | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)`; signal `used(racer, id)` |
+| `Items` | party items and item boxes; whoever is last gets a second one a while after the first. Somebody last and three strokes behind the best finds the magnet first, and after that only items that help | `use(racer, yaw)` → ok, reason; giving one: `Racers.set(racer, "Item", id)`; signal `used(racer, id)` |
 | `Echo` | answers so that clients can tell how good their connection is | – |
 | `Gallery` | avatars: platform beside the hole, clubhouse, podium, reactions | `load(player)`; signal `reacted(racer, kind)` |
 | `AudioReady` | finds our own sound files after the owner uploaded them and moves them to `ReplicatedStorage.OwnAudio` | – |
@@ -174,9 +176,10 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 |---|---|---|
 | `State` | everything the server says | `get`, `watch`, `records`, `record(id)`, `me()`, `myId()`, `mine(attribute)`, `alone()`, `timeLeft()`, `act`, `request`; signals `racerAdded`, `racerRemoved`, `racerChanged(record, attribute)`, `told(name, payload)` |
 | `Settings` | the player's settings | `get(name)`, `set(name, value)`, `watch(name, callback)` |
-| `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`, `canShoot()`, `shoot(direction, power 0..1)` → whether the ball was hit, `aim(direction, power)` shows the others where we aim (call it every frame, power 0 ends it); signals `opened(hole)`, `closed(hole)`, `shot(power, hole)`: the own ball was hit just now, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
+| `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`, `canShoot()`, `shoot(direction, power 0..1)` → whether the ball was hit, `aim(direction, power)` shows the others where we aim (call it every frame, power 0 ends it); signals `opened(hole)`, `closed(hole)`, `shot(power, hole)`: the own ball was hit just now, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen. The practice ball: `practice` (a copy of `current` with its own `sim`, where it is alone), `played()` → that copy or `current`, `practise(place?, pull?)` puts the ball down, without a place it is gone. `shot` and `happened` fire for it too, with its hole and the id `PRACTICE` (-1): whoever counts something must leave it out |
+| `Practice` | the ball for fun while others still play; it lives on this device only | `active`, `offered`, `begin()`, `stop()`, `putBack()`, `waitingFor()` → how many people still play and one of them; signal `changed` |
 | `Balls` | balls, trails, hats, names | `position(id)`, `velocity(id)`, `preview(kind, id)` for the shop |
-| `Camera` | where we look | `yaw`, `mode` (`Fly`, `Play`, `Watch`, `Free`, `Cup`, `Avatar`, `Show`), `watching`, `hidden` (the own ball is behind something), `direction()`, `project(point)`, `ballOnScreen()`, `shake(strength)`, `next(±1)` watches somebody else, `free()` free look on and off, `play()` back to the own ball, `show(function(t) return cframe, fov end, seconds)`, `endShow()`, `aside(share)` makes room for something that covers the right side; signal `changed(mode, watching)` |
+| `Camera` | where we look | `yaw`, `mode` (`Fly`, `Play`, `Watch`, `Free`, `Cup`, `Avatar`, `Show`), `watching`, `hidden` (the own ball is behind something), `direction()`, `project(point)`, `ballOnScreen()`, `shake(strength)`, `next(±1)` watches somebody else, `free()` free look on and off, `play()` back to the own ball, `home(tee?)` to the ball that is played now or back to watching, `show(function(t) return cframe, fov end, seconds)`, `endShow()`, `aside(share)` makes room for something that covers the right side; signal `changed(mode, watching)` |
 | `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it); signals `notch(step)` 0 to 10 while pulling, `cancelled` |
 | `Sounds`, `Music` | what we hear | `Sounds.play(name, { at \| part, volume, pitch, near }?)`, `Sounds.loop(name, { at \| part, volume, pitch, reach, fade }?)` → handle with `set(volume, pitch)`, `move(position)`, `stop()`. Names and mix: `Audio/Cues` |
 | `Effects` | particles, flashes, celebrations | `Effects.play(name, position, { normal, speed, colour, scale, amount }?)` with names from `Fx/Recipes`, `Effects.celebrate(id, position, { scale, ace }?)` |
@@ -186,13 +189,17 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Hud`, `Scores`, `Podium`, `Toasts`, `Menu` … | the screen | `Hud.calm`, `Hud.announcing()`, `Scores.show/hide/toggle`, `Toasts.show(text, icon?, tone?)` (`text` may be a function that says the words later, or nil when they are out of date; messages wait while the player aims), `Menu.open(page?)`, `close()`, `toggle()`, `isOpen()`, `covers()`, signal `changed(open)`; the player's saved data for all pages is in `UI/Pages/Store` (`profile`, `claimable()`, signal `changed`); the building blocks are in `UI/Kit` (with a README). `require(UI.Others)("Menu")` gives another controller or nil, without require cycles |
 | `Connection` | says so when the connection is bad | `slow` |
 | `Helper` | offers more or less help at the right moment, sounds as pictures, stamps for bold lines, the ghost of the own best round | `setHelp("big" \| "some" \| "none")`, `nextHelp()`, `isAsking()` (a question is on the screen). How much the aim line shows on this hole: `Aim/PreviewLevel` (`current`, signal `changed`); the pictures of mitten and feather: `Helper/Marks` |
-| `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners, `makeRoom(free)` moves them into the part of the screen that the cards leave free; signals `opened(built)`, `closed()`. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
+| `Clubhouse` | the podium scene and walking around | `built`, `open`, `course` (its light, music and air), `walk()` ends the picture of the winners, `makeRoom(free)` moves them into the part of the screen that the cards leave free; signals `opened(built)`, `closed()`. `Avatars/Signs` shows names and titles above the heads in place of Roblox's names; while the camera shows the winners only they wear one, on a phone in turn. Avatars: `Avatars.root(player)`, `react(id, kind)`, `cheer(step)`, `applaud()` |
 
 `Device` knows what we play on: `screen` (`Phone`, `Tablet`, `Computer`, `TV`, `Headset`), `input` (`Touch`, `Mouse`, `Gamepad`), `vr`,
 `nameOf(button)`, `pictureOf(button)`, signal `changed`. In a headset `Aim/Seat` decides where we sit. See `PLATFORMS.md`.
 `Aim/Room` knows where buttons and cards leave room on the screen (`look(overlay)`, `free(left, top, right, bottom)`); the sign over the cup and the guide's
 sentence use it. It looks at the visible children of `Root` in the screens `Hud` and `HudTop`: a new ScreenGui has to be added to its `SCREENS`.
 `Aim/BoldLine` draws the golden stitches on the tee.
+
+**Where something is on the screen.** The camera draws behind the notch of a phone and `FieldOfView` counts for the whole screen, but `Camera.ViewportSize` and
+the viewport functions leave the notch out, and `AbsolutePosition` and touches count from the corner of Roblox's own buttons. So what lies on the picture (ring, hand,
+sign over the cup) uses the size of `GuiService:GetInsetArea(Enum.ScreenInsets.None)`, `Camera.size()`; what has to fit on the screen (`UI/Kit/Screen`, `Device`) uses `ViewportSize`.
 
 `Shared/Mastery` knows the bold line of every hole (`solver.bold` in the hole file, otherwise one below par), counts the stamps in a profile (`stamps`) and knows which holes
 somebody has finished before (`known`).
