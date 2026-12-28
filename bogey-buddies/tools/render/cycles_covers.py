@@ -13,7 +13,6 @@ from cycles_stage import ASSETS, ROOT, Stage
 from cycles_toys import racer, snowfall
 
 SIZE = (640, 400)
-DAY = [(-1, "8FB7C9"), (0, "F2FAFF"), (0.12, "B4E2FF"), (0.5, "5DB2F2"), (1, "2F86DC")]
 AFTERNOON = [(-1, "7FC4CC"), (0, "FFF1D9"), (0.1, "D5EEF4"), (0.4, "6FC3EE"), (1, "2F86D0")]
 DUSK = [(-1, "8FA2DC"), (-0.42, "F2B8C4"), (-0.24, "C79AD0"), (0.0, "7A7FD0"), (0.4, "4A62BC"), (1, "2E479C")]
 
@@ -24,7 +23,7 @@ def clover():
     s.hole("clover_9", time=0.3)
     racer(s, (0.6, 4.02, -33.5), (-0.1, 0.05, -1), "ball_melon", "hat_propeller", scale=2.0, roll=0.8)
     s.sun((0.55, 0.9, 0.75), 5.0, "FFF0D0")
-    s.sky(DAY, 1.15)
+    s.painted_sky("sky_clover", 1.25, 1.0)
     s.camera((9.4, 13.2, -15.5), (-2.6, 10.6, -44), 43, focus=(0, 10, -36), blur=0.4)
     return s, {"saturation": 1.06, "contrast": 0.05}
 
@@ -37,7 +36,7 @@ def frost():
     racer(s, (0.5, 0.55, -11.8), (0.35, 0, 1), "ball_candy", "hat_beanie", scale=2.0, roll=0.1)
     snowfall(s, (0, 9, -31), 13, 170, seed=4, size=0.36)
     s.sun((-0.75, 0.42, 0.7), 3.6, "FFCB9A", 4)
-    s.sky(DUSK, 1.25)
+    s.painted_sky("sky_frost", 1.25, 0.5, bands=DUSK)
     s.lamp((0, 13, -31), {"color": "FFD9A0", "brightness": 1, "range": 40})
     s.camera((21, 21, 13), (0.5, 8.6, -31), 40, focus=(0, 6, -24), blur=0.25)
     return s, {"bloom": 0.3, "saturation": 1.1, "exposure": 0.05, "contrast": 0.1}
@@ -51,7 +50,7 @@ def cove():
     s.sea(hole)
     racer(s, (16.2, 1.95, -28.2), (-0.7, 0, 1), "ball_dragon", "hat_pirate", scale=2.0, roll=0.2)
     s.sun((0.65, 0.75, 0.8), 4.8, "FFE3B0")
-    s.sky(AFTERNOON, 1.15)
+    s.painted_sky("sky_cove", 1.15, 0.95, bands=AFTERNOON)
     s.camera((9, 14.5, -2), (4.7, 7.9, -31), 43, focus=(1, 8, -26), blur=0.12)
     return s, {"saturation": 1.12, "contrast": 0.06}
 

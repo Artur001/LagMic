@@ -50,7 +50,7 @@ ordinary Roblox parts. Step 3 makes it look like the pictures in `promo`.
    > tablet, computer, console and VR.
 
    Now the game is online, but nobody can see it except you. A video can wait: Roblox only takes real recordings of the game, so record one
-   after step 3. The trailer that comes with these files is drawn by our own program. It is for your friends, not for Roblox.
+   after step 3. The trailer that comes with these files (`promo/trailer.mp4`) is drawn by our own program. It is for your friends, not for Roblox.
 3. **12 players:** in the [Creator Dashboard](https://create.roblox.com/dashboard/creations) open your game, then **Configurations > Places >**
    (the place) **> Access**. Set **Maximum Visitor Count** to **12** and press **Save Changes**.
 4. **Every device:** in Studio open **File > Experience Settings > Basic Info**, look for **Playable Devices** and tick all of them: computer,

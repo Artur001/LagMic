@@ -40,6 +40,15 @@ weeks building it from painted wood, felt, clay, tin, paper, buttons and string,
 | **Neon Nebula** | tin space toys and glow-in-the-dark stars | space 0E1030, hull C9D2F0, indigo 2C3168, cyan 22E3FF, magenta FF4FD8, lime B6FF4A, orange FF9A3D | indigo 343B7D / 3E4690 | tin with neon tubes | low gravity, boosters, loops, tubes |
 | **Clubhouse** | toymaker's terrace at dusk, strings of lamps | wood B27C48, cream F4EBD9, teal 2E8296, berry C8446C, lamp FFC66B | – | – | trophy podium, shop, party |
 
+## What the camera sees around the lane
+
+- **The sky is painted** (`content/textures/skies.py`), because the islands float and the camera looks down: farm hills behind the clouds, snow with
+  far fir trees, the tiled wall and the foam of a bathtub, a night of layered paper, a nebula. Six pictures per world, only in the mesh version.
+- **Every world has its own stand** for the avatars (`content/props/core_stands.py`): a picket fence, skis and mittens, a pier with oars, a theatre box
+  with velvet, a tin saucer on rocket feet. All share the same measures.
+- **The ground beside the tee tells something small** (`content/props/<world>_corners.py`, placed with `h.corner(...)`): somebody was here a minute
+  ago. It is in the foreground of every shot, so it is never empty, and it never stands in the way of the ball or the camera.
+
 ## Two versions
 
 The mesh version is the real look. The part version (plain Roblox parts, no uploads) has to be charming on its own: same

@@ -86,16 +86,23 @@ def bottle(p):
 
 @prop("bay_big_cork", file="cove")
 def big_cork(p):
-    """The cork of the big bottle, with a string and a paper tag that shows whom the message is for: a heart."""
-    p.frustum(3.0, 2.5, 5.2, at=(0, 2.5, 0), axis="z", segments=28, bevel=0.3, color=CORK)
-    for x, y, r in ((1.3, 1.1, 0.34), (-1.5, 0.7, 0.26), (0.6, -1.5, 0.3), (-0.9, -0.9, 0.36), (-0.2, 1.7, 0.24)):
-        p.ball(r, at=(x, 2.5 + y, -2.52), detail=1, color="A97845", parts=False)
-    for z in (-0.35, 0.25):
-        p.torus(2.82 - 0.08 * z, 0.17, at=(0, 2.5, z), axis="z", segments=28, color=STRING, parts=[rod(2.95, 0.3)] if z < 0 else False)
-    with p.group(at=(0.4, 5.3, -0.4), rot=(24, -14, -12)):
-        p.sheet(rounded(2.7, 2.0, 0.3), 0.14, at=(1.3, 0.5, 0), color=CREAM, curl=8, cell=0.5, parts=[block((2.7, 2.0, 0.14))])
-        p.prism(heart(0.62), 0.12, at=(1.45, 0.45, -0.12), bevel=0.04, color=CORAL, parts=[block((0.62, 0.62, 0.1), (0, -0.02, 0), (0, 0, 45)), rod(0.31, 0.1, (0.22, 0.2, 0), (90, 0, 0)), rod(0.31, 0.1, (-0.22, 0.2, 0), (90, 0, 0))])
-        p.tube([(-0.4, -0.4, 0.1), (-0.1, 0.25, -0.05), (0.25, 0.5, -0.1)], 0.1, color=STRING, parts=False)
+    """The cork of the big bottle stands crooked in the sand. On its string hangs the message, and it is a short one: a heart."""
+    with p.group(at=(0, -0.45, 0), rot=(5, 0, 7)):
+        p.frustum(2.45, 2.95, 5.6, at=(0, 2.8, 0), segments=28, bevel=0.3, color=CORK)
+        for i in range(34):  # the dark grains, without which it is a loaf of bread
+            a, y = math.tau * (i * 0.618 % 1), 0.7 + 4.4 * ((i + 0.5) / 34)
+            if 3.0 < y < 3.9:
+                continue  # the string runs here
+            r, long = 2.45 + 0.5 * y / 5.6, 0.16 + 0.3 * (i * 0.41 % 1)
+            p.ball((long, 0.09, 0.06), at=(r * math.sin(a), y, -r * math.cos(a)), rot=(0, -math.degrees(a), 0), detail=1, color="96683B", parts=False)
+        for x, z, r in ((1.2, 0.9, 0.3), (-1.3, 0.5, 0.22), (0.4, -1.3, 0.26), (-0.7, -0.9, 0.3), (-0.3, 1.5, 0.2)):
+            p.ball((r, 0.05, 0.5 * r), at=(x, 5.6, z), rot=(0, 70 * x, 0), detail=1, color="96683B", parts=False)
+        for y in (3.25, 3.65):
+            p.torus(2.5 + 0.09 * y, 0.17, at=(0, y, 0), segments=28, color=STRING, parts=[rod(2.86, 0.62)] if y > 3.5 else False)
+        with p.group(at=(0.35, 3.3, -2.95), rot=(-10, 6, -8)):
+            p.tube([(0, 0.35, 0.1), (-0.25, 0.05, -0.12), (0, -0.35, -0.1), (0.25, 0.05, -0.12), (0, 0.35, 0.1)], 0.09, color=STRING, parts=False)
+            p.sheet(rounded(2.5, 2.1, 0.3), 0.14, at=(0, -1.35, -0.06), color=CREAM, curl=8, cell=0.5, parts=[block((2.5, 2.1, 0.14))])
+            p.prism(heart(0.68), 0.12, at=(0, -1.4, -0.18), bevel=0.04, color=CORAL, parts=[block((0.68, 0.68, 0.1), (0, -0.02, 0), (0, 0, 45)), rod(0.34, 0.1, (0.24, 0.22, 0), (90, 0, 0)), rod(0.34, 0.1, (-0.24, 0.22, 0), (90, 0, 0))])
 
 
 @prop("bay_ship", file="cove")

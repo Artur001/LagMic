@@ -411,6 +411,10 @@ class Stage:
         `light` is how strongly it lights the scene, `seen` how bright the camera sees it.
         """
         nodes = self._world()
+        color = self._bands(nodes, stops)
+        self._backdrop(nodes, color, color, light, seen)
+
+    def _bands(self, nodes, stops):
         where, split = nodes.add("ShaderNodeTexCoord"), nodes.add("ShaderNodeSeparateXYZ")
         nodes.link(where.outputs["Generated"], split.inputs[0])
         ramp = nodes.add("ShaderNodeValToRGB")
@@ -420,10 +424,10 @@ class Stage:
             elements.new(0.5)
         for element, (height, color) in zip(elements, stops):
             element.position, element.color = height * 0.5 + 0.5, (*linear(color), 1)
-        self._backdrop(nodes, ramp.outputs["Color"], light, seen)
+        return ramp.outputs["Color"]
 
-    def painted_sky(self, name, light=1.0, seen=1.0, turn=0.0):
-        """One of our skyboxes, turned by some degrees."""
+    def painted_sky(self, name, light=1.0, seen=1.0, turn=0.0, bands=None):
+        """One of our skyboxes, turned by some degrees. With `bands` it is only a backdrop: they give the light and the reflections."""
         picture = bpy.data.images.new(name, 2048, 1024, float_buffer=True)
         table = _around(name)
         picture.pixels.foreach_set(np.dstack([table, np.ones(table.shape[:2])]).astype(np.float32).ravel())
@@ -433,15 +437,16 @@ class Stage:
         nodes.link(where.outputs["Generated"], turned.inputs["Vector"])
         texture = nodes.add("ShaderNodeTexEnvironment", image=picture)
         nodes.link(turned.outputs[0], texture.inputs[0])
-        self._backdrop(nodes, texture.outputs["Color"], light, seen)
+        color = texture.outputs["Color"]
+        self._backdrop(nodes, self._bands(nodes, bands) if bands else color, color, light, seen)
 
     def _world(self):
         self.scene.world = bpy.data.worlds.new("sky")
         return Nodes(self.scene.world)
 
-    def _backdrop(self, nodes, color, light, seen):
+    def _backdrop(self, nodes, glow, picture, light, seen):
         path, ends = nodes.add("ShaderNodeLightPath"), []
-        for strength in (light, seen):
+        for color, strength in ((glow, light), (picture, seen)):
             end = nodes.add("ShaderNodeBackground")
             nodes.link(color, end.inputs["Color"])
             end.inputs["Strength"].default_value = strength

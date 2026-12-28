@@ -24,7 +24,7 @@ def message_in_a_bottle(h):
 
     h.place("bay_bottle", (0, 0, -30, 0, 0, 0))
     h.place("bay_ship", (-0.9, 0.75, -30, 0, 0, 0), scale=0.92, solid=False)
-    h.stand("bay_big_cork", -13, -8, turn=125, scale=1.05)
+    h.stand("bay_big_cork", -12.6, -16.5, turn=196, scale=0.95)
     h.stand("bay_palm_b", -13.5, -47, turn=10, scale=1.2)
     h.stand("bay_palm_a", -13.5, -58, turn=200, scale=1.05)
     h.stand("bay_palm_c", 24, -20, turn=80)

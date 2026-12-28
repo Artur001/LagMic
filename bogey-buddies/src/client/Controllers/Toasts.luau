@@ -66,13 +66,11 @@ local function isAiming(): boolean
 	return controls ~= nil and controls.aiming == true
 end
 
--- Not a good moment: somebody aims, or the winners have the stage for themselves. A phone has no room for a message above the
--- card of the hole or the ribbon either.
+-- Not a good moment: somebody aims, the winners have the stage for themselves, or the card of the hole or the ribbon ("Hole in
+-- one!") is there. One thing after the other; a phone would not even have room for both.
 local function isBusy(): boolean
 	local hud, podium = others("Hud"), others("Podium")
-	return isAiming()
-		or (podium ~= nil and podium.isAlone())
-		or (hud ~= nil and Kit.display.isCompact() and hud.announcing())
+	return isAiming() or (podium ~= nil and podium.isAlone()) or (hud ~= nil and hud.announcing())
 end
 
 local function build(message: Message, words: string, place: Places): Frame

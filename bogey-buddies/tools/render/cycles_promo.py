@@ -10,7 +10,7 @@ that one can see who they are on a phone.
 import argparse
 
 import numpy as np
-from cycles_covers import AFTERNOON, DAY
+from cycles_covers import AFTERNOON
 from cycles_stage import ROOT, Stage, shift
 from cycles_toys import racer, shot, title
 
@@ -18,10 +18,10 @@ from cycles_toys import racer, shot, title
 def thumbnail_1():
     """Clover Hills with the name of the game: everybody comes out of the mill at once, and one takes the cannon."""
     s = Stage(glow=4)
-    away = {"number_sign_3", "apple_tree", "gallery_clover", "cloud_a", "cloud_c", "field_cabbage", "flour_sacks", "milk_churn"}
+    away = {"number_sign_3", "apple_tree", "corner_barrow", "gallery_clover", "cloud_a", "cloud_c", "field_cabbage", "flour_sacks", "milk_churn"}
     s.hole("clover_3", time=0.42, without=away, furniture=False)
     s.sun((0.45, 0.85, 0.95), 5.0, "FFF0D0")
-    s.sky(DAY, 1.15)
+    s.painted_sky("sky_clover", 1.25, 1.0)
     view = s.camera((1.0, 5.2, 10.5), (-9.0, 3.9, -27), 46, focus=(1, 2, -3), blur=0.1)
     title(s, view @ shift((-7.9, 1.5, -25)), 3.05, hat="hat_crown")
     s.prop("cannon", (-7.9, -1.2, -4.0, 0, 262, 0), 1.2)
@@ -42,7 +42,7 @@ def thumbnail_2():
     hole = s.hole("cove_7", time=0.3, furniture=False)
     s.sea(hole)
     s.sun((-0.55, 0.7, -0.75), 5.0, "FFE3B0")
-    s.sky(AFTERNOON, 1.15)
+    s.painted_sky("sky_cove", 1.15, 0.95, bands=AFTERNOON)
     view = s.camera((-13, 6.0, -52), (1.2, 7.4, -24), 43, blur=0.08, focus=(-9, 6, -42))
     flights = (
         ((0, 5.4, -26.4), (-0.7, 0.65, 10), "ball_ladybird", "hat_pirate", 0.25),
@@ -61,7 +61,7 @@ def thumbnail_3():
     s = Stage(glow=3.0, lamps=1.5)
     s.hole("manor_9", time=0.3, flag=25)
     s.sun((0.3, 0.7, 0.9), 2.6, "D2D8FF", 5)
-    s.painted_sky("sky_manor", 1.5, 0.75)
+    s.painted_sky("sky_manor", 1.5, 1.15)
     s.softbox((-44, 34, -52), (-40, 15, -78), 8, 9, "FFD9A6")
     s.camera((-44, 31, -49), (-35.4, 22.2, -86), 49, blur=0.1, focus=(-40, 16, -76))
     racer(s, (-39.8, 15, -74.2), (-0.1, 0, 1), "ball_hedgehog", "hat_wizard", scale=2.9, roll=-0.1, lean=0.1)
@@ -77,7 +77,7 @@ def icon():
     s = Stage()
     s.hole("clover_3", time=0.5, without={"gallery_clover", "number_sign_3", "paper_sun", "cloud_a", "cloud_c", "flour_sacks", "milk_churn"}, furniture=False)
     s.sun((0.45, 0.85, 0.95), 5.0, "FFF0D0")
-    s.sky(DAY, 1.15)
+    s.painted_sky("sky_clover", 1.25, 1.0)
     s.camera((-1.1, 3.4, 9.2), (-1.9, 5.4, -27), 37, focus=(-0.6, 1.6, -4), blur=0.08)
     racer(s, (-1.3, 0, -3.0), (0.02, 0, 1), "ball_ladybird", "hat_propeller", scale=4.0, roll=0.08, lean=0.12)
     racer(s, (2.1, 0, -7.0), (-0.25, 0, 1), "ball_classic", "hat_crown", tint="2F9BE0", scale=2.7, roll=0.1, lean=0.1)

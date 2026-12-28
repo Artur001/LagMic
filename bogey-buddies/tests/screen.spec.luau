@@ -197,8 +197,17 @@ test("a hole from the card to the result, on every kind of device", function()
 	check(not early, "a result before the server confirmed it")
 	check(find(ben, "HudNews", "Result"), "no result")
 	tell(game, "Reward", { coins = 12, reasons = { { text = "Birdie", coins = 12 } } })
+	tell(game, "Toast", { text = "You got a new hat.", tone = "good" })
 	game:run(1.2)
 	check(find(ben, "HudNews", "Price"), "no coins on the ribbon")
+	check(not reads(ben, "You got a new hat."), "a message beside the ribbon")
+	check(
+		game:runUntil(function()
+			return reads(ben, "You got a new hat.")
+		end, 6),
+		"the message after the ribbon got lost"
+	)
+	check(not find(ben, "HudNews", "Result"), "the message came too early")
 
 	check(
 		putAll(game, 90, function()
@@ -206,9 +215,17 @@ test("a hole from the card to the result, on every kind of device", function()
 		end),
 		"the hole did not end"
 	)
-	game:run(3)
+	-- Whoever was the last one sees the own ribbon first.
 	for _, person in game.people do
-		check(find(person, "Scores", "ScoreCard"), `{person.name} sees no score card between the holes`)
+		check(
+			game:runUntil(function()
+				return find(person, "Scores", "ScoreCard")
+			end, 3.5),
+			`{person.name} sees no score card between the holes`
+		)
+	end
+	game:run(0.6)
+	for _, person in game.people do
 		layoutIsFine(person, "score card")
 	end
 	-- Everybody can say with their own device that they have seen enough.

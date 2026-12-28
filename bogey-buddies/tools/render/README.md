@@ -39,6 +39,23 @@ What is in the files between the two steps: `sim/README.md`, "Pictures of the ga
 `node tools/render/fx.mjs confetti splash` draws particle effects from `src/client/Fx` as a strip of moments (`--help` lists the
 options). That is the quickest way to see a new effect.
 
+## The trailer
+
+```
+node tools/render/film.mjs                    promo/trailer.mp4 and docs/pictures/play.gif; started again, it goes on where it stopped
+node tools/render/film.mjs --draft            small and quick: build/film/draft.mp4
+node tools/render/film.mjs --scene loop       plays and draws one scene only
+node tools/render/film.mjs --cut-only         only cuts and mixes what has been drawn
+node tools/render/film.mjs --still loop:1.2   one large picture out of a cut, 1920 x 1080
+```
+
+People play real shots in the simulated game (`film/scenes/*.luau`: who plays what, which camera, how many beats). `film/film.luau`
+writes down what their clients show, thirty times a second; the browser draws it. `film/cutlist.mjs` is the film in one list: order,
+captions, bars of the music, the part for the GIF. The sounds are the ones the clients played, at the same moments; `crowd` adds
+spectators. If a hole changes, the recorder corrects a shot a little by itself; if that is not enough, it prints "LOOK AT THIS".
+Everything in between is in `build/film`. A whole film takes about 25 minutes. It is for friends and for the readme: Roblox only accepts
+videos recorded in the real game.
+
 ## How the light was calibrated
 
 The formulas in `web/lighting.js` and `web/shaders.js` were fitted to pictures of the official documentation whose settings are
