@@ -4,8 +4,9 @@
 --[[
 	Collision world for one hole, built from HoleData.
 
-	Static solids go into a flat grid (cells on the X/Z plane) so a query touches only the few
-	pieces near the ball. Moving solids are posed on demand for the tick being simulated.
+	Faces (the triangle mesh) and static solids go into flat grids, cells on the X/Z plane, so a
+	query touches only the few pieces near the ball. Moving solids are posed on demand for the
+	tick being simulated.
 ]]
 
 local HoleData = require(script.Parent.HoleData)
@@ -50,6 +51,26 @@ export type Mover = {
 	near: boolean,
 }
 
+-- One triangle, with everything the ball test needs worked out in advance.
+export type Face = {
+	surface: number,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	normal: Vector3,
+	-- edges, and for each edge the direction in the plane that leads out of the triangle
+	ab: Vector3,
+	bc: Vector3,
+	ca: Vector3,
+	outAB: Vector3,
+	outBC: Vector3,
+	outCA: Vector3,
+	reachBC: number, -- distance from corner a to edge bc
+	invAB: number, -- 1 / length squared of the edges
+	invBC: number,
+	invCA: number,
+}
+
 export type Zone = {
 	index: number,
 	kind: number,
@@ -68,6 +89,7 @@ export type Zone = {
 export type World = {
 	data: HoleData.HoleData,
 	gravity: number,
+	faces: { [number]: { Face } },
 	grid: { [number]: { Collider } },
 	movers: { Mover },
 	zones: { Zone },
@@ -78,15 +100,17 @@ export type World = {
 
 local CELL = 5
 local INV_CELL = 1 / CELL
+local FACE_CELL = 2
+local INV_FACE_CELL = 1 / FACE_CELL
 local OFFSET = 512
 local STRIDE = 1024
--- How far outside a solid its grid entries reach: ball radius (up to a giant ball) plus slack.
-local MARGIN = 1.6
+-- How far outside a piece its grid entries reach: ball radius plus slack. No ball may be bigger.
+local MARGIN = 1.1
 
 local DT = PhysicsConfig.DT
 
 local World = {
-	CELL = CELL,
+	MAX_BALL_RADIUS = 0.9,
 }
 
 local function makeCollider(c: HoleData.ColliderData, pivot: Vector3?): Collider
@@ -114,24 +138,84 @@ local function makeCollider(c: HoleData.ColliderData, pivot: Vector3?): Collider
 	}
 end
 
-local function addToGrid(grid: { [number]: { Collider } }, c: Collider)
-	local ex = math.abs(c.rx.X) * c.hx + math.abs(c.ry.X) * c.hy + math.abs(c.rz.X) * c.hz + MARGIN
-	local ez = math.abs(c.rx.Z) * c.hx + math.abs(c.ry.Z) * c.hy + math.abs(c.rz.Z) * c.hz + MARGIN
-	local x0 = math.floor((c.pos.X - ex) * INV_CELL)
-	local x1 = math.floor((c.pos.X + ex) * INV_CELL)
-	local z0 = math.floor((c.pos.Z - ez) * INV_CELL)
-	local z1 = math.floor((c.pos.Z + ez) * INV_CELL)
-	for x = x0, x1 do
-		for z = z0, z1 do
+-- Lists `item` in every cell its box (grown by MARGIN) touches.
+local function addToGrid<T>(
+	grid: { [number]: { T } },
+	perStud: number,
+	item: T,
+	minX: number,
+	maxX: number,
+	minZ: number,
+	maxZ: number
+)
+	for x = math.floor((minX - MARGIN) * perStud), math.floor((maxX + MARGIN) * perStud) do
+		for z = math.floor((minZ - MARGIN) * perStud), math.floor((maxZ + MARGIN) * perStud) do
 			local key = (x + OFFSET) * STRIDE + (z + OFFSET)
 			local cell = grid[key]
 			if cell then
-				table.insert(cell, c)
+				table.insert(cell, item)
 			else
-				grid[key] = { c }
+				grid[key] = { item }
 			end
 		end
 	end
+end
+
+local function addSolid(grid: { [number]: { Collider } }, c: Collider)
+	local ex = math.abs(c.rx.X) * c.hx + math.abs(c.ry.X) * c.hy + math.abs(c.rz.X) * c.hz
+	local ez = math.abs(c.rx.Z) * c.hx + math.abs(c.ry.Z) * c.hy + math.abs(c.rz.Z) * c.hz
+	local x, z = c.pos.X, c.pos.Z
+	addToGrid(grid, INV_CELL, c, x - ex, x + ex, z - ez, z + ez)
+end
+
+-- Corners in counter-clockwise order seen from the solid side. Returns nil for slivers.
+local function makeFace(a: Vector3, b: Vector3, c: Vector3, surface: number): Face?
+	local ab, bc, ca = b - a, c - b, a - c
+	local across = vector.cross(ab, c - a)
+	local area = vector.magnitude(across)
+	if area < 1e-5 then
+		return nil
+	end
+	local normal = across / area
+	local outBC = vector.normalize(vector.cross(bc, normal))
+	return {
+		surface = surface,
+		a = a,
+		b = b,
+		c = c,
+		normal = normal,
+		ab = ab,
+		bc = bc,
+		ca = ca,
+		outAB = vector.normalize(vector.cross(ab, normal)),
+		outBC = outBC,
+		outCA = vector.normalize(vector.cross(ca, normal)),
+		reachBC = vector.dot(ab, outBC),
+		invAB = 1 / vector.dot(ab, ab),
+		invBC = 1 / vector.dot(bc, bc),
+		invCA = 1 / vector.dot(ca, ca),
+	}
+end
+
+local function buildFaces(data: HoleData.HoleData): { [number]: { Face } }
+	local faces: { [number]: { Face } } = {}
+	local vertices, triangles = data.vertices, data.triangles
+	for i = 1, #triangles, 4 do
+		local a, b, c = vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]]
+		local face = makeFace(a, b, c, triangles[i + 3])
+		if face then
+			addToGrid(
+				faces,
+				INV_FACE_CELL,
+				face,
+				math.min(a.X, b.X, c.X),
+				math.max(a.X, b.X, c.X),
+				math.min(a.Z, b.Z, c.Z),
+				math.max(a.Z, b.Z, c.Z)
+			)
+		end
+	end
+	return faces
 end
 
 function World.new(data: HoleData.HoleData): World
@@ -155,7 +239,7 @@ function World.new(data: HoleData.HoleData): World
 
 	for _, c in data.colliders do
 		if c.mover == 0 then
-			addToGrid(grid, makeCollider(c, nil))
+			addSolid(grid, makeCollider(c, nil))
 		else
 			local mover = movers[c.mover]
 			local collider = makeCollider(c, mover.data.pivot)
@@ -194,6 +278,7 @@ function World.new(data: HoleData.HoleData): World
 	return {
 		data = data,
 		gravity = PhysicsConfig.GRAVITY * data.gravity,
+		faces = buildFaces(data),
 		grid = grid,
 		movers = movers,
 		zones = zones,
@@ -206,6 +291,11 @@ end
 -- Solids that may touch a ball centred here (nil when there are none).
 function World.nearby(world: World, x: number, z: number): { Collider }?
 	return world.grid[(math.floor(x * INV_CELL) + OFFSET) * STRIDE + (math.floor(z * INV_CELL) + OFFSET)]
+end
+
+-- Triangles that may touch a ball centred here (nil when there are none).
+function World.nearbyFaces(world: World, x: number, z: number): { Face }?
+	return world.faces[(math.floor(x * INV_FACE_CELL) + OFFSET) * STRIDE + (math.floor(z * INV_FACE_CELL) + OFFSET)]
 end
 
 -- Moves a mover's solids to where they are at the end of the given tick.

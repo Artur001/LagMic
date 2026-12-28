@@ -28,8 +28,8 @@ local function solid(props)
 	local cp, sp = math.cos(pitch), math.sin(pitch)
 	local up = v3(0, 1, 0) * cp + back * sp
 	return {
-		shape = props.shape or HoleData.SHAPE_BOX,
-		surface = Surfaces.idOf(props.surface or "Turf"),
+		shape = props.shape or "Box",
+		surface = props.surface or "Turf",
 		mover = props.mover or 0,
 		pos = props.pos,
 		right = right,
@@ -39,22 +39,75 @@ local function solid(props)
 	}
 end
 
+-- Vectors become {x, y, z}, as in a real hole document.
+local function plain(value)
+	if typeof(value) == "Vector3" then
+		return { value.X, value.Y, value.Z }
+	elseif type(value) == "table" then
+		local out = {}
+		for key, item in value do
+			out[key] = plain(item)
+		end
+		return out
+	end
+	return value
+end
+
 local function hole(props)
-	return HoleData.decode(HoleData.encode({
-		par = 3,
+	local mesh = props.mesh or { verts = {}, tris = {}, surfaces = { "Turf" } }
+	local doc = {
 		gravity = 1,
 		tee = v3(0, 0, 0),
-		teeLook = v3(0, 0, -1),
-		cupPos = props.cup or v3(400, 0, 400),
+		look = v3(0, 0, -1),
+		cup = props.cup or v3(400, 0, 400),
 		cupUp = v3(0, 1, 0),
-		cupRadius = Config.CUP_RADIUS,
 		killY = -20,
 		boundsMin = v3(-450, -50, -450),
 		boundsMax = v3(450, 200, 450),
-		colliders = props.colliders,
+		verts = mesh.verts,
+		tris = mesh.tris,
+		surfaces = mesh.surfaces,
+		solids = props.colliders or {},
 		movers = props.movers or {},
 		zones = props.zones or {},
-	}))
+	}
+	return HoleData.parse(host.jsonDecode(host.jsonEncode(plain(doc))), 3)
+end
+
+-- Collects triangles. Corners counter-clockwise seen from the side the ball is on.
+local function meshBuilder()
+	local mesh = { verts = {}, tris = {}, surfaces = { "Turf", "Wall", "Ice" } }
+	local ids = { Turf = 0, Wall = 1, Ice = 2 }
+	local function vertex(p)
+		table.insert(mesh.verts, p.X)
+		table.insert(mesh.verts, p.Y)
+		table.insert(mesh.verts, p.Z)
+		return #mesh.verts / 3 - 1
+	end
+	function mesh.quad(a, b, c, d, surface)
+		local i, j, k, l = vertex(a), vertex(b), vertex(c), vertex(d)
+		for _, t in { { i, j, k }, { i, k, l } } do
+			for _, index in t do
+				table.insert(mesh.tris, index)
+			end
+			table.insert(mesh.tris, ids[surface or "Turf"])
+		end
+	end
+	-- A sheet of nu x nv quads: at(u, v) with u, v from 0 to 1.
+	function mesh.sheet(nu, nv, at, surface)
+		for i = 0, nu - 1 do
+			for j = 0, nv - 1 do
+				mesh.quad(
+					at(i / nu, j / nv),
+					at(i / nu, (j + 1) / nv),
+					at((i + 1) / nu, (j + 1) / nv),
+					at((i + 1) / nu, j / nv),
+					surface
+				)
+			end
+		end
+	end
+	return mesh
 end
 
 local function floor(surface)
@@ -170,9 +223,9 @@ test("nothing tunnels out of a thin-walled box at top speed", function()
 				pos = v3(-4, 2, -3),
 				size = v3(4, 4, 4),
 				surface = "Bumper",
-				shape = HoleData.SHAPE_CYLINDER,
+				shape = "Cylinder",
 			}),
-			solid({ pos = v3(-3, 2, 5), size = v3(3, 4, 5), surface = "Stone", shape = HoleData.SHAPE_WEDGE }),
+			solid({ pos = v3(-3, 2, 5), size = v3(3, 4, 5), surface = "Stone", shape = "Wedge" }),
 			solid({ pos = v3(0, 10.3, 0), size = v3(21, wall, 21), surface = "Wall" }),
 		},
 	}))
@@ -244,8 +297,8 @@ test("a ramp is climbed smoothly and does not make the ball hop", function()
 		solid({ pos = v3(0, -1, 40), size = v3(20, 2, 80) }),
 		-- wedge: front (-z) is the low edge, so turn it to rise towards -z
 		{
-			shape = HoleData.SHAPE_WEDGE,
-			surface = 1,
+			shape = "Wedge",
+			surface = "Turf",
 			mover = 0,
 			pos = v3(0, math.tan(pitch) * len / 2, -len / 2),
 			right = v3(-1, 0, 0),
@@ -342,7 +395,7 @@ test("a spinning arm knocks a resting ball away", function()
 		},
 		movers = {
 			{
-				kind = HoleData.MOVE_SPIN,
+				kind = "Spin",
 				pivot = v3(0, 0.75, 0),
 				axis = v3(0, 1, 0),
 				period = 4,
@@ -363,7 +416,7 @@ test("a ball rides a sliding platform and may be hit while riding", function()
 		colliders = { solid({ pos = v3(0, -0.5, 0), size = v3(8, 1, 8), mover = 1 }) },
 		movers = {
 			{
-				kind = HoleData.MOVE_SLIDE,
+				kind = "Slide",
 				pivot = v3(0, -0.5, 0),
 				axis = v3(30, 0, 0),
 				period = 12,
@@ -387,7 +440,7 @@ test("water sends the ball back to where it was hit from", function()
 		colliders = { floor() },
 		zones = {
 			{
-				kind = HoleData.ZONE_WATER,
+				kind = "Water",
 				pos = v3(20, 0, 0),
 				right = v3(1, 0, 0),
 				up = v3(0, 1, 0),
@@ -422,8 +475,8 @@ test("portals keep the speed and do not loop", function()
 	local world = World.new(hole({
 		colliders = { floor("Ice") },
 		zones = {
-			z(HoleData.ZONE_PORTAL, v3(0, 1, -10), v3(1, 0, 0), 2),
-			z(HoleData.ZONE_PORTAL, v3(50, 1, 0), v3(0, 0, 1), 1), -- front = +x? checked below
+			z("Portal", v3(0, 1, -10), v3(1, 0, 0), 2),
+			z("Portal", v3(50, 1, 0), v3(0, 0, 1), 1), -- front = +x? checked below
 		},
 	}))
 	local front = world.zones[2].front
@@ -447,7 +500,7 @@ test("a cannon holds the ball, then fires it", function()
 		colliders = { floor() },
 		zones = {
 			{
-				kind = HoleData.ZONE_CANNON,
+				kind = "Cannon",
 				pos = v3(0, 1, -10),
 				right = v3(1, 0, 0),
 				up = v3(0, 1, 0),
@@ -456,7 +509,7 @@ test("a cannon holds the ball, then fires it", function()
 				link = 2,
 			},
 			{
-				kind = HoleData.ZONE_PORTAL_EXIT,
+				kind = "PortalExit",
 				pos = v3(0, 3, -12),
 				right = v3(1, 0, 0),
 				up = v3(0, 0.707107, 0.707107),
@@ -504,7 +557,7 @@ test("boost pads speed the ball up, wind pushes it", function()
 		colliders = { floor() },
 		zones = {
 			{
-				kind = HoleData.ZONE_WIND,
+				kind = "Wind",
 				pos = v3(0, 1, -15),
 				right = v3(0, 0, 1),
 				up = v3(0, 1, 0),
@@ -548,7 +601,7 @@ test("the same shot gives bit-identical results every time", function()
 		},
 		movers = {
 			{
-				kind = HoleData.MOVE_SPIN,
+				kind = "Spin",
 				pivot = v3(0, 0.75, 6),
 				axis = v3(0, 1, 0),
 				period = 3,
@@ -575,45 +628,196 @@ test("the same shot gives bit-identical results every time", function()
 	end
 end)
 
-test("encode/decode keeps every field", function()
-	local data = hole({
-		colliders = {
-			floor(),
-			solid({
-				pos = v3(1, 2, 3),
-				size = v3(4, 5, 6),
-				surface = "Boost",
-				yaw = 1,
-				pitch = 0.5,
-				power = 2.5,
-				mover = 1,
-				shape = HoleData.SHAPE_WEDGE,
-			}),
-		},
-		movers = {
-			{
-				kind = HoleData.MOVE_SLIDE,
-				pivot = v3(1, 2, 3),
-				axis = v3(0, 5, 0),
-				period = -7,
-				amount = 0.25,
-				phase = 0.5,
-				dwell = 0.125,
-			},
-		},
-		zones = {
-			{
-				kind = HoleData.ZONE_PORTAL,
-				pos = v3(9, 8, 7),
-				right = v3(1, 0, 0),
-				up = v3(0, 1, 0),
-				half = v3(1, 2, 3),
-				power = 4,
-				link = 1,
-			},
-		},
+test("a typo in a hole document is reported by name", function()
+	local ok, message = pcall(hole, {
+		colliders = { solid({ pos = v3(0, 0, 0), size = v3(1, 1, 1), surface = "Trf" }) },
 	})
-	equal(host.jsonEncode(HoleData.decode(HoleData.encode(data))), host.jsonEncode(data), "round trip")
+	check(not ok and string.find(message, 'unknown surface "Trf"') ~= nil, `got: {message}`)
+end)
+
+-- ------------------------------------------------------------ triangle meshes
+
+test("mesh: a triangulated floor is as smooth as one big slab", function()
+	local mesh = meshBuilder()
+	mesh.sheet(60, 5, function(u, v)
+		return v3(-120 + 240 * u, 0, -10 + 20 * v)
+	end)
+	local world = World.new(hole({ mesh = mesh }))
+	for _, power in { 0.15, 0.4, 0.7, 1 } do
+		for _, angle in { 0, 0.03, 0.21 } do
+			local ball = BallSim.newBall(v3(-110, 0.5, 0.3))
+			BallSim.strike(ball, v3(math.cos(angle), 0, math.sin(angle)), power)
+			run(world, ball, RATE * 3, nil, 0, function(_, b)
+				if math.abs(b.pos.Z) > 9 or b.pos.X > 118 then
+					return false
+				end
+				check(
+					math.abs(b.pos.Y - 0.5) < 0.004,
+					`bumped to height {b.pos.Y} at x={b.pos.X}, power {power}`
+				)
+				return nil
+			end)
+		end
+	end
+end)
+
+test("mesh: rolling hills are followed without hops and without losing energy", function()
+	local function height(x)
+		return 1.5 * (1 - math.cos(x * math.pi / 15))
+	end
+	local mesh = meshBuilder()
+	mesh.sheet(150, 2, function(u, v)
+		local x = 150 * u
+		return v3(x, height(x), -6 + 12 * v)
+	end, "Ice")
+	local world = World.new(hole({ mesh = mesh }))
+	local ball = BallSim.newBall(v3(0.2, 0.5, 0.4))
+	BallSim.strike(ball, v3(1, 0, 0), 0.45)
+	local events = {}
+	local start = ball.vel.Magnitude
+	run(world, ball, RATE * 5, events, 0, function(_, b)
+		check(b.pos.Y - height(b.pos.X) < 0.75, `took off at {b.pos}`)
+		return if b.pos.X > 88 then false else nil
+	end)
+	check(ball.pos.X > 88, `stuck at {ball.pos}`)
+	equal(count(events, "Land") + count(events, "Bounce"), 0, "hops")
+	-- back at the bottom of the third valley: only ice friction may be missing
+	local lost = 1 - ball.vel.Magnitude / start
+	check(lost < 0.45, `lost {lost} of the speed`)
+end)
+
+test("mesh: a ball dropped into a bowl ends up at the bottom", function()
+	local mesh = meshBuilder()
+	mesh.sheet(24, 40, function(u, v)
+		local angle, r = 2 * math.pi * v, 14 * u
+		return v3(r * math.cos(angle), r * r / 40, r * math.sin(angle))
+	end)
+	local world = World.new(hole({ mesh = mesh }))
+	local ball = BallSim.newBall(v3(9, 9 * 9 / 40 + 0.6, 0))
+	ball.vel = v3(0, 0, 16)
+	ball.state = BallSim.MOVING
+	run(world, ball, RATE * 12)
+	equal(ball.state, BallSim.REST, "state")
+	check(v3(ball.pos.X, 0, ball.pos.Z).Magnitude < 2.5, `stopped at {ball.pos}`)
+end)
+
+test("mesh: a curved rail guides the ball round a bend without bouncing it about", function()
+	local mesh = meshBuilder()
+	local inner, outer, steps = 8, 18, 24
+	local function around(radius, y)
+		return function(v)
+			local angle = math.pi * v
+			return v3(-radius * math.cos(angle), y, -radius * math.sin(angle))
+		end
+	end
+	mesh.sheet(1, steps, function(u, v)
+		return around(inner + (outer - inner) * u, 0)(v)
+	end, "Ice")
+	-- rails: inside faces only, that is all the ball can meet
+	mesh.sheet(1, steps, function(u, v)
+		return around(outer, 1.4 * u)(v)
+	end, "Wall")
+	mesh.sheet(1, steps, function(u, v)
+		return around(inner, 1.4 * (1 - u))(v)
+	end, "Wall")
+	local world = World.new(hole({ mesh = mesh }))
+	local ball = BallSim.newBall(v3(-outer + 0.65, 0.5, -0.2))
+	BallSim.strike(ball, v3(0, 0, -1), 0.6)
+	local events = {}
+	local start = ball.vel.Magnitude
+	run(world, ball, RATE * 3, events, 0, function(_, b)
+		local r = v3(b.pos.X, 0, b.pos.Z).Magnitude
+		check(r > inner and r < outer and b.pos.Y > 0.4 and b.pos.Y < 1, `left the lane at {b.pos}`)
+		return if b.pos.Z > -1.5 and b.pos.X > 0 then false else nil
+	end)
+	check(ball.pos.X > 10, `did not make it round: {ball.pos}`)
+	equal(count(events, "Bounce"), 0, "bounces")
+	check(ball.vel.Magnitude > start * 0.8, `only {ball.vel.Magnitude} of {start} left`)
+end)
+
+test("mesh: a loop needs a run-up", function()
+	local radius, width, steps = 7, 3, 60
+	local mesh = meshBuilder()
+	mesh.quad(v3(-60, 0, -4), v3(-60, 0, 4), v3(0, 0, 4), v3(0, 0, -4), "Ice")
+	mesh.quad(v3(0, 0, -1), v3(0, 0, 9), v3(60, 0, 9), v3(60, 0, -1), "Ice")
+	-- The track drifts sideways so the exit passes the entry; low sides keep the ball on it.
+	local function track(u, side, lift)
+		local angle = 2 * math.pi * u
+		local r = radius - lift
+		return v3(r * math.sin(angle), radius - r * math.cos(angle), width * side + 5 * u)
+	end
+	mesh.sheet(steps, 1, function(u, v)
+		return track(u, 2 * v - 1, 0)
+	end, "Ice")
+	mesh.sheet(steps, 1, function(u, v)
+		return track(u, 1, 1.2 * v)
+	end, "Wall")
+	mesh.sheet(steps, 1, function(u, v)
+		return track(u, -1, 1.2 * (1 - v))
+	end, "Wall")
+	local world = World.new(hole({ mesh = mesh }))
+	local function through(speed)
+		local ball = BallSim.newBall(v3(-20, 0.5, 0))
+		BallSim.strike(ball, v3(1, 0, 0), 0.5)
+		ball.vel = v3(speed, 0, 0)
+		local top, past = 0, false
+		run(world, ball, RATE * 3, nil, 0, function(_, b)
+			top = math.max(top, b.pos.Y)
+			past = past or (top > 2 * radius - 1.5 and b.pos.X > 15)
+			return if past then false else nil
+		end)
+		return past, top
+	end
+	local ok, top = through(75)
+	check(ok, `75 studs/s should make it, reached height {top}`)
+	check(not (through(30)), "30 studs/s should fall short")
+end)
+
+test("mesh: thin closed boxes hold the ball at top speed, bridges can be passed underneath", function()
+	local mesh = meshBuilder()
+	local s, h = 10, 8
+	mesh.sheet(5, 5, function(u, v)
+		return v3(-s + 2 * s * u, 0, -s + 2 * s * v)
+	end)
+	mesh.sheet(5, 5, function(u, v)
+		return v3(s - 2 * s * u, h, -s + 2 * s * v)
+	end)
+	for side = 0, 3 do
+		local cos, sin = math.cos(side * math.pi / 2), math.sin(side * math.pi / 2)
+		mesh.sheet(4, 3, function(u, v)
+			local x, z = -s + 2 * s * u, -s
+			return v3(x * cos - z * sin, h * (1 - v), x * sin + z * cos)
+		end, "Wall")
+	end
+	-- a deck across the middle, solid from above only
+	mesh.quad(v3(-s, 3, -2), v3(-s, 3, 2), v3(s, 3, 2), v3(s, 3, -2))
+	local world = World.new(hole({ mesh = mesh }))
+	local rng = 777
+	local function random()
+		rng = (rng * 1103515245 + 12345) % 2147483648
+		return rng / 2147483648
+	end
+	for _ = 1, 200 do
+		local ball = BallSim.newBall(v3(0, 0.5, 5))
+		local angle = random() * math.pi * 2
+		BallSim.strike(ball, v3(math.cos(angle), 0, math.sin(angle)), 1)
+		ball.vel = ball.vel.Unit * Config.SPEED_LIMIT + v3(0, random() * 60, 0)
+		run(world, ball, 240, nil, 0, function(_, b)
+			local p = b.pos
+			check(
+				math.abs(p.X) < s - 0.2 and math.abs(p.Z) < s - 0.2 and p.Y > 0.3 and p.Y < h - 0.3,
+				`escaped to {p}`
+			)
+			return nil
+		end)
+	end
+	local under = BallSim.newBall(v3(0, 0.5, 8))
+	BallSim.strike(under, v3(0, 0, -1), 0.4)
+	run(world, under, 55, nil, 0, function(_, b)
+		check(math.abs(b.pos.Y - 0.5) < 0.01, `caught on the deck above: {b.pos}`)
+		return nil
+	end)
+	check(under.pos.Z < -2, `did not pass under the bridge: {under.pos}`)
 end)
 
 test("speed: one ball is cheap enough for a full server", function()
@@ -629,7 +833,12 @@ test("speed: one ball is cheap enough for a full server", function()
 			end
 		end
 	end
-	local world = World.new(hole({ colliders = colliders }))
+	local mesh = meshBuilder()
+	mesh.sheet(40, 40, function(u, v)
+		local x, z = -60 + 120 * u, -60 + 120 * v
+		return v3(x, 0.3 + 0.3 * math.sin(x / 6) * math.cos(z / 7), z)
+	end)
+	local world = World.new(hole({ colliders = colliders, mesh = mesh }))
 	local ticks, start = 0, os.clock()
 	for i = 1, 40 do
 		local ball = BallSim.newBall(v3(0, 0.5, 3))

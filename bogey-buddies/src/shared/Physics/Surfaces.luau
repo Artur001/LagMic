@@ -2,9 +2,6 @@
 --[[
 	What each kind of surface does to the ball.
 
-	A part picks its surface from its "Surface" attribute; without one, its Material decides
-	(see fromMaterial), so a part made of Sand is a bunker without any setup.
-
 	roll     constant deceleration while rolling, studs/s^2 (also holds the ball on slopes)
 	drag     extra deceleration per stud/s of speed
 	bounce   share of the impact speed kept when the surface is hit like a wall
@@ -66,35 +63,6 @@ add("Water", { hazard = true })
 add("Lava", { hazard = true })
 add("OutOfBounds", { roll = 17, drag = 1.3, bounce = 0.3, hop = 0.1, hazard = true })
 
-local materialToSurface: { [string]: string } = {
-	Grass = "Turf",
-	LeafyGrass = "Rough",
-	Ground = "Rough",
-	Sand = "Sand",
-	Mud = "Mud",
-	Ice = "Ice",
-	Glacier = "Ice",
-	Wood = "Wood",
-	WoodPlanks = "Wood",
-	Metal = "Metal",
-	DiamondPlate = "Metal",
-	CorrodedMetal = "Metal",
-	Foil = "Metal",
-	Slate = "Stone",
-	Concrete = "Stone",
-	Cobblestone = "Stone",
-	Brick = "Stone",
-	Rock = "Stone",
-	Granite = "Stone",
-	Marble = "Stone",
-	Pebble = "Stone",
-	Basalt = "Stone",
-	Limestone = "Stone",
-	Sandstone = "Stone",
-	Pavement = "Stone",
-	CrackedLava = "Lava",
-}
-
 local Surfaces = {
 	list = list,
 	byName = byName,
@@ -107,11 +75,6 @@ end
 function Surfaces.idOf(name: string): number
 	local surface = byName[name]
 	return if surface then surface.id else 1
-end
-
--- materialName is Enum.Material.X.Name
-function Surfaces.fromMaterial(materialName: string): number
-	return Surfaces.idOf(materialToSurface[materialName] or "Turf")
 end
 
 return Surfaces

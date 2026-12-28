@@ -2,9 +2,9 @@
 --[[
 	Plain-data description of one hole: everything the physics needs and nothing visual.
 
-	The server reads it from the hole model (HoleReader), packs it with encode() and sends the
-	buffer to clients. Both sides then build their World from decode(), so they simulate with
-	bit-identical numbers.
+	Every hole ships as a JSON document (made by the course tools in content/). The server and
+	all clients read the same text with parse(), so they simulate with identical numbers.
+	The document format is explained in docs/HOLE_FORMAT.md.
 
 	All positions are relative to the hole's own origin, which keeps 32-bit vectors precise.
 ]]
@@ -51,10 +51,17 @@ export type HoleData = {
 	killY: number,
 	boundsMin: Vector3,
 	boundsMax: Vector3,
+	-- Floors, rails and everything curved: a triangle mesh, solid on its front side.
+	vertices: { Vector3 },
+	triangles: { number }, -- four numbers each: three vertex indices (from 1) and a surface id
+	-- Obstacles made of simple shapes, and everything that moves.
 	colliders: { ColliderData },
 	movers: { MoverData },
 	zones: { ZoneData },
 }
+
+local PhysicsConfig = require(script.Parent.PhysicsConfig)
+local Surfaces = require(script.Parent.Surfaces)
 
 local HoleData = {
 	SHAPE_BOX = 1,
@@ -93,173 +100,105 @@ HoleData.zoneKinds = {
 	Out = HoleData.ZONE_OUT,
 } :: { [string]: number }
 
-local FORMAT_VERSION = 1
-local HEADER_BYTES = 1 + 1 + 2 + 2 + 2 + 4 * 21
-local COLLIDER_BYTES = 3 + 12 * 4 + 4
-local MOVER_BYTES = 1 + 6 * 4 + 4 * 4
-local ZONE_BYTES = 2 + 12 * 4 + 4
+HoleData.shapes = {
+	Box = HoleData.SHAPE_BOX,
+	Wedge = HoleData.SHAPE_WEDGE,
+	Cylinder = HoleData.SHAPE_CYLINDER,
+	Ball = HoleData.SHAPE_BALL,
+} :: { [string]: number }
 
-function HoleData.encode(data: HoleData): buffer
-	local size = HEADER_BYTES
-		+ #data.colliders * COLLIDER_BYTES
-		+ #data.movers * MOVER_BYTES
-		+ #data.zones * ZONE_BYTES
-	local b = buffer.create(size)
-	local at = 0
-
-	local function u8(value: number)
-		buffer.writeu8(b, at, value)
-		at += 1
-	end
-	local function u16(value: number)
-		buffer.writeu16(b, at, value)
-		at += 2
-	end
-	local function f32(value: number)
-		buffer.writef32(b, at, value)
-		at += 4
-	end
-	local function v3(value: Vector3)
-		buffer.writef32(b, at, value.X)
-		buffer.writef32(b, at + 4, value.Y)
-		buffer.writef32(b, at + 8, value.Z)
-		at += 12
-	end
-
-	u8(FORMAT_VERSION)
-	u8(data.par)
-	u16(#data.colliders)
-	u16(#data.movers)
-	u16(#data.zones)
-	f32(data.gravity)
-	f32(data.cupRadius)
-	f32(data.killY)
-	v3(data.tee)
-	v3(data.teeLook)
-	v3(data.cupPos)
-	v3(data.cupUp)
-	v3(data.boundsMin)
-	v3(data.boundsMax)
-
-	for _, c in data.colliders do
-		u8(c.shape)
-		u8(c.surface)
-		u8(c.mover)
-		v3(c.pos)
-		v3(c.right)
-		v3(c.up)
-		v3(c.half)
-		f32(c.power)
-	end
-	for _, m in data.movers do
-		u8(m.kind)
-		v3(m.pivot)
-		v3(m.axis)
-		f32(m.period)
-		f32(m.amount)
-		f32(m.phase)
-		f32(m.dwell)
-	end
-	for _, z in data.zones do
-		u8(z.kind)
-		u8(z.link)
-		v3(z.pos)
-		v3(z.right)
-		v3(z.up)
-		v3(z.half)
-		f32(z.power)
-	end
-	return b
+local function vec(list: { number }): Vector3
+	return Vector3.new(list[1], list[2], list[3])
 end
 
-function HoleData.decode(b: buffer): HoleData
-	local at = 0
+local function lookup(map: { [string]: number }, name: string, what: string): number
+	local id = map[name]
+	if not id then
+		error(`HoleData: unknown {what} "{name}"`)
+	end
+	return id
+end
 
-	local function u8(): number
-		at += 1
-		return buffer.readu8(b, at - 1)
+local function surfaceId(name: string): number
+	local surface = Surfaces.byName[name]
+	if not surface then
+		error(`HoleData: unknown surface "{name}"`)
 	end
-	local function u16(): number
-		at += 2
-		return buffer.readu16(b, at - 2)
-	end
-	local function f32(): number
-		at += 4
-		return buffer.readf32(b, at - 4)
-	end
-	local function v3(): Vector3
-		at += 12
-		return Vector3.new(buffer.readf32(b, at - 12), buffer.readf32(b, at - 8), buffer.readf32(b, at - 4))
+	return surface.id
+end
+
+-- `doc` is the "physics" part of a hole document, straight from JSONDecode.
+function HoleData.parse(doc: any, par: number): HoleData
+	local vertices: { Vector3 } = {}
+	for i = 1, #doc.verts, 3 do
+		table.insert(vertices, Vector3.new(doc.verts[i], doc.verts[i + 1], doc.verts[i + 2]))
 	end
 
-	local version = u8()
-	if version ~= FORMAT_VERSION then
-		error(`HoleData: unsupported format {version}`)
+	local ids: { number } = {}
+	for i, name in doc.surfaces do
+		ids[i] = surfaceId(name)
 	end
-	local par = u8()
-	local colliderCount, moverCount, zoneCount = u16(), u16(), u16()
-	local gravity, cupRadius, killY = f32(), f32(), f32()
-	local tee, teeLook, cupPos, cupUp = v3(), v3(), v3(), v3()
-	local boundsMin, boundsMax = v3(), v3()
+	local triangles: { number } = table.clone(doc.tris)
+	for i = 1, #triangles, 4 do
+		triangles[i] += 1
+		triangles[i + 1] += 1
+		triangles[i + 2] += 1
+		triangles[i + 3] = ids[triangles[i + 3] + 1]
+	end
 
 	local colliders: { ColliderData } = {}
-	for i = 1, colliderCount do
-		local shape, surface, mover = u8(), u8(), u8()
-		local pos, right, up, half = v3(), v3(), v3(), v3()
+	for i, c in doc.solids do
 		colliders[i] = {
-			shape = shape,
-			surface = surface,
-			mover = mover,
-			pos = pos,
-			right = right,
-			up = up,
-			half = half,
-			power = f32(),
+			shape = lookup(HoleData.shapes, c.shape, "shape"),
+			surface = surfaceId(c.surface),
+			mover = c.mover or 0,
+			pos = vec(c.pos),
+			right = vec(c.right),
+			up = vec(c.up),
+			half = vec(c.half),
+			power = c.power or 1,
 		}
 	end
 
 	local movers: { MoverData } = {}
-	for i = 1, moverCount do
-		local kind = u8()
-		local pivot, axis = v3(), v3()
-		local period, amount, phase, dwell = f32(), f32(), f32(), f32()
+	for i, m in doc.movers do
 		movers[i] = {
-			kind = kind,
-			pivot = pivot,
-			axis = axis,
-			period = period,
-			amount = amount,
-			phase = phase,
-			dwell = dwell,
+			kind = lookup(HoleData.moverKinds, m.kind, "mover"),
+			pivot = vec(m.pivot),
+			axis = vec(m.axis),
+			period = m.period,
+			amount = m.amount or 0,
+			phase = m.phase or 0,
+			dwell = m.dwell or 0,
 		}
 	end
 
 	local zones: { ZoneData } = {}
-	for i = 1, zoneCount do
-		local kind, link = u8(), u8()
-		local pos, right, up, half = v3(), v3(), v3(), v3()
+	for i, z in doc.zones do
 		zones[i] = {
-			kind = kind,
-			link = link,
-			pos = pos,
-			right = right,
-			up = up,
-			half = half,
-			power = f32(),
+			kind = lookup(HoleData.zoneKinds, z.kind, "zone"),
+			pos = vec(z.pos),
+			right = vec(z.right),
+			up = vec(z.up),
+			half = vec(z.half),
+			power = z.power or 1,
+			link = z.link or 0,
 		}
 	end
 
 	return {
 		par = par,
-		gravity = gravity,
-		tee = tee,
-		teeLook = teeLook,
-		cupPos = cupPos,
-		cupUp = cupUp,
-		cupRadius = cupRadius,
-		killY = killY,
-		boundsMin = boundsMin,
-		boundsMax = boundsMax,
+		gravity = doc.gravity or 1,
+		tee = vec(doc.tee),
+		teeLook = vec(doc.look),
+		cupPos = vec(doc.cup),
+		cupUp = vec(doc.cupUp or { 0, 1, 0 }),
+		cupRadius = doc.cupRadius or PhysicsConfig.CUP_RADIUS,
+		killY = doc.killY,
+		boundsMin = vec(doc.boundsMin),
+		boundsMax = vec(doc.boundsMax),
+		vertices = vertices,
+		triangles = triangles,
 		colliders = colliders,
 		movers = movers,
 		zones = zones,

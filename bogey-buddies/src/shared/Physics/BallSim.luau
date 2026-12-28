@@ -18,6 +18,7 @@ local Surfaces = require(script.Parent.Surfaces)
 local World = require(script.Parent.World)
 
 type World = World.World
+type Face = World.Face
 type Collider = World.Collider
 type Mover = World.Mover
 type Zone = World.Zone
@@ -102,7 +103,11 @@ local SPEED_LIMIT = PhysicsConfig.SPEED_LIMIT
 local CUP_PLATE = PhysicsConfig.CUP_PLATE_RADIUS
 local CUP_DEPTH = PhysicsConfig.CUP_DEPTH
 local CUP_SINK = PhysicsConfig.CUP_SINK_DEPTH
+-- Almost straight above an edge still counts as the face, so joins that are a hair out of line
+-- do not make the ball hop.
 local FACE_COS = 0.94
+-- A ball pushed this far through a face is still pushed back out of the front.
+local BEHIND = -0.5
 
 local surfaceList = Surfaces.list
 local dot, cross, magnitude = vector.dot, vector.cross, vector.magnitude
@@ -201,8 +206,6 @@ local function probe(c: Collider, p: Vector3, reach: number): (number, Vector3)
 		local oz = if az > 0 then (if z > 0 then az else -az) else 0
 		local dist = sqrt(ox * ox + oy * oy + oz * oz)
 		if abs(oy) > dist * FACE_COS then
-			-- Almost straight above an edge: count it as the face. Keeps the ball level across
-			-- joins that are a hair out of line, which hand-placed parts often are.
 			return abs(oy), if oy > 0 then ry else -ry
 		end
 		return dist, (rx * ox + ry * oy + rz * oz) / dist
@@ -283,6 +286,60 @@ local function probe(c: Collider, p: Vector3, reach: number): (number, Vector3)
 	return dist, (rx * ox + (ry * ny + rz * nz) * flat) / dist
 end
 BallSim.probe = probe
+
+-- Same question for one triangle of the mesh. Faces are solid from the front only.
+local function probeFace(f: Face, p: Vector3, reach: number): (number, Vector3)
+	local fromA = p - f.a
+	local normal = f.normal
+	local height = dot(fromA, normal)
+	if height > reach or height < BEHIND then
+		return FAR, UP
+	end
+	local overAB = dot(fromA, f.outAB)
+	local overBC = dot(fromA, f.outBC) - f.reachBC
+	local overCA = dot(fromA, f.outCA)
+	if overAB <= 0 and overBC <= 0 and overCA <= 0 then
+		return height, normal
+	end
+	if height < 0 or overAB > reach or overBC > reach or overCA > reach then
+		return FAR, UP
+	end
+
+	-- Beside the triangle: the nearest point lies on one of the edges the ball is beyond.
+	local best = reach * reach
+	local offset = ZERO
+	if overAB > 0 then
+		local d = fromA - f.ab * clamp(dot(fromA, f.ab) * f.invAB, 0, 1)
+		local sq = dot(d, d)
+		if sq < best then
+			best, offset = sq, d
+		end
+	end
+	if overBC > 0 then
+		local fromB = p - f.b
+		local d = fromB - f.bc * clamp(dot(fromB, f.bc) * f.invBC, 0, 1)
+		local sq = dot(d, d)
+		if sq < best then
+			best, offset = sq, d
+		end
+	end
+	if overCA > 0 then
+		local fromC = p - f.c
+		local d = fromC - f.ca * clamp(dot(fromC, f.ca) * f.invCA, 0, 1)
+		local sq = dot(d, d)
+		if sq < best then
+			best, offset = sq, d
+		end
+	end
+	if offset == ZERO then
+		return FAR, UP
+	end
+	local dist = sqrt(best)
+	if height > dist * FACE_COS then
+		return height, normal
+	end
+	return dist, offset / dist
+end
 
 -- Same question for the cup: a flat ring of floor with a round shaft in the middle.
 local function probeCup(world: World, p: Vector3): (number, Vector3)
@@ -491,13 +548,24 @@ local function stepMoving(world: World, ball: Ball, tick: number, events: { Even
 		grounded = false
 
 		local ground: Collider? = nil
+		-- Over the cup only the cup counts, so the floor needs no hole in the physics.
 		local statics = if overCup then nil else World.nearby(world, pos.X, pos.Z)
+		local faces = if overCup then nil else World.nearbyFaces(world, pos.X, pos.Z)
 
 		for _ = 1, ITERATIONS do
 			-- Deepest contact first: once the ball stands on one tile, the edge of the next,
 			-- level tile no longer touches it. That is what makes seams between parts invisible.
 			local bestDist, bestNormal = probeCup(world, pos)
 			local best: Collider? = nil
+			local bestSurface = 1
+			if faces then
+				for _, face in faces do
+					local dist, normal = probeFace(face, pos, radius)
+					if dist < bestDist then
+						bestDist, bestNormal, bestSurface = dist, normal, face.surface
+					end
+				end
+			end
 			if statics then
 				for _, c in statics do
 					local dist, normal = probe(c, pos, radius)
@@ -526,7 +594,7 @@ local function stepMoving(world: World, ball: Ball, tick: number, events: { Even
 			local contact = pos - normal * bestDist
 			pos += normal * (radius - bestDist)
 
-			local surface = surfaceList[if best then best.surface else 1]
+			local surface = surfaceList[if best then best.surface else bestSurface]
 			local isGround = normal.Y > GROUND_Y
 			if surface.hazard then
 				hazard = if surface.name == "OutOfBounds" then "Out" :: EventKind else "Splash" :: EventKind
