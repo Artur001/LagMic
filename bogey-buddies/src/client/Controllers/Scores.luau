@@ -68,6 +68,7 @@ local body: Frame
 local board: Frame -- behind the names
 local holesArea: ScrollingFrame
 local title: TextLabel
+local titleLimit: UITextSizeConstraint -- only for the line that takes the place of the title
 local modeIcon: Kit.Icon
 local close: Kit.Button
 local goOn: Kit.Button -- in the place of the cross between two holes
@@ -281,7 +282,7 @@ local function build(): Kit.Screen
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = body,
 	})
-	make("UITextSizeConstraint", { MaxTextSize = RIVAL_SMALL, Parent = title }) -- for the rival's line in the header
+	titleLimit = make("UITextSizeConstraint", { Parent = title })
 	board = make("Frame", {
 		Name = "Board",
 		BackgroundTransparency = 1,
@@ -666,6 +667,7 @@ local function fillRival(words: string?, record: State.Record?, side: number, be
 	local inHeader = words ~= nil and not below
 	modeIcon.gui.Visible = not inHeader
 	title.TextWrapped, title.TextScaled = inHeader, inHeader -- smaller rather than cut off
+	titleLimit.MaxTextSize = if inHeader then RIVAL_SMALL else 100
 	title.TextSize = if inHeader then RIVAL_SMALL else 18
 	title.Position = UDim2.fromOffset(if inHeader then 4 else 36, 0)
 	title.Size = UDim2.fromOffset(PLACE + nameWidth - (if inHeader then 6 else 36), HEADER - 2)
