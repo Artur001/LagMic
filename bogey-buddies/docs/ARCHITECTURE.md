@@ -47,7 +47,7 @@ Epochs, deadlines and `PhaseEnds` are `workspace:GetServerTimeNow()` values.
 | `PhaseEnds` | server time when it ends at the latest, 0 = no clock (somebody plays alone) |
 | `Course`, `Mode` | ids of the running match (`Shared/Modes`) |
 | `HoleCount`, `HoleNumber` | 9, 1..9 |
-| `HoleId`, `NextHoleId` | for example `clover_3`; `""` after the last one |
+| `HoleId`, `NextHoleId` | for example `clover_3`; `NextHoleId` is `""` after the last hole until the vote is decided, then it is the first hole of the next course |
 | `HoleSerial` | goes up with every hole this server plays; set last, so it is the signal that all the others are new |
 | `HoleEpoch`, `Slot`, `Collisions`, `StrokeLimit` | tick 0; which of the two building sites (`Content.origin(slot)`); balls bump; strokes allowed |
 | `Card1Course`, `Card1Mode` … `Card3…` | podium: the vote cards |
@@ -141,9 +141,9 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 |---|---|---|
 | `State` | everything the server says | `get`, `watch`, `records`, `record(id)`, `me()`, `myId()`, `mine(attribute)`, `alone()`, `timeLeft()`, `act`, `request`; signals `racerAdded`, `racerRemoved`, `racerChanged(record, attribute)`, `told(name, payload)` |
 | `Settings` | the player's settings | `get(name)`, `set(name, value)`, `watch(name, callback)` |
-| `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`; signals `opened(hole)`, `closed(hole)`, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
+| `Holes` | loads and prepares holes, runs the ball simulation | `current` (`doc`, `course`, `data`, `world`, `origin`, `sim`, `built`), `clock(hole)`, `canShoot()`, `shoot(direction, power 0..1)` → whether the ball was hit, `aim(direction, power)` shows the others where we aim (call it every frame, power 0 ends it); signals `opened(hole)`, `closed(hole)`, `shot(power, hole)`: the own ball was hit just now, `happened(id, event, hole)`: everything that happens to a ball, at the moment it is seen |
 | `Balls` | balls, trails, hats, names | `position(id)`, `velocity(id)`, `preview(kind, id)` for the shop |
-| `Camera` | where we look | `yaw`, `mode`, `watching`, `shake(strength)`, `focus(id)` |
+| `Camera` | where we look | `yaw`, `mode`, `watching`, `shake(strength)`, `next(±1)` watches somebody else, `show(function(t) return cframe, fov end, seconds)`; signal `changed` |
 | `Controls` | mouse, touch, gamepad, keyboard → shots | `aiming`, `power`, `locked` (menus set it) |
 | `Sounds`, `Music` | what we hear | `Sounds.play(name, options)` |
 | `Effects` | particles, flashes, celebrations | `Effects.play(name, position, options)` |
@@ -151,11 +151,12 @@ Work that happens every frame registers with `Frame.on(step, callback)`; the ste
 | `Hud`, `Podium`, `Menu` … | the screen | see `UI/Kit` |
 | `Clubhouse` | the podium scene and walking around | – |
 
-Libraries: `World/` (ArtLibrary, HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high).
+Libraries: `Art.get()` (the one `World/ArtLibrary` of this client: our meshes, looks, pictures and icons as far as they were imported; waits when called very early),
+`World/` (HoleBuilder, TerrainBuilder, Theme), `UI/Kit`, `Quality` (how much this device can take: 1 low, 2 medium, 3 high; signal `changed`).
 
 ## The life of a shot
 
-1. `Controls` turns input into direction and power and calls `SimClient.shoot`. The own ball moves in the same frame.
+1. `Controls` turns input into direction and power and calls `Holes.shoot`. The own ball moves in the next frame.
 2. The message goes to the server with the tick. `Balls` checks with `Match` whether the racer may play, then
    `SimServer.shoot` goes back to that tick, checks that the ball could be hit, applies it and tells everybody.
 3. Every client applies the same operation. For the shooter nothing changes; the others see the ball start and catch up.

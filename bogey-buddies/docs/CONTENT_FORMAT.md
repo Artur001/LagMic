@@ -206,6 +206,7 @@ Vertex colours are linear in glTF; the exporter converts from the sRGB colours u
 ```
 
 Lighting values are property names with plain JSON values; colours as `"RRGGBB"`, vectors as `[x, y, z]`.
+`air` names what drifts through the air: `pollen`, `snow`, `spray`, `fireflies` or `stardust`.
 
 The clubhouse (`assets/holes/clubhouse.json`) is a hole without `physics`, `path` and `flyover`. Instead it has
 `"walk": [["B", x, y, z, rx, ry, rz, sx, sy, sz], ...]` (invisible parts avatars stand on) and `"spots": { "spawn": [frame, ...], "podium": [frame × 3], "board": frame }`.
